@@ -31,4 +31,31 @@ jobs:
               print('ALL_KEYS:', sorted(data.keys()))
           except urllib.error.HTTPError as e:
               print('HTTP', e.code, e.read().decode('utf-8', errors='replace'))
+
+      - name: Probe minimal release creation
+        env:
+          GITCODE_ACCESS_TOKEN: ${{ secrets.GITCODE_ACCESS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+
+          token = os.environ['GITCODE_ACCESS_TOKEN']
+          base = 'https://api.gitcode.com/api/v5/repos/luolangaga/tubatool'
+          payload = {
+              'tag_name': 'v1.9.3',
+              'name': '图吧工具箱CE v1.9.3',
+              'body': '同步中…',
+          }
+          data = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+          req = urllib.request.Request(f'{base}/releases?access_token={token}', data=data, method='POST')
+          req.add_header('Content-Type', 'application/json')
+          req.add_header('Accept', 'application/json')
+          try:
+              resp = urllib.request.urlopen(req, timeout=30)
+              print('HTTP', resp.status)
+              print(resp.read().decode('utf-8', errors='replace')[:2000])
+          except urllib.error.HTTPError as e:
+              print('HTTP', e.code)
+              print(e.read().decode('utf-8', errors='replace')[:2000])
           PY
+
