@@ -5450,7 +5450,6 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="HwDetail_StartTime" xml:space="preserve"><value>Start time</value></data>
   <data name="HwDetail_CommandLine" xml:space="preserve"><value>Command line</value></data>
   <data name="HwDetail_PropsTitle" xml:space="preserve"><value>Process properties</value></data>
-  <data name="HwDetail_Close" xml:space="preserve"><value>Close</value></data>
   <data name="HwDetail_SystemProcessProtected" xml:space="preserve"><value>Critical system processes can't be ended here.</value></data>
   <data name="HwDetail_EndTaskTitle" xml:space="preserve"><value>End task?</value></data>
   <data name="HwDetail_EndTaskConfirm" xml:space="preserve"><value>{0} (PID {1}) will be forced to close. Unsaved data will be lost.</value></data>

@@ -309,7 +309,7 @@ public sealed class UserToolUpdateTests : IDisposable
         var community = new CommunityTool { Id = "same", Name = "社区工具", Category = "甲" };
         var destination = CommunityToolInstallService.GetToolDirectory(community);
         Assert.NotEqual(custom, destination);
-        Assert.Contains(Path.Combine("UserTools", "Community"), destination);
+        Assert.Contains(Path.Combine("甲", "社区工具"), destination);
     }
 
     [Fact]

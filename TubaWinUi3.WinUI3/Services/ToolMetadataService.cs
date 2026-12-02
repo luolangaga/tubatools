@@ -555,13 +555,23 @@ public static class ToolMetadataService
             if (Directory.Exists(migratedBackups)) legacy.AddRange(Directory.GetFiles(migratedBackups, "*.json").OrderBy(File.GetLastWriteTimeUtc));
             try
             {
-                var retiredCommunityDirectories = CommunityToolRegistry.GetInstalledRecords()
+                var installedCommunityRecords = CommunityToolRegistry.GetInstalledRecords();
+                var retiredCommunityDirectories = installedCommunityRecords
                     .Select(record => Path.GetFullPath(Path.Combine(ToolCatalog.ToolsRoot, record.Category, record.ToolId)))
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase);
+                var installedCommunityIds = installedCommunityRecords
+                    .Select(record => "community:" + record.ToolId)
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
                 _metadata = UserToolLibrary.Load(official, legacy)
                     .Where(t =>
                     {
                         if (t["directory"] is null) return true;
+                        // 社区工具只保留仍有安装记录的条目：工具从社区下架后，历史元数据不应继续出现。
+                        if (t["source"]?.GetValue<string>() == "community")
+                        {
+                            var id = t["id"]?.GetValue<string>();
+                            return id is not null && installedCommunityIds.Contains(id);
+                        }
                         var directory = Path.GetFullPath(
                             UserToolLibrary.ResolveDirectory(t["directory"]!.GetValue<string>()));
                         return !retiredCommunityDirectories.Contains(directory);

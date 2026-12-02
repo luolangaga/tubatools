@@ -16,7 +16,7 @@ namespace TubaWinUi3.Services;
 /// <item>跳过没有实际变化的 ItemWidth 赋值，减少 ItemsWrapGrid 的整表重测；</item>
 /// <item>换列等结构性重排时，用合成层的 Translation/Scale 把卡片从旧位置滑到新位置。</item>
 /// </list>
-/// 动画只改可视层（GetElementVisual），不回写布局，所以不会像 ChildrenTransitions 那样
+/// 动画只改可视层（GetElementVisual），不回写布局，所以不会像挂 ItemsWrapGrid 换列过渡那样
 /// 形成「布局 → 动画 → 再布局」的循环（见 CardBoard 的既有教训，Issue #266）。
 /// </summary>
 internal static class CardGridReflow

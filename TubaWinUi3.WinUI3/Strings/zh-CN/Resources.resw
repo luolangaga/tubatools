@@ -5466,7 +5466,6 @@ else then stroke=#888888 visible=true
   <data name="HwDetail_StartTime" xml:space="preserve"><value>启动时间</value></data>
   <data name="HwDetail_CommandLine" xml:space="preserve"><value>命令行</value></data>
   <data name="HwDetail_PropsTitle" xml:space="preserve"><value>进程属性</value></data>
-  <data name="HwDetail_Close" xml:space="preserve"><value>关闭</value></data>
   <data name="HwDetail_SystemProcessProtected" xml:space="preserve"><value>系统关键进程不能在此结束。</value></data>
   <data name="HwDetail_EndTaskTitle" xml:space="preserve"><value>结束任务？</value></data>
   <data name="HwDetail_EndTaskConfirm" xml:space="preserve"><value>将强制结束 {0}（PID {1}）。未保存的数据会丢失。</value></data>
