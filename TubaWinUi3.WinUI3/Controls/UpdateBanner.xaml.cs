@@ -157,6 +157,16 @@ public sealed partial class UpdateBanner : UserControl
             ActionButton.Content = LocalizationService.L("UpdateBanner_InstallButton", "立即安装");
         }
 
+        if (UpdateService.LastLaunchWasCancelled)
+        {
+            // 用户在完整性校验对话框里选了「取消」：不是失败，只把提示恢复原状。
+            BannerText.Text = LocalizationService.L("UpdateBanner_PortableCancelled",
+                "已取消更新，可稍后再试");
+            return;
+        }
+
+        BannerText.Text = LocalizationService.L("UpdateBanner_PortableFailed",
+            "自动更新未完成，可重试，或退出后手动解压更新包");
         await ShowPortableFallbackDialogAsync(UpdateService.LastLaunchError);
     }
 

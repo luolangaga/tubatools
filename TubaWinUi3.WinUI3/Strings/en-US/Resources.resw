@@ -651,6 +651,12 @@
   <data name="UpdateBanner_PortableFallbackTitle" xml:space="preserve">
     <value>Automatic Update Failed</value>
   </data>
+  <data name="UpdateBanner_PortableCancelled" xml:space="preserve">
+    <value>Update cancelled. You can try again later.</value>
+  </data>
+  <data name="UpdateBanner_PortableFailed" xml:space="preserve">
+    <value>The automatic update did not finish. Retry, or exit and extract the update package manually.</value>
+  </data>
   <data name="UpdateBanner_LaunchFailedReason" xml:space="preserve">
     <value>The update package could not be started.</value>
   </data>

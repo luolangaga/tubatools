@@ -754,6 +754,7 @@ public static class UpdateService
     public static async Task<bool> TryApplyPortableUpdateAsync()
     {
         LastLaunchError = null;
+        LastLaunchWasCancelled = false;
 
         if (RuntimeHelper.IsMsixPackaged || RuntimeHelper.IsInstalled)
         {
@@ -777,6 +778,12 @@ public static class UpdateService
                 return false;
             }
             return true;
+        }
+        catch (OperationCanceledException)
+        {
+            // 用户在「摘要不符」确认框里选择取消，或调用方取消：安静收场，不弹失败对话框。
+            LastLaunchWasCancelled = true;
+            return false;
         }
         catch (Exception ex)
         {

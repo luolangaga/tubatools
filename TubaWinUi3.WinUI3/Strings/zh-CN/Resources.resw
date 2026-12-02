@@ -651,6 +651,12 @@
   <data name="UpdateBanner_PortableFallbackTitle" xml:space="preserve">
     <value>自动更新失败</value>
   </data>
+  <data name="UpdateBanner_PortableCancelled" xml:space="preserve">
+    <value>已取消更新，可稍后再试</value>
+  </data>
+  <data name="UpdateBanner_PortableFailed" xml:space="preserve">
+    <value>自动更新未完成，可重试，或退出后手动解压更新包</value>
+  </data>
   <data name="UpdateBanner_LaunchFailedReason" xml:space="preserve">
     <value>更新包无法启动。</value>
   </data>
