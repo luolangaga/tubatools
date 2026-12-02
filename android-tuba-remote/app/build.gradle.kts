@@ -13,8 +13,8 @@ android {
         applicationId = "com.tubawinui3.remote"
         minSdk = 26
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.9.1"
+        versionCode = 4
+        versionName = "1.9.3"
     }
 
     buildTypes {

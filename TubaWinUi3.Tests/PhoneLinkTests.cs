@@ -253,6 +253,24 @@ public class PhoneLinkTests : IDisposable
     }
 
     [Fact]
+    public void QrPayload_MultipleAddresses_AreAllCarriedForPhoneRetry()
+    {
+        var s = PhoneLinkService.BuildQrPayload(new[] { "192.168.1.2", "10.0.0.2", "192.168.1.2" });
+
+        Assert.StartsWith("tubalink://192.168.1.2:", s);
+        var hosts = Uri.UnescapeDataString(s.Split("hosts=")[1]);
+        Assert.Equal("192.168.1.2,10.0.0.2", hosts);
+    }
+
+    [Fact]
+    public void QrPayload_SingleAddress_OmitsHostsParameter()
+    {
+        var s = PhoneLinkService.BuildQrPayload(new[] { "192.168.1.2" });
+
+        Assert.DoesNotContain("hosts=", s);
+    }
+
+    [Fact]
     public void UploadLimit_IsTwentyGigabytes() =>
         Assert.Equal(20L * 1024 * 1024 * 1024, PhoneLinkService.MaxUploadBytes);
 

@@ -147,9 +147,25 @@ public static class PhoneLinkService
         return result.Distinct().ToList();
     }
 
-    /// <summary>二维码内容：tubalink://IP:端口?code=配对码&amp;name=电脑名。</summary>
-    public static string BuildQrPayload(string ip) =>
-        $"tubalink://{ip}:{Port}?code={PairCode}&fp={CertificateFingerprint}&name={Uri.EscapeDataString(Environment.MachineName)}";
+    /// <summary>二维码内容：tubalink://IP:端口?code=配对码&amp;name=电脑名。
+    /// 多网卡时把所有局域网 IPv4 放进 hosts 参数，手机端逐个尝试，避免首选地址不可达就连不上。</summary>
+    public static string BuildQrPayload(string ip) => BuildQrPayload(new[] { ip });
+
+    /// <summary>多地址版本：authority 仍用首个地址兼容旧版手机 App，hosts 参数携带全部候选地址。</summary>
+    public static string BuildQrPayload(IReadOnlyCollection<string> ips)
+    {
+        var hosts = ips
+            .Where(h => !string.IsNullOrWhiteSpace(h))
+            .Select(h => h.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        if (hosts.Count == 0) hosts.Add("127.0.0.1");
+
+        var payload = $"tubalink://{hosts[0]}:{Port}?code={PairCode}&fp={CertificateFingerprint}&name={Uri.EscapeDataString(Environment.MachineName)}";
+        if (hosts.Count > 1)
+            payload += $"&hosts={Uri.EscapeDataString(string.Join(",", hosts))}";
+        return payload;
+    }
 
     internal static string NewPairCode() => RandomNumberGenerator.GetInt32(0, 1_000_000).ToString("D6");
 

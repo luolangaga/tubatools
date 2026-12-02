@@ -78,12 +78,12 @@ public sealed partial class PhoneLinkPage : Page
         var ips = PhoneLinkService.GetLocalIps();
         var ip = ips[0];
         PairCodeText.Text = PhoneLinkService.PairCode;
-        AddressText.Text = "加密连接地址（首次请用新版手机 App 扫码）：\n" +
+        AddressText.Text = "加密连接地址（请用「图吧工具箱手机助手」App 扫码，二维码已包含全部网卡地址）：\n" +
             string.Join("\n", ips.Select(address => $"{address}:{PhoneLinkService.Port}")) +
             (ip == "127.0.0.1" ? "\n未检测到局域网 IPv4 地址，请检查网络连接。" : "") +
-            "\n手动连接时请复制完整信息：\n" + PhoneLinkService.BuildQrPayload(ip);
+            "\n手动连接时请复制完整信息：\n" + PhoneLinkService.BuildQrPayload(ips);
         RefreshDeviceList();
-        _ = UpdateQrAsync(PhoneLinkService.BuildQrPayload(ip));
+        _ = UpdateQrAsync(PhoneLinkService.BuildQrPayload(ips));
     }
 
     /// <summary>已配对设备列表：每台单独「断开」，不必把其他手机一起踢掉。</summary>

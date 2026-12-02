@@ -87,6 +87,29 @@
                                 Text="手机扫码或输入配对码即可连接；配对码重启后保持不变，手机可保存后自动重连；首次连接仍需电脑授权。" />
                         </StackPanel>
 
+                        <StackPanel Spacing="4">
+                            <TextBlock
+                                Style="{StaticResource CaptionTextStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap"
+                                Text="请用「图吧工具箱手机助手」App 扫描下方二维码；系统相机、微信等扫码工具无法识别连接信息。" />
+                            <TextBlock
+                                Style="{StaticResource CaptionTextStyle}"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                TextWrapping="Wrap"
+                                Text="还没有手机 App？下载安装 TubaWinUi3_Remote_*.apk 后再扫码：" />
+                            <StackPanel Orientation="Horizontal" Spacing="16">
+                                <HyperlinkButton
+                                    Content="GitHub 下载"
+                                    NavigateUri="https://github.com/luolangaga/tubatools/releases"
+                                    ToolTipService.ToolTip="打开 GitHub Releases 下载手机助手 APK" />
+                                <HyperlinkButton
+                                    Content="GitCode 下载"
+                                    NavigateUri="https://gitcode.com/luolangaga/tubatool/releases"
+                                    ToolTipService.ToolTip="打开 GitCode Releases 下载手机助手 APK" />
+                            </StackPanel>
+                        </StackPanel>
+
                         <Grid x:Name="PairRunningPanel" ColumnSpacing="24">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="Auto" />

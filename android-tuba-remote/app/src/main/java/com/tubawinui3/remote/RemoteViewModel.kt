@@ -260,24 +260,36 @@ class RemoteViewModel(app: Application) : AndroidViewModel(app) {
         connecting = true
         error = null
         connectionJob = viewModelScope.launch {
-            val c = ApiClient(target.host, target.port, fingerprint = target.fingerprint)
             try {
-                val name = c.pair(code.trim(), "${Build.MANUFACTURER} ${Build.MODEL}")
-                val pc = SavedPc(
-                    host = target.host,
-                    port = target.port,
-                    name = name,
-                    token = c.token,
-                    pairingCode = code.trim(),
-                    fingerprint = target.fingerprint,
-                    lastConnectedAt = System.currentTimeMillis(),
-                )
-                saveDevices(PcStore.upsert(devices, pc))
-                hostName = pc.name
-                onConnected(c, pc)
-                pairTarget = null
-            } catch (e: ApiException) {
-                error = "配对失败，请检查地址、连接码及电脑端授权后重试。"
+                var lastError: ApiException? = null
+                for (candidate in target.candidates()) {
+                    val c = ApiClient(candidate, target.port, fingerprint = target.fingerprint)
+                    try {
+                        val name = c.pair(code.trim(), "${Build.MANUFACTURER} ${Build.MODEL}")
+                        val pc = SavedPc(
+                            host = candidate,
+                            port = target.port,
+                            name = name,
+                            token = c.token,
+                            pairingCode = code.trim(),
+                            fingerprint = target.fingerprint,
+                            lastConnectedAt = System.currentTimeMillis(),
+                        )
+                        saveDevices(PcStore.upsert(devices, pc))
+                        hostName = pc.name
+                        onConnected(c, pc)
+                        pairTarget = null
+                        return@launch
+                    } catch (e: ApiException) {
+                        lastError = e
+                        // 已经连到电脑但配对码不对时，换 IP 也没用，直接结束。
+                        if (e.code == 401 || e.code == 403) break
+                    }
+                }
+                error = when (lastError?.code) {
+                    401, 403 -> "配对码错误或电脑端拒绝了授权，请核对后重试。"
+                    else -> "配对失败，请检查手机与电脑是否在同一局域网，并确认电脑端已开启连接服务。"
+                }
             } finally {
                 connecting = false
             }

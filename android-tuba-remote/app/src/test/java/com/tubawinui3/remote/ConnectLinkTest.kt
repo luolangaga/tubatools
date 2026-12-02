@@ -13,6 +13,23 @@ class ConnectLinkTest {
         assertEquals(18766, t.port)
         assertEquals("123456", t.code)
         assertEquals("MY PC", t.name)
+        assertEquals(listOf("192.168.1.5"), t.candidates())
+    }
+
+    @Test
+    fun parsesAllCandidateHostsForRetry() {
+        val t = ConnectLink.parse(
+            "tubalink://192.168.1.5:18766?code=123456&hosts=192.168.1.5%2C10.0.0.2%2C172.20.0.1"
+        )!!
+        assertEquals(listOf("192.168.1.5", "10.0.0.2", "172.20.0.1"), t.candidates())
+    }
+
+    @Test
+    fun ignoresMalformedCandidateHosts() {
+        val t = ConnectLink.parse(
+            "tubalink://192.168.1.5:18766?code=1&hosts=192.168.1.5%2Cnot%20an%20ip%2C10.0.0.2%3A9999"
+        )!!
+        assertEquals(listOf("192.168.1.5"), t.candidates())
     }
 
     @Test
