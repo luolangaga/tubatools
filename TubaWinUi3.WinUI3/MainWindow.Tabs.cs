@@ -401,11 +401,6 @@ public sealed partial class MainWindow
         AppTitleBar.IsBackButtonVisible = tab.Frame.CanGoBack;
         RefreshTitleBarDragRegions();
 
-        // 只要真的打开过 AI 助手（侧栏、内置工具、搜索结果、外部激活都走同一条 Frame），
-        // 就算用户已经发现这个入口，收起侧栏角标并结束引导。
-        if (e.SourcePageType == typeof(AiAssistantPage))
-            OnAiAssistantVisited();
-
         // 侧栏点击触发的那次导航：选中项已由点击本身决定，不必再回写
         if (_navFromSidebar)
         {

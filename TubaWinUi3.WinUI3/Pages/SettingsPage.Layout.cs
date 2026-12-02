@@ -20,6 +20,14 @@ public sealed partial class SettingsPage
             _settingsInitialPositioned = true;
             DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
             {
+                // 外部「直达某个区块」的跳转优先：展开分组并滚过去，不再把页面拉回顶部。
+                if (_pendingExpandSection is not null)
+                {
+                    var sectionName = _pendingExpandSection;
+                    _pendingExpandSection = null;
+                    ExpandSettingSection(sectionName);
+                    return;
+                }
                 if (_highlightCts is null)
                 {
                     SettingsSectionPicker.Focus(FocusState.Programmatic);
@@ -122,6 +130,25 @@ public sealed partial class SettingsPage
     private static void ExpandSettingsCard(FrameworkElement card)
     {
         if (card is Border { Child: SettingsExpander expander }) expander.IsExpanded = true;
+    }
+
+    /// <summary>
+    /// 展开并滚动到指定分组（x:Name）。用于「设置页直达某个区块」的跳转，
+    /// 例如春节红包里的「给作者发红包」要落到赞助并展开赞赏码。
+    /// </summary>
+    private void ExpandSettingSection(string sectionName)
+    {
+        if (FindName(sectionName) is not FrameworkElement section) return;
+
+        if (section is Expander expander)
+        {
+            expander.IsExpanded = true;
+        }
+
+        ContentPanel.UpdateLayout();
+        var position = section.TransformToVisual(ContentPanel).TransformPoint(new Windows.Foundation.Point());
+        RootScrollViewer.ChangeView(null, Math.Max(0, position.Y - ContentPanel.Padding.Top), null,
+            Services.FastModeService.IsFastModeEnabled());
     }
 
     private async void SettingsWebsite_Click(object sender, RoutedEventArgs e)

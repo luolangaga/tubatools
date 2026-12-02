@@ -5036,11 +5036,6 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Agent_Send.Content" xml:space="preserve"><value>Send</value></data>
   <data name="Agent_Stop.Content" xml:space="preserve"><value>Stop</value></data>
   <data name="MainWindow_NavAiAssistant.Content" xml:space="preserve"><value>AI assistant</value></data>
-  <data name="AiIntro_Title" xml:space="preserve"><value>The AI assistant is here</value></data>
-  <data name="AiIntro_Subtitle" xml:space="preserve"><value>Free and ready to use</value></data>
-  <data name="AiIntro_Body" xml:space="preserve"><value>Not just Q&amp;A. Blue screens, lag, drivers, settings — one sentence and it digs to the root. Undervolting, overclocking, installing apps, changing settings — it takes the mouse and keyboard and gets it done. Homework, browsing the web, controlling the PC — it can handle all of it. An AI that actually gets hands-on.</value></data>
-  <data name="AiIntro_Action" xml:space="preserve"><value>Try it</value></data>
-  <data name="AiIntro_Close" xml:space="preserve"><value>Maybe later</value></data>
   <data name="Markdown_Copy" xml:space="preserve"><value>Copy code</value></data>
   <data name="Agent_DevelopPrompt" xml:space="preserve"><value>Help me build a toolbox plugin: </value></data>
   <data name="Plugins_Develop.Content" xml:space="preserve"><value>Build with AI</value></data>

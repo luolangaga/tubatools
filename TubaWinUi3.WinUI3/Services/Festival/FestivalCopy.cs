@@ -139,6 +139,8 @@ public static class FestivalCopy
 
     public static string EnvelopeLinkLabel() => Pick("在浏览器打开红包大图", "Open the envelope in a browser");
 
+    public static string SponsorButtonLabel() => Pick("🧧 给作者发红包", "🧧 Tip the author");
+
     public static string EnvelopeLoading() => Pick("红包加载中…", "Loading the red envelope…");
 
     public static string EnvelopeLoadFailed() => Pick(

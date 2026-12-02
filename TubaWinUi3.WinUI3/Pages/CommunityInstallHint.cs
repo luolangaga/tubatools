@@ -3,8 +3,7 @@ using TubaWinUi3.Services;
 namespace TubaWinUi3.Pages;
 
 /// <summary>
-/// 社区工具安装完成后的「去哪儿找」提示，与 <c>AiAssistantIntroService</c> 同一种做法：
-/// 只在用户没勾「不再提示」时弹一次，勾了就永久安静。
+/// 社区工具安装完成后的「去哪儿找」提示：只在用户没勾「不再提示」时弹一次，勾了就永久安静。
 /// 入口本身（侧边栏分类、开始菜单搜索、收藏页）不因提示而改变。
 /// </summary>
 internal static class CommunityInstallHint

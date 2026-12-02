@@ -432,29 +432,5 @@
                 <TextBlock Text="关闭特效"/>
             </StackPanel>
         </Button>
-
-        <!-- AI 助手正式上线的首次引导（标题、正文与按钮文案按语言在代码里赋值） -->
-        <TeachingTip
-            x:Name="AiAssistantIntroTip"
-            Grid.RowSpan="3"
-            PreferredPlacement="Right"
-            IsLightDismissEnabled="True"
-            ActionButtonStyle="{StaticResource AccentButtonStyle}"
-            ActionButtonClick="AiAssistantIntroTip_ActionClick"
-            Closed="AiAssistantIntroTip_Closed">
-            <TeachingTip.HeroContent>
-                <Image
-                    Height="144"
-                    AutomationProperties.Name="AI 助手界面演示"
-                    Source="ms-appx:///Assets/AiAssistant/ai-assistant-intro.gif"
-                    Stretch="UniformToFill" />
-            </TeachingTip.HeroContent>
-            <TeachingTip.Content>
-                <TextBlock
-                    x:Name="AiAssistantIntroBody"
-                    Margin="0,4,0,0"
-                    TextWrapping="Wrap" />
-            </TeachingTip.Content>
-        </TeachingTip>
     </Grid>
 </Window>

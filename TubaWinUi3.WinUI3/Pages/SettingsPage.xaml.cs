@@ -68,7 +68,11 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
     ];
 
     private string? _pendingHighlightKey;
+    private string? _pendingExpandSection;
     private CancellationTokenSource? _highlightCts;
+
+    /// <summary>赞助分组的 x:Name，外部（节日彩蛋）跳转时用它定位。</summary>
+    public const string SponsorSectionName = "SponsorExpander";
 
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     private struct OPENFILENAME
@@ -261,15 +265,31 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
 
 
 
-        if (e.Parameter is SearchNavigationTarget target && target.HighlightSettingKey is not null)
+        if (e.Parameter is SearchNavigationTarget target)
         {
-            _pendingHighlightKey = target.HighlightSettingKey;
+            if (target.HighlightSettingKey is not null)
+            {
+                _pendingHighlightKey = target.HighlightSettingKey;
+            }
+
+            if (target.ExpandSettingSection is not null)
+            {
+                _pendingExpandSection = target.ExpandSettingSection;
+            }
         }
 
         if (_pendingHighlightKey is not null)
         {
             StartHighlight(_pendingHighlightKey);
             _pendingHighlightKey = null;
+        }
+
+        // 页面已加载过（缓存复用）时 Loaded 不会再跑，这里直接排队展开。
+        if (_pendingExpandSection is not null && _settingsInitialPositioned)
+        {
+            var sectionName = _pendingExpandSection;
+            _pendingExpandSection = null;
+            DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => ExpandSettingSection(sectionName));
         }
     }
 

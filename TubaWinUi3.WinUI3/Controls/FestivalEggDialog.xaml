@@ -78,6 +78,13 @@
                 Visibility="Collapsed"
                 Click="EnvelopeLink_Click"
                 Content="在浏览器打开红包大图" />
+
+            <!-- 春节专属：跳转到设置里的赞助区块并展开赞赏码。 -->
+            <Button
+                x:Name="SponsorButton"
+                Visibility="Collapsed"
+                Click="SponsorButton_Click"
+                HorizontalAlignment="Left" />
         </StackPanel>
     </ScrollViewer>
 </ContentDialog>

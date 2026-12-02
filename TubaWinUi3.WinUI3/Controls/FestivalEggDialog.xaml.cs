@@ -30,6 +30,8 @@ public sealed partial class FestivalEggDialog : ContentDialog
             HintText.Text = FestivalCopy.EnvelopeHint();
             EnvelopeLink.Content = FestivalCopy.EnvelopeLinkLabel();
             EnvelopeLink.Visibility = Visibility.Visible;
+            SponsorButton.Content = FestivalCopy.SponsorButtonLabel();
+            SponsorButton.Visibility = Visibility.Visible;
             ShowEnvelopeLoading();
             LoadEnvelope();
         }
@@ -143,6 +145,17 @@ public sealed partial class FestivalEggDialog : ContentDialog
 
         ResultText.Text = FestivalCopy.ActionResult(_occasion.Definition, _actionIndex);
         ResultText.Visibility = Visibility.Visible;
+    }
+
+    /// <summary>
+    /// 春节红包里的「给作者发红包」：先关掉弹窗，再跳到设置页的赞助区块并展开赞赏码。
+    /// 导航放到队列里执行，避免在 ContentDialog 的关闭流程中直接改 Frame。
+    /// </summary>
+    private void SponsorButton_Click(object sender, RoutedEventArgs e)
+    {
+        Hide();
+        DispatcherQueue.TryEnqueue(() =>
+            App.MainWindow?.NavigateToSettingsSection(Pages.SettingsPage.SponsorSectionName));
     }
 
     /// <summary>红包图里的口令可能很小，给一个在浏览器里看大图的入口。</summary>

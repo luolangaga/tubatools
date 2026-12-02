@@ -1072,11 +1072,6 @@ public partial class App : Application
                 AppSettings.Set("SetupCompleted", true);
         }
 
-        // 首次向导是模态弹窗，会盖住侧栏引导；向导关闭后再补一次展示机会
-        // （已看过/离线/已进过 AI 助手页时由方法内部自行跳过）
-        if (!IsHiddenStartup)
-            _ = MainWindow?.MaybeShowAiAssistantIntroAsync();
-
         if (RuntimeHelper.IsPackagedContext)
         {
             if (!IsHiddenStartup && !ToolsBundleService.IsToolsBundleReady())

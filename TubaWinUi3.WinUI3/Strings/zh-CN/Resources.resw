@@ -5052,11 +5052,6 @@ else then stroke=#888888 visible=true
   <data name="Agent_Send.Content" xml:space="preserve"><value>发送</value></data>
   <data name="Agent_Stop.Content" xml:space="preserve"><value>停止</value></data>
   <data name="MainWindow_NavAiAssistant.Content" xml:space="preserve"><value>AI 助手</value></data>
-  <data name="AiIntro_Title" xml:space="preserve"><value>AI 助手正式上线</value></data>
-  <data name="AiIntro_Subtitle" xml:space="preserve"><value>免费 · 开箱即用</value></data>
-  <data name="AiIntro_Body" xml:space="preserve"><value>不只是问答。蓝屏、卡顿、驱动、设置，一句话查到底；降压超频、装软件、改设置，直接上手帮你操作；做作业、操作浏览器、控制电脑，也都接得住。真能动手，把活干完。</value></data>
-  <data name="AiIntro_Action" xml:space="preserve"><value>去试试</value></data>
-  <data name="AiIntro_Close" xml:space="preserve"><value>以后再说</value></data>
   <data name="Markdown_Copy" xml:space="preserve"><value>复制代码</value></data>
   <data name="Agent_DevelopPrompt" xml:space="preserve"><value>帮我开发一个图吧工具箱插件：</value></data>
   <data name="Plugins_Develop.Content" xml:space="preserve"><value>AI 开发</value></data>

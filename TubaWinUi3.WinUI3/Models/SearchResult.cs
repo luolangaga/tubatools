@@ -73,4 +73,7 @@ public sealed class SearchNavigationTarget
 
     /// <summary>社区工具名：导航到插件页后自动切到「社区工具」标签并把搜索框填上它。</summary>
     public string? HighlightCommunityToolName { get; init; }
+
+    /// <summary>直接展开并滚动到指定的设置分组（x:Name），用于无需逐项高亮的跳转，如节日彩蛋 → 赞助。</summary>
+    public string? ExpandSettingSection { get; init; }
 }

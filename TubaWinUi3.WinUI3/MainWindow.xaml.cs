@@ -155,8 +155,6 @@ public sealed partial class MainWindow : Window
         ApplyNavigationIcons();
         Services.StartupTiming.Mark("MW: NavIcons done");
         Services.IconThemeService.Changed += ApplyNavigationIcons;
-        InitializeAiAssistantIntro();
-        Services.StartupTiming.Mark("MW: AiIntro done");
         NavView.ActualThemeChanged += NavigationThemeChanged;
         NavView.Loaded += PluginNavigationLoaded;
         Activated += NavigationWindowActivated;
@@ -307,9 +305,6 @@ public sealed partial class MainWindow : Window
 
         // 图标栏标题来自菜单项 Content，语言切换后要重取；隐藏时跳过。
         RefreshNavRail();
-
-        // AI 助手上线引导与其他代码赋值文案一样，语言切换后重取一次
-        ConfigureAiAssistantIntroTip();
     }
 
     private async Task InitializeAfterSplashAsync()
@@ -344,9 +339,6 @@ public sealed partial class MainWindow : Window
                 $"首帧就绪（进程启动→启动页退场）: {(DateTime.Now - proc.StartTime).TotalMilliseconds:0} ms");
         }
         catch { }
-
-        // 启动画面退场后再弹上线引导，避免和 Splash/首次向导抢焦点
-        _ = MaybeShowAiAssistantIntroAsync();
     }
 
     private async Task FadeOutSplashAsync()
@@ -1202,10 +1194,6 @@ public sealed partial class MainWindow : Window
 
     public void NavigateToToolPage(Type pageType, object? parameter = null)
     {
-        // AI 助手也可能在独立窗口里打开（内置工具入口），同样算用户已经发现该入口
-        if (pageType == typeof(AiAssistantPage))
-            OnAiAssistantVisited();
-
         // 设置"独立窗口"模式，或处于 AI 助手强制独立窗口作用域时，内置工具在新窗口的 Frame 中打开
         if (BuiltinToolWindow.ForceWindowMode || AppSettings.GetBool("BuiltinToolsOpenInWindow", false))
         {
@@ -1225,6 +1213,13 @@ public sealed partial class MainWindow : Window
             highlightSettingKey is null
                 ? null
                 : new SearchNavigationTarget { HighlightSettingKey = highlightSettingKey });
+        SyncNavSelection("settings");
+    }
+
+    /// <summary>跳到设置页并直接展开、滚动到指定分组（如春节彩蛋 → 赞助赞赏码）。</summary>
+    public void NavigateToSettingsSection(string sectionName)
+    {
+        NavFrame.Navigate(typeof(SettingsPage), new SearchNavigationTarget { ExpandSettingSection = sectionName });
         SyncNavSelection("settings");
     }
 
