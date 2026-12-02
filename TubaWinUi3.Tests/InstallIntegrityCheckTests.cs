@@ -230,6 +230,8 @@ public class InstallIntegrityCheckTests
             var script = File.ReadAllText(path);
 
             Assert.Contains("AppMutex=TubaWinUi3.MainInstance", script);
+            Assert.Contains("if not TubaCloseRunningApp then", script);
+            Assert.Contains("taskkill /IM TubaWinUi3.exe", script);
 
             var declared = Regex.Matches(script, @"TubaRequireFile\('([^']+)'")
                 .Select(match => match.Groups[1].Value)

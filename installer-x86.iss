@@ -104,9 +104,56 @@ end;
 var
   CustomPrevPath: String;
 
+// AppMutex 检查发生在 InitializeSetup 之后：这里先给用户一个「关闭并继续」的机会，
+// 避免只弹一句“请关闭程序”然后把用户丢回任务管理器。
+function TubaCloseRunningApp: Boolean;
+var
+  ResultCode: Integer;
+  Attempt: Integer;
+begin
+  Result := True;
+  if not CheckForMutexes('TubaWinUi3.MainInstance') then
+    Exit;
+
+  if not WizardSilent then
+  begin
+    if MsgBox('检测到「图吧工具箱CE」正在运行。' + #13#10#13#10 +
+              '是否立即关闭它并继续安装？' + #13#10 +
+              '正在运行的工具、监控和未保存的设置会被中断。',
+              mbConfirmation, MB_YESNO) <> IDYES then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+
+  Exec(ExpandConstant('{cmd}'),
+    '/C taskkill /IM TubaWinUi3.exe /F /T >nul 2>&1',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+  // 托盘常驻进程退出、互斥体释放需要一点时间；最多等 6 秒。
+  for Attempt := 1 to 12 do
+  begin
+    Sleep(500);
+    if not CheckForMutexes('TubaWinUi3.MainInstance') then
+      Exit;
+  end;
+
+  if not WizardSilent then
+    MsgBox('未能自动关闭「图吧工具箱CE」。' + #13#10 +
+           '请在任务管理器结束 TubaWinUi3.exe 后重新运行安装程序。',
+           mbError, MB_OK);
+  Result := False;
+end;
+
 function InitializeSetup: Boolean;
 begin
   Result := True;
+  if not TubaCloseRunningApp then
+  begin
+    Result := False;
+    Exit;
+  end;
   CustomPrevPath := '';
   if not RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{DA3D64F4-winui3-Tuba-x86-2025}_is1',
     'InstallLocation', CustomPrevPath) then
