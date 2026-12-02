@@ -1,5 +1,6 @@
 All references to WizTree in this document also apply
-to WizTreeMac (as WizTree is known on macOS).
+to WizTreeMac (WizTree for macOS) and  WizTreeNix 
+(WizTree for Linux).
 
 WizTree is free for PERSONAL USE ONLY.
 

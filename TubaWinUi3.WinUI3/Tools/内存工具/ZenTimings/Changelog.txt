@@ -1,3 +1,47 @@
+# v143.754 beta Nov 25, 2026
+ - Send debug reports directly from the Debug dialog
+ - Debug screenshot and UI improvements
+ - Modules dropdown stretches to the available width
+ - Faster startup: SPD and DIMM telemetry are read in the background
+ - Extended SPD decoding (tCCD groups) and short vendor names for memory modules
+ - DDR5 / LPDDR5: only the refresh timings in use are highlighted (tRFC, tRFC2, tRFCsb)
+ - Settings are saved atomically, and an unreadable settings file is backed up before it is replaced
+ - Updater: the window stays responsive while an update downloads, and a failed update is reported
+ - Warning when enabling autostart from a folder that non-admin users can write to
+ - Power table readings are invalidated after resume from sleep
+ - Exit no longer freezes the window while a refresh is finishing
+ - New APCB window (Advanced mode): the BIOS options stored in the booted APCB with their names and defaults, and the DFE / 2D training options next to the trained values
+ - The inpoutx64 driver is left installed on exit while another application is using it
+ - PawnIO install prompt: clearer text, a button that opens the PawnIO GitHub page, shown in the taskbar and no longer kept on top of other windows
+ - ASUS WMI sensors are shown in the Sensors window on boards that have them
+ - A window opened from a debug report shows the ASUS WMI sensors captured in it (old and new reports)
+ - The I/O driver error at startup has a Don't show again button; it can be turned back on in Options
+ - Sensors window: a section named after the CPU with the measured CPU and memory BCLK
+ - Sensors window: value columns widen when a value no longer fits, and a sensor without a value yet shows - instead of recording 0
+ - Sensors window: WHEA error counter (errors logged since boot, updated as Windows logs them)
+ - tRFC is read from the populated DIMM (fixes wrong tRFC2 / tRFC4 with a single DIMM per channel in the second slot)
+ - APUs: timings and memory frequency follow the active memory P-state
+ - DDR5: fixed refresh mode detection (Normal, FGR, Mixed, Per-Bank Only) and tRFC in ns
+ - DDR5: fixed tWRWRSD above 15, BGS and rank detection
+ - APOB: the active timing block comes from the active memory P-state
+ - Improved power table refresh and state tracking
+ - AGESA version: fixed detection from the legacy BIOS region, the BIOS image and SMBIOS, with SMBIOS as the fallback when the region is empty
+ - APOB: the DF P-state extended table can be refreshed
+ - Performance improvements and additional null checks
+ - SuperIO: synced with LHWM, added ROG CROSSHAIR X870E GLACIAL and MAG B650 TOMAHAWK WIFI (MS-7D75), updated ROG STRIX B850-I GAMING WIFI, X670E Hero and Gene
+ - APCB: the BIOS option tokens are read from the SPI flash on demand and added to the debug report
+ - APOB: decoded the trained PHY data (S3 replay) and the DRAM training results (PMU message block, TX DFE taps)
+ - APOB: the table is found from its address in the BIOS image (ROM2 and ROM3 flash windows)
+ - APOB: Raven Ridge, Picasso and Dali DDR4 channel timings are decoded
+ - ASUS WMI sensors moved to the core as a sensor group
+ - APOB: the PawnIO module and InpOut lookups share a common driver base, selectable by option or in code
+ - BCLK: the memory side reference clock is measured with the UMC clock counter (AM5, also in asynchronous eCLK mode) or the TSC (AM4, APUs)
+ - BCLK: eCLK mode (sync / async) is detected from the CPU reference clock selection, fixes async mode not being detected
+ - MCLK, FCLK, UCLK, memory frequency and timings in ns follow the measured memory BCLK, measured at start and again periodically
+ - BCLK code moved to its own class, with both measurements in the debug report
+ - SuperIO: added ROG STRIX X570-E GAMING
+ - SuperIO: DDR4 VDIMM display should work on Gigabyte X570 AORUS MASTER / ULTRA / PRO, X570 GAMING X, X470 AORUS GAMING 7 WIFI and A320M-S2H
+
 # v142.713 Oct 6, 2026
  - Removed unused code to (hopefully) fix latest AV definitions flagging the release
  - Add MAG B650 TOMAHAWK WIFI (MS-7D75) to the supported SuperIO list
