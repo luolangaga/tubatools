@@ -718,6 +718,8 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage, Monitor
         if (mem == null) return items;
         AddIf(items, "总容量", mem.TotalCapacity);
         AddIf(items, "类型", mem.MemoryType);
+        AddIf(items, mem.ChannelModeInferred ? "通道模式（插槽推测）" : "通道模式",
+            HardwareInfoService.NormalizeMemoryChannel(mem.ChannelMode));
         AddIf(items, "位宽", mem.BusWidth);
         AddIf(items, "理论带宽", mem.Bandwidth);
         AddIf(items, "最大容量", mem.MaxCapacity);
