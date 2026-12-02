@@ -30,7 +30,7 @@ public class InstallIntegrityCheckTests
         Write(dir, "TubaWinUi3.exe", 350_000);
         Write(dir, "TubaWinUi3.dll", 400_000);
         Write(dir, "TubaWinUi3.pri", 1_100_000);
-        Write(dir, @"Microsoft.UI.Xaml\Microsoft.ui.xaml.dll", 2_000_000);
+        Write(dir, "Microsoft.ui.xaml.dll", 2_000_000);
         Write(dir, "Microsoft.WindowsAppRuntime.dll", 500_000);
     }
 
@@ -210,7 +210,7 @@ public class InstallIntegrityCheckTests
     public void RequiredFiles_CoverStartupCriticalArtifacts()
     {
         Assert.Contains("TubaWinUi3.pri", InstallIntegrityCheck.RequiredFiles);
-        Assert.Contains(@"Microsoft.UI.Xaml\Microsoft.ui.xaml.dll", InstallIntegrityCheck.RequiredFiles);
+        Assert.Contains("Microsoft.ui.xaml.dll", InstallIntegrityCheck.RequiredFiles);
         Assert.Contains("TubaWinUi3.dll", InstallIntegrityCheck.RequiredFiles);
         Assert.DoesNotContain("MainWindow.xbf", InstallIntegrityCheck.RequiredFiles);
         Assert.DoesNotContain("App.xbf", InstallIntegrityCheck.RequiredFiles);

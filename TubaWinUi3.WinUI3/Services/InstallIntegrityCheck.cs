@@ -16,15 +16,13 @@ internal static class InstallIntegrityCheck
     /// <summary>资源包：XAML 编译产物、Styles 与 Assets 的索引。</summary>
     internal const string ResourcePri = "TubaWinUi3.pri";
 
-    /// <summary>WinUI XAML 运行时。Windows App SDK 自包含发布会把它放在 Microsoft.UI.Xaml 子目录。</summary>
-    internal const string XamlRuntime = @"Microsoft.UI.Xaml\Microsoft.ui.xaml.dll";
-
+    // WinUI 运行时 DLL 在发布根目录；Microsoft.UI.Xaml 子目录只放 Assets，不能把 DLL 写成子目录路径。
     internal static readonly string[] RequiredFiles =
     [
         "TubaWinUi3.exe",
         "TubaWinUi3.dll",
         ResourcePri,
-        XamlRuntime,
+        "Microsoft.ui.xaml.dll",
         "Microsoft.WindowsAppRuntime.dll",
     ];
 
@@ -33,7 +31,7 @@ internal static class InstallIntegrityCheck
     {
         [ResourcePri] = 1024 * 1024,
         ["TubaWinUi3.dll"] = 256 * 1024,
-        [XamlRuntime] = 1024 * 1024,
+        ["Microsoft.ui.xaml.dll"] = 1024 * 1024,
         ["Microsoft.WindowsAppRuntime.dll"] = 256 * 1024,
     };
 

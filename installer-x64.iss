@@ -197,7 +197,7 @@ begin
   TubaRequireFile('TubaWinUi3.exe', 0, Missing);
   TubaRequireFile('TubaWinUi3.dll', 262144, Missing);
   TubaRequireFile('TubaWinUi3.pri', 1048576, Missing);
-  TubaRequireFile('Microsoft.UI.Xaml\Microsoft.ui.xaml.dll', 1048576, Missing);
+  TubaRequireFile('Microsoft.ui.xaml.dll', 1048576, Missing);
   TubaRequireFile('Microsoft.WindowsAppRuntime.dll', 262144, Missing);
 
   if Missing <> '' then
