@@ -27,6 +27,11 @@
 .PARAMETER SkipSign
     Skip signing step. Store re-signs anyway.
 
+.PARAMETER StoreSubmission
+    Declare the Microsoft.WebView2 framework dependency (required for Store / App Installer).
+    Do NOT use this for a package you install locally with Add-AppxPackage: the framework
+    package is supplied by the Store, and its absence makes local install fail with 0x80073CF3.
+
 .EXAMPLE
     .\build-msix-store.ps1
     .\build-msix-store.ps1 -Version 1.0.3.0 -Archs @('x64','arm64','x86')
@@ -37,7 +42,8 @@ param(
     [string]$Version = '',
     [string[]]$Archs = @('x64','arm64'),
     [switch]$FrameworkDependent,
-    [switch]$SkipSign
+    [switch]$SkipSign,
+    [switch]$StoreSubmission
 )
 
 $ErrorActionPreference = 'Stop'
@@ -156,6 +162,13 @@ Write-Host ''
 function Write-CleanManifest {
     param([string]$ManifestPath, [string]$Arch)
 
+    # 本地自测包不能声明 WebView2 框架依赖：Microsoft.WebView2 框架包只随 Store
+    # 安装供应，普通 Add-AppxPackage 找不到它会直接 0x80073CF3 装不上。
+    # 提交 Store 时用 -StoreSubmission 打开依赖，由商店补齐框架包。
+    $webView2Dependency = if ($StoreSubmission) {
+        '    <PackageDependency Name="Microsoft.WebView2" Publisher="CN=Microsoft Corporation" MinVersion="1.0.1150.38" />'
+    } else { '' }
+
     $lines = @(
         '<?xml version="1.0" encoding="utf-8"?>'
         '<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10" xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10" xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3" xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5" xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities" xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10" xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4" xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5" xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10" IgnorableNamespaces="uap uap3 uap5 rescap desktop desktop4 desktop5 com">'
@@ -168,7 +181,7 @@ function Write-CleanManifest {
         '  <Dependencies>'
         '    <TargetDeviceFamily Name="Windows.Universal" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26226.0" />'
         '    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />'
-        '    <PackageDependency Name="Microsoft.WebView2" Publisher="CN=Microsoft Corporation" MinVersion="1.0.1150.38" />'
+        $webView2Dependency
         '  </Dependencies>'
         '  <Resources>'
         '    <Resource Language="zh-CN" />'
