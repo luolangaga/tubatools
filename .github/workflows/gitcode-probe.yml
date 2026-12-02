@@ -32,6 +32,27 @@ jobs:
           except urllib.error.HTTPError as e:
               print('HTTP', e.code, e.read().decode('utf-8', errors='replace'))
 
+      - name: Probe mirror configuration
+        env:
+          GITCODE_ACCESS_TOKEN: ${{ secrets.GITCODE_ACCESS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+
+          token = os.environ['GITCODE_ACCESS_TOKEN']
+          base = 'https://api.gitcode.com/api/v5/repos/luolangaga/tubatool'
+          for path in ['repo_remote_mirror', 'push_remote_mirrors']:
+              url = f'{base}/{path}?access_token={token}'
+              req = urllib.request.Request(url, headers={'Accept': 'application/json'})
+              try:
+                  resp = urllib.request.urlopen(req, timeout=20)
+                  print(path, 'HTTP', resp.status)
+                  print(resp.read().decode('utf-8', errors='replace')[:3000])
+              except urllib.error.HTTPError as e:
+                  print(path, 'HTTP', e.code)
+                  print(e.read().decode('utf-8', errors='replace')[:1000])
+          PY
+
       - name: Probe minimal release creation
         env:
           GITCODE_ACCESS_TOKEN: ${{ secrets.GITCODE_ACCESS_TOKEN }}
