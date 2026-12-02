@@ -2,6 +2,9 @@ name: GitCode API Probe
 
 on:
   workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/gitcode-probe.yml
 
 jobs:
   probe:
