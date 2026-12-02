@@ -177,18 +177,17 @@ jobs:
             Write-Host "::warning::TubaWinUi3.pri not found at $priFile"
           }
 
-      - name: Publish app (for installer)
+      - name: Prepare installer payload from portable publish
+        shell: pwsh
         run: |
-          dotnet publish TubaWinUi3.WinUI3/TubaWinUi3.csproj `
-            -c Release `
-            -r ${{ matrix.rid }} `
-            --self-contained true `
-            -p:Platform=${{ matrix.arch }} `
-            -p:PublishTrimmed=false `
-            -p:PublishReadyToRun=false `
-            -p:WindowsAppSDKSelfContained=true `
-            -p:WindowsPackageType=None `
-            -o publish_${{ matrix.arch }}_installer
+          #  installer 曾单独再跑一次 dotnet publish，增量构建会漏掉
+          #  Microsoft.UI.Xaml 自包含运行时目录，装完启动直接 FileNotFound。
+          #  直接复用已验证的第一份 publish 输出，保证安装包与便携版内容一致。
+          $src = "publish_${{ matrix.arch }}"
+          $dst = "publish_${{ matrix.arch }}_installer"
+          if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Recurse -Force }
+          Copy-Item -LiteralPath $src -Destination $dst -Recurse -Force
+          Write-Host "Installer payload copied from $src to $dst"
 
       - name: Restore .pri file for installer
         shell: pwsh
@@ -209,6 +208,21 @@ jobs:
         shell: pwsh
         run: |
           ./build-prune-tools.ps1 -Root "publish_${{ matrix.arch }}", "publish_${{ matrix.arch }}_installer" -Arch "${{ matrix.arch }}"
+
+      - name: Verify WinUI XAML runtime in publish outputs
+        shell: pwsh
+        run: |
+          # 自包含 WinUI 的 XAML 运行时在 Microsoft.UI.Xaml 子目录；缺了启动会 FileNotFoundException。
+          foreach ($root in @("publish_${{ matrix.arch }}", "publish_${{ matrix.arch }}_installer")) {
+            foreach ($rel in @('Microsoft.UI.Xaml\Microsoft.ui.xaml.dll', 'Microsoft.WindowsAppRuntime.dll', 'TubaWinUi3.pri')) {
+              $path = Join-Path $root $rel
+              if (-not (Test-Path -LiteralPath $path -PathType Leaf)) {
+                Write-Host "::error::Missing required runtime file: $path"
+                exit 1
+              }
+            }
+            Write-Host "OK: WinUI runtime present in $root"
+          }
 
       - name: Verify remotedefender in publish output
         shell: pwsh

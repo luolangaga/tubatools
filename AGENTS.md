@@ -34,6 +34,7 @@ dotnet test --filter "FullyQualifiedName~ToolCatalogTests"        # one class / 
 - `AllowUnsafeBlocks=true` (P/Invoke structs in `HardwareInfoService`).
 - Publish is self-contained; `PublishTrimmed=false`, `PublishReadyToRun=true` — trimming is never used.
 - **`.pri` gotcha**: after `dotnet publish`, copy `TubaWinUi3.pri` from `bin/<arch>/Release/.../<rid>/` into the publish output (CI does this; the app misbehaves without it).
+- **安装包 payload 复用便携版 publish**：CI 不再为 installer 单独跑第二次 `dotnet publish`（增量构建会漏掉 `Microsoft.UI.Xaml\Microsoft.ui.xaml.dll` 等自包含运行时，装完启动直接 `FileNotFoundException`）。先发布一次到 `publish_<arch>`，再整目录复制成 `publish_<arch>_installer`，并在打包前校验 `Microsoft.UI.Xaml\Microsoft.ui.xaml.dll`、`Microsoft.WindowsAppRuntime.dll`、`TubaWinUi3.pri` 三件套存在。
 - **发布目录裁剪**：`build-prune-tools.ps1 -Root <publish dirs> -Arch x64|arm64` 负责删跨架构冗余、DDU 语言/符号、Shizuku 大图与已下架工具（Speccy/Defraggler/天梯图/procexp64a）。CI 的 portable/installer/lite 与 `build-setup.ps1` 都会调用；不要再把旧 `Remove-UnnecessaryFiles` 的写死文件名清单加回来。
 
 ## Stray root files — do not edit
