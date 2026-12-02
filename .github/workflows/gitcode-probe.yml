@@ -51,6 +51,23 @@ jobs:
               except urllib.error.HTTPError as e:
                   print(path, 'HTTP', e.code)
                   print(e.read().decode('utf-8', errors='replace')[:1000])
+
+          for url in [
+              'https://api.gitcode.com/api/v5/repos/luolangaga/tubatool/repo_remote_mirror/5017431',
+              'https://api.gitcode.com/api/v4/projects/10044987/remote_mirrors',
+              'https://api.gitcode.com/api/v5/projects/10044987/remote_mirrors',
+          ]:
+              sep = '&' if '?' in url else '?'
+              req = urllib.request.Request(f'{url}{sep}access_token={token}', headers={'Accept': 'application/json'})
+              try:
+                  resp = urllib.request.urlopen(req, timeout=20)
+                  print(url, 'HTTP', resp.status)
+                  print(resp.read().decode('utf-8', errors='replace')[:1500])
+              except urllib.error.HTTPError as e:
+                  print(url, 'HTTP', e.code)
+                  print(e.read().decode('utf-8', errors='replace')[:500])
+              except Exception as e:
+                  print(url, 'ERR', e)
           PY
 
       - name: Probe minimal release creation
