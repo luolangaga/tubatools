@@ -36,6 +36,32 @@ public class HardwareDetectionTests
     }
 
     [Theory]
+    [InlineData("DIMM_A1", "DIMM_B1", 2, "双通道")]
+    [InlineData("DIMM_A1", "DIMM_A2", 1, "单通道")]
+    [InlineData("A1", "B2", 2, "双通道")]
+    [InlineData("DIMM_A1", "DIMM 1", 0, null)]
+    public void MemoryChannels_DimmSlotLettersCountPerControllerChannel(string first, string second, int count, string? expected)
+    {
+        Assert.Equal(count, HardwareInfoService.ResolveMemoryChannelCount([first, second]));
+        Assert.Equal(expected, HardwareInfoService.InferMemoryChannel([first, second]));
+    }
+
+    [Fact]
+    public void MemoryChannels_FourDimmsOnDualChannelBoardAreStillDualChannel()
+    {
+        Assert.Equal("双通道", HardwareInfoService.InferMemoryChannel(
+            ["DIMM_A1", "DIMM_A2", "DIMM_B1", "DIMM_B2"]));
+    }
+
+    [Theory]
+    [InlineData("Dual", "双通道")]
+    [InlineData("Single", "单通道")]
+    [InlineData("Quad Channel", "四通道")]
+    [InlineData("Dual Channel", "双通道")]
+    public void CpuzChannelNames_AreNormalizedForDisplay(string raw, string expected)
+        => Assert.Equal(expected, HardwareInfoService.NormalizeMemoryChannel(raw));
+
+    [Theory]
     [InlineData(false, false, true, true, true)]
     [InlineData(false, false, true, false, null)]
     [InlineData(false, true, true, false, true)]

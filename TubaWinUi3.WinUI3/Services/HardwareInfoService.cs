@@ -1064,11 +1064,17 @@ public static class HardwareInfoService
         if (!string.IsNullOrWhiteSpace(manufacturer)) parts.Add(manufacturer);
         parts.Add($"{totalBytes / 1024d / 1024d / 1024d:0.#}GB");
         if (speedLabel.Length > 0) parts.Add(speedLabel);
-        var (bandwidthRate, busBits) = ReadMemoryBusInfo(modules);
+        var channelCount = ResolveMemoryChannelCount(modules.Select(item => Get(item, "DeviceLocator")));
+        // 单条内存只可能工作在单通道；其余情况必须有插槽命名依据，不能按内存条数顶替。
+        if (channelCount == 0 && modules.Count == 1) channelCount = 1;
+        var (bandwidthRate, moduleWidthBits) = ReadMemoryBusInfo(modules);
+        var busBits = HardwareDisplayPolicy.ComputeMemoryBusBits(channelCount, moduleWidthBits);
+        var channelLabel = HardwareDisplayPolicy.FormatMemoryChannel(channelCount);
+        if (channelLabel != null) parts.Add(channelLabel);
         if (busBits > 0) parts.Add($"{busBits}-bit");
         var memoryBandwidth = HardwareDisplayPolicy.ComputeMemoryBandwidthGbs(bandwidthRate, busBits);
         if (memoryBandwidth > 0) parts.Add($"理论带宽 {HardwareDisplayPolicy.FormatMemoryBandwidth(memoryBandwidth)}");
-        parts.Add(HardwareDisplayPolicy.FormatMemoryDevices(modules.Count, totalSlots, memType));
+        parts.Add(HardwareDisplayPolicy.FormatMemoryDevices(modules.Count, memType));
 
         var result = Item("内存", string.Join(" ", parts));
         // 板载 LPDDR 的逻辑设备并不等于独立内存条，保持一张完整的板载内存卡片。
@@ -1108,10 +1114,10 @@ public static class HardwareInfoService
         return ToInt(Get(item, "ConfiguredClockSpeed"));
     }
 
-    /// <summary>总位宽 = 各已插内存 DataWidth 之和（DDR5 单条 64 bit，LPDDR 常见 16 bit×多颗）。</summary>
-    private static (int TransferRateMt, int BusBits) ReadMemoryBusInfo(IEnumerable<ManagementBaseObject> modules)
+    /// <summary>返回最高传输速率与单条数据位宽；整机位宽还要乘控制器通道数，不能把各条位宽相加。</summary>
+    private static (int TransferRateMt, int ModuleWidthBits) ReadMemoryBusInfo(IEnumerable<ManagementBaseObject> modules)
     {
-        int transferRate = 0, busBits = 0;
+        int transferRate = 0, moduleWidth = 0;
         foreach (var module in modules)
         {
             if (ToLong(Get(module, "Capacity")) <= 0) continue;
@@ -1119,7 +1125,7 @@ public static class HardwareInfoService
             var width = ToInt(Get(module, "DataWidth"));
             if (width <= 0) width = ToInt(Get(module, "TotalWidth"));
             if (width <= 0) continue;
-            busBits += width;
+            moduleWidth = Math.Max(moduleWidth, width);
 
             var rate = GetMemoryConfiguredClockSpeed(module);
             if (rate <= 0) rate = ToInt(Get(module, "Speed"));
@@ -1127,7 +1133,7 @@ public static class HardwareInfoService
             transferRate = Math.Max(transferRate, rate);
         }
 
-        return (transferRate, busBits);
+        return (transferRate, moduleWidth);
     }
 
     internal static string? CleanMemManufacturer(string? raw)
@@ -2390,7 +2396,11 @@ public static class HardwareInfoService
         var memType = ToInt(modules.Select(item => Get(item, "SMBIOSMemoryType")).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)));
         var typeLabel = GetMemoryTypeLabel(memType);
 
-        var (bandwidthRate, busBits) = ReadMemoryBusInfo(modules);
+        var channelCount = ResolveMemoryChannelCount(modules.Select(item => Get(item, "DeviceLocator")));
+        // 单条内存只可能工作在单通道；其余情况必须有插槽命名依据，不能按内存条数顶替。
+        if (channelCount == 0 && modules.Count == 1) channelCount = 1;
+        var (bandwidthRate, moduleWidthBits) = ReadMemoryBusInfo(modules);
+        var busBits = HardwareDisplayPolicy.ComputeMemoryBusBits(channelCount, moduleWidthBits);
         var memoryBandwidth = HardwareDisplayPolicy.ComputeMemoryBandwidthGbs(bandwidthRate, busBits);
 
         var detail = new MemoryDetail
@@ -2399,7 +2409,7 @@ public static class HardwareInfoService
             MemoryType = typeLabel,
             BusWidth = busBits > 0 ? $"{busBits}-bit" : null,
             Bandwidth = memoryBandwidth > 0 ? HardwareDisplayPolicy.FormatMemoryBandwidth(memoryBandwidth) : null,
-            ChannelMode = InferMemoryChannel(modules.Select(mod => Get(mod, "DeviceLocator"))),
+            ChannelMode = HardwareDisplayPolicy.FormatMemoryChannel(channelCount),
             ChannelModeInferred = true,
             MaxCapacity = ReadMaxMemoryCapacity(),
             TotalSlots = totalSlots,
@@ -3295,29 +3305,57 @@ public static class HardwareInfoService
         return null;
     }
 
-    /// <summary>按 BIOS 的 Channel 名称推测；Controller 编号不计作额外通道，不能据此确定运行模式。</summary>
-    internal static string? InferMemoryChannel(IEnumerable<string?> locators)
+    /// <summary>按 BIOS 插槽命名推断控制器通道数；Controller 编号不计作额外通道，无法确认时返回 0。</summary>
+    internal static int ResolveMemoryChannelCount(IEnumerable<string?> locators)
     {
         var channels = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var locator in locators)
         {
-            if (string.IsNullOrWhiteSpace(locator)) return null;
-            var match = Regex.Match(locator, @"(?<![a-z0-9])channel[\s_\-]*([a-z]|\d+)(?=$|[\s_\-])", RegexOptions.IgnoreCase);
-            if (!match.Success) return null;
-            channels.Add(match.Groups[1].Value);
+            if (string.IsNullOrWhiteSpace(locator)) return 0;
+            var channel = MatchChannelKey(locator);
+            if (channel is null) return 0;
+            channels.Add(channel);
         }
 
-        if (channels.Count == 0) return null;
+        return channels.Count;
+    }
 
-        return channels.Count switch
+    private static string? MatchChannelKey(string locator)
+    {
+        // BIOS 明确给出的通道名，如 ChannelA / Channel0（Controller 编号不参与）。
+        var channel = Regex.Match(locator, @"(?<![a-z0-9])channel[\s_\-]*([a-z]|\d+)(?=$|[\s_\-])", RegexOptions.IgnoreCase);
+        if (channel.Success) return channel.Groups[1].Value;
+
+        // 华硕等主板的 DIMM_A1 / DIMM_B2：字母是通道，数字是同一通道里的槽位。
+        var slot = Regex.Match(locator, @"(?<![a-z0-9])dimm[\s_\-]*([a-z])(?:\d+)?(?=$|[\s_\-])", RegexOptions.IgnoreCase);
+        if (slot.Success) return slot.Groups[1].Value;
+
+        // 部分 BIOS 只给 A1 / B2 这类裸槽位名。
+        var bare = Regex.Match(locator.Trim(), @"^([a-z])\d$", RegexOptions.IgnoreCase);
+        return bare.Success ? bare.Groups[1].Value : null;
+    }
+
+    internal static string? InferMemoryChannel(IEnumerable<string?> locators)
+        => HardwareDisplayPolicy.FormatMemoryChannel(ResolveMemoryChannelCount(locators));
+
+    /// <summary>CPU-Z 的 CHANNELS 值（Single / Dual / 2 Channels…）统一成应用内的中文叫法。</summary>
+    internal static string? NormalizeMemoryChannel(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+
+        var text = value.Trim();
+        var count = text.ToLowerInvariant() switch
         {
-            1 => "单通道",
-            2 => "双通道",
-            3 => "三通道",
-            4 => "四通道",
-            _ => $"{channels.Count} 通道",
+            "single" or "single channel" or "1 channel" => 1,
+            "dual" or "dual channel" or "2 channels" => 2,
+            "triple" or "triple channel" or "3 channels" => 3,
+            "quad" or "quad channel" or "4 channels" => 4,
+            "octa" or "octa channel" or "8 channels" => 8,
+            _ => 0
         };
+
+        return count > 0 ? HardwareDisplayPolicy.FormatMemoryChannel(count) : text;
     }
 
     private static string? ReadMaxMemoryCapacity()

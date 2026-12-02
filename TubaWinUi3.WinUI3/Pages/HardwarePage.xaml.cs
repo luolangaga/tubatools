@@ -457,7 +457,7 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
             ShowSections(sections, isFinal: true);
 
             var useCpuz = AppSettings.GetBool("UseCpuzDataSource", false);
-            HardwareSourceText.Text = $"数据来源：{(useCpuz && CpuzInfoService.CachedInfo is not null ? "WMI / DXGI，CPU-Z 补充" : "WMI / DXGI")} / LibreHardwareMonitor · 系统查询时间：{HardwareInfoService.LastCapturedAt:f}。温度为本次刷新读数；共享显存为上限，内存设备数不代表可更换插槽。";
+            HardwareSourceText.Text = $"数据来源：{(useCpuz && CpuzInfoService.CachedInfo is not null ? "WMI / DXGI，CPU-Z 补充" : "WMI / DXGI")} / LibreHardwareMonitor · 系统查询时间：{HardwareInfoService.LastCapturedAt:f}。温度为本次刷新读数；共享显存为上限。";
             UpdateDiagramSource();
             StatusBar.IsOpen = false;
         }

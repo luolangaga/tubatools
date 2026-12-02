@@ -14,11 +14,20 @@ public class ToolExperienceTests
     [Theory]
     [InlineData(9600, 128, 153.6)]   // LPDDR5X-9600，8×16-bit
     [InlineData(5600, 128, 89.6)]    // DDR5-5600，双通道
+    [InlineData(3600, 128, 57.6)]    // DDR4-3600，双通道（4 条内存不能算成 256-bit）
     [InlineData(3200, 64, 25.6)]     // DDR4-3200，单通道
     [InlineData(0, 128, 0)]
     [InlineData(9600, 0, 0)]
     public void TheoreticalBandwidthFollowsTransferRateAndBusWidth(int transferRateMt, int busBits, double expected)
         => Assert.Equal(expected, HardwareDisplayPolicy.ComputeMemoryBandwidthGbs(transferRateMt, busBits), 3);
+    [Theory]
+    [InlineData(2, 64, 128)]   // 双通道 × 64-bit
+    [InlineData(1, 64, 64)]
+    [InlineData(4, 64, 256)]   // 四通道平台仍按通道数计算
+    [InlineData(0, 64, 0)]     // 通道未知时不猜
+    [InlineData(2, 0, 0)]
+    public void MemoryBusWidthFollowsChannelCountNotModuleCount(int channelCount, int moduleWidthBits, int expected)
+        => Assert.Equal(expected, HardwareDisplayPolicy.ComputeMemoryBusBits(channelCount, moduleWidthBits));
     [Fact]
     public void DiscreteGpuShowsDedicatedCapacity()
         => Assert.Equal("专用 8 GB", HardwareDisplayPolicy.FormatGpuMemory(8UL * 1024 * 1024 * 1024, 16UL * 1024 * 1024 * 1024));
@@ -33,11 +42,18 @@ public class ToolExperienceTests
     [Fact]
     public void LpddrDevicesDoNotClaimReplaceableSlots()
     {
-        var text = HardwareDisplayPolicy.FormatMemoryDevices(8, 8, 35);
+        var text = HardwareDisplayPolicy.FormatMemoryDevices(8, 35);
         Assert.Contains("板载", text); Assert.DoesNotContain("8/8", text);
     }
     [Fact]
-    public void Ddr5DoesNotClaimSolderedMemory() => Assert.DoesNotContain("板载", HardwareDisplayPolicy.FormatMemoryDevices(2, 4, 34));
+    public void Ddr5DoesNotClaimSolderedMemory() => Assert.DoesNotContain("板载", HardwareDisplayPolicy.FormatMemoryDevices(2, 34));
+    [Fact]
+    public void MemoryDeviceCountIsReportedAsSticks()
+    {
+        var text = HardwareDisplayPolicy.FormatMemoryDevices(4, 26);
+        Assert.Contains("4 条内存", text);
+        Assert.DoesNotContain("通道", text);
+    }
     [Theory]
     [InlineData("tool.exe")]
     [InlineData("tool.lnk")]
