@@ -144,7 +144,9 @@ begin
 end;
 
 // 安装后确认程序本体完整（Issue #281）。与主程序 Services/InstallIntegrityCheck.RequiredFiles
-// 使用同一份清单：缺任何一个，下次启动都会在 MainWindow.InitializeComponent 抛 XamlParseException。
+// 使用同一份清单：缺任何一个，启动时都可能抛 XamlParseException。
+// 当前 WinUI 构建把 MainWindow/App 的 XAML 编译产物并入 TubaWinUi3.pri 与主程序集，
+// publish 目录不再生成独立的 *.xbf；这里只检查真正落盘的文件，避免把正常安装误判成半套文件。
 // 注意 Inno Pascal Script 不支持嵌套函数，逐项检查写成带 var 参数的顶层 procedure。
 procedure TubaRequireFile(const FileName: String; MinBytes: Int64; var Missing: String);
 var
@@ -167,9 +169,7 @@ begin
   Missing := '';
   TubaRequireFile('TubaWinUi3.exe', 0, Missing);
   TubaRequireFile('TubaWinUi3.dll', 262144, Missing);
-  TubaRequireFile('MainWindow.xbf', 1024, Missing);
-  TubaRequireFile('App.xbf', 256, Missing);
-  TubaRequireFile('TubaWinUi3.pri', 65536, Missing);
+  TubaRequireFile('TubaWinUi3.pri', 1048576, Missing);
   TubaRequireFile('Microsoft.ui.xaml.dll', 1048576, Missing);
   TubaRequireFile('Microsoft.WindowsAppRuntime.dll', 262144, Missing);
 

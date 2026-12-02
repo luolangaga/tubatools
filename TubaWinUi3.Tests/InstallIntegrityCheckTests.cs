@@ -1,11 +1,13 @@
+using System.Text.RegularExpressions;
 using TubaWinUi3.Services;
 
 namespace TubaWinUi3.Tests;
 
 /// <summary>
-/// Issue #281：XamlParseException 的根因是安装目录里「半套文件」——主窗口 XBF、资源包、
+/// Issue #281：XamlParseException 的根因是安装目录里「半套文件」——资源包、
 /// 运行时 DLL 中任意一个缺失或只剩空壳。这里锁死检查逻辑：能点名出问题的文件，
 /// 且对完整目录保持安静（不能给正常安装误报）。
+/// 当前 WinUI 构建不再生成独立 *.xbf（已并入 PRI/主程序集），所以清单里也不要求它们。
 /// </summary>
 public class InstallIntegrityCheckTests
 {
@@ -27,9 +29,7 @@ public class InstallIntegrityCheckTests
     {
         Write(dir, "TubaWinUi3.exe", 350_000);
         Write(dir, "TubaWinUi3.dll", 400_000);
-        Write(dir, "MainWindow.xbf", 2_000);
-        Write(dir, "App.xbf", 1_000);
-        Write(dir, "TubaWinUi3.pri", 100_000);
+        Write(dir, "TubaWinUi3.pri", 1_100_000);
         Write(dir, "Microsoft.ui.xaml.dll", 2_000_000);
         Write(dir, "Microsoft.WindowsAppRuntime.dll", 500_000);
     }
@@ -98,18 +98,18 @@ public class InstallIntegrityCheckTests
     }
 
     [Fact]
-    public void Inspect_MissingMainWindowXbf_IsReportedByName()
+    public void Inspect_MissingResourcePri_IsReportedByName()
     {
         var dir = NewTempDir();
         try
         {
             WriteCompleteInstall(dir);
-            File.Delete(Path.Combine(dir, "MainWindow.xbf"));
+            File.Delete(Path.Combine(dir, "TubaWinUi3.pri"));
 
             var problems = InstallIntegrityCheck.Inspect(dir, SameVersion);
 
             Assert.Single(problems);
-            Assert.Equal("MainWindow.xbf", problems[0].Name);
+            Assert.Equal("TubaWinUi3.pri", problems[0].Name);
             Assert.Contains("缺失", problems[0].Reason);
         }
         finally
@@ -146,36 +146,13 @@ public class InstallIntegrityCheckTests
         try
         {
             WriteCompleteInstall(dir);
-            Write(dir, "App.xbf", 0);
+            Write(dir, "TubaWinUi3.dll", 0);
 
             var problems = InstallIntegrityCheck.Inspect(dir, SameVersion);
 
-            var app = Assert.Single(problems);
-            Assert.Equal("App.xbf", app.Name);
-            Assert.Contains("为空", app.Reason);
-        }
-        finally
-        {
-            Directory.Delete(dir, recursive: true);
-        }
-    }
-
-    [Fact]
-    public void Inspect_XmlSourceCopiedInsteadOfXbf_IsReported()
-    {
-        var dir = NewTempDir();
-        try
-        {
-            WriteCompleteInstall(dir);
-            // 有人把 XAML 源文件误拷成 .xbf：体积够大也会在 LoadComponent 时解析失败
-            File.WriteAllText(Path.Combine(dir, "MainWindow.xbf"),
-                "<Window x:Class=\"TubaWinUi3.MainWindow\">" + new string(' ', 4096) + "</Window>");
-
-            var problems = InstallIntegrityCheck.Inspect(dir, SameVersion);
-
-            var xbf = Assert.Single(problems);
-            Assert.Equal("MainWindow.xbf", xbf.Name);
-            Assert.Contains("XML", xbf.Reason);
+            var dll = Assert.Single(problems);
+            Assert.Equal("TubaWinUi3.dll", dll.Name);
+            Assert.Contains("为空", dll.Reason);
         }
         finally
         {
@@ -232,16 +209,20 @@ public class InstallIntegrityCheckTests
     [Fact]
     public void RequiredFiles_CoverStartupCriticalArtifacts()
     {
-        Assert.Contains("MainWindow.xbf", InstallIntegrityCheck.RequiredFiles);
-        Assert.Contains("App.xbf", InstallIntegrityCheck.RequiredFiles);
         Assert.Contains("TubaWinUi3.pri", InstallIntegrityCheck.RequiredFiles);
         Assert.Contains("TubaWinUi3.dll", InstallIntegrityCheck.RequiredFiles);
+        Assert.DoesNotContain("MainWindow.xbf", InstallIntegrityCheck.RequiredFiles);
+        Assert.DoesNotContain("App.xbf", InstallIntegrityCheck.RequiredFiles);
     }
 
     /// <summary>安装器脚本（installer*.iss）的检查清单必须与这里同源，不能一边加文件另一边漏掉。</summary>
     [Fact]
     public void InstallerScripts_CheckTheSameCriticalFiles()
     {
+        var expected = InstallIntegrityCheck.RequiredFiles
+            .OrderBy(name => name, StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+
         foreach (var name in new[] { "installer.iss", "installer-x64.iss", "installer-x86.iss", "installer-arm64.iss" })
         {
             var path = Path.Combine(TestPaths.RepoRoot, name);
@@ -249,8 +230,13 @@ public class InstallIntegrityCheckTests
             var script = File.ReadAllText(path);
 
             Assert.Contains("AppMutex=TubaWinUi3.MainInstance", script);
-            foreach (var required in new[] { "MainWindow.xbf", "App.xbf", "TubaWinUi3.pri" })
-                Assert.Contains($"'{required}'", script);
+
+            var declared = Regex.Matches(script, @"TubaRequireFile\('([^']+)'")
+                .Select(match => match.Groups[1].Value)
+                .OrderBy(file => file, StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            Assert.Equal(expected, declared);
         }
     }
 }
