@@ -1,0 +1,52 @@
+name: Restore GitHub Release 1.9.3
+
+on:
+  push:
+    paths:
+      - .github/workflows/restore-release-1.9.3.yml
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download 1.9.3 release artifacts
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh run download 46912170935 -D artifacts
+
+      - name: Stage assets with release filenames
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          cp "$(find artifacts/installer-x64 -name '*.exe' -print -quit)" out/TubaWinUi3_Setup_1.9.3_x64.exe
+          cp "$(find artifacts/installer-arm64 -name '*.exe' -print -quit)" out/TubaWinUi3_Setup_1.9.3_arm64.exe
+          cp "$(find artifacts/portable-x64 -name '*.zip' -print -quit)" out/TubaWinUi3_Portable_1.9.3_x64.zip
+          cp "$(find artifacts/portable-arm64 -name '*.zip' -print -quit)" out/TubaWinUi3_Portable_1.9.3_arm64.zip
+          cp "$(find artifacts/lite-x64 -name '*.zip' -print -quit)" out/TubaWinUi3_Lite_1.9.3_x64.zip
+          cp "$(find artifacts/tools-zip -name '*.zip' -print -quit)" out/Tools.zip
+          cp "$(find artifacts/tools-lite-zip -name '*.zip' -print -quit)" out/Tools_Lite.zip
+          ls -lh out
+          sha256sum out/*
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          gh release create v1.9.3 \
+            --title "图吧工具箱CE v1.9.3" \
+            --notes-file .github/release-notes-1.9.3.md \
+            --latest \
+            out/TubaWinUi3_Setup_1.9.3_x64.exe \
+            out/TubaWinUi3_Setup_1.9.3_arm64.exe \
+            out/TubaWinUi3_Portable_1.9.3_x64.zip \
+            out/TubaWinUi3_Portable_1.9.3_arm64.zip \
+            out/TubaWinUi3_Lite_1.9.3_x64.zip \
+            out/Tools.zip \
+            out/Tools_Lite.zip
