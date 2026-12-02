@@ -185,14 +185,14 @@ public class ShellTabTitleTests
     }
 
     [Fact]
-    public void TabsAreOffByDefaultAndToggleableFromSettings()
+    public void TabsAreOnByDefaultAndToggleableFromSettings()
     {
         var tabs = File.ReadAllText(Path.Combine(AppRoot, "MainWindow.Tabs.cs"));
         var settingsXaml = File.ReadAllText(Path.Combine(AppRoot, "Pages", "SettingsPage.xaml"));
         var settingsCode = File.ReadAllText(Path.Combine(AppRoot, "Pages", "SettingsPage.xaml.cs"));
 
-        // 默认关闭：用户明确要求「这个模式默认改成关闭」
-        Assert.Contains("internal const bool TabsEnabledDefault = false;", tabs);
+        // 默认开启：用户要求「默认打开软件的多标签页开关」
+        Assert.Contains("internal const bool TabsEnabledDefault = true;", tabs);
         Assert.Contains("AppSettings.GetBool(TabsEnabledSettingKey, TabsEnabledDefault)", tabs);
 
         // 设置页有开关，并且走 AppSettings 立刻作用到主窗口

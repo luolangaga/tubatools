@@ -4842,7 +4842,6 @@ else then stroke=#888888 visible=true
   <data name="Persistence_ErrorTitle" xml:space="preserve"><value>保存失败</value></data>
   <data name="Persistence_SettingsError" xml:space="preserve"><value>设置保存失败，请检查数据目录权限和剩余空间后重试。</value></data>
   <data name="Persistence_FavoritesError" xml:space="preserve"><value>收藏保存失败，请检查数据目录权限和剩余空间后重试。</value></data>
-  <data name="Hw_PortsButton.Content" xml:space="preserve"><value>接口支持</value></data>
   <data name="HwPorts_Hint" xml:space="preserve"><value>已排除内置 USB 设备和外接集线器，并合并 USB 2/3 配对端口。系统报告可能包含未接线端口，因此只展示接口能力，不将逻辑端口数当作机身插孔数。速率为标准信号速率，非文件传输速度。</value></data>
   <data name="HwPorts_Empty" xml:space="preserve"><value>系统未报告可用的接口信息；这不代表设备没有接口。</value></data>
   <data name="HwPorts_Usb3" xml:space="preserve"><value>USB 3.x（支持 SuperSpeed 5 Gb/s；更高速率上限未报告）</value></data>
@@ -4868,7 +4867,6 @@ else then stroke=#888888 visible=true
   <data name="HwPorts_Group_Display" xml:space="preserve"><value>当前显示连接</value></data>
   <data name="HwPorts_Group_PnP" xml:space="preserve"><value>USB4 / 雷电控制器</value></data>
   <data name="HwPorts_Group_Network" xml:space="preserve"><value>有线网络连接</value></data>
-  <data name="Hw_PortsLabel.Text" xml:space="preserve"><value>接口支持</value></data>
   <data name="HwPorts_UsbOther" xml:space="preserve"><value>USB（其他形态）</value></data>
   <data name="HwPorts_Usb3Summary" xml:space="preserve"><value>USB 3.x · 5 Gb/s 或更高</value></data>
   <data name="Builtin_plugins_Name" xml:space="preserve"><value>插件</value></data>

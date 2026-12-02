@@ -29,11 +29,11 @@ public sealed partial class MainWindow
 {
     private const int TabFrameCacheSize = 10;
 
-    /// <summary>设置键：是否启用资源管理器式多标签页（默认关闭，可在设置页开启）。</summary>
+    /// <summary>设置键：是否启用资源管理器式多标签页（默认开启，可在设置页关闭）。</summary>
     internal const string TabsEnabledSettingKey = "ShellTabsEnabled";
 
     /// <summary>多标签开启时默认值；关闭后标题栏恢复显示窗口标题。</summary>
-    internal const bool TabsEnabledDefault = false;
+    internal const bool TabsEnabledDefault = true;
 
     private readonly List<ShellTab> _tabs = [];
 
@@ -80,7 +80,7 @@ public sealed partial class MainWindow
     }
 
     /// <summary>
-    /// 多标签开关（设置页「启动和行为 → 多标签页」，默认关闭）。
+    /// 多标签开关（设置页「启动和行为 → 多标签页」，默认开启）。
     /// 开启：标题栏左侧换成标签条，窗口标题文字隐藏（标签本身已经说明当前页面）。
     /// 关闭：标签条隐藏、恢复窗口标题，并只保留当前标签，其余标签的页面走清理后丢弃。
     /// </summary>

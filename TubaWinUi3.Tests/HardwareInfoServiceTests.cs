@@ -475,8 +475,8 @@ public class HardwareInfoServiceTests
     [Fact]
     public void ComposeDetailRows_LoadedRowsFirstThenPendingPlaceholders()
     {
-        var items = new HardwareInfoItem?[11];
-        var completed = new bool[11];
+        var items = new HardwareInfoItem?[10];
+        var completed = new bool[10];
 
         // 只完成「内存」和「主板」：已完成的按规范顺序在前，其余必备项以占位行排在末尾。
         items[2] = new HardwareInfoItem { Label = "内存", Value = "32 GB" };
@@ -492,15 +492,15 @@ public class HardwareInfoServiceTests
         Assert.DoesNotContain(rows, row => row.Label is "NPU" or "电池");
         // 未完成的必备项都在，且顺序与规范顺序一致。
         Assert.Equal(
-            new[] { "处理器", "显卡", "显示器", "硬盘", "声卡", "网卡", "接口支持" },
+            new[] { "处理器", "显卡", "显示器", "硬盘", "声卡", "网卡" },
             rows.Skip(2).Select(row => row.Label));
     }
 
     [Fact]
     public void ComposeDetailRows_AllCompleted_HasNoPendingRows()
     {
-        var items = new HardwareInfoItem?[11];
-        var completed = new bool[11];
+        var items = new HardwareInfoItem?[10];
+        var completed = new bool[10];
         for (var i = 0; i < items.Length; i++)
         {
             completed[i] = true;
@@ -511,7 +511,7 @@ public class HardwareInfoServiceTests
 
         var rows = HardwareInfoService.ComposeDetailRows(items, completed);
 
-        Assert.Equal(9, rows.Count);
+        Assert.Equal(8, rows.Count);
         Assert.DoesNotContain(rows, row => row.IsPending);
     }
 

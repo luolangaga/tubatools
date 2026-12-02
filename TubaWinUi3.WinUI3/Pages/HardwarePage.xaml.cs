@@ -546,8 +546,6 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
                 item.Value = pendingText;
                 continue;
             }
-            if (item.PortCapabilities is not null)
-                item.Value = HardwarePortService.BuildSummary(item.PortCapabilities!);
             // 采集失败的行按当前语言显示失败文案（服务层只给标记，值仍是中文数据值）。
             if (item.IsFailed)
                 item.Value = LocalizationService.L("Hw_ReadFailedValue", "读取失败");
@@ -556,7 +554,6 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
                 _fillingLabels.Add(item.Label);
             _shownValues[item.Label] = item.Value;
         }
-        SettingsStylePorts.Text = details.FirstOrDefault(item => item.Label == "接口支持")?.Value ?? "";
 
         SetCardText(ModelText, SummaryValue(summary, "设备型号", pendingText));
         SetCardText(SystemText, SummaryValue(system, "系统", pendingText));

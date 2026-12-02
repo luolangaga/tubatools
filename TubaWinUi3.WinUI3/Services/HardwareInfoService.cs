@@ -594,7 +594,6 @@ public static class HardwareInfoService
                     IsVerified = item.IsVerified,
                     SupplementalValue = item.SupplementalValue,
                     DeviceValues = item.DeviceValues.ToArray(),
-                    PortCapabilities = item.PortCapabilities?.ToArray(),
                     IsPending = item.IsPending,
                     IsFailed = item.IsFailed
                 });
@@ -744,11 +743,11 @@ public static class HardwareInfoService
 
     /// <summary>详情行的规范顺序。快照里已完成的项按它排列，最终列表也按它落盘。</summary>
     private static readonly string[] DetailRowLabels =
-        ["主板", "处理器", "内存", "显卡", "NPU", "显示器", "硬盘", "电池", "声卡", "网卡", "接口支持"];
+        ["主板", "处理器", "内存", "显卡", "NPU", "显示器", "硬盘", "电池", "声卡", "网卡"];
 
     /// <summary>可能不存在的行（NPU / 电池）：没有结果时直接不展示，因此也不生成占位行。</summary>
     private static readonly bool[] DetailRowOptional =
-        [false, false, false, false, true, false, false, true, false, false, false];
+        [false, false, false, false, true, false, false, true, false, false];
 
     /// <summary>
     /// 生成一帧详情行：已完成的按规范顺序排在前面，未完成的（仅必备项）以占位行排在末尾。
@@ -879,21 +878,12 @@ public static class HardwareInfoService
             collector.Track(9, Task.Run(() => DeviceItem("网卡", DeviceNames("Win32_NetworkAdapter WHERE PhysicalAdapter = TRUE", item =>
                 IsTrue(item, "PhysicalAdapter") &&
                 !ContainsAny(Get(item, "Name"), "Virtual", "Bluetooth", "WAN Miniport"))))),
-            collector.Track(10, Task.Run(BuildPortsItem)),
         };
 
         Task.WaitAll(tracked);
 
         foreach (var row in collector.BuildFinal())
             section.Items.Add(row);
-    }
-
-    private static HardwareInfoItem BuildPortsItem()
-    {
-        var ports = HardwarePortService.Read();
-        var item = Item("接口支持", HardwarePortService.BuildSummary(ports));
-        item.PortCapabilities = ports;
-        return item;
     }
 
     private static HardwareInfoItem? BuildNpuItem(Task<HardwareInfoItem> cpuTask)

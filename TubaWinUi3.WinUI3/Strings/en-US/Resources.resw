@@ -4826,7 +4826,6 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Persistence_ErrorTitle" xml:space="preserve"><value>Save failed</value></data>
   <data name="Persistence_SettingsError" xml:space="preserve"><value>Settings could not be saved. Check folder permissions and free disk space, then retry.</value></data>
   <data name="Persistence_FavoritesError" xml:space="preserve"><value>Favorites could not be saved. Check folder permissions and free disk space, then retry.</value></data>
-  <data name="Hw_PortsButton.Content" xml:space="preserve"><value>Ports &amp; connections</value></data>
   <data name="HwPorts_Hint" xml:space="preserve"><value>Internal USB devices and external hubs are excluded, and USB 2/3 companion ports are merged. Firmware may report unwired ports, so only capabilities are shown; logical port counts are not physical socket counts. Rates are standard signaling rates, not file transfer speeds.</value></data>
   <data name="HwPorts_Empty" xml:space="preserve"><value>The system did not report interface information. This does not mean the device has no ports.</value></data>
   <data name="HwPorts_Usb3" xml:space="preserve"><value>USB 3.x (SuperSpeed 5 Gb/s supported; higher maximum not reported)</value></data>
@@ -4852,7 +4851,6 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="HwPorts_Group_Display" xml:space="preserve"><value>Current display connections</value></data>
   <data name="HwPorts_Group_PnP" xml:space="preserve"><value>USB4 / Thunderbolt controllers</value></data>
   <data name="HwPorts_Group_Network" xml:space="preserve"><value>Wired network connections</value></data>
-  <data name="Hw_PortsLabel.Text" xml:space="preserve"><value>Ports</value></data>
   <data name="HwPorts_UsbOther" xml:space="preserve"><value>USB (other connectors)</value></data>
   <data name="HwPorts_Usb3Summary" xml:space="preserve"><value>USB 3.x · 5 Gb/s or higher</value></data>
   <data name="Builtin_plugins_Name" xml:space="preserve"><value>Plugins</value></data>

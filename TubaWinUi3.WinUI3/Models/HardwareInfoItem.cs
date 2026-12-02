@@ -16,8 +16,6 @@ public sealed class HardwareInfoItem
     /// <summary>独立物理设备的完整描述；经典版仍使用聚合的 Value，全景按设备逐张展示。</summary>
     public IReadOnlyList<string> DeviceValues { get; set; } = [];
 
-    public IReadOnlyList<HardwarePortInfo>? PortCapabilities { get; set; }
-
     /// <summary>该行数据仍在采集中：界面显示为占位文案，并排在列表末尾。</summary>
     public bool IsPending { get; init; }
 
