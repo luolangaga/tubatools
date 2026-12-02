@@ -12,11 +12,13 @@
     <IlcTreatWarningsAsErrors>true</IlcTreatWarningsAsErrors>
     <CetCompat>false</CetCompat>
     <Platforms>x64;ARM64;AnyCPU</Platforms>
+    <!-- ILCompiler 与运行时包必须同一补丁版本：runner 的运行时包会随镜像前进，
+         只钉 ILCompiler 会在 Native AOT 发布时报 System.Private.CoreLib 版本冲突。 -->
+    <RuntimeFrameworkVersion>8.0.34</RuntimeFrameworkVersion>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- Keep the .NET 8 compiler/runtime pack on the patched version across SDKs. -->
-    <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler" ILCompilerPackVersion="8.0.33" />
+    <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler" ILCompilerPackVersion="8.0.34" />
     <PackageReference Include="Spectre.Console" Version="0.57.2" />
     <Compile Include="..\TubaWinUi3.WinUI3\Services\FurMarkLaunchPath.cs" Link="Services\FurMarkLaunchPath.cs" />
   </ItemGroup>
