@@ -1064,11 +1064,12 @@ public static class HardwareInfoService
         if (!string.IsNullOrWhiteSpace(manufacturer)) parts.Add(manufacturer);
         parts.Add($"{totalBytes / 1024d / 1024d / 1024d:0.#}GB");
         if (speedLabel.Length > 0) parts.Add(speedLabel);
-        var channelCount = ResolveMemoryChannelCount(modules.Select(item => Get(item, "DeviceLocator")));
+        var solderedMemory = HardwareDisplayPolicy.IsSolderedMemory(memType);
+        var channelCount = solderedMemory ? 0 : ResolveMemoryChannelCount(modules.Select(item => Get(item, "DeviceLocator")));
         // 单条内存只可能工作在单通道；其余情况必须有插槽命名依据，不能按内存条数顶替。
-        if (channelCount == 0 && modules.Count == 1) channelCount = 1;
-        var (bandwidthRate, moduleWidthBits) = ReadMemoryBusInfo(modules);
-        var busBits = HardwareDisplayPolicy.ComputeMemoryBusBits(channelCount, moduleWidthBits);
+        if (!solderedMemory && channelCount == 0 && modules.Count == 1) channelCount = 1;
+        var (bandwidthRate, moduleWidthBits, totalWidthBits) = ReadMemoryBusInfo(modules);
+        var busBits = HardwareDisplayPolicy.ResolveMemoryBusBits(memType, channelCount, moduleWidthBits, totalWidthBits);
         var channelLabel = HardwareDisplayPolicy.FormatMemoryChannel(channelCount);
         if (channelLabel != null) parts.Add(channelLabel);
         if (busBits > 0) parts.Add($"{busBits}-bit");
@@ -1078,7 +1079,7 @@ public static class HardwareInfoService
 
         var result = Item("内存", string.Join(" ", parts));
         // 板载 LPDDR 的逻辑设备并不等于独立内存条，保持一张完整的板载内存卡片。
-        if (modules.Count > 1 && memType is not (27 or 28 or 29 or 30 or 35))
+        if (modules.Count > 1 && !HardwareDisplayPolicy.IsSolderedMemory(memType))
             result.DeviceValues = modules.Select(module => Join(
                 CleanMemManufacturer(Get(module, "Manufacturer")), Get(module, "PartNumber"),
                 $"{ToLong(Get(module, "Capacity")) / 1024d / 1024d / 1024d:0.#} GB",
@@ -1114,10 +1115,10 @@ public static class HardwareInfoService
         return ToInt(Get(item, "ConfiguredClockSpeed"));
     }
 
-    /// <summary>返回最高传输速率与单条数据位宽；整机位宽还要乘控制器通道数，不能把各条位宽相加。</summary>
-    private static (int TransferRateMt, int ModuleWidthBits) ReadMemoryBusInfo(IEnumerable<ManagementBaseObject> modules)
+    /// <summary>返回最高传输速率、单条位宽与位宽合计；整机位宽要按 DIMM/板载颗粒分别计算，不能一律相加。</summary>
+    private static (int TransferRateMt, int ModuleWidthBits, int TotalWidthBits) ReadMemoryBusInfo(IEnumerable<ManagementBaseObject> modules)
     {
-        int transferRate = 0, moduleWidth = 0;
+        int transferRate = 0, moduleWidth = 0, totalWidth = 0;
         foreach (var module in modules)
         {
             if (ToLong(Get(module, "Capacity")) <= 0) continue;
@@ -1126,6 +1127,7 @@ public static class HardwareInfoService
             if (width <= 0) width = ToInt(Get(module, "TotalWidth"));
             if (width <= 0) continue;
             moduleWidth = Math.Max(moduleWidth, width);
+            totalWidth += width;
 
             var rate = GetMemoryConfiguredClockSpeed(module);
             if (rate <= 0) rate = ToInt(Get(module, "Speed"));
@@ -1133,7 +1135,7 @@ public static class HardwareInfoService
             transferRate = Math.Max(transferRate, rate);
         }
 
-        return (transferRate, moduleWidth);
+        return (transferRate, moduleWidth, totalWidth);
     }
 
     internal static string? CleanMemManufacturer(string? raw)
@@ -2396,11 +2398,12 @@ public static class HardwareInfoService
         var memType = ToInt(modules.Select(item => Get(item, "SMBIOSMemoryType")).FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)));
         var typeLabel = GetMemoryTypeLabel(memType);
 
-        var channelCount = ResolveMemoryChannelCount(modules.Select(item => Get(item, "DeviceLocator")));
+        var solderedMemory = HardwareDisplayPolicy.IsSolderedMemory(memType);
+        var channelCount = solderedMemory ? 0 : ResolveMemoryChannelCount(modules.Select(item => Get(item, "DeviceLocator")));
         // 单条内存只可能工作在单通道；其余情况必须有插槽命名依据，不能按内存条数顶替。
-        if (channelCount == 0 && modules.Count == 1) channelCount = 1;
-        var (bandwidthRate, moduleWidthBits) = ReadMemoryBusInfo(modules);
-        var busBits = HardwareDisplayPolicy.ComputeMemoryBusBits(channelCount, moduleWidthBits);
+        if (!solderedMemory && channelCount == 0 && modules.Count == 1) channelCount = 1;
+        var (bandwidthRate, moduleWidthBits, totalWidthBits) = ReadMemoryBusInfo(modules);
+        var busBits = HardwareDisplayPolicy.ResolveMemoryBusBits(memType, channelCount, moduleWidthBits, totalWidthBits);
         var memoryBandwidth = HardwareDisplayPolicy.ComputeMemoryBandwidthGbs(bandwidthRate, busBits);
 
         var detail = new MemoryDetail

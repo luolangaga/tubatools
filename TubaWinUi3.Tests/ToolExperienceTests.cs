@@ -28,6 +28,14 @@ public class ToolExperienceTests
     [InlineData(2, 0, 0)]
     public void MemoryBusWidthFollowsChannelCountNotModuleCount(int channelCount, int moduleWidthBits, int expected)
         => Assert.Equal(expected, HardwareDisplayPolicy.ComputeMemoryBusBits(channelCount, moduleWidthBits));
+    [Theory]
+    [InlineData(26, 2, 64, 256, 128)]   // 4 条 DDR4 插双通道板：128-bit，不是 256-bit
+    [InlineData(26, 4, 64, 256, 256)]   // 四通道平台仍按通道数计算
+    [InlineData(26, 0, 64, 256, 0)]     // 通道未知时不猜
+    [InlineData(35, 0, 16, 128, 128)]   // 板载 LPDDR：SMBIOS 设备是颗粒，位宽按颗粒累加
+    [InlineData(30, 0, 16, 64, 64)]
+    public void MemoryBusWidthDependsOnDimmOrSolderedMemory(int memoryType, int channelCount, int moduleWidthBits, int totalWidthBits, int expected)
+        => Assert.Equal(expected, HardwareDisplayPolicy.ResolveMemoryBusBits(memoryType, channelCount, moduleWidthBits, totalWidthBits));
     [Fact]
     public void DiscreteGpuShowsDedicatedCapacity()
         => Assert.Equal("专用 8 GB", HardwareDisplayPolicy.FormatGpuMemory(8UL * 1024 * 1024 * 1024, 16UL * 1024 * 1024 * 1024));
