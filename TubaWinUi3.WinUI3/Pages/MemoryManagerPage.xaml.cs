@@ -53,6 +53,21 @@ public sealed partial class MemoryManagerPage : Page
         SizeChanged += (_, _) => { bool narrow = ActualWidth < 680; Grid.SetColumn(Target, narrow ? 0 : 1); Grid.SetColumnSpan(Source, narrow ? 2 : 1); Grid.SetColumnSpan(Target, narrow ? 2 : 1); Grid.SetRow(Target, narrow ? 1 : 0); Grid.SetRow(DriveSpace, narrow ? 2 : 1); };
         DriveGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
     }
+    private bool _hostedMode;
+
+    /// <summary>被资源监视器宿主时：隐藏重复页头、收紧外边距。</summary>
+    internal bool HostedMode
+    {
+        get => _hostedMode;
+        set
+        {
+            _hostedMode = value;
+            if (!value) return;
+            Header.Visibility = Visibility.Collapsed;
+            BodyScroll.Padding = new Thickness(0, 0, 0, 8);
+        }
+    }
+
     private async void LoadedPage(object sender, RoutedEventArgs e)
     {
         if (_lifetime is not null) return;

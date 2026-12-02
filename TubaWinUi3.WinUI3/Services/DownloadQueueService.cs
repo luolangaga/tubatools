@@ -21,9 +21,17 @@ public static class DownloadQueueService
     private const int ChunkCount = 8;                 // 单文件分块数（服务器不支持 Range 时自动退化为单连接）
     private const int ParallelChunkCount = 4;         // 单文件同时活动的分块连接数
     private const int ProgressThrottleMs = 300;
-    private const string PartialSuffix = ".tubadl";             // 旧版手写引擎的半成品后缀，仅做兼容清理
-    private const string DownloaderPartialSuffix = ".download"; // Downloader 半成品侧车文件
+    internal const string PartialSuffix = ".tubadl";             // 旧版手写引擎的半成品后缀，仅做兼容清理
+    internal const string DownloaderPartialSuffix = ".download"; // Downloader 半成品侧车文件
     private static readonly JsonSerializerOptions _jsonOpts = new() { WriteIndented = true };
+
+    /// <summary>路径是否是下载队列留下的半成品侧车文件（不是可用的工具内容）。</summary>
+    internal static bool IsPartialArtifact(string path)
+    {
+        var name = Path.GetFileName(path);
+        return name.EndsWith(DownloaderPartialSuffix, StringComparison.OrdinalIgnoreCase) ||
+               name.EndsWith(PartialSuffix, StringComparison.OrdinalIgnoreCase);
+    }
 
     private static readonly SemaphoreSlim _semaphore = new(MaxConcurrentDownloads);
     private static readonly ObservableCollection<DownloadItem> _queue = [];
@@ -120,22 +128,20 @@ public static class DownloadQueueService
         var item = FindItem(itemId);
         if (item is null) return;
 
+        // 取消 ≠ 暂停：令牌回调（OnDownloadPaused）看到这个标记必须收敛到 Cancelled。
+        // 半成品（.download）刻意保留：取消后社区卡片会显示「继续下载」，
+        // 再次安装时 Downloader 直接从断点续传，不白扔已经下好的上百 MB。
+        item.CancelRequested = true;
+
+        if (item.State is DownloadItemState.Paused)
+        {
+            // 暂停项已经扣过 pending，也没有在跑的回调，直接收敛。
+            _multiFileAutoRetries.Remove(itemId);
+            DispatchState(item, DownloadItemState.Cancelled);
+            MarkDirty();
+        }
+
         item.Cts?.Cancel();
-        if (item.State is DownloadItemState.Queued or DownloadItemState.Resolving)
-        {
-            _multiFileAutoRetries.Remove(itemId);
-            DispatchState(item, DownloadItemState.Cancelled);
-            DecrementPending();
-            CleanupPartialFile(item);
-            MarkDirty();
-        }
-        else if (item.State is DownloadItemState.Paused)
-        {
-            _multiFileAutoRetries.Remove(itemId);
-            DispatchState(item, DownloadItemState.Cancelled);
-            CleanupPartialFile(item);
-            MarkDirty();
-        }
     }
 
     public static void Retry(string itemId)
@@ -165,7 +171,7 @@ public static class DownloadQueueService
         _queue.Remove(item);
         _multiFileAutoRetries.Remove(itemId);
         if (wasPending) DecrementPending();
-        CleanupPartialFile(item);
+        // 移除队列项只是清掉列表里的任务，不删半成品：重新下载仍可从断点续传。
         MarkDirty();
         QueueChanged?.Invoke();
     }
@@ -412,10 +418,21 @@ public static class DownloadQueueService
             _activeTasks[item.Id] = task;
     }
 
-    private static void OnDownloadPaused(DownloadItem item)
+    internal static void OnDownloadPaused(DownloadItem item)
     {
         if (item.State is not (DownloadItemState.Downloading or DownloadItemState.Queued or DownloadItemState.Resolving))
             return;
+
+        // 用户点的是「取消」：落到 Cancelled（不是可续传的 Paused）。半成品保留，
+        // 社区卡片会变成「继续下载」，再次下载即从断点续传。
+        if (item.CancelRequested)
+        {
+            _multiFileAutoRetries.Remove(item.Id);
+            DispatchState(item, DownloadItemState.Cancelled);
+            DecrementPending();
+            MarkDirty();
+            return;
+        }
 
         var pos = item.ResumePosition;
         if (item.Progress is not null && item.Progress.BytesReceived > pos)
@@ -844,19 +861,21 @@ public static class DownloadQueueService
         DispatchProgress(item, new DownloadQueueProgress(received, total, percentage, speedMbps, remaining));
     }
 
-    private static void CleanupPartialFile(DownloadItem item)
+    /// <summary>
+    /// 删除目录顶层的下载半成品（.download / 旧版 .tubadl），保留已经下完的完整文件。
+    /// 只在用户明确要求清理未完成下载时调用；取消/移除队列项都不删，留给「继续下载」续传。
+    /// </summary>
+    internal static int DeletePartialArtifacts(string directory)
     {
-        if (item.State is not (DownloadItemState.Cancelled or DownloadItemState.Failed))
-            return;
+        if (!Directory.Exists(directory)) return 0;
 
-        var fileName = item.ResolvedFileName ?? SanitizeFileName(item.DisplayName);
-        if (string.IsNullOrEmpty(fileName)) return;
-
-        var finalPath = Path.Combine(item.DestinationPath, fileName);
-        foreach (var partial in new[] { finalPath + PartialSuffix, finalPath + DownloaderPartialSuffix })
+        var removed = 0;
+        foreach (var file in Directory.EnumerateFiles(directory, "*", SearchOption.TopDirectoryOnly))
         {
-            try { if (File.Exists(partial)) File.Delete(partial); } catch { }
+            if (!IsPartialArtifact(file)) continue;
+            try { File.Delete(file); removed++; } catch { }
         }
+        return removed;
     }
 
     private static DownloadItem? FindItem(string itemId)

@@ -121,6 +121,106 @@ public class CommunityToolStatusTests
     }
 }
 
+// ---------- 磁盘状态（半成品不算安装） ----------
+
+[Collection("GlobalConfigTests")]
+public class CommunityToolDiskStatusTests : IDisposable
+{
+    private readonly string _root;
+    private readonly string _tools;
+
+    public CommunityToolDiskStatusTests()
+    {
+        _root = Path.Combine(Path.GetTempPath(), "tubatest_" + Guid.NewGuid().ToString("N"));
+        _tools = Path.Combine(_root, "Tools");
+        Directory.CreateDirectory(_tools);
+
+        var metadata = Path.Combine(_root, "Metadata");
+        Directory.CreateDirectory(metadata);
+        File.WriteAllText(Path.Combine(metadata, "tools.json"), "{\"tools\":[]}");
+        ToolMetadataService.SetMetadataRootForTests(metadata);
+        ToolCatalog.SetToolsRootForBuild(_tools);
+        CommunityToolRegistry.SetRootForTests(Path.Combine(_root, "CommunityTools"));
+    }
+
+    public void Dispose()
+    {
+        CommunityToolRegistry.SetRootForTests(null);
+        ToolMetadataService.SetMetadataRootForTests(null);
+        ToolCatalog.SetToolsRootForBuild(null);
+        ToolCatalog.OnToolsChanged();
+        try { Directory.Delete(_root, true); } catch { }
+    }
+
+    private static CommunityTool MakeTool(string? launchTarget = "FirPE.exe") => new()
+    {
+        Id = "firpe",
+        Name = "FirPE-V2.1.1",
+        Category = "系统工具",
+        LaunchTarget = launchTarget,
+        File = "FirPE-V2.1.1.zip"
+    };
+
+    [Fact]
+    public void OnlyDownloadSidecar_IsNotInstalled_ButOffersResume()
+    {
+        var tool = MakeTool();
+        var dir = CommunityToolInstallService.GetToolDirectory(tool);
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "FirPE-V2.1.1.zip.download"), "partial");
+
+        Assert.False(CommunityToolInstallService.IsInstalledOnDisk(tool));
+        Assert.Equal(CommunityToolInstallStatus.NotInstalled, CommunityToolInstallService.CheckStatus(tool));
+        Assert.True(CommunityToolInstallService.HasPartialDownload(tool));
+
+        tool.InstallStatus = CommunityToolInstallService.CheckStatus(tool);
+        tool.HasPartialDownload = CommunityToolInstallService.HasPartialDownload(tool);
+        Assert.Equal("下载中断", tool.StatusText);
+        Assert.Equal("继续下载", tool.LaunchButtonText);
+
+        // 用户明确放弃时才删半成品，并把只剩半成品的目录一起清掉。
+        Assert.Equal(1, CommunityToolInstallService.DiscardPartialDownload(tool));
+        Assert.False(Directory.Exists(dir));
+        Assert.False(CommunityToolInstallService.HasPartialDownload(tool));
+    }
+
+    [Fact]
+    public void LoneArchiveWithoutLaunchTarget_IsNotInstalled()
+    {
+        var tool = MakeTool();
+        var dir = CommunityToolInstallService.GetToolDirectory(tool);
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "FirPE-V2.1.1.zip"), "archive");
+
+        Assert.False(CommunityToolInstallService.IsInstalledOnDisk(tool));
+        Assert.Equal(CommunityToolInstallStatus.NotInstalled, CommunityToolInstallService.CheckStatus(tool));
+    }
+
+    [Fact]
+    public void ExtractedExecutable_IsInstalled()
+    {
+        var tool = MakeTool();
+        var dir = CommunityToolInstallService.GetToolDirectory(tool);
+        Directory.CreateDirectory(dir);
+        File.WriteAllText(Path.Combine(dir, "FirPE.exe"), "x");
+
+        Assert.True(CommunityToolInstallService.IsInstalledOnDisk(tool));
+        Assert.Equal(CommunityToolInstallStatus.Installed, CommunityToolInstallService.CheckStatus(tool));
+    }
+
+    [Fact]
+    public void NestedLaunchTarget_IsInstalled()
+    {
+        var tool = MakeTool("bin/FirPE.exe");
+        var dir = CommunityToolInstallService.GetToolDirectory(tool);
+        Directory.CreateDirectory(Path.Combine(dir, "bin"));
+        File.WriteAllText(Path.Combine(dir, "bin", "FirPE.exe"), "x");
+
+        Assert.True(CommunityToolInstallService.IsInstalledOnDisk(tool));
+        Assert.Equal(CommunityToolInstallStatus.Installed, CommunityToolInstallService.CheckStatus(tool));
+    }
+}
+
 // ---------- tools.json 写入 + 名称覆盖 ----------
 
 [Collection("GlobalConfigTests")]
@@ -245,13 +345,16 @@ public class CommunityPluginJsonTests
         Assert.Equal("2.09", root.GetProperty("version").GetString());
         Assert.Equal("tester", root.GetProperty("author").GetString());
         Assert.Equal("cpuz.zip", root.GetProperty("file").GetString());
-        Assert.Equal("cpuz.exe", root.GetProperty("launchTarget").GetString());
         Assert.Equal("icon.ico", root.GetProperty("icon").GetString());
         Assert.Equal("https://example.com", root.GetProperty("homepage").GetString());
 
-        var variants = root.GetProperty("archVariants");
-        Assert.Equal("bin/cpuz_x64.exe", variants[0].GetProperty("file").GetString());
-        Assert.Equal("x64", variants[0].GetProperty("arch").GetString());
+        // 新简洁 schema：launch 映射（arm64/x64/x86 → 相对路径）取代 launchTarget + archVariants。
+        // archVariants 声明 x64；launchTarget 作为缺省档补进 x86。
+        var launch = root.GetProperty("launch");
+        Assert.Equal("bin/cpuz_x64.exe", launch.GetProperty("x64").GetString());
+        Assert.Equal("cpuz.exe", launch.GetProperty("x86").GetString());
+        Assert.False(root.TryGetProperty("archVariants", out _));
+        Assert.False(root.TryGetProperty("launchTarget", out _));
 
         // publish 未提供：序列化要么省略、要么为 null（两种都视为未设置）
         if (root.TryGetProperty("publisher", out var publisher))

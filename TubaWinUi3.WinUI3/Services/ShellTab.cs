@@ -32,4 +32,7 @@ internal sealed class ShellTab
 
     /// <summary>标题是否由页面里的 <c>ToolPageHeader</c> 提供（而不是 <see cref="ShellTabTitle"/> 的映射）。</summary>
     public bool TitleFromPage { get; set; }
+
+    /// <summary>已经为这个标签挂过「页头稍后才就绪」的补正监听，避免重复订阅。</summary>
+    public bool TitleRetryHooked { get; set; }
 }

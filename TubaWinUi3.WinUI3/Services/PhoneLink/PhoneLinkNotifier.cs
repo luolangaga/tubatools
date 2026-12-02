@@ -67,21 +67,28 @@ public static class PhoneLinkNotifier
             var exePath = Environment.ProcessPath ?? "";
             if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath)) return;
 
-            using (var clsid = Registry.CurrentUser.CreateSubKey($@"Software\Classes\CLSID\{ComGuid}"))
-            {
-                clsid.SetValue(null, "TubaWinUi3 通知点击处理器");
-                using (var localServer = clsid.CreateSubKey("LocalServer32"))
-                    localServer.SetValue(null, $"\"{exePath}\" {HandlerArg}");
-                using (var appId = clsid.CreateSubKey("AppUserModelID"))
-                    appId.SetValue(null, AppUserModelId);
-            }
+            var desiredServer = $"\"{exePath}\" {HandlerArg}";
 
-            using (var aumid = Registry.CurrentUser.CreateSubKey($@"Software\Classes\AppUserModelId\{AppUserModelId}"))
+            // 注册已指向当前 exe 且身份值一致时跳过重复写入：旧实现每次启动都 CreateSubKey+SetValue
+            // 约 6 处 HKCU 写入（App 构造同步链上的纯开销）。仅在首次注册 / 升级或移动 exe 后重写。
+            if (!IsRegistrationCurrent(desiredServer))
             {
-                aumid.SetValue("DisplayName", AppDisplayName);
-                aumid.SetValue("CustomActivator", ComGuid);
-                var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
-                if (File.Exists(icon)) aumid.SetValue("IconUri", new Uri(icon).AbsoluteUri);
+                using (var clsid = Registry.CurrentUser.CreateSubKey($@"Software\Classes\CLSID\{ComGuid}"))
+                {
+                    clsid.SetValue(null, "TubaWinUi3 通知点击处理器");
+                    using (var localServer = clsid.CreateSubKey("LocalServer32"))
+                        localServer.SetValue(null, desiredServer);
+                    using (var appId = clsid.CreateSubKey("AppUserModelID"))
+                        appId.SetValue(null, AppUserModelId);
+                }
+
+                using (var aumid = Registry.CurrentUser.CreateSubKey($@"Software\Classes\AppUserModelId\{AppUserModelId}"))
+                {
+                    aumid.SetValue("DisplayName", AppDisplayName);
+                    aumid.SetValue("CustomActivator", ComGuid);
+                    var icon = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+                    if (File.Exists(icon)) aumid.SetValue("IconUri", new Uri(icon).AbsoluteUri);
+                }
             }
 
             // 首次注册时补上通知默认值（横幅 + 通知中心）。已存在则不覆盖——尊重用户后来手动改的设置。
@@ -97,6 +104,25 @@ public static class PhoneLinkNotifier
         catch (Exception ex)
         {
             Debug.WriteLine($"[PhoneLink] 通知注册失败：{ex.Message}");
+        }
+    }
+
+    /// <summary>读现有注册判断是否已是最新（只读，远比写入便宜）：LocalServer32 指向当前 exe 且身份值一致。</summary>
+    private static bool IsRegistrationCurrent(string desiredServer)
+    {
+        try
+        {
+            using var localServer = Registry.CurrentUser.OpenSubKey($@"Software\Classes\CLSID\{ComGuid}\LocalServer32");
+            if (localServer?.GetValue(null) as string != desiredServer) return false;
+
+            using var aumid = Registry.CurrentUser.OpenSubKey($@"Software\Classes\AppUserModelId\{AppUserModelId}");
+            if (aumid is null) return false;
+            return aumid.GetValue("CustomActivator") as string == ComGuid
+                && aumid.GetValue("DisplayName") as string == AppDisplayName;
+        }
+        catch
+        {
+            return false;
         }
     }
 

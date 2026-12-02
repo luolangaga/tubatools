@@ -252,6 +252,20 @@ public static class ToolCatalog
                 if (declaredDirKeys.Contains(dirKey))
                     return; // 已由 tools.json 副本/内置挂载声明，物理占位跳过避免重复
 
+                // 新简洁 schema 快速路径：条目声明了 dir+launch 时，直接对声明路径做 File.Exists
+                // 定点探测，跳过递归枚举、后缀猜架构与 FileVersionInfo（启动期主要 I/O 开销）。
+                // 解析失败（目录与声明不符等）时回退下面的传统扫描，保证不丢工具。
+                var indexed = ToolMetadataService.GetLaunchIndexedByDir(category, toolDir);
+                if (EnableLaunchIndexFastPath && indexed is not null)
+                {
+                    var indexedItem = CreateIndexedToolItem(category, categoryRoot, indexed, toolDir);
+                    if (indexedItem is not null)
+                    {
+                        items.Add(indexedItem);
+                        return;
+                    }
+                }
+
                 var launchables = EnumerateLaunchables(toolDir);
                 var launchable = FindPrimaryLaunchable(toolDir, launchables);
                 var hasDownloadUrl = ToolMetadataService.HasDownloadUrl(category, toolDir);
@@ -396,11 +410,24 @@ public static class ToolCatalog
         return result;
     }
 
+    /// <summary>
+    /// 真分页：只返回 [skip, skip+take) 这一页，越界返回空页而非全量。
+    /// 有序全集来自 single-flight 内存缓存（索引快速路径下扫描本身很轻），分页不再触发重复扫描；
+    /// 配合 GridView 虚拟化，卡片只在实际可见时实例化，应对内置工具增多。
+    /// 注意：首页编辑排序/搜索仍需全集（_tools 与编辑模式耦合），增量 UI 加载需先解耦，见后续。
+    /// </summary>
     public static IReadOnlyList<ToolItem> GetAllToolsLazy(int skip, int take)
     {
-        return GetAllToolsCached().Skip(skip).Take(take).ToList();
+        if (take <= 0 || skip < 0) return [];
+        var ordered = GetAllToolsCached();
+        if (skip >= ordered.Count) return [];
+        var end = Math.Min(skip + take, ordered.Count);
+        var page = new List<ToolItem>(end - skip);
+        for (var i = skip; i < end; i++) page.Add(ordered[i]);
+        return page;
     }
 
+    /// <summary>工具总数（分页计数用），走同一份缓存，不额外扫描。</summary>
     public static int GetAllToolsCount()
     {
         return GetAllToolsCached().Count;
@@ -431,6 +458,9 @@ public static class ToolCatalog
     }
     private static readonly object _cacheLock = new();
     private static readonly object _scanLock = new();
+
+    /// <summary>新简洁 schema 定点探测快速路径开关（测试可关闭以对照传统扫描，验证两者结果一致）。</summary>
+    internal static bool EnableLaunchIndexFastPath = true;
     private static readonly Dictionary<string, CategoryCacheEntry> _toolsCache = new(StringComparer.OrdinalIgnoreCase);
 
     /// <summary>分类缓存条目：与 Tools 根绑定，根切换后旧条目视为未命中（并行扫描互不污染）。</summary>
@@ -708,6 +738,97 @@ public static class ToolCatalog
             AlternateVersions = alternates,
             SortOrder = metadata.Order,
             LibraryId = ToolMetadataService.FindJsonMetadata(path)?.Id
+        };
+        item.InitArchOptions();
+        return item;
+    }
+
+    /// <summary>
+    /// 新简洁 schema 的定点探测建项：只信 tools.json 声明的 dir+launch，对声明路径做 File.Exists，
+    /// 不递归枚举、不猜架构、不读 FileVersionInfo。主程序取「位于本目录内」的声明文件，
+    /// 与旧扫描的收藏键（主 exe 路径）保持一致；其余架构进 AlternateVersions。
+    /// 声明与磁盘不符（本目录无主程序且无下载源）时返回 null，由调用方回退传统扫描。
+    /// </summary>
+    private static ToolItem? CreateIndexedToolItem(string category, string categoryRoot,
+        ToolMetadataService.JsonToolMetadata entry, string toolDir)
+    {
+        var launch = entry.Launch;
+        if (launch is null || launch.Count == 0) return null;
+
+        var dirName = Path.GetFileName(toolDir);
+        var trimmedDir = Path.TrimEndingDirectorySeparator(toolDir);
+        string? primaryPath = null;
+        string? primaryArch = null;
+        var alternates = new List<ArchVariant>();
+        var anyExists = false;
+
+        foreach (var kv in launch)
+        {
+            if (string.IsNullOrWhiteSpace(kv.Value)) continue;
+            var full = Path.GetFullPath(Path.Combine(categoryRoot, kv.Value));
+            var fileName = Path.GetFileNameWithoutExtension(full);
+            var archDisplay = FormatArchDisplay(DetectArch(fileName) ?? ToolLaunchIndex.NormalizeArch(kv.Key));
+            if (File.Exists(full)) anyExists = true;
+
+            var variant = new ArchVariant
+            {
+                Name = CleanupName(StripArchSuffix(fileName)),
+                Path = full,
+                Arch = archDisplay
+            };
+
+            if (primaryPath is null &&
+                string.Equals(Path.GetDirectoryName(full), trimmedDir, StringComparison.OrdinalIgnoreCase))
+            {
+                primaryPath = full;
+                primaryArch = archDisplay;
+            }
+            else
+            {
+                alternates.Add(variant);
+            }
+        }
+
+        var hasDownload = !string.IsNullOrWhiteSpace(entry.DownloadUrl) || !string.IsNullOrWhiteSpace(entry.WingetId);
+        if (primaryPath is null)
+        {
+            if (!hasDownload) return null; // 本目录无声明主程序且无下载源：交回传统扫描判定
+            primaryPath = CreatePlaceholderPath(toolDir);
+        }
+        if (!anyExists && !hasDownload) return null; // 未安装且无下载源：与旧扫描一致跳过
+
+        var isPlaceholder = !File.Exists(primaryPath) && hasDownload;
+        var name = entry.Name?.Trim();
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            name = CleanupName(StripArchSuffix(dirName));
+            if (string.IsNullOrWhiteSpace(name) || name.Length < 3) name = CleanupName(dirName);
+        }
+
+        var item = new ToolItem
+        {
+            Name = name,
+            Category = category,
+            Path = primaryPath,
+            RelativePath = Path.GetRelativePath(categoryRoot, primaryPath),
+            Extension = isPlaceholder ? "待下载" : Path.GetExtension(primaryPath).TrimStart('.').ToUpperInvariant(),
+            IconPath = null,
+            IconGlyph = isPlaceholder ? ToolIconService.GetCategoryGlyph(category) : ToolIconService.GetIconGlyph(primaryPath),
+            Description = entry.Description,
+            Publisher = entry.Publisher,
+            Version = null, // 文件版本延迟到卡片详情按需读取，启动期不读 FileVersionInfo
+            DatabaseSource = "JSON",
+            DownloadUrl = entry.DownloadUrl,
+            DownloadFilter = entry.DownloadFilter,
+            WingetId = entry.WingetId,
+            RemoteUrl = DetectRemoteUrl(primaryPath),
+            TutorialUrl = entry.TutorialUrl,
+            Tags = entry.Tags ?? [],
+            IsFavorite = isPlaceholder ? false : FavoritesService.IsFavorite(primaryPath),
+            PrimaryArch = string.IsNullOrEmpty(primaryArch) ? null : primaryArch,
+            AlternateVersions = alternates,
+            SortOrder = entry.Order,
+            LibraryId = entry.Id
         };
         item.InitArchOptions();
         return item;

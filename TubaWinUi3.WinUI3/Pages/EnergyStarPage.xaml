@@ -51,7 +51,9 @@
                         <TextBlock FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap">
                             通过 Windows 11 Process Power Throttling API 节流后台进程以提升电池续航与散热；前台应用不会被节流以保证体验。任务管理器的“状态”列会对节流的后台进程显示绿色叶子图标。
                         </TextBlock>
-                        <TextBlock x:Name="AdminWarningText" FontSize="12" Foreground="{ThemeResource SystemFillColorCautionBrush}" Visibility="Collapsed" IsTextSelectionEnabled="True" />
+                        <InfoBar x:Name="AdminWarningBar" Severity="Warning" IsOpen="False" IsClosable="False"
+                                 Title="当前未以管理员身份运行"
+                                 Message="后台进程节流可能失败，部分设置无法保存。"/>
                         <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2,0,0">
                             <FontIcon FontSize="12" Glyph="&#xE71B;" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                             <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}">

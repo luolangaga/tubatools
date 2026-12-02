@@ -186,6 +186,18 @@ public sealed class LiteMonitorService : IDisposable
             }
         }
 
+        // 汇总全部物理 GPU（按优先级），多显卡时供图表多线与逐卡参数展示；主 GPU 标量取首项保持一致。
+        sample.Gpus = _gpuSamples.Values
+            .OrderBy(g => HwPriorityOfName(g.GpuName))
+            .Select(g => new GpuSample(g.GpuName, g.GpuLoad, g.GpuTemp, g.GpuPower, g.GpuVramUsedGB, g.GpuVramTotalGB))
+            .ToList();
+        if (sample.Gpus.Count > 0)
+        {
+            var p = sample.Gpus[0];
+            sample.GpuName = p.Name; sample.GpuLoad = p.Load; sample.GpuTemp = p.Temp;
+            sample.GpuPower = p.Power; sample.GpuVramUsedGB = p.VramUsedGB; sample.GpuVramTotalGB = p.VramTotalGB;
+        }
+
         ReadSystemMemory(sample);
         ReadNetSpeedFromLhm(sample);
 
@@ -204,6 +216,7 @@ public sealed class LiteMonitorService : IDisposable
         {
             case HardwareType.Cpu:
                 s.CpuName = hw.Name;
+                var coreLoads = new SortedDictionary<int, float>();
                 foreach (var sensor in hw.Sensors)
                 {
                     // 计数不受值是否可读影响：能区分「传感器没被创建」（CPU 型号不认识）与「创建了但读不到值」（PawnIO 驱动没跑）
@@ -212,6 +225,8 @@ public sealed class LiteMonitorService : IDisposable
                     if (!sensor.Value.HasValue) continue;
                     if (sensor.SensorType == SensorType.Load && (Has(sensor.Name, "total") || Has(sensor.Name, "package")))
                         s.CpuLoad = sensor.Value.Value;
+                    if (sensor.SensorType == SensorType.Load && TryParseCoreIndex(sensor.Name, out var coreIndex))
+                        coreLoads[coreIndex] = sensor.Value.Value;
                     if (sensor.SensorType == SensorType.Temperature && sensor.Value.Value > 0 && !s_cpuTempExcludeKW.Any(kw => Has(sensor.Name, kw)))
                         s.CpuTemp = Math.Max(s.CpuTemp, sensor.Value.Value);
                     if (sensor.SensorType == SensorType.Clock && Has(sensor.Name, "core") && !Has(sensor.Name, "bus"))
@@ -227,6 +242,9 @@ public sealed class LiteMonitorService : IDisposable
                             s.CpuPower = sensor.Value.Value;
                     }
                 }
+                s.CpuCoreLoads = coreLoads.Count > 0
+                    ? coreLoads.OrderBy(kv => kv.Key).Select(kv => kv.Value).ToArray()
+                    : [];
                 break;
 
             case HardwareType.GpuNvidia:
@@ -258,29 +276,44 @@ public sealed class LiteMonitorService : IDisposable
                         s.BatPercent = sensor.Value.Value;
                     if (sensor.SensorType == SensorType.Power)
                     {
+                        // LHM 的 Charge/Discharge Rate 数值始终是正数，方向只体现在传感器名字上：
+                        // 充电时叫 "Charge Rate"，放电时叫 "Discharge Rate"。
                         s.BatPower = Math.Abs(sensor.Value.Value);
-                        s.BatCharging = sensor.Value.Value > 0;
+                        s.BatCharging = IsBatteryChargingSensor(sensor.Name);
                     }
                 }
                 break;
 
             case HardwareType.Storage:
+                float devRead = -1, devWrite = -1, devTemp = -1;
                 foreach (var sensor in hw.Sensors)
                 {
                     if (!sensor.Value.HasValue) continue;
                     if (sensor.SensorType == SensorType.Throughput)
                     {
-                        if (Has(sensor.Name, "read") && sensor.Value.Value > s.DiskReadMBs)
-                            s.DiskReadMBs = sensor.Value.Value / 1048576f;
-                        if (Has(sensor.Name, "write") && sensor.Value.Value > s.DiskWriteMBs)
-                            s.DiskWriteMBs = sensor.Value.Value / 1048576f;
+                        if (Has(sensor.Name, "read"))
+                        {
+                            devRead = sensor.Value.Value / 1048576f;
+                            if (sensor.Value.Value > s.DiskReadMBs) s.DiskReadMBs = sensor.Value.Value / 1048576f;
+                        }
+                        if (Has(sensor.Name, "write"))
+                        {
+                            devWrite = sensor.Value.Value / 1048576f;
+                            if (sensor.Value.Value > s.DiskWriteMBs) s.DiskWriteMBs = sensor.Value.Value / 1048576f;
+                        }
                     }
-                    if (sensor.SensorType == SensorType.Temperature && s.DiskTemp < 0)
+                    if (sensor.SensorType == SensorType.Temperature)
                     {
                         if (!Has(sensor.Name, "warning") && !Has(sensor.Name, "critical"))
-                            s.DiskTemp = sensor.Value.Value;
+                        {
+                            devTemp = sensor.Value.Value;
+                            if (s.DiskTemp < 0) s.DiskTemp = sensor.Value.Value;
+                        }
                     }
                 }
+                var devIndex = hw is LibreHardwareMonitor.Hardware.Storage.StorageDevice sd
+                    && sd.Storage.StorageDeviceNumber is { } num && num <= int.MaxValue ? (int?)num : null;
+                s.DiskIo.Add(new DiskIoSample(hw.Name, devIndex, devRead, devWrite, devTemp));
                 break;
         }
 
@@ -344,6 +377,25 @@ public sealed class LiteMonitorService : IDisposable
         !string.IsNullOrEmpty(source) && !string.IsNullOrEmpty(sub) &&
         source.Contains(sub, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>从 "CPU Core #12" 解析核心序号（1 基）；"CPU Core Max" 等返回 false。</summary>
+    internal static bool TryParseCoreIndex(string name, out int index)
+    {
+        index = 0;
+        if (string.IsNullOrEmpty(name)) return false;
+        var hash = name.IndexOf('#');
+        if (hash < 0 || hash + 1 >= name.Length) return false;
+        return int.TryParse(name[(hash + 1)..].Trim(), out index) && index > 0;
+    }
+
+    /// <summary>
+    /// LHM 把充放电功率统一成正值，只在传感器名字里区分方向：
+    /// "Charge Rate" = 充电，"Discharge Rate" = 放电。
+    /// </summary>
+    internal static bool IsBatteryChargingSensor(string name)
+        => !string.IsNullOrEmpty(name)
+           && name.Contains("Charge", StringComparison.OrdinalIgnoreCase)
+           && !name.Contains("Discharge", StringComparison.OrdinalIgnoreCase);
+
     private static int HwPriority(IHardware hw)
     {
         if (hw.HardwareType == HardwareType.GpuNvidia) return 0;
@@ -383,10 +435,19 @@ public sealed class LiteMonitorService : IDisposable
                 s.GpuPower = sensor.Value.Value;
             if (sensor.SensorType == SensorType.Load && Has(sensor.Name, "memory"))
                 s.GpuVramLoad = sensor.Value.Value;
-            // LHM 0.9.7 reports all Data sensors in bytes.
-            if (sensor.SensorType == SensorType.Data && Has(sensor.Name, "used") && (Has(sensor.Name, "memory") || Has(sensor.Name, "dedicated")))
-                s.GpuVramUsedGB = sensor.Value.Value / (1024f * 1024 * 1024);
+            // LHM 的 GPU 显存 Data 传感器单位是 MB（存储类才是字节）；按量级自适应换算，
+            // 避免把 MB 当字节除导致显存恒为 0。>=1Mi 视为字节，否则视为 MB。
+            if (sensor.SensorType == SensorType.Data && (Has(sensor.Name, "memory") || Has(sensor.Name, "dedicated")))
+            {
+                float raw = sensor.Value.Value;
+                float gb = raw >= 1048576f ? raw / (1024f * 1024 * 1024) : raw / 1024f;
+                if (Has(sensor.Name, "used")) s.GpuVramUsedGB = gb;
+                else if (Has(sensor.Name, "total")) s.GpuVramTotalGB = gb;
+            }
         }
+        // 「GPU Memory」Load 传感器是显存控制器负载而非容量占比；有总量时按 已用/总量 计算真实占用率。
+        if (s.GpuVramTotalGB > 0 && s.GpuVramUsedGB >= 0)
+            s.GpuVramLoad = s.GpuVramUsedGB / s.GpuVramTotalGB * 100f;
     }
 
     internal static (string Id, string Name)[] GetGpuMonitorDevices()

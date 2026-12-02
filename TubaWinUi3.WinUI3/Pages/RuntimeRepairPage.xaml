@@ -8,7 +8,7 @@
         <controls:ToolPageHeader ToolId="runtime-repair" Grid.Row="0" Title="运行库修复" Subtitle="检测系统运行库与游戏常用 DLL，仅修复缺失或不完整的项目" Glyph=""/>
         <!-- 正文 -->
         <ScrollViewer Grid.Row="1" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="24,4,24,32" HorizontalContentAlignment="Stretch" controls:ToolViewport.ConstrainContent="True">
-            <StackPanel Spacing="8" MaxWidth="1120">
+            <StackPanel x:Name="BodyStack" Spacing="8" MaxWidth="1120">
                 <StackPanel.ChildrenTransitions>
                     <TransitionCollection>
                         <EntranceThemeTransition FromHorizontalOffset="0" FromVerticalOffset="24" IsStaggeringEnabled="True"/>

@@ -204,6 +204,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         InitThemeSelector();
         InitRememberWindowToggle();
         InitCloseToTrayToggle();
+        InitTrafficKeepBackgroundToggle();
         InitTabsToggle();
         InitFastModeToggle();
         InitUpdateSection();
@@ -607,6 +608,21 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
     {
         if (_closeToTrayInitializing) return;
         CloseToTrayService.SetEnabled(CloseToTrayToggle.IsOn);
+    }
+
+    private bool _trafficKeepBackgroundInitializing;
+
+    private void InitTrafficKeepBackgroundToggle()
+    {
+        _trafficKeepBackgroundInitializing = true;
+        TrafficKeepBackgroundToggle.IsOn = TrafficMonitorService.KeepBackgroundOnClose;
+        _trafficKeepBackgroundInitializing = false;
+    }
+
+    private void TrafficKeepBackgroundToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_trafficKeepBackgroundInitializing) return;
+        AppSettings.Set(TrafficMonitorService.KeepBackgroundSettingKey, TrafficKeepBackgroundToggle.IsOn);
     }
 
     /// <summary>多标签页开关：默认关闭，改动经 AppSettings.SettingChanged 立刻作用到主窗口。</summary>

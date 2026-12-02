@@ -157,6 +157,17 @@ public sealed partial class DashboardPage
             ? S("RemoveFavorite", "取消收藏") : S("AddFavorite", "收藏"), Icon = new SymbolIcon(Symbol.Favorite) };
         favorite.Click += (_, _) => { FavoritesService.ToggleFavorite(tool.Path); tool.IsFavorite = FavoritesService.IsFavorite(tool.Path); if (_favorites) ApplyToolFilter(); };
         menu.Items.Add(favorite);
+        // 内置工具没有需要提权的独立 exe，与旧首页 / 收藏页同口径只对目录工具提供
+        if (!tool.IsBuiltinLink)
+        {
+            var runAsAdmin = new MenuFlyoutItem
+            {
+                Text = LocalizationService.L("Common_RunAsAdmin", "以管理员身份运行"),
+                Icon = new FontIcon { Glyph = "\uE7EF" }
+            };
+            runAsAdmin.Click += (_, _) => App.MainWindow?.LaunchCatalogTool(tool, runAsAdmin: true);
+            menu.Items.Add(runAsAdmin);
+        }
         if (tool.ArchOptions.Count > 1)
         {
             var architectures = new MenuFlyoutSubItem { Text = LocalizationService.L("Common_SelectArch", "选择架构") };

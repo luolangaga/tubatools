@@ -37,7 +37,7 @@ public sealed class StartupManagerTool : IBuiltinTool
 
     public string Id => "startup-manager";
     public string Name => LocalizationService.L("Builtin_startup-manager_Name", "启动项管理");
-    public string Description => LocalizationService.L("Builtin_startup-manager_Desc", "扫描开机自启动项目（注册表 Run、启动文件夹、计划任务、服务等），隐藏微软条目，快速定位异常自启动。");
+    public string Description => LocalizationService.L("Builtin_startup-manager_Desc", "扫描开机自启动项目（注册表 Run、启动文件夹、计划任务、服务等），默认隐藏微软条目（可一键显示全部），快速定位异常自启动。");
     public string Glyph => "\uE823";
     public string Category => "系统工具";
     public BuiltinToolKind Kind => BuiltinToolKind.Dialog;
@@ -56,11 +56,32 @@ public sealed class StartupManagerTool : IBuiltinTool
     private readonly Dictionary<string, StartupItemVm> _vmCache = new(StringComparer.Ordinal);
     private string _rawCsv = "";
     private StartupManagerState? _state;
+    private bool _embedded;
 
     public Task ExecuteAsync(BuiltinToolContext context)
     {
+        var rootGrid = BuildViewCore(context, embedded: false);
+
+        App.MainWindow?.NavigateToToolPage(typeof(ToolContentPage), new ToolContentPageParam
+        {
+            ToolId = Id,
+            Title = "启动项管理",
+            Description = "扫描开机自启动项目（登记于注册表、启动文件夹、计划任务等），默认隐藏微软条目（可一键显示全部），快速定位异常启动项（基于 Sysinternals Autoruns）",
+            Glyph = Glyph,
+            Content = rootGrid,
+            OnClose = () => _cts?.Cancel()
+        });
+
+        _ = RunScanAsync(context, rootGrid.XamlRoot ?? context.XamlRoot);
+        return Task.CompletedTask;
+    }
+
+    /// <summary>构建 Autoruns 风格视图（独立工具窗与资源监视器宿主共用）。embedded 时去掉外边距/限宽并铺满。</summary>
+    internal FrameworkElement BuildViewCore(BuiltinToolContext context, bool embedded)
+    {
         _cts = new CancellationTokenSource();
         _scanning = false;
+        _embedded = embedded;
         try { _disabledRecords = StartupDisabledStore.Load(); }
         catch { _disabledRecords = []; }
 
@@ -73,18 +94,34 @@ public sealed class StartupManagerTool : IBuiltinTool
         var listHost = BuildListHost();
         var statusBar = BuildStatusBar();
 
+        if (embedded)
+        {
+            // 资源监视宿主：与进程表同一种表格语言——无外层卡片、单行行高、统一列头，
+            // 图标列常驻（有 exe 图标显示图标，没有显示回退字形），不再两行大行距。
+            _state!.List.ItemTemplate = CreateEmbeddedTableTemplate();
+            _state.List.Padding = new Thickness(0);
+            _state.List.MinHeight = 0;
+            var header = BuildEmbeddedTableHeader();
+            var tableHost = new Grid { RowSpacing = 4 };
+            tableHost.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            tableHost.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            tableHost.Children.Add(header); Grid.SetRow(header, 0);
+            tableHost.Children.Add(listHost); Grid.SetRow(listHost, 1);
+            listHost = tableHost;
+        }
+
         // 整页浅灰卡片：工具栏/标签/列表/状态栏都落在卡片背景上，不再透明
         var host = new Border
         {
-            Background = new SolidColorBrush(ThemeColors.CardBg),
+            Background = embedded ? new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0)) : new SolidColorBrush(ThemeColors.CardBg),
             BorderBrush = new SolidColorBrush(ThemeColors.BorderColor),
-            BorderThickness = new Thickness(1),
+            BorderThickness = embedded ? new Thickness(0) : new Thickness(1),
             CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(16, 12, 16, 12),
-            Margin = new Thickness(24, 12, 24, 16),
-            HorizontalAlignment = HorizontalAlignment.Center,
+            Padding = embedded ? new Thickness(0) : new Thickness(16, 12, 16, 12),
+            Margin = embedded ? new Thickness(0) : new Thickness(24, 12, 24, 16),
+            HorizontalAlignment = embedded ? HorizontalAlignment.Stretch : HorizontalAlignment.Center,
             VerticalAlignment = VerticalAlignment.Stretch,
-            MaxWidth = 1180
+            MaxWidth = embedded ? double.PositiveInfinity : 1180
         };
         var inner = new Grid { RowSpacing = 8 };
         inner.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -98,20 +135,13 @@ public sealed class StartupManagerTool : IBuiltinTool
         host.Child = inner;
         rootGrid.Children.Add(host);
 
-        App.MainWindow?.NavigateToToolPage(typeof(ToolContentPage), new ToolContentPageParam
-        {
-            ToolId = Id,
-            Title = "启动项管理",
-            Description = "扫描开机自启动项目（登记于注册表、启动文件夹、计划任务等），隐藏微软条目，快速定位异常启动项（基于 Sysinternals Autoruns）",
-            Glyph = Glyph,
-            Content = rootGrid,
-            OnClose = () => _cts?.Cancel()
-        });
-
-        var xamlRoot = rootGrid.XamlRoot;
-        _ = RunScanAsync(context, xamlRoot ?? context.XamlRoot);
-        return Task.CompletedTask;
+        if (embedded)
+            rootGrid.Loaded += (_, _) => _ = RunScanAsync(context, rootGrid.XamlRoot ?? context.XamlRoot);
+        return rootGrid;
     }
+
+    /// <summary>宿主（资源监视器）离开启动项视图时取消扫描；不触碰共享数据。</summary>
+    internal void ShutdownEmbedded() => _cts?.Cancel();
 
     // ------------------------------------------------------------------
     // UI 构建（仿原版 Autoruns 布局）
@@ -334,6 +364,83 @@ public sealed class StartupManagerTool : IBuiltinTool
     }
 
     /// <summary>Autoruns 风格行模板：启用勾选框 + 应用图标 + 名称/路径两行 + 描述 + 发布者 + 状态点。</summary>
+    /// <summary>资源监视宿主的单行表格模板：与进程表同口径（12px 行文字、16px 图标、紧凑行高）。</summary>
+    private static DataTemplate CreateEmbeddedTableTemplate()
+    {
+        return (DataTemplate)XamlReader.Load("""
+            <DataTemplate xmlns='http://schemas.microsoft.com/winfx/2006/xaml/presentation'>
+                <Grid Padding="6,5" ColumnSpacing="8" Opacity="{Binding RowOpacity}">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="32"/>
+                        <ColumnDefinition Width="24"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="1.1*"/>
+                        <ColumnDefinition Width="0.7*"/>
+                        <ColumnDefinition Width="64"/>
+                    </Grid.ColumnDefinitions>
+                    <CheckBox IsChecked="{Binding EnableChecked, Mode=TwoWay}"
+                              IsEnabled="{Binding CanOperate}"
+                              ToolTipService.ToolTip="{Binding CheckTip}"
+                              VerticalAlignment="Center" Margin="0"/>
+                    <Grid Grid.Column="1" VerticalAlignment="Center">
+                        <Image Source="{Binding Icon}" Width="16" Height="16"
+                               Visibility="{Binding IconVisibility}" Stretch="Uniform"/>
+                        <FontIcon Glyph="&#xE8C8;" FontSize="13"
+                                  Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                  Visibility="{Binding FallbackVisibility}"/>
+                    </Grid>
+                    <TextBlock Grid.Column="2" VerticalAlignment="Center" FontSize="12.5" FontWeight="SemiBold"
+                               Text="{Binding Entry}" TextDecorations="{Binding NameDecorations}"
+                               MaxLines="1" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Column="3" VerticalAlignment="Center" FontSize="12"
+                               Text="{Binding PathText}" TextDecorations="{Binding NameDecorations}"
+                               Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                               MaxLines="1" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock Grid.Column="4" VerticalAlignment="Center" FontSize="12"
+                               Text="{Binding Publisher}" Foreground="{Binding SigningBrush}"
+                               MaxLines="1" TextTrimming="CharacterEllipsis"/>
+                    <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                        <Border Width="8" Height="8" CornerRadius="4"
+                                Background="{Binding StatusBrush}" VerticalAlignment="Center"
+                                ToolTipService.ToolTip="{Binding StatusTip}"/>
+                        <TextBlock FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
+                                   Text="{Binding StatusText}" VerticalAlignment="Center"/>
+                    </StackPanel>
+                </Grid>
+            </DataTemplate>
+            """);
+    }
+
+    /// <summary>宿主表格列头：与进程/核心分析记录表同一种头（浅底、12px 次要色、圆角 5）。</summary>
+    private static Grid BuildEmbeddedTableHeader()
+    {
+        var grid = new Grid
+        {
+            Padding = new Thickness(8, 4, 8, 5),
+            ColumnSpacing = 8,
+            Background = new SolidColorBrush(ThemeColors.HeaderBg),
+            CornerRadius = new CornerRadius(5),
+        };
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(24) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.1, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0.7, GridUnitType.Star) });
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(64) });
+        void Caption(string text, int col)
+        {
+            var block = new TextBlock { Text = text, FontSize = 12, Foreground = new SolidColorBrush(ThemeColors.DimText) };
+            Grid.SetColumn(block, col);
+            grid.Children.Add(block);
+        }
+        Caption("启用", 0);
+        Caption("名称", 2);
+        Caption("路径", 3);
+        Caption("发布者", 4);
+        Caption("状态", 5);
+        return grid;
+    }
+
     private static DataTemplate CreateItemTemplate()
     {
         return (DataTemplate)XamlReader.Load("""
@@ -754,6 +861,10 @@ public sealed class StartupManagerTool : IBuiltinTool
             TabViewItem? target = null;
             if (current is not null)
                 target = tabs.FirstOrDefault(t => t.Tag as string == current);
+            // 资源监视器内嵌表默认「全部」：与任务管理器口径一致，不因类别默认值漏项；
+            // 独立工具窗仍默认「登录启动」。
+            if (_embedded)
+                target ??= tabs.FirstOrDefault(t => t.Tag is null);
             target ??= tabs.FirstOrDefault(t => t.Tag as string == "登录启动");
             target ??= tabs.FirstOrDefault(); // 兜底「全部」
             state.Tabs.SelectedItem = target;
@@ -1346,6 +1457,8 @@ public sealed class StartupManagerTool : IBuiltinTool
 
         public Brush StatusBrush => new SolidColorBrush(StatusColor());
         public string StatusTip => BuildStatusTip();
+        /// <summary>宿主表格的状态列文字（与状态点同口径）。</summary>
+        public string StatusText => _isDisabledByUs || !E.IsEnabled ? "已禁用" : E.FileMissing ? "失效" : E.Signing.IsRisk ? "风险" : "启用";
 
         /// <summary>勾选框：取消勾选 = 禁用，重新勾选 = 恢复。</summary>
         public bool EnableChecked

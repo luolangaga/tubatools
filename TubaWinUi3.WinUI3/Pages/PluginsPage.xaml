@@ -2,9 +2,12 @@
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       xmlns:controls="using:TubaWinUi3.Controls"
+      xmlns:local="using:TubaWinUi3.Pages"
       xmlns:l="using:WinUI3Localizer"
       Loaded="Page_Loaded" Unloaded="Page_Unloaded">
     <Page.Resources>
+        <local:FavGlyphConverter x:Key="FavGlyphConverter"/>
+        <local:NullToVisibilityConverter x:Key="CommunityNullToCollapse"/>
         <!-- Store 风格：卡片 8px 圆角、1px 描边；列表项本身不画悬停底色，反馈交给卡片自己。 -->
         <Style x:Key="PluginListItem" TargetType="ListViewItem">
             <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
@@ -292,8 +295,11 @@
                     <Button x:Name="InstalledTab" Content="已安装" l:Uids.Uid="Plugins_TabInstalled"
                             AutomationProperties.AutomationId="PluginsInstalledTab"
                             Click="InstalledTab_Click" Style="{StaticResource StoreNavTab}"/>
+                    <Button x:Name="CommunityTab" Content="社区工具" l:Uids.Uid="Plugins_TabCommunity"
+                            AutomationProperties.AutomationId="PluginsCommunityTab"
+                            Click="CommunityTab_Click" Style="{StaticResource StoreNavTab}"/>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                <StackPanel x:Name="DiscoverActions" Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <AutoSuggestBox x:Name="SearchBox" Width="260" Height="32" AutomationProperties.AutomationId="PluginsSearchBox"
                                     PlaceholderText="搜索插件" l:Uids.Uid="Plugins_Search" QueryIcon="Find"
                                     QuerySubmitted="Search_Submitted" TextChanged="SearchBox_TextChanged"
@@ -480,6 +486,112 @@
                         </Border>
                         <TextBlock x:Name="InstalledEmptyText" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                     </StackPanel>
+                </Grid>
+
+                <!-- 社区工具：数据源 = tools/plugins 仓库（GitCode 镜像优先，GitHub 回退），
+                     卡片与「发现」页同一套 Store 行版式，操作按钮在右侧。 -->
+                <Grid x:Name="CommunityPane" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+                    <Grid ColumnSpacing="8" Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <TextBlock Text="社区工具" l:Uids.Uid="Plugins_CommunitySection" FontSize="17" FontWeight="SemiBold"/>
+                            <Border Style="{StaticResource StatusPillStyle}" VerticalAlignment="Center">
+                                <TextBlock x:Name="CommunityCount" FontSize="11"/>
+                            </Border>
+                            <ProgressRing x:Name="CommunityBusy" Width="18" Height="18" IsActive="False" VerticalAlignment="Center"
+                                          AutomationProperties.AutomationId="PluginsCommunityBusy"/>
+                        </StackPanel>
+                        <AutoSuggestBox x:Name="CommunitySearchBox" Grid.Column="1" Width="220" Height="32"
+                                        AutomationProperties.AutomationId="PluginsCommunitySearch"
+                                        PlaceholderText="搜索社区工具" l:Uids.Uid="Plugins_CommunitySearch"
+                                        QueryIcon="Find" TextChanged="CommunitySearchBox_TextChanged"
+                                        QuerySubmitted="CommunitySearchBox_QuerySubmitted"
+                                        VerticalContentAlignment="Center"/>
+                        <ComboBox x:Name="CommunityCategoryFilter" Grid.Column="2" MinWidth="132" Height="32"
+                                  AutomationProperties.AutomationId="PluginsCommunityCategory"
+                                  SelectionChanged="CommunityCategoryFilter_SelectionChanged"
+                                  VerticalAlignment="Center"/>
+                        <ComboBox x:Name="CommunitySourceSelector" Grid.Column="3" MinWidth="104" Height="32"
+                                  AutomationProperties.AutomationId="PluginsCommunitySource"
+                                  SelectionChanged="CommunitySource_SelectionChanged"
+                                  VerticalAlignment="Center">
+                            <ComboBoxItem Content="GitCode"/>
+                            <ComboBoxItem Content="GitHub"/>
+                        </ComboBox>
+                        <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                            <Button x:Name="CommunitySubmitButton" Content="提交工具" l:Uids.Uid="Plugins_SubmitTool"
+                                    AutomationProperties.AutomationId="PluginsCommunitySubmit"
+                                    Click="CommunitySubmit_Click" Style="{StaticResource StoreCommandButton}"/>
+                            <Button x:Name="CommunityRefreshButton" AutomationProperties.AutomationId="PluginsCommunityRefresh"
+                                    Click="CommunityRefresh_Click" Style="{StaticResource PluginIconButton}">
+                                <FontIcon x:Name="CommunityRefreshGlyph" Glyph="&#xE72C;" FontSize="15"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <GridView Grid.Row="1" x:Name="CommunityList" AutomationProperties.AutomationId="PluginsCommunityList"
+                              SelectionMode="None" IsItemClickEnabled="True" ItemClick="CommunityList_ItemClick"
+                              HorizontalContentAlignment="Stretch" Padding="0"
+                              ItemContainerStyle="{StaticResource PluginGridItem}"
+                              ScrollViewer.HorizontalScrollMode="Disabled"
+                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                              ScrollViewer.VerticalScrollBarVisibility="Auto">
+                        <GridView.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ItemsWrapGrid Orientation="Horizontal"/>
+                            </ItemsPanelTemplate>
+                        </GridView.ItemsPanel>
+                    </GridView>
+
+                    <StackPanel Grid.Row="1" x:Name="CommunityEmpty" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                Spacing="10" Visibility="Collapsed">
+                        <Border Width="64" Height="64" CornerRadius="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                            <FontIcon x:Name="CommunityEmptyGlyph" Glyph="&#xE774;" FontSize="28"
+                                      Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        </Border>
+                        <TextBlock x:Name="CommunityEmptyTitle" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center"
+                                   TextAlignment="Center" Text="暂无社区工具" l:Uids.Uid="Plugins_CommunityEmptyTitle"/>
+                        <TextBlock x:Name="CommunityEmptyText" MaxWidth="440" FontSize="13" TextAlignment="Center" TextWrapping="Wrap"
+                                   HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="10" HorizontalAlignment="Center">
+                            <Button x:Name="CommunityRetryButton" Content="重试" l:Uids.Uid="Plugins_Retry"
+                                    Click="CommunityRefresh_Click" Visibility="Collapsed"/>
+                            <HyperlinkButton x:Name="CommunitySubmitLink" Content="提交第一个工具" l:Uids.Uid="Plugins_SubmitFirst"
+                                             Click="CommunitySubmit_Click" Visibility="Collapsed"/>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <Grid Grid.Row="2" Margin="0,8,0,0" ColumnSpacing="12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <StackPanel x:Name="CommunityPager" Orientation="Horizontal" Spacing="6"
+                                    VerticalAlignment="Center" Visibility="Collapsed">
+                            <Button x:Name="CommunityPrevButton" AutomationProperties.AutomationId="PluginsCommunityPrev"
+                                    Click="CommunityPrev_Click" Height="28" Padding="10,0" FontSize="12"
+                                    Content="上一页"/>
+                            <TextBlock x:Name="CommunityPageText" FontSize="12" VerticalAlignment="Center"
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <Button x:Name="CommunityNextButton" AutomationProperties.AutomationId="PluginsCommunityNext"
+                                    Click="CommunityNext_Click" Height="28" Padding="10,0" FontSize="12"
+                                    Content="下一页"/>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" x:Name="CommunityHint" FontSize="11"
+                                   HorizontalAlignment="Right" VerticalAlignment="Center"
+                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" TextWrapping="Wrap"/>
+                    </Grid>
                 </Grid>
             </Grid>
         </Grid>

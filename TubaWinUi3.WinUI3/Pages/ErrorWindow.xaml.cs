@@ -46,9 +46,15 @@ public sealed partial class ErrorWindow : Window
             root.RequestedTheme = ThemeService.CurrentElementTheme;
 
         var ex = App.ConsumePendingException();
+        var failureHint = App.ConsumePendingFailureHint();
         if (ex is not null)
         {
             SetError(ex);
+            if (failureHint.Length > 0)
+            {
+                _errorDetail += "\n\n建议\n----\n" + failureHint;
+                ErrorText.Text = _errorDetail;
+            }
         }
         else
         {

@@ -206,11 +206,45 @@ public sealed partial class GameOverlayPage : Page
         UpdateBackendMonitorStatus();
     }
 
-    private void TglBackendMonitor_Toggled(object sender, RoutedEventArgs e)
+    private async void TglBackendMonitor_Toggled(object sender, RoutedEventArgs e)
     {
         if (_backendToggleInitializing) return;
         GameMonitorAutoService.SetEnabled(TglBackendMonitor.IsOn);
         UpdateBackendMonitorStatus();
+
+        // 「自动覆盖层」刚打开：推荐把工具箱设成开机自启（隐藏窗体、只驻留托盘），
+        // 否则关掉工具箱后游戏里就不会再自动出现覆盖层。只问一次。
+        if (TglBackendMonitor.IsOn) await MaybeRecommendAutoStartAsync();
+    }
+
+    private async Task MaybeRecommendAutoStartAsync()
+    {
+        try
+        {
+            var result = await GameOverlayAutoStartHint.MaybePromptAsync(XamlRoot);
+            if (result is null) return;
+
+            var bar = AutoStartHintBar;
+            if (result.Value.Success)
+            {
+                bar.Severity = InfoBarSeverity.Success;
+                bar.Title = LocalizationService.L("GameOverlay_AutoStartHint_EnabledTitle", "开机自启已开启");
+                bar.Message = LocalizationService.L(
+                    "GameOverlay_AutoStartHint_EnabledBody",
+                    "登录 Windows 后工具箱会静默驻留系统托盘，游戏覆盖层随时可用。可在「设置 → 开机自启」中关闭。");
+            }
+            else
+            {
+                bar.Severity = InfoBarSeverity.Error;
+                bar.Title = LocalizationService.L("GameOverlay_AutoStartHint_FailedTitle", "开机自启设置失败");
+                bar.Message = result.Value.Message;
+            }
+            bar.IsOpen = true;
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[GameOverlay] 开机自启推荐弹窗失败：{ex.Message}");
+        }
     }
 
     private void UpdateBackendMonitorStatus()

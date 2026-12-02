@@ -13,7 +13,8 @@ public sealed record CommunityInstallRecord(
     string? RepoPath,
     string? FileName,
     string? LaunchTarget,
-    DateTimeOffset InstalledAt);
+    DateTimeOffset InstalledAt,
+    string? Directory = null);
 
 /// <summary>
 /// 社区工具安装记录（数据目录 CommunityTools/installed.json）。
@@ -86,7 +87,13 @@ public static class CommunityToolRegistry
         var snapshot = GetInstalledRecords();
         var stale = snapshot.Where(r =>
         {
-            try { return !Directory.Exists(CommunityToolInstallService.GetToolDirectory(r.ToolId, r.Category)); }
+            try
+            {
+                var directory = r.Directory is { Length: > 0 } stored
+                    ? UserToolLibrary.ResolveDirectory(stored)
+                    : CommunityToolInstallService.GetToolDirectory(r.ToolId, r.Category);
+                return !Directory.Exists(directory);
+            }
             catch { return false; }
         }).ToList();
         lock (_lock)

@@ -630,6 +630,30 @@
   <data name="UpdateBanner_OpenFolderButton" xml:space="preserve">
     <value>打开下载文件夹</value>
   </data>
+  <data name="UpdateBanner_ExitAndOpenFolder" xml:space="preserve">
+    <value>退出并打开文件夹</value>
+  </data>
+  <data name="UpdateBanner_PortableTitle" xml:space="preserve">
+    <value>便携版更新</value>
+  </data>
+  <data name="UpdateBanner_PortableConfirm" xml:space="preserve">
+    <value>工具箱将先退出，再把新版本解压覆盖到当前安装目录，完成后自动重新打开。更新期间请不要手动解压或关闭窗口，否则新旧文件会混在一起。</value>
+  </data>
+  <data name="UpdateBanner_PortableStart" xml:space="preserve">
+    <value>退出并更新</value>
+  </data>
+  <data name="UpdateBanner_PortablePreparing" xml:space="preserve">
+    <value>正在准备更新…</value>
+  </data>
+  <data name="UpdateBanner_PortablePreparingHint" xml:space="preserve">
+    <value>正在解压新版本，完成后程序将退出并自动重新打开</value>
+  </data>
+  <data name="UpdateBanner_PortableFallbackTitle" xml:space="preserve">
+    <value>自动更新失败</value>
+  </data>
+  <data name="UpdateBanner_LaunchFailedReason" xml:space="preserve">
+    <value>更新包无法启动。</value>
+  </data>
 
   <!-- 分类显示名（键为 Tools/ 物理目录名或内置工具分类名，值仅用于显示） -->
   <data name="Category_Processor" xml:space="preserve">
@@ -2251,7 +2275,7 @@
     <value>网速测试</value>
   </data>
   <data name="Builtin_startup-manager_Desc" xml:space="preserve">
-    <value>扫描开机自启动项目（注册表 Run、启动文件夹、计划任务、服务等），隐藏微软条目，快速定位异常自启动。</value>
+    <value>扫描开机自启动项目（注册表 Run、启动文件夹、计划任务、服务等），默认隐藏微软条目（可一键显示全部），快速定位异常自启动。</value>
   </data>
   <data name="Builtin_startup-manager_Name" xml:space="preserve">
     <value>启动项管理</value>
@@ -3089,6 +3113,9 @@
   <data name="Hw_ReadingPending" xml:space="preserve">
     <value>正在读取…</value>
   </data>
+  <data name="Hw_ReadFailedValue" xml:space="preserve">
+    <value>读取失败</value>
+  </data>
   <data name="Hw_LoadFailed" xml:space="preserve">
     <value>硬件信息读取失败</value>
   </data>
@@ -3138,13 +3165,55 @@
     <value>详细信息</value>
   </data>
   <data name="HwDetail_Subtitle.Text" xml:space="preserve">
-    <value>完整硬件参数一览</value>
+    <value>实时资源监视 · 完整硬件参数</value>
   </data>
   <data name="HwDetail_Export.Text" xml:space="preserve">
     <value>导出</value>
   </data>
   <data name="HwDetail_Refresh.Text" xml:space="preserve">
     <value>刷新</value>
+  </data>
+  <data name="HwDetail_Popout" xml:space="preserve">
+    <value>独立窗口</value>
+  </data>
+  <data name="HwDetail_PopoutTip" xml:space="preserve">
+    <value>像任务管理器一样在独立窗口打开资源监视器</value>
+  </data>
+  <data name="HwDetail_SampleRateTip" xml:space="preserve">
+    <value>采样频率：进程表、概览曲线与核心分析的刷新间隔</value>
+  </data>
+  <data name="HwDetail_SampleRate" xml:space="preserve">
+    <value>采样频率</value>
+  </data>
+  <data name="HwDetail_SampleRateChanged" xml:space="preserve">
+    <value>刷新间隔已改为</value>
+  </data>
+  <data name="HwDetail_Topmost" xml:space="preserve">
+    <value>顶置</value>
+  </data>
+  <data name="HwDetail_TopmostOn" xml:space="preserve">
+    <value>已顶置</value>
+  </data>
+  <data name="HwDetail_TopmostTip" xml:space="preserve">
+    <value>让资源监视器窗口保持在其他窗口之上</value>
+  </data>
+  <data name="HwDetail_WindowTitle" xml:space="preserve">
+    <value>资源监视器</value>
+  </data>
+  <data name="HwDetail_Close" xml:space="preserve">
+    <value>关闭</value>
+  </data>
+  <data name="HwDetail_DetachedTitle" xml:space="preserve">
+    <value>已在独立窗口运行</value>
+  </data>
+  <data name="HwDetail_DetachedMessage" xml:space="preserve">
+    <value>本页实时刷新已暂停，采样与记录在独立窗口继续；关闭窗口后自动回到本页。</value>
+  </data>
+  <data name="HwDetail_DetachedActivate" xml:space="preserve">
+    <value>前往窗口</value>
+  </data>
+  <data name="HwDetail_DetachedReturn" xml:space="preserve">
+    <value>收回到本页</value>
   </data>
   <data name="HwDetail_Realtime.Text" xml:space="preserve">
     <value>实时信息</value>
@@ -4853,6 +4922,73 @@ else then stroke=#888888 visible=true
   <data name="Plugins_Restart" xml:space="preserve"><value>设置已保存，重启应用后生效。</value></data>
   <data name="Plugins_DocsTitle" xml:space="preserve"><value>插件开发文档</value></data>
   <data name="Plugins_Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="Plugins_TabCommunity.Content" xml:space="preserve"><value>社区工具</value></data>
+  <data name="Plugins_CommunitySection.Text" xml:space="preserve"><value>社区工具</value></data>
+  <data name="Plugins_CommunitySearch.PlaceholderText" xml:space="preserve"><value>搜索社区工具</value></data>
+  <data name="Plugins_SubmitTool.Content" xml:space="preserve"><value>提交工具</value></data>
+  <data name="Plugins_SubmitFirst.Content" xml:space="preserve"><value>提交第一个工具</value></data>
+  <data name="Plugins_CommunityEmptyTitle.Text" xml:space="preserve"><value>暂无社区工具</value></data>
+  <data name="Plugins_AllCategories" xml:space="preserve"><value>全部分类</value></data>
+  <data name="Plugins_CommunityLoadFailed" xml:space="preserve"><value>加载失败</value></data>
+  <data name="Plugins_CommunityLoadFailedHint" xml:space="preserve"><value>请检查网络或代理后重试。</value></data>
+  <data name="Plugins_CommunityNoMatch" xml:space="preserve"><value>没有匹配的社区工具</value></data>
+  <data name="Plugins_CommunityNoMatchHint" xml:space="preserve"><value>试试更换关键字或清空筛选条件。</value></data>
+  <data name="Plugins_CommunityBeFirst" xml:space="preserve"><value>成为第一个贡献者，把你的工具分享给大家。</value></data>
+  <data name="Plugins_CommunityHint" xml:space="preserve"><value>社区包由第三方作者提供，图吧工具箱不对其安全性负责。仅在信任作者时安装。</value></data>
+  <data name="Plugins_Favorite" xml:space="preserve"><value>收藏</value></data>
+  <data name="Plugins_Unfavorite" xml:space="preserve"><value>取消收藏</value></data>
+  <data name="Plugins_SendToDesktop" xml:space="preserve"><value>发送到桌面快捷方式</value></data>
+  <data name="Plugins_RunAsAdmin" xml:space="preserve"><value>以管理员身份运行</value></data>
+  <data name="Plugins_OpenDirectory" xml:space="preserve"><value>打开工具所在目录</value></data>
+  <data name="Plugins_CopySource" xml:space="preserve"><value>复制下载链接</value></data>
+  <data name="Plugins_SourceCopied" xml:space="preserve"><value>下载链接已复制</value></data>
+  <data name="Plugins_CopyFailed" xml:space="preserve"><value>复制失败，请重试</value></data>
+  <data name="Plugins_CancelDownload" xml:space="preserve"><value>取消下载</value></data>
+  <data name="Plugins_UninstallTool" xml:space="preserve"><value>卸载工具</value></data>
+  <data name="Plugins_UninstallTitle" xml:space="preserve"><value>卸载「{0}」</value></data>
+  <data name="Plugins_UninstallConfirm" xml:space="preserve"><value>将删除工具所在目录及所有相关文件，此操作不可撤销。</value></data>
+  <data name="Plugins_UninstalledNotice2" xml:space="preserve"><value>「{0}」已从本机删除</value></data>
+  <data name="Plugins_RemoveRequest" xml:space="preserve"><value>申请下架</value></data>
+  <data name="Plugins_RemoveRequestTitle" xml:space="preserve"><value>申请下架「{0}」</value></data>
+  <data name="Plugins_RemoveRequestBody" xml:space="preserve"><value>将创建一个删除 Pull Request，审核通过后工具将从社区中移除。已安装该工具的用户不受影响。</value></data>
+  <data name="Plugins_RemoveRequestPrimary" xml:space="preserve"><value>提交下架申请</value></data>
+  <data name="Plugins_RemoveRequestProgress" xml:space="preserve"><value>正在提交下架申请</value></data>
+  <data name="Plugins_RemoveRequestSent" xml:space="preserve"><value>下架申请已提交，审核通过后工具将从社区移除。</value></data>
+  <data name="Plugins_Preparing" xml:space="preserve"><value>准备中...</value></data>
+  <data name="Plugins_NoDescription" xml:space="preserve"><value>无描述</value></data>
+  <data name="Plugins_NoDownloadSource" xml:space="preserve"><value>该工具没有提供下载源</value></data>
+  <data name="Plugins_ToolNotReady" xml:space="preserve"><value>工具尚未就绪，请稍后重试。</value></data>
+  <data name="Plugins_ShortcutCreated" xml:space="preserve"><value>已将「{0}」快捷方式发送到桌面</value></data>
+  <data name="Plugins_TrustTitle" xml:space="preserve"><value>下载「{0}」</value></data>
+  <data name="Plugins_TrustPrimary" xml:space="preserve"><value>我信任 {0}，开始下载</value></data>
+  <data name="Plugins_TrustMeta" xml:space="preserve"><value>分类：{0}  ·  版本：{1}  ·  提交者：{2}</value></data>
+  <data name="Plugins_TrustWarning" xml:space="preserve"><value>社区包无法保证其安全性，图吧工具箱不对社区包负责。如果你信任 {0} 可以开始下载。</value></data>
+  <data name="Plugins_QueuedNotice" xml:space="preserve"><value>「{0}」已加入下载队列，完成后自动安装</value></data>
+  <data name="Plugins_InstallDone" xml:space="preserve"><value>「{0}」已安装，可在「{1}」分类中使用</value></data>
+  <data name="Plugins_InstallFailed" xml:space="preserve"><value>下载或安装失败，请重试</value></data>
+  <data name="Plugins_CancelledNotice" xml:space="preserve"><value>「{0}」的下载已取消</value></data>
+  <data name="Plugins_StateQueued" xml:space="preserve"><value>排队中</value></data>
+  <data name="Plugins_StateResolving" xml:space="preserve"><value>解析中...</value></data>
+  <data name="Plugins_StateDownloading" xml:space="preserve"><value>下载中 {0:F0}%</value></data>
+  <data name="Plugins_StateDownloadingUnknown" xml:space="preserve"><value>下载中...</value></data>
+  <data name="Plugins_StatePaused" xml:space="preserve"><value>已暂停</value></data>
+  <data name="Plugins_StateInstalling" xml:space="preserve"><value>安装中...</value></data>
+  <data name="Plugins_CategoryLabel" xml:space="preserve"><value>分类</value></data>
+  <data name="Plugins_StatusLabel" xml:space="preserve"><value>状态</value></data>
+  <data name="Plugins_InstallHintTitle" xml:space="preserve"><value>安装完成</value></data>
+  <data name="Plugins_InstallHintIntro" xml:space="preserve"><value>「{0}」已安装完成，可以通过以下方式打开：</value></data>
+  <data name="Plugins_InstallHintNavTitle" xml:space="preserve"><value>左侧边栏</value></data>
+  <data name="Plugins_InstallHintNav" xml:space="preserve"><value>在「{0}」分类下找到它</value></data>
+  <data name="Plugins_InstallHintSearchTitle" xml:space="preserve"><value>开始菜单搜索</value></data>
+  <data name="Plugins_InstallHintSearch" xml:space="preserve"><value>在开始菜单搜索工具名；需在设置里把该工具加入搜索索引</value></data>
+  <data name="Plugins_InstallHintFavTitle" xml:space="preserve"><value>常用页</value></data>
+  <data name="Plugins_InstallHintFav" xml:space="preserve"><value>在本页右键「收藏」后，会出现在常用页</value></data>
+  <data name="Plugins_InstallHintBackTitle" xml:space="preserve"><value>插件 → 社区工具</value></data>
+  <data name="Plugins_InstallHintBack" xml:space="preserve"><value>在这里点「打开」直接运行，或卸载</value></data>
+  <data name="Plugins_InstallHintSuppress" xml:space="preserve"><value>不再提示</value></data>
+  <data name="Plugins_InstallHintOpen" xml:space="preserve"><value>立即打开</value></data>
+  <data name="Plugins_InstallHintLater" xml:space="preserve"><value>知道了</value></data>
+  <data name="Plugins_SourceSwitchHint" xml:space="preserve"><value>切换社区仓库来源</value></data>
   <data name="Agent_Untitled" xml:space="preserve"><value>新对话</value></data>
   <data name="Agent_Free" xml:space="preserve"><value>免费</value></data>
   <data name="Agent_Cancelled" xml:space="preserve"><value>任务已停止。</value></data>
@@ -5264,4 +5400,148 @@ else then stroke=#888888 visible=true
   <data name="Settings_AutoStart_Desc.Text" xml:space="preserve"><value>登录 Windows 后自动启动工具箱。便携版以管理员权限静默启动，不弹 UAC；商店版由系统启动任务激活。</value></data>
   <data name="Settings_AutoStartHide_Title.Text" xml:space="preserve"><value>自启后隐藏界面</value></data>
   <data name="Settings_AutoStartHide_Desc.Text" xml:space="preserve"><value>开启后，开机自启时只驻留系统托盘，不显示主窗口与首次向导；单击托盘图标恢复界面。手动双击启动始终显示界面。</value></data>
+  <data name="GameOverlay_AutoStartHint_Title" xml:space="preserve"><value>建议开启开机自启</value></data>
+  <data name="GameOverlay_AutoStartHint_Body" xml:space="preserve"><value>游戏自动监控依赖图吧工具箱在后台运行：工具箱没开，进入游戏时就不会出现覆盖层。&#x0a;&#x0a;开启开机自启后，登录 Windows 时工具箱会直接驻留系统托盘（不显示主窗体），不用每次玩游戏前手动打开。&#x0a;&#x0a;之后可在「设置 → 开机自启」中随时关闭。</value></data>
+  <data name="GameOverlay_AutoStartHint_Enable" xml:space="preserve"><value>开启开机自启</value></data>
+  <data name="GameOverlay_AutoStartHint_Later" xml:space="preserve"><value>暂不</value></data>
+  <data name="GameOverlay_AutoStartHint_EnabledTitle" xml:space="preserve"><value>开机自启已开启</value></data>
+  <data name="GameOverlay_AutoStartHint_EnabledBody" xml:space="preserve"><value>登录 Windows 后工具箱会静默驻留系统托盘，游戏覆盖层随时可用。可在「设置 → 开机自启」中关闭。</value></data>
+  <data name="GameOverlay_AutoStartHint_FailedTitle" xml:space="preserve"><value>开机自启设置失败</value></data>
+  <data name="HwDetail_SearchPlaceholder" xml:space="preserve"><value>搜索进程名称或 PID</value></data>
+  <data name="HwDetail_Pause" xml:space="preserve"><value>暂停</value></data>
+  <data name="HwDetail_Resume" xml:space="preserve"><value>继续</value></data>
+  <data name="HwDetail_ModeProcesses" xml:space="preserve"><value>进程</value></data>
+  <data name="HwDetail_ModePerformance" xml:space="preserve"><value>性能</value></data>
+  <data name="HwDetail_ModeMemory" xml:space="preserve"><value>内存管理</value></data>
+  <data name="HwDetail_ModeNetwork" xml:space="preserve"><value>网络详情</value></data>
+  <data name="HwDetail_ModeParams" xml:space="preserve"><value>硬件参数</value></data>
+  <data name="HwDetail_ConfigTitle" xml:space="preserve"><value>本机配置</value></data>
+  <data name="HwDetail_ConfigToggleTip" xml:space="preserve"><value>显示 / 隐藏本机配置</value></data>
+  <data name="HwDetail_ConfigHint" xml:space="preserve"><value>单击概览卡片查看该资源的性能大图；右键进程行可打开位置、查看属性或结束任务。</value></data>
+  <data name="HwDetail_ViewAllParams" xml:space="preserve"><value>查看全部硬件参数</value></data>
+  <data name="HwDetail_PowerTitle" xml:space="preserve"><value>实时功耗</value></data>
+  <data name="HwDetail_PowerCpu" xml:space="preserve"><value>CPU 封装</value></data>
+  <data name="HwDetail_PowerTotal" xml:space="preserve"><value>合计（估算）</value></data>
+  <data name="HwDetail_ColName" xml:space="preserve"><value>名称</value></data>
+  <data name="HwDetail_ColCpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="HwDetail_ColMemory" xml:space="preserve"><value>内存</value></data>
+  <data name="HwDetail_ColDiskRead" xml:space="preserve"><value>磁盘读取</value></data>
+  <data name="HwDetail_ColDiskWrite" xml:space="preserve"><value>磁盘写入</value></data>
+  <data name="HwDetail_ColNetwork" xml:space="preserve"><value>网络</value></data>
+  <data name="HwDetail_ColThreads" xml:space="preserve"><value>线程</value></data>
+  <data name="HwDetail_DiskTile" xml:space="preserve"><value>磁盘</value></data>
+  <data name="HwDetail_BatteryTile" xml:space="preserve"><value>电池</value></data>
+  <data name="HwDetail_ProcessCountFormat" xml:space="preserve"><value>{0} 个进程</value></data>
+  <data name="HwDetail_Apps" xml:space="preserve"><value>应用</value></data>
+  <data name="HwDetail_Background" xml:space="preserve"><value>后台进程</value></data>
+  <data name="HwDetail_GroupSummaryFormat" xml:space="preserve"><value>CPU {0} · 内存 {1}</value></data>
+  <data name="HwDetail_NoMatch" xml:space="preserve"><value>没有符合筛选条件的进程</value></data>
+  <data name="HwDetail_StatusFormat" xml:space="preserve"><value>{0} 个进程 · 线程 {1} · 句柄 {2} · 缓存 {3} · 分页池 {4} · 已运行 {5}</value></data>
+  <data name="HwDetail_Sampling" xml:space="preserve"><value>每 1 秒采样</value></data>
+  <data name="HwDetail_PausedStatus" xml:space="preserve"><value>已暂停 · 后台继续采样</value></data>
+  <data name="HwDetail_UptimeDays" xml:space="preserve"><value>{0} 天 {1} 小时</value></data>
+  <data name="HwDetail_UptimeHours" xml:space="preserve"><value>{0} 小时 {1} 分</value></data>
+  <data name="HwDetail_UptimeMinutes" xml:space="preserve"><value>{0} 分</value></data>
+  <data name="HwDetail_DiskReadShort" xml:space="preserve"><value>读 {0}</value></data>
+  <data name="HwDetail_DiskWriteShort" xml:space="preserve"><value>写 {0}</value></data>
+  <data name="HwDetail_NetRecv" xml:space="preserve"><value>收 {0}</value></data>
+  <data name="HwDetail_NetSend" xml:space="preserve"><value>发 {0}</value></data>
+  <data name="HwDetail_OpenLocation" xml:space="preserve"><value>打开文件所在位置</value></data>
+  <data name="HwDetail_CopyName" xml:space="preserve"><value>复制名称</value></data>
+  <data name="HwDetail_CopyPid" xml:space="preserve"><value>复制 PID</value></data>
+  <data name="HwDetail_Properties" xml:space="preserve"><value>属性</value></data>
+  <data name="HwDetail_EndTask" xml:space="preserve"><value>结束任务</value></data>
+  <data name="HwDetail_PathUnavailable" xml:space="preserve"><value>无法获取该进程的路径（可能受系统保护）。</value></data>
+  <data name="HwDetail_ThreadsLabel" xml:space="preserve"><value>线程</value></data>
+  <data name="HwDetail_HandlesLabel" xml:space="preserve"><value>句柄</value></data>
+  <data name="HwDetail_Path" xml:space="preserve"><value>路径</value></data>
+  <data name="HwDetail_StartTime" xml:space="preserve"><value>启动时间</value></data>
+  <data name="HwDetail_CommandLine" xml:space="preserve"><value>命令行</value></data>
+  <data name="HwDetail_PropsTitle" xml:space="preserve"><value>进程属性</value></data>
+  <data name="HwDetail_Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="HwDetail_SystemProcessProtected" xml:space="preserve"><value>系统关键进程不能在此结束。</value></data>
+  <data name="HwDetail_EndTaskTitle" xml:space="preserve"><value>结束任务？</value></data>
+  <data name="HwDetail_EndTaskConfirm" xml:space="preserve"><value>将强制结束 {0}（PID {1}）。未保存的数据会丢失。</value></data>
+  <data name="HwDetail_End" xml:space="preserve"><value>结束</value></data>
+  <data name="HwDetail_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="HwDetail_EndTaskFailed" xml:space="preserve"><value>无法结束该进程</value></data>
+  <data name="HwDetail_PerfUtilization" xml:space="preserve"><value>利用率</value></data>
+  <data name="HwDetail_PerfSpeed" xml:space="preserve"><value>速度</value></data>
+  <data name="HwDetail_PerfTemperature" xml:space="preserve"><value>温度</value></data>
+  <data name="HwDetail_PerfPower" xml:space="preserve"><value>功耗</value></data>
+  <data name="HwDetail_PerfProcesses" xml:space="preserve"><value>进程</value></data>
+  <data name="HwDetail_PerfThreads" xml:space="preserve"><value>线程</value></data>
+  <data name="HwDetail_PerfHandles" xml:space="preserve"><value>句柄</value></data>
+  <data name="HwDetail_PerfUptime" xml:space="preserve"><value>运行时间</value></data>
+  <data name="HwDetail_PerfCores" xml:space="preserve"><value>核心</value></data>
+  <data name="HwDetail_PerfLogical" xml:space="preserve"><value>逻辑处理器</value></data>
+  <data name="HwDetail_Virtualization" xml:space="preserve"><value>硬件虚拟化</value></data>
+  <data name="HwDetail_Enabled" xml:space="preserve"><value>已启用</value></data>
+  <data name="HwDetail_Disabled" xml:space="preserve"><value>未启用</value></data>
+  <data name="HwDetail_PerfInUse" xml:space="preserve"><value>使用中</value></data>
+  <data name="HwDetail_PerfAvailable" xml:space="preserve"><value>可用</value></data>
+  <data name="HwDetail_PerfCommitted" xml:space="preserve"><value>已提交</value></data>
+  <data name="HwDetail_PerfCached" xml:space="preserve"><value>已缓存</value></data>
+  <data name="HwDetail_PerfPagedPool" xml:space="preserve"><value>分页池</value></data>
+  <data name="HwDetail_PerfNonPagedPool" xml:space="preserve"><value>非分页池</value></data>
+  <data name="HwDetail_PerfStandby" xml:space="preserve"><value>待机缓存</value></data>
+  <data name="HwDetail_PerfSlots" xml:space="preserve"><value>插槽</value></data>
+  <data name="HwDetail_Type" xml:space="preserve"><value>类型</value></data>
+  <data name="HwDetail_Bandwidth" xml:space="preserve"><value>理论带宽</value></data>
+  <data name="HwDetail_PerfRead" xml:space="preserve"><value>读取</value></data>
+  <data name="HwDetail_PerfWrite" xml:space="preserve"><value>写入</value></data>
+  <data name="HwDetail_PerfDiskTemp" xml:space="preserve"><value>磁盘温度</value></data>
+  <data name="HwDetail_Storage" xml:space="preserve"><value>存储</value></data>
+  <data name="HwDetail_Unknown" xml:space="preserve"><value>未知</value></data>
+  <data name="HwDetail_LegendRead" xml:space="preserve"><value>读取</value></data>
+  <data name="HwDetail_LegendWrite" xml:space="preserve"><value>写入</value></data>
+  <data name="HwDetail_LegendRecv" xml:space="preserve"><value>接收</value></data>
+  <data name="HwDetail_LegendSend" xml:space="preserve"><value>发送</value></data>
+  <data name="HwDetail_PerfTotalRecv" xml:space="preserve"><value>本次接收</value></data>
+  <data name="HwDetail_PerfTotalSend" xml:space="preserve"><value>本次发送</value></data>
+  <data name="HwDetail_PerfLinkSpeed" xml:space="preserve"><value>链路速度</value></data>
+  <data name="HwDetail_PerfAdapter" xml:space="preserve"><value>适配器</value></data>
+  <data name="HwDetail_PerfIp" xml:space="preserve"><value>IP 地址</value></data>
+  <data name="HwDetail_PerfVram" xml:space="preserve"><value>显存</value></data>
+  <data name="HwDetail_PerfGpuClock" xml:space="preserve"><value>核心频率</value></data>
+  <data name="HwDetail_PerfDriver" xml:space="preserve"><value>驱动版本</value></data>
+  <data name="HwDetail_PerfBatteryLevel" xml:space="preserve"><value>电量</value></data>
+  <data name="HwDetail_PerfBatteryPower" xml:space="preserve"><value>充放电功率</value></data>
+  <data name="HwDetail_PerfBatteryHealth" xml:space="preserve"><value>电池健康</value></data>
+  <data name="HwDetail_DesignCapacity" xml:space="preserve"><value>设计容量</value></data>
+  <data name="HwDetail_FullCharge" xml:space="preserve"><value>满充容量</value></data>
+  <data name="HwDetail_ModeStartup" xml:space="preserve"><value>启动项</value></data>
+  <data name="HwDetail_SecondsAgo" xml:space="preserve"><value>{0} 秒前</value></data>
+  <data name="HwDetail_PhysicalDisk" xml:space="preserve"><value>物理磁盘</value></data>
+  <data name="HwDetail_CpuCoreCount" xml:space="preserve"><value>{0} 核 {1} 线程</value></data>
+  <data name="HwDetail_DiskCount" xml:space="preserve"><value>{0} 块硬盘</value></data>
+  <data name="HwDetail_GpuCount" xml:space="preserve"><value>{0} 个 GPU</value></data>
+  <data name="HwDetail_NetAdapterCount" xml:space="preserve"><value>{0} 个适配器</value></data>
+  <data name="HwDetail_MemInUse" xml:space="preserve"><value>使用中(已压缩)</value></data>
+  <data name="HwDetail_MemModified" xml:space="preserve"><value>已修改</value></data>
+  <data name="HwDetail_MemStandby" xml:space="preserve"><value>备用</value></data>
+  <data name="HwDetail_MemFree" xml:space="preserve"><value>可用</value></data>
+  <data name="HwDetail_MemHwReserved" xml:space="preserve"><value>为硬件保留</value></data>
+  <data name="HwDetail_SelectHint" xml:space="preserve"><value>单击一行查看详情，右键可结束任务</value></data>
+  <data name="HwDetail_SelectedFormat" xml:space="preserve"><value>已选中 {0} · PID {1} · CPU {2:0.0}% · 内存 {3}</value></data>
+  <data name="HwDetail_CleanMemoryTitle" xml:space="preserve"><value>清理内存</value></data>
+  <data name="HwDetail_CleanMemoryHint" xml:space="preserve"><value>将清空后台进程工作集并释放待机缓存。正在运行的程序可能瞬间变慢，随后恢复。</value></data>
+  <data name="HwDetail_CleanMemoryResult" xml:space="preserve"><value>可用内存 {0} → {1}</value></data>
+  <data name="HwDetail_Clean" xml:space="preserve"><value>开始清理</value></data>
+  <data name="HwDetail_PerfChargePower" xml:space="preserve"><value>充电功率</value></data>
+  <data name="HwDetail_PerfDischargePower" xml:space="preserve"><value>放电功率</value></data>
+  <data name="ShellTab_HardwareDetail" xml:space="preserve"><value>硬件详情</value></data>
+  <data name="ShellTab_StoreDetail" xml:space="preserve"><value>软件详情</value></data>
+  <data name="ShellTab_Monitor" xml:space="preserve"><value>监控</value></data>
+  <data name="ShellTab_Error" xml:space="preserve"><value>出错了</value></data>
+  <data name="ShellTab_ColorConfirm" xml:space="preserve"><value>显示器色彩确认</value></data>
+  <data name="ShellTab_Tool" xml:space="preserve"><value>工具</value></data>
+  <data name="ShellTab_PluginTool" xml:space="preserve"><value>插件工具</value></data>
+  <data name="AdminGate_Title" xml:space="preserve"><value>部分功能需要管理员权限</value></data>
+  <data name="AdminGate_Message" xml:space="preserve"><value>当前以普通权限运行，涉及系统配置、驱动与硬件的操作会被 Windows 拒绝。</value></data>
+  <data name="AdminGate_Restart" xml:space="preserve"><value>以管理员身份重启</value></data>
+  <data name="AdminGate_RequestedTitle" xml:space="preserve"><value>已请求管理员权限</value></data>
+  <data name="AdminGate_RequestedMessage" xml:space="preserve"><value>工具箱会以管理员身份重新启动，旧窗口稍后自动关闭。重启后重新打开此页面即可使用需要权限的功能。</value></data>
+  <data name="AdminGate_FailedTitle" xml:space="preserve"><value>无法自动提权</value></data>
+  <data name="AdminGate_FailedMessage" xml:space="preserve"><value>请关闭工具箱，右键「图吧工具箱」图标选择「以管理员身份运行」。若使用微软商店（MSIX）版，可能受系统限制无法自行提权，可改用便携版。</value></data>
 </root>

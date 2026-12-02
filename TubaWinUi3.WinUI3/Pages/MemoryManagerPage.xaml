@@ -15,7 +15,7 @@
   <controls:ToolPageHeader x:Name="Header" ToolId="memory-manager" Title="内存管理" Subtitle="查看内存状态，整理缓存，把分页文件迁移到其他磁盘" Glyph="&#xE964;">
    <controls:ToolPageHeader.Actions><Button x:Name="RefreshButton" Content="刷新" Click="Refresh_Click" Style="{StaticResource ToolHeaderActionButtonStyle}"/></controls:ToolPageHeader.Actions>
   </controls:ToolPageHeader>
-  <ScrollViewer Grid.Row="1" Padding="24,4,24,32" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" controls:ToolViewport.ConstrainContent="True">
+  <ScrollViewer Grid.Row="1" x:Name="BodyScroll" Padding="24,4,24,32" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" controls:ToolViewport.ConstrainContent="True">
    <StackPanel Spacing="20" MaxWidth="1040">
     <InfoBar x:Name="Feedback" IsOpen="False" IsClosable="True"/>
     <Border Style="{StaticResource MemoryCard}">

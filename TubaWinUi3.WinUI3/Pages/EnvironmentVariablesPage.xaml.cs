@@ -54,6 +54,8 @@ public sealed partial class EnvironmentVariablesPage : Page, ILocalizablePage
 
         _isAdmin = new WindowsPrincipal(WindowsIdentity.GetCurrent())
             .IsInRole(WindowsBuiltInRole.Administrator);
+        // 系统变量提示条补一个提权重启入口（管理员身份下提示条本身不会打开）
+        AdminBar.ActionButton = TubaWinUi3.Controls.AdminGateBar.CreateRestartButton();
 
         VarList.ItemsSource = _working;
         PathList.ItemsSource = _pathEntries;

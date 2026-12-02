@@ -173,14 +173,18 @@ public sealed partial class PluginsPage
     }
 
     /// <summary>刷新按钮在原地缓慢旋转，给“数据正在加载”一个不打断布局的反馈。</summary>
-    private void StartRefreshSpin()
+    private void StartRefreshSpin() => StartGlyphSpin(RefreshGlyph);
+
+    private void StopRefreshSpin() => StopGlyphSpin(RefreshGlyph);
+
+    private void StartGlyphSpin(FrameworkElement? glyph)
     {
-        if (!_animationsEnabled || RefreshGlyph is null) return;
-        var visual = ElementCompositionPreview.GetElementVisual(RefreshGlyph);
+        if (!_animationsEnabled || glyph is null) return;
+        var visual = ElementCompositionPreview.GetElementVisual(glyph);
         var compositor = visual.Compositor;
         visual.CenterPoint = new Vector3(
-            RefreshGlyph.ActualWidth > 0 ? (float)RefreshGlyph.ActualWidth / 2 : 8,
-            RefreshGlyph.ActualHeight > 0 ? (float)RefreshGlyph.ActualHeight / 2 : 8, 0);
+            glyph.ActualWidth > 0 ? (float)glyph.ActualWidth / 2 : 8,
+            glyph.ActualHeight > 0 ? (float)glyph.ActualHeight / 2 : 8, 0);
         visual.StopAnimation("RotationAngleInDegrees");
         var spin = compositor.CreateScalarKeyFrameAnimation();
         spin.Duration = TimeSpan.FromMilliseconds(900);
@@ -190,10 +194,10 @@ public sealed partial class PluginsPage
         visual.StartAnimation("RotationAngleInDegrees", spin);
     }
 
-    private void StopRefreshSpin()
+    private static void StopGlyphSpin(FrameworkElement? glyph)
     {
-        if (RefreshGlyph is null) return;
-        var visual = ElementCompositionPreview.GetElementVisual(RefreshGlyph);
+        if (glyph is null) return;
+        var visual = ElementCompositionPreview.GetElementVisual(glyph);
         visual.StopAnimation("RotationAngleInDegrees");
         visual.RotationAngleInDegrees = 0;
     }
@@ -235,7 +239,12 @@ public sealed partial class PluginsPage
     private void PositionNavUnderline(bool animate)
     {
         if (NavBar is null || NavUnderline is null) return;
-        var button = _discover ? DiscoverTab : InstalledTab;
+        var button = _tab switch
+        {
+            PluginTab.Discover => DiscoverTab,
+            PluginTab.Installed => InstalledTab,
+            _ => CommunityTab
+        };
         double target;
         try
         {
@@ -305,7 +314,12 @@ public sealed partial class PluginsPage
         await Task.Delay(380);
         if (animationId != _paneAnimationId) return;
         // 只有最新一次切换能收起旧 pane；快速连点时旧动画不能把新 pane 折叠掉。
-        var active = _discover ? AvailablePane : InstalledPane;
+        var active = _tab switch
+        {
+            PluginTab.Discover => AvailablePane,
+            PluginTab.Installed => InstalledPane,
+            _ => CommunityPane
+        };
         if (from == active)
         {
             from.Visibility = Visibility.Visible;

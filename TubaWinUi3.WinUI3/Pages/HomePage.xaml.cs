@@ -427,14 +427,21 @@ public sealed partial class HomePage : Page, ILocalizablePage
                 return ToolCatalog.GetAllToolsCached();
             }, cts.Token);
 
+            Services.StartupTiming.Mark($"tool scan done ({tools.Count} tools)");
             cts.Token.ThrowIfCancellationRequested();
 
-            var cachedIcons = await ToolIconService.GetCachedIconsAsync(tools, cts.Token);
-            cts.Token.ThrowIfCancellationRequested();
-            foreach (var (tool, path) in cachedIcons) tool.IconPath = path;
+            // 「全部工具」视图渐进填充：先渲染首页一批卡片即可呈现，其余分批后台补入，
+            // 内置工具增多时首屏不再等全量 AddRange。分类/搜索/标签视图仍一次性加载（有界，
+            // 且编辑排序只在纯分类视图启用，不受影响）。
+            const int pageSize = 60;
+            var isAllView = query.Length == 0 && selectedTag is null && category is null;
+            var paged = isAllView && tools.Count > pageSize;
+            var firstBatch = paged ? tools.Take(pageSize).ToList() : tools.ToList();
+            var remaining = paged ? tools.Skip(pageSize).ToList() : [];
 
             _tools.Clear();
-            _tools.AddRange(tools);
+            _tools.AddRange(firstBatch);
+            Services.StartupTiming.Mark($"HomePage first batch ({firstBatch.Count} cards)");
 
             _lastLoadedCategory = category;
             _lastLoadedTag = selectedTag;
@@ -444,12 +451,13 @@ public sealed partial class HomePage : Page, ILocalizablePage
 
             UpdateDragReorderState();
 
-            ToolCountText.Text = _tools.Count > 0
-                ? string.Format(LocalizationService.L("HomePage_ToolCount", "{0} 个工具"), _tools.Count)
+            var totalCount = tools.Count;
+            ToolCountText.Text = totalCount > 0
+                ? string.Format(LocalizationService.L("HomePage_ToolCount", "{0} 个工具"), totalCount)
                 : "";
-            ToolCountText.Visibility = _tools.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
-            EmptyState.Visibility = _tools.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            UpdateGridVisibility(_tools.Count > 0);
+            ToolCountText.Visibility = totalCount > 0 ? Visibility.Visible : Visibility.Collapsed;
+            EmptyState.Visibility = totalCount == 0 ? Visibility.Visible : Visibility.Collapsed;
+            UpdateGridVisibility(totalCount > 0);
             EmptyStateText.Text = query.Length > 0
                 ? string.Format(LocalizationService.L("HomePage_EmptySearch", "未找到与“{0}”相关的工具。"), query)
                 : _selectedTag is not null
@@ -458,7 +466,7 @@ public sealed partial class HomePage : Page, ILocalizablePage
                         ? LocalizationService.L("HomePage_EmptyCategory", "此分类下没有可用工具。")
                         : LocalizationService.L("HomePage_EmptyAll", "没有找到任何工具，请检查 Tools 目录。");
 
-            DownloadToolsButton.Visibility = _tools.Count == 0
+            DownloadToolsButton.Visibility = totalCount == 0
                 && string.IsNullOrEmpty(query)
                 && _selectedTag is null
                 && _category is null
@@ -467,9 +475,22 @@ public sealed partial class HomePage : Page, ILocalizablePage
                     ? Visibility.Visible
                     : Visibility.Collapsed;
 
-            StartIconLoading(tools);
+            // 懒加载：列表已先用字形占位完成首屏渲染，磁盘缓存图标与后台提取延后到首帧之后，
+            // 不再让 GetCachedIconsAsync 的逐工具文件系统调用阻塞首次呈现。
+            var cachedIcons = await ToolIconService.GetCachedIconsAsync(firstBatch, cts.Token);
+            cts.Token.ThrowIfCancellationRequested();
+            foreach (var (tool, path) in cachedIcons) tool.IconPath = path;
 
-            if (_highlightToolPath is not null)
+            StartIconLoading(firstBatch);
+
+            if (remaining.Count > 0)
+            {
+                // 高亮目标可能在后续批次，等填充完成再定位
+                var highlightPath = _highlightToolPath;
+                _highlightToolPath = null;
+                _ = FillRemainingToolsAsync(remaining, highlightPath, cts.Token);
+            }
+            else if (_highlightToolPath is not null)
             {
                 StartHighlight(_highlightToolPath);
                 _highlightToolPath = null;
@@ -482,6 +503,32 @@ public sealed partial class HomePage : Page, ILocalizablePage
             LogService.Warn(LogService.App, $"Tool list load failed: {ex.GetType().Name}");
             ShowStatus("工具列表加载失败", "请检查工具目录是否可访问，然后切换分类重试。原有列表已保留。", InfoBarSeverity.Error);
         }
+    }
+
+    /// <summary>「全部工具」视图首屏之后的分批补入：每批让出 UI 线程保持滚动/输入响应，
+    /// 视图切换（cts 取消）时立即停止，已入队的批次也在 UI 线程复核取消标记，避免向新视图追加旧数据。</summary>
+    private async Task FillRemainingToolsAsync(List<ToolItem> remaining, string? highlightPath, CancellationToken ct)
+    {
+        const int chunkSize = 60;
+        try
+        {
+            for (var i = 0; i < remaining.Count; i += chunkSize)
+            {
+                ct.ThrowIfCancellationRequested();
+                var chunk = remaining.Skip(i).Take(chunkSize).ToList();
+                await Task.Delay(16, ct);
+                ct.ThrowIfCancellationRequested();
+                DispatcherQueue.TryEnqueue(() =>
+                {
+                    if (ct.IsCancellationRequested) return;
+                    _tools.AddRange(chunk);
+                    StartIconLoading(chunk);
+                });
+            }
+            if (highlightPath is not null)
+                DispatcherQueue.TryEnqueue(() => { if (!ct.IsCancellationRequested) StartHighlight(highlightPath); });
+        }
+        catch (OperationCanceledException) { }
     }
 
     /// <summary>

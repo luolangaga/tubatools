@@ -38,8 +38,8 @@ public sealed partial class EnergyStarPage : Page
             .IsInRole(WindowsBuiltInRole.Administrator);
         if (!_isAdmin)
         {
-            AdminWarningText.Text = "当前进程未以管理员身份运行 — 后台进程节流可能失败, 建议以管理员身份重启应用。";
-            AdminWarningText.Visibility = Visibility.Visible;
+            AdminWarningBar.ActionButton = TubaWinUi3.Controls.AdminGateBar.CreateRestartButton();
+            AdminWarningBar.IsOpen = true;
         }
 
         // Reflect current service state into the UI controls.

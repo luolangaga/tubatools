@@ -47,6 +47,8 @@ public sealed partial class RuntimeRepairPage : Page
     public RuntimeRepairPage()
     {
         InitializeComponent();
+        TubaWinUi3.Controls.AdminGateBar.Attach(BodyStack,
+            "安装 / 修复运行库需要管理员权限，否则安装程序会被系统拒绝。");
         _cards[RuntimeRepairService.VisualCppId] = new CardUi(
             VcIconBg, VcIcon, VcMissing, VcProgressPanel, VcPhaseText, VcPctText, VcBar,
             VcStatusIcon, VcStatusText, VcRepairButton, VcBtnSpinner, VcBtnText);

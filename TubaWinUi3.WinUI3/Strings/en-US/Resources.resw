@@ -630,6 +630,30 @@
   <data name="UpdateBanner_OpenFolderButton" xml:space="preserve">
     <value>Open Download Folder</value>
   </data>
+  <data name="UpdateBanner_ExitAndOpenFolder" xml:space="preserve">
+    <value>Exit and Open Folder</value>
+  </data>
+  <data name="UpdateBanner_PortableTitle" xml:space="preserve">
+    <value>Portable Update</value>
+  </data>
+  <data name="UpdateBanner_PortableConfirm" xml:space="preserve">
+    <value>The toolbox will exit, then the new version will be extracted over the current install folder and the app will restart automatically. Do not extract or close the window manually during the update, or old and new files will be mixed.</value>
+  </data>
+  <data name="UpdateBanner_PortableStart" xml:space="preserve">
+    <value>Exit and Update</value>
+  </data>
+  <data name="UpdateBanner_PortablePreparing" xml:space="preserve">
+    <value>Preparing update…</value>
+  </data>
+  <data name="UpdateBanner_PortablePreparingHint" xml:space="preserve">
+    <value>Extracting the new version; the app will exit and restart automatically when done</value>
+  </data>
+  <data name="UpdateBanner_PortableFallbackTitle" xml:space="preserve">
+    <value>Automatic Update Failed</value>
+  </data>
+  <data name="UpdateBanner_LaunchFailedReason" xml:space="preserve">
+    <value>The update package could not be started.</value>
+  </data>
 
   <!-- Category display names (keyed by the physical Tools/ folder name or built-in category name; value is display-only) -->
   <data name="Category_Processor" xml:space="preserve">
@@ -2235,7 +2259,7 @@ Permissions
     <value>Speed Test</value>
   </data>
   <data name="Builtin_startup-manager_Desc" xml:space="preserve">
-    <value>Scan startup items (registry Run keys, Startup folder, scheduled tasks, services) with Microsoft entries hidden to locate anomalies fast.</value>
+    <value>Scan startup items (registry Run keys, Startup folder, scheduled tasks, services). Microsoft entries are hidden by default (one toggle shows all) to locate anomalies fast.</value>
   </data>
   <data name="Builtin_startup-manager_Name" xml:space="preserve">
     <value>Startup Manager</value>
@@ -3073,6 +3097,9 @@ Permissions
   <data name="Hw_ReadingPending" xml:space="preserve">
     <value>Reading…</value>
   </data>
+  <data name="Hw_ReadFailedValue" xml:space="preserve">
+    <value>Read failed</value>
+  </data>
   <data name="Hw_LoadFailed" xml:space="preserve">
     <value>Failed to read hardware information</value>
   </data>
@@ -3122,13 +3149,55 @@ Permissions
     <value>Details</value>
   </data>
   <data name="HwDetail_Subtitle.Text" xml:space="preserve">
-    <value>Complete hardware specifications</value>
+    <value>Live resource monitor · full hardware specs</value>
   </data>
   <data name="HwDetail_Export.Text" xml:space="preserve">
     <value>Export</value>
   </data>
   <data name="HwDetail_Refresh.Text" xml:space="preserve">
     <value>Refresh</value>
+  </data>
+  <data name="HwDetail_Popout" xml:space="preserve">
+    <value>Open in window</value>
+  </data>
+  <data name="HwDetail_PopoutTip" xml:space="preserve">
+    <value>Open the resource monitor in its own window, like Task Manager</value>
+  </data>
+  <data name="HwDetail_SampleRateTip" xml:space="preserve">
+    <value>Sample rate: refresh interval of the process table, overview sparks and core analysis</value>
+  </data>
+  <data name="HwDetail_SampleRate" xml:space="preserve">
+    <value>Sample rate</value>
+  </data>
+  <data name="HwDetail_SampleRateChanged" xml:space="preserve">
+    <value>Refresh interval changed to</value>
+  </data>
+  <data name="HwDetail_Topmost" xml:space="preserve">
+    <value>Always on top</value>
+  </data>
+  <data name="HwDetail_TopmostOn" xml:space="preserve">
+    <value>On top</value>
+  </data>
+  <data name="HwDetail_TopmostTip" xml:space="preserve">
+    <value>Keep the resource monitor window above other windows</value>
+  </data>
+  <data name="HwDetail_WindowTitle" xml:space="preserve">
+    <value>Resource Monitor</value>
+  </data>
+  <data name="HwDetail_Close" xml:space="preserve">
+    <value>Close</value>
+  </data>
+  <data name="HwDetail_DetachedTitle" xml:space="preserve">
+    <value>Running in a separate window</value>
+  </data>
+  <data name="HwDetail_DetachedMessage" xml:space="preserve">
+    <value>Live updates on this page are paused; sampling and recording continue in the separate window. Closing that window returns monitoring here.</value>
+  </data>
+  <data name="HwDetail_DetachedActivate" xml:space="preserve">
+    <value>Go to window</value>
+  </data>
+  <data name="HwDetail_DetachedReturn" xml:space="preserve">
+    <value>Return to this page</value>
   </data>
   <data name="HwDetail_Realtime.Text" xml:space="preserve">
     <value>Real-time</value>
@@ -4837,6 +4906,73 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Plugins_Restart" xml:space="preserve"><value>Saved. Restart the app to apply this change.</value></data>
   <data name="Plugins_DocsTitle" xml:space="preserve"><value>Plugin developer guide</value></data>
   <data name="Plugins_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Plugins_TabCommunity.Content" xml:space="preserve"><value>Community Tools</value></data>
+  <data name="Plugins_CommunitySection.Text" xml:space="preserve"><value>Community Tools</value></data>
+  <data name="Plugins_CommunitySearch.PlaceholderText" xml:space="preserve"><value>Search community tools</value></data>
+  <data name="Plugins_SubmitTool.Content" xml:space="preserve"><value>Submit a tool</value></data>
+  <data name="Plugins_SubmitFirst.Content" xml:space="preserve"><value>Submit the first tool</value></data>
+  <data name="Plugins_CommunityEmptyTitle.Text" xml:space="preserve"><value>No community tools yet</value></data>
+  <data name="Plugins_AllCategories" xml:space="preserve"><value>All categories</value></data>
+  <data name="Plugins_CommunityLoadFailed" xml:space="preserve"><value>Failed to load</value></data>
+  <data name="Plugins_CommunityLoadFailedHint" xml:space="preserve"><value>Check your network or proxy, then try again.</value></data>
+  <data name="Plugins_CommunityNoMatch" xml:space="preserve"><value>No matching community tools</value></data>
+  <data name="Plugins_CommunityNoMatchHint" xml:space="preserve"><value>Try another keyword or clear the filters.</value></data>
+  <data name="Plugins_CommunityBeFirst" xml:space="preserve"><value>Be the first contributor and share your tool with everyone.</value></data>
+  <data name="Plugins_CommunityHint" xml:space="preserve"><value>Community packages come from third-party authors. The toolbox is not responsible for their safety; only install from authors you trust.</value></data>
+  <data name="Plugins_Favorite" xml:space="preserve"><value>Add to favorites</value></data>
+  <data name="Plugins_Unfavorite" xml:space="preserve"><value>Remove from favorites</value></data>
+  <data name="Plugins_SendToDesktop" xml:space="preserve"><value>Send shortcut to desktop</value></data>
+  <data name="Plugins_RunAsAdmin" xml:space="preserve"><value>Run as administrator</value></data>
+  <data name="Plugins_OpenDirectory" xml:space="preserve"><value>Open tool folder</value></data>
+  <data name="Plugins_CopySource" xml:space="preserve"><value>Copy download link</value></data>
+  <data name="Plugins_SourceCopied" xml:space="preserve"><value>Download link copied</value></data>
+  <data name="Plugins_CopyFailed" xml:space="preserve"><value>Copy failed, please try again</value></data>
+  <data name="Plugins_CancelDownload" xml:space="preserve"><value>Cancel download</value></data>
+  <data name="Plugins_UninstallTool" xml:space="preserve"><value>Uninstall tool</value></data>
+  <data name="Plugins_UninstallTitle" xml:space="preserve"><value>Uninstall "{0}"</value></data>
+  <data name="Plugins_UninstallConfirm" xml:space="preserve"><value>The tool folder and all related files will be deleted. This cannot be undone.</value></data>
+  <data name="Plugins_UninstalledNotice2" xml:space="preserve"><value>"{0}" has been removed from this PC</value></data>
+  <data name="Plugins_RemoveRequest" xml:space="preserve"><value>Request removal</value></data>
+  <data name="Plugins_RemoveRequestTitle" xml:space="preserve"><value>Request removal of "{0}"</value></data>
+  <data name="Plugins_RemoveRequestBody" xml:space="preserve"><value>A pull request will be created. Once approved, the tool is removed from the community. Installed copies are unaffected.</value></data>
+  <data name="Plugins_RemoveRequestPrimary" xml:space="preserve"><value>Submit removal request</value></data>
+  <data name="Plugins_RemoveRequestProgress" xml:space="preserve"><value>Submitting removal request</value></data>
+  <data name="Plugins_RemoveRequestSent" xml:space="preserve"><value>Removal request submitted. The tool will be removed once approved.</value></data>
+  <data name="Plugins_Preparing" xml:space="preserve"><value>Preparing...</value></data>
+  <data name="Plugins_NoDescription" xml:space="preserve"><value>No description</value></data>
+  <data name="Plugins_NoDownloadSource" xml:space="preserve"><value>This tool provides no download source</value></data>
+  <data name="Plugins_ToolNotReady" xml:space="preserve"><value>The tool is not ready yet. Please try again later.</value></data>
+  <data name="Plugins_ShortcutCreated" xml:space="preserve"><value>Shortcut for "{0}" sent to the desktop</value></data>
+  <data name="Plugins_TrustTitle" xml:space="preserve"><value>Download "{0}"</value></data>
+  <data name="Plugins_TrustPrimary" xml:space="preserve"><value>I trust {0}, start download</value></data>
+  <data name="Plugins_TrustMeta" xml:space="preserve"><value>Category: {0}  ·  Version: {1}  ·  Submitted by: {2}</value></data>
+  <data name="Plugins_TrustWarning" xml:space="preserve"><value>Community packages cannot be guaranteed safe, and the toolbox is not responsible for them. Start the download only if you trust {0}.</value></data>
+  <data name="Plugins_QueuedNotice" xml:space="preserve"><value>"{0}" was added to the download queue and will install automatically</value></data>
+  <data name="Plugins_InstallDone" xml:space="preserve"><value>"{0}" installed and available under "{1}"</value></data>
+  <data name="Plugins_InstallFailed" xml:space="preserve"><value>Download or install failed, please try again</value></data>
+  <data name="Plugins_CancelledNotice" xml:space="preserve"><value>Download of "{0}" was cancelled</value></data>
+  <data name="Plugins_StateQueued" xml:space="preserve"><value>Queued</value></data>
+  <data name="Plugins_StateResolving" xml:space="preserve"><value>Resolving...</value></data>
+  <data name="Plugins_StateDownloading" xml:space="preserve"><value>Downloading {0:F0}%</value></data>
+  <data name="Plugins_StateDownloadingUnknown" xml:space="preserve"><value>Downloading...</value></data>
+  <data name="Plugins_StatePaused" xml:space="preserve"><value>Paused</value></data>
+  <data name="Plugins_StateInstalling" xml:space="preserve"><value>Installing...</value></data>
+  <data name="Plugins_CategoryLabel" xml:space="preserve"><value>Category</value></data>
+  <data name="Plugins_StatusLabel" xml:space="preserve"><value>Status</value></data>
+  <data name="Plugins_InstallHintTitle" xml:space="preserve"><value>Installed</value></data>
+  <data name="Plugins_InstallHintIntro" xml:space="preserve"><value>"{0}" is installed. You can open it from:</value></data>
+  <data name="Plugins_InstallHintNavTitle" xml:space="preserve"><value>Sidebar</value></data>
+  <data name="Plugins_InstallHintNav" xml:space="preserve"><value>Find it under the "{0}" category</value></data>
+  <data name="Plugins_InstallHintSearchTitle" xml:space="preserve"><value>Start menu search</value></data>
+  <data name="Plugins_InstallHintSearch" xml:space="preserve"><value>Search the tool name from the Start menu; add it to the search index in Settings first</value></data>
+  <data name="Plugins_InstallHintFavTitle" xml:space="preserve"><value>Favorites</value></data>
+  <data name="Plugins_InstallHintFav" xml:space="preserve"><value>Right-click "Add to favorites" here and it shows up in Favorites</value></data>
+  <data name="Plugins_InstallHintBackTitle" xml:space="preserve"><value>Plugins → Community Tools</value></data>
+  <data name="Plugins_InstallHintBack" xml:space="preserve"><value>Click "Open" here to run it, or uninstall it</value></data>
+  <data name="Plugins_InstallHintSuppress" xml:space="preserve"><value>Don't show this again</value></data>
+  <data name="Plugins_InstallHintOpen" xml:space="preserve"><value>Open now</value></data>
+  <data name="Plugins_InstallHintLater" xml:space="preserve"><value>Got it</value></data>
+  <data name="Plugins_SourceSwitchHint" xml:space="preserve"><value>Switch community repository source</value></data>
   <data name="Agent_Untitled" xml:space="preserve"><value>New conversation</value></data>
   <data name="Agent_Free" xml:space="preserve"><value>Free</value></data>
   <data name="Agent_Cancelled" xml:space="preserve"><value>Task stopped.</value></data>
@@ -5248,4 +5384,148 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Settings_AutoStart_Desc.Text" xml:space="preserve"><value>Start the toolbox automatically when you sign in to Windows. The portable build starts elevated without a UAC prompt; the Store build is activated by its system startup task.</value></data>
   <data name="Settings_AutoStartHide_Title.Text" xml:space="preserve"><value>Hide window at startup</value></data>
   <data name="Settings_AutoStartHide_Desc.Text" xml:space="preserve"><value>When enabled, autostart stays in the system tray without showing the main window or the first-run wizard. Click the tray icon to restore. Manual launches always show the window.</value></data>
+  <data name="GameOverlay_AutoStartHint_Title" xml:space="preserve"><value>Turn on startup launch?</value></data>
+  <data name="GameOverlay_AutoStartHint_Body" xml:space="preserve"><value>Game auto monitoring needs Tuba Toolbox running in the background — no toolbox means no overlay in games.&#x0a;&#x0a;If you enable startup launch, the toolbox stays quietly in the system tray at sign-in (no main window), so you don't have to open it before every game.&#x0a;&#x0a;You can turn it off later in Settings → Launch at startup.</value></data>
+  <data name="GameOverlay_AutoStartHint_Enable" xml:space="preserve"><value>Enable startup launch</value></data>
+  <data name="GameOverlay_AutoStartHint_Later" xml:space="preserve"><value>Not now</value></data>
+  <data name="GameOverlay_AutoStartHint_EnabledTitle" xml:space="preserve"><value>Startup launch enabled</value></data>
+  <data name="GameOverlay_AutoStartHint_EnabledBody" xml:space="preserve"><value>At sign-in the toolbox will stay quietly in the system tray, so the game overlay is always available. You can turn it off in Settings → Launch at startup.</value></data>
+  <data name="GameOverlay_AutoStartHint_FailedTitle" xml:space="preserve"><value>Couldn't enable startup launch</value></data>
+  <data name="HwDetail_SearchPlaceholder" xml:space="preserve"><value>Search processes by name or PID</value></data>
+  <data name="HwDetail_Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="HwDetail_Resume" xml:space="preserve"><value>Resume</value></data>
+  <data name="HwDetail_ModeProcesses" xml:space="preserve"><value>Processes</value></data>
+  <data name="HwDetail_ModePerformance" xml:space="preserve"><value>Performance</value></data>
+  <data name="HwDetail_ModeMemory" xml:space="preserve"><value>Memory manager</value></data>
+  <data name="HwDetail_ModeNetwork" xml:space="preserve"><value>Network details</value></data>
+  <data name="HwDetail_ModeParams" xml:space="preserve"><value>Hardware specs</value></data>
+  <data name="HwDetail_ConfigTitle" xml:space="preserve"><value>This PC</value></data>
+  <data name="HwDetail_ConfigToggleTip" xml:space="preserve"><value>Show or hide this PC panel</value></data>
+  <data name="HwDetail_ConfigHint" xml:space="preserve"><value>Click an overview tile for its performance graph; right-click a process row to open its location, view properties or end it.</value></data>
+  <data name="HwDetail_ViewAllParams" xml:space="preserve"><value>View all hardware specs</value></data>
+  <data name="HwDetail_PowerTitle" xml:space="preserve"><value>Live power</value></data>
+  <data name="HwDetail_PowerCpu" xml:space="preserve"><value>CPU package</value></data>
+  <data name="HwDetail_PowerTotal" xml:space="preserve"><value>Total (estimated)</value></data>
+  <data name="HwDetail_ColName" xml:space="preserve"><value>Name</value></data>
+  <data name="HwDetail_ColCpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="HwDetail_ColMemory" xml:space="preserve"><value>Memory</value></data>
+  <data name="HwDetail_ColDiskRead" xml:space="preserve"><value>Disk read</value></data>
+  <data name="HwDetail_ColDiskWrite" xml:space="preserve"><value>Disk write</value></data>
+  <data name="HwDetail_ColNetwork" xml:space="preserve"><value>Network</value></data>
+  <data name="HwDetail_ColThreads" xml:space="preserve"><value>Threads</value></data>
+  <data name="HwDetail_DiskTile" xml:space="preserve"><value>Disk</value></data>
+  <data name="HwDetail_BatteryTile" xml:space="preserve"><value>Battery</value></data>
+  <data name="HwDetail_ProcessCountFormat" xml:space="preserve"><value>{0} processes</value></data>
+  <data name="HwDetail_Apps" xml:space="preserve"><value>Apps</value></data>
+  <data name="HwDetail_Background" xml:space="preserve"><value>Background processes</value></data>
+  <data name="HwDetail_GroupSummaryFormat" xml:space="preserve"><value>CPU {0} · memory {1}</value></data>
+  <data name="HwDetail_NoMatch" xml:space="preserve"><value>No processes match the filter</value></data>
+  <data name="HwDetail_StatusFormat" xml:space="preserve"><value>{0} processes · {1} threads · {2} handles · cached {3} · paged pool {4} · up {5}</value></data>
+  <data name="HwDetail_Sampling" xml:space="preserve"><value>Sampling every 1 s</value></data>
+  <data name="HwDetail_PausedStatus" xml:space="preserve"><value>Paused · sampling continues</value></data>
+  <data name="HwDetail_UptimeDays" xml:space="preserve"><value>{0} d {1} h</value></data>
+  <data name="HwDetail_UptimeHours" xml:space="preserve"><value>{0} h {1} m</value></data>
+  <data name="HwDetail_UptimeMinutes" xml:space="preserve"><value>{0} m</value></data>
+  <data name="HwDetail_DiskReadShort" xml:space="preserve"><value>Read {0}</value></data>
+  <data name="HwDetail_DiskWriteShort" xml:space="preserve"><value>Write {0}</value></data>
+  <data name="HwDetail_NetRecv" xml:space="preserve"><value>Rx {0}</value></data>
+  <data name="HwDetail_NetSend" xml:space="preserve"><value>Tx {0}</value></data>
+  <data name="HwDetail_OpenLocation" xml:space="preserve"><value>Open file location</value></data>
+  <data name="HwDetail_CopyName" xml:space="preserve"><value>Copy name</value></data>
+  <data name="HwDetail_CopyPid" xml:space="preserve"><value>Copy PID</value></data>
+  <data name="HwDetail_Properties" xml:space="preserve"><value>Properties</value></data>
+  <data name="HwDetail_EndTask" xml:space="preserve"><value>End task</value></data>
+  <data name="HwDetail_PathUnavailable" xml:space="preserve"><value>Couldn't get this process's path (it may be system-protected).</value></data>
+  <data name="HwDetail_ThreadsLabel" xml:space="preserve"><value>Threads</value></data>
+  <data name="HwDetail_HandlesLabel" xml:space="preserve"><value>Handles</value></data>
+  <data name="HwDetail_Path" xml:space="preserve"><value>Path</value></data>
+  <data name="HwDetail_StartTime" xml:space="preserve"><value>Start time</value></data>
+  <data name="HwDetail_CommandLine" xml:space="preserve"><value>Command line</value></data>
+  <data name="HwDetail_PropsTitle" xml:space="preserve"><value>Process properties</value></data>
+  <data name="HwDetail_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="HwDetail_SystemProcessProtected" xml:space="preserve"><value>Critical system processes can't be ended here.</value></data>
+  <data name="HwDetail_EndTaskTitle" xml:space="preserve"><value>End task?</value></data>
+  <data name="HwDetail_EndTaskConfirm" xml:space="preserve"><value>{0} (PID {1}) will be forced to close. Unsaved data will be lost.</value></data>
+  <data name="HwDetail_End" xml:space="preserve"><value>End</value></data>
+  <data name="HwDetail_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="HwDetail_EndTaskFailed" xml:space="preserve"><value>Couldn't end this process</value></data>
+  <data name="HwDetail_PerfUtilization" xml:space="preserve"><value>Utilization</value></data>
+  <data name="HwDetail_PerfSpeed" xml:space="preserve"><value>Speed</value></data>
+  <data name="HwDetail_PerfTemperature" xml:space="preserve"><value>Temperature</value></data>
+  <data name="HwDetail_PerfPower" xml:space="preserve"><value>Power</value></data>
+  <data name="HwDetail_PerfProcesses" xml:space="preserve"><value>Processes</value></data>
+  <data name="HwDetail_PerfThreads" xml:space="preserve"><value>Threads</value></data>
+  <data name="HwDetail_PerfHandles" xml:space="preserve"><value>Handles</value></data>
+  <data name="HwDetail_PerfUptime" xml:space="preserve"><value>Up time</value></data>
+  <data name="HwDetail_PerfCores" xml:space="preserve"><value>Cores</value></data>
+  <data name="HwDetail_PerfLogical" xml:space="preserve"><value>Logical processors</value></data>
+  <data name="HwDetail_Virtualization" xml:space="preserve"><value>Virtualization</value></data>
+  <data name="HwDetail_Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="HwDetail_Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="HwDetail_PerfInUse" xml:space="preserve"><value>In use</value></data>
+  <data name="HwDetail_PerfAvailable" xml:space="preserve"><value>Available</value></data>
+  <data name="HwDetail_PerfCommitted" xml:space="preserve"><value>Committed</value></data>
+  <data name="HwDetail_PerfCached" xml:space="preserve"><value>Cached</value></data>
+  <data name="HwDetail_PerfPagedPool" xml:space="preserve"><value>Paged pool</value></data>
+  <data name="HwDetail_PerfNonPagedPool" xml:space="preserve"><value>Non-paged pool</value></data>
+  <data name="HwDetail_PerfStandby" xml:space="preserve"><value>Standby cache</value></data>
+  <data name="HwDetail_PerfSlots" xml:space="preserve"><value>Slots</value></data>
+  <data name="HwDetail_Type" xml:space="preserve"><value>Type</value></data>
+  <data name="HwDetail_Bandwidth" xml:space="preserve"><value>Theoretical bandwidth</value></data>
+  <data name="HwDetail_PerfRead" xml:space="preserve"><value>Read</value></data>
+  <data name="HwDetail_PerfWrite" xml:space="preserve"><value>Write</value></data>
+  <data name="HwDetail_PerfDiskTemp" xml:space="preserve"><value>Disk temperature</value></data>
+  <data name="HwDetail_Storage" xml:space="preserve"><value>Storage</value></data>
+  <data name="HwDetail_Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="HwDetail_LegendRead" xml:space="preserve"><value>Read</value></data>
+  <data name="HwDetail_LegendWrite" xml:space="preserve"><value>Write</value></data>
+  <data name="HwDetail_LegendRecv" xml:space="preserve"><value>Receive</value></data>
+  <data name="HwDetail_LegendSend" xml:space="preserve"><value>Send</value></data>
+  <data name="HwDetail_PerfTotalRecv" xml:space="preserve"><value>Received this session</value></data>
+  <data name="HwDetail_PerfTotalSend" xml:space="preserve"><value>Sent this session</value></data>
+  <data name="HwDetail_PerfLinkSpeed" xml:space="preserve"><value>Link speed</value></data>
+  <data name="HwDetail_PerfAdapter" xml:space="preserve"><value>Adapter</value></data>
+  <data name="HwDetail_PerfIp" xml:space="preserve"><value>IP address</value></data>
+  <data name="HwDetail_PerfVram" xml:space="preserve"><value>Dedicated memory</value></data>
+  <data name="HwDetail_PerfGpuClock" xml:space="preserve"><value>Core clock</value></data>
+  <data name="HwDetail_PerfDriver" xml:space="preserve"><value>Driver version</value></data>
+  <data name="HwDetail_PerfBatteryLevel" xml:space="preserve"><value>Charge</value></data>
+  <data name="HwDetail_PerfBatteryPower" xml:space="preserve"><value>Charge/discharge power</value></data>
+  <data name="HwDetail_PerfBatteryHealth" xml:space="preserve"><value>Battery health</value></data>
+  <data name="HwDetail_DesignCapacity" xml:space="preserve"><value>Design capacity</value></data>
+  <data name="HwDetail_FullCharge" xml:space="preserve"><value>Full charge capacity</value></data>
+  <data name="HwDetail_ModeStartup" xml:space="preserve"><value>Startup</value></data>
+  <data name="HwDetail_SecondsAgo" xml:space="preserve"><value>{0}s ago</value></data>
+  <data name="HwDetail_PhysicalDisk" xml:space="preserve"><value>Physical disk</value></data>
+  <data name="HwDetail_CpuCoreCount" xml:space="preserve"><value>{0} cores {1} threads</value></data>
+  <data name="HwDetail_DiskCount" xml:space="preserve"><value>{0} disks</value></data>
+  <data name="HwDetail_GpuCount" xml:space="preserve"><value>{0} GPUs</value></data>
+  <data name="HwDetail_NetAdapterCount" xml:space="preserve"><value>{0} adapters</value></data>
+  <data name="HwDetail_MemInUse" xml:space="preserve"><value>In use (compressed)</value></data>
+  <data name="HwDetail_MemModified" xml:space="preserve"><value>Modified</value></data>
+  <data name="HwDetail_MemStandby" xml:space="preserve"><value>Standby</value></data>
+  <data name="HwDetail_MemFree" xml:space="preserve"><value>Available</value></data>
+  <data name="HwDetail_MemHwReserved" xml:space="preserve"><value>Hardware reserved</value></data>
+  <data name="HwDetail_SelectHint" xml:space="preserve"><value>Click a row for details; right-click to end the task</value></data>
+  <data name="HwDetail_SelectedFormat" xml:space="preserve"><value>Selected {0} · PID {1} · CPU {2:0.0}% · Memory {3}</value></data>
+  <data name="HwDetail_CleanMemoryTitle" xml:space="preserve"><value>Clear memory</value></data>
+  <data name="HwDetail_CleanMemoryHint" xml:space="preserve"><value>Trims background working sets and releases standby cache. Running apps may slow down briefly.</value></data>
+  <data name="HwDetail_CleanMemoryResult" xml:space="preserve"><value>Available memory {0} → {1}</value></data>
+  <data name="HwDetail_Clean" xml:space="preserve"><value>Clean</value></data>
+  <data name="HwDetail_PerfChargePower" xml:space="preserve"><value>Charge power</value></data>
+  <data name="HwDetail_PerfDischargePower" xml:space="preserve"><value>Discharge power</value></data>
+  <data name="ShellTab_HardwareDetail" xml:space="preserve"><value>Hardware details</value></data>
+  <data name="ShellTab_StoreDetail" xml:space="preserve"><value>App details</value></data>
+  <data name="ShellTab_Monitor" xml:space="preserve"><value>Monitor</value></data>
+  <data name="ShellTab_Error" xml:space="preserve"><value>Error</value></data>
+  <data name="ShellTab_ColorConfirm" xml:space="preserve"><value>Confirm color change</value></data>
+  <data name="ShellTab_Tool" xml:space="preserve"><value>Tool</value></data>
+  <data name="ShellTab_PluginTool" xml:space="preserve"><value>Plugin tool</value></data>
+  <data name="AdminGate_Title" xml:space="preserve"><value>Some features require administrator rights</value></data>
+  <data name="AdminGate_Message" xml:space="preserve"><value>Running without elevation. Operations touching system configuration, drivers and hardware will be refused by Windows.</value></data>
+  <data name="AdminGate_Restart" xml:space="preserve"><value>Restart as administrator</value></data>
+  <data name="AdminGate_RequestedTitle" xml:space="preserve"><value>Elevation requested</value></data>
+  <data name="AdminGate_RequestedMessage" xml:space="preserve"><value>The toolbox will restart as administrator and the old window will close shortly. Reopen this page after the restart to use features that need elevation.</value></data>
+  <data name="AdminGate_FailedTitle" xml:space="preserve"><value>Cannot elevate automatically</value></data>
+  <data name="AdminGate_FailedMessage" xml:space="preserve"><value>Close the toolbox, then right-click the toolbox shortcut and choose "Run as administrator". Store (MSIX) builds may be blocked by the system from elevating themselves; use the portable build instead.</value></data>
 </root>

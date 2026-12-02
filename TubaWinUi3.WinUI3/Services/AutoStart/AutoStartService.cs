@@ -98,6 +98,41 @@ internal static class AutoStartService
         catch { return Environment.UserName; }
     }
 
+    internal static string? CurrentUserSid()
+    {
+        try { return WindowsIdentity.GetCurrent().User?.Value; }
+        catch { return null; }
+    }
+
+    /// <summary>
+    /// 任务里的用户标识可能是账户名（登录触发器）或 SID（Principal 被任务计划程序归一化后）。
+    /// 两种形式都必须能与当前用户匹配——旧版只拿 Principal 的 SID 跟「机器名\用户名」比，
+    /// 结果每次创建都误报「任务用户与当前用户不一致」，自启一路显示待修复。
+    /// </summary>
+    internal static bool IsSameUser(string taskUserId, string currentUserName, string? currentUserSid)
+    {
+        var task = taskUserId.Trim();
+        if (task.Length == 0) return false;
+
+        if (string.Equals(task, currentUserName, StringComparison.OrdinalIgnoreCase)) return true;
+
+        if (task.StartsWith("S-1-", StringComparison.OrdinalIgnoreCase) &&
+            currentUserSid is { Length: > 0 } &&
+            string.Equals(task, currentUserSid, StringComparison.OrdinalIgnoreCase))
+            return true;
+
+        // 名称可能被写成 UPN / 短名，SID 也可能需要翻译成 NT 账户名再比一次。
+        try
+        {
+            var account = new SecurityIdentifier(task).Translate(typeof(NTAccount)).Value;
+            return string.Equals(account, currentUserName, StringComparison.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     internal static string? CurrentExecutable()
     {
         var path = Environment.ProcessPath;
@@ -181,10 +216,21 @@ internal static class AutoStartService
             var command = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "Command")?.Value?.Trim().Trim('"') ?? "";
             var arguments = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "Arguments")?.Value?.Trim() ?? "";
             var runLevel = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "RunLevel")?.Value?.Trim() ?? "";
-            var userId = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "UserId")?.Value?.Trim() ?? "";
-            var hasLogon = doc.Descendants().Any(e => e.Name.LocalName == "LogonTrigger");
+
+            // 登录触发器的 UserId 与 Principal 的 UserId 不是一回事：任务计划程序会把
+            // Principal/UserId 归一化成 SID（S-1-5-21-…），触发器里通常保留账户名。
+            // 旧版用 Descendants().First(UserId) 读到的是 Principal 的 SID，直接和
+            // 「机器名\用户名」比较必然不相等 → 每次创建都报「任务用户与当前用户不一致」。
+            var logonTrigger = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "LogonTrigger");
+            var hasLogon = logonTrigger is not null;
+            var triggerUserId = logonTrigger?
+                .Elements().FirstOrDefault(e => e.Name.LocalName == "UserId")?.Value?.Trim() ?? "";
+            var principalUserId = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "Principal")?
+                .Elements().FirstOrDefault(e => e.Name.LocalName == "UserId")?.Value?.Trim() ?? "";
+            var taskUserId = triggerUserId.Length > 0 ? triggerUserId : principalUserId;
+
             var isHighest = runLevel.Equals("HighestAvailable", StringComparison.OrdinalIgnoreCase);
-            var sameUser = string.Equals(userId, CurrentUser(), StringComparison.OrdinalIgnoreCase);
+            var sameUser = IsSameUser(taskUserId, CurrentUser(), CurrentUserSid());
             var sameExe = current is not null && SamePath(command, current);
             var hasAutoStartArg = arguments.Contains("--autostart", StringComparison.OrdinalIgnoreCase);
 

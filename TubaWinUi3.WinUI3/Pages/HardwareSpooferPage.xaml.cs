@@ -75,6 +75,9 @@ public sealed partial class HardwareSpooferPage : Page
     {
         InitializeComponent();
 
+        TubaWinUi3.Controls.AdminGateBar.Attach(MainPanel,
+            "修改 HKLM 注册表（硬件伪装）需要管理员权限；当前只能查看与还原。");
+
         // 代码构建的画刷不会随主题自动刷新，切换主题后按当前状态重新着色
         ActualThemeChanged += (_, _) => ApplyStatusColors(HardwareSpooferService.IsAdmin);
 

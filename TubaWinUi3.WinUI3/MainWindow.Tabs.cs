@@ -73,6 +73,8 @@ public sealed partial class MainWindow
             QueueTitleBarDragRegionRefresh();
         };
         ShellTabView.Loaded += (_, _) => HookTabStripScrolling();
+        // 图标工坊改预设/换图后，标签头图标与导航栏保持同步
+        IconThemeService.Changed += RefreshAllTabTitles;
         AddTab(select: true);
         ApplyTabsEnabled(AppSettings.GetBool(TabsEnabledSettingKey, TabsEnabledDefault));
     }
@@ -129,7 +131,10 @@ public sealed partial class MainWindow
         var tab = new ShellTab(frame, item);
         item.Tag = tab;
         item.ContextFlyout = CreateTabFlyout(tab);
-        ApplyTabTitle(tab, ShellTabTitle.Home.Fallback, ShellTabTitle.Home.Glyph);
+        var home = ShellTabTitle.Home;
+        ApplyTabTitle(tab,
+            home.ResourceKey is not null ? LocalizationService.L(home.ResourceKey, home.Fallback) : home.Fallback,
+            TabIcon(home));
 
         _tabs.Add(tab);
         _tabItems.Add(item);
@@ -251,17 +256,19 @@ public sealed partial class MainWindow
 
         SyncNavSelectionForActiveTab();
         AppTitleBar.IsBackButtonVisible = tab.Frame.CanGoBack;
+
+        // 后台标签的页面不在视觉树里，页头可能一直搜不到；切回来时再补一次标题。
+        if (tab.TitleFromPage) RefreshTabTitle(tab);
+
         RefreshTitleBarDragRegions();
     }
 
-    private static void ApplyTabTitle(ShellTab tab, string title, string glyph, ImageSource? icon = null)
+    private static void ApplyTabTitle(ShellTab tab, string title, IconSource icon)
     {
         tab.Title = title;
         tab.Item.Header = title;
         ToolTipService.SetToolTip(tab.Item, title);
-        tab.Item.IconSource = icon is not null
-            ? new ImageIconSource { ImageSource = icon }
-            : new FontIconSource { Glyph = glyph, FontSize = 14 };
+        tab.Item.IconSource = icon;
     }
 
     /// <summary>按页面类型 + 参数计算标签标题；已知页面直接映射，未知页面从页头读取。</summary>
@@ -275,9 +282,10 @@ public sealed partial class MainWindow
                 ? LocalizationService.GetCategoryDisplayName(info.Category)
                 : info.ResourceKey is not null
                     ? LocalizationService.L(info.ResourceKey, info.Fallback)
-                    : info.Fallback;
-            var icon = info.Category is not null ? CategoryTabIcon(info.Category) : BuiltinIcon(info.BuiltinToolId);
-            ApplyTabTitle(tab, title, info.Glyph, icon);
+                    : info.UseBuiltinName && info.BuiltinToolId is not null
+                        ? LocalizationService.L($"Builtin_{info.BuiltinToolId}_Name", info.Fallback)
+                        : info.Fallback;
+            ApplyTabTitle(tab, title, TabIcon(info));
             tab.TitleFromPage = false;
             return;
         }
@@ -285,14 +293,44 @@ public sealed partial class MainWindow
         // 未收录的页面（几十个工具页）：用页面自己的页头标题，没有就退回页面类型名
         if (tab.Frame.Content is FrameworkElement page && FindPageHeader(page) is { } header)
         {
-            ApplyTabTitle(tab, header.Title, "\uE8A5", BuiltinIcon(header.ToolId));
+            ApplyTabTitle(tab, header.Title, BuiltinTabIcon(header.ToolId, "\uE8A5"));
             tab.TitleFromPage = true;
             return;
         }
 
         var typeName = tab.PageType.Name;
-        ApplyTabTitle(tab, typeName, "\uE8A5");
+        ApplyTabTitle(tab, typeName, GlyphIcon("\uE8A5"));
         tab.TitleFromPage = true;
+        SchedulePageTitleRetry(tab);
+    }
+
+    /// <summary>
+    /// 代码构建的页面常常在导航完成后才建好页头：视觉树还没挂上时搜不到
+    /// <c>ToolPageHeader</c>，标签会先显示英文类名。这里等页面 Loaded 再补一次，
+    /// 并用一个短定时器兜住「页头在建树之后才加进来」的页面。
+    /// </summary>
+    private void SchedulePageTitleRetry(ShellTab tab)
+    {
+        if (tab.TitleRetryHooked) return;
+        tab.TitleRetryHooked = true;
+
+        if (tab.Frame.Content is FrameworkElement page && !page.IsLoaded)
+        {
+            page.Loaded += (_, _) =>
+            {
+                if (tab.TitleFromPage) RefreshTabTitle(tab);
+            };
+        }
+
+        var timer = DispatcherQueue.CreateTimer();
+        timer.Interval = TimeSpan.FromMilliseconds(250);
+        timer.IsRepeating = false;
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            if (tab.TitleFromPage) RefreshTabTitle(tab);
+        };
+        timer.Start();
     }
 
     private static ToolPageHeader? FindPageHeader(DependencyObject page)
@@ -302,14 +340,27 @@ public sealed partial class MainWindow
         return null;
     }
 
-    private static ImageSource? BuiltinIcon(string? toolId)
-        => string.IsNullOrWhiteSpace(toolId) ? null : BuiltinIconService.Get(toolId);
-
-    private static ImageSource? CategoryTabIcon(string category)
+    /// <summary>标签头图标 = 与导航栏同一套彩色图标；没有彩色图标时退回字体字形。</summary>
+    private static IconSource TabIcon(ShellTabTitle info)
     {
-        try { return new SvgImageSource(new Uri("ms-appx:///" + NavigationIconService.AssetFor(category))); }
-        catch { return null; }
+        var tag = info.NavTag ?? info.Category;
+        if (tag is not null)
+            return NavigationIconService.CreateIconSource(tag, info.Glyph, ThemeColors.IsSystemHighContrast());
+
+        return BuiltinTabIcon(info.BuiltinToolId, info.Glyph);
     }
+
+    private static IconSource BuiltinTabIcon(string? toolId, string glyph)
+    {
+        // 图标工坊的自定义图片/复古预设由 BuiltinIconService 统一解析；高对比度只用字形。
+        if (!ThemeColors.IsSystemHighContrast() && !string.IsNullOrWhiteSpace(toolId) &&
+            BuiltinIconService.Get(toolId) is { } icon)
+            return new ImageIconSource { ImageSource = icon };
+
+        return GlyphIcon(glyph);
+    }
+
+    private static IconSource GlyphIcon(string glyph) => new FontIconSource { Glyph = glyph, FontSize = 14 };
 
     private static IEnumerable<T> Descendants<T>(DependencyObject root) where T : DependencyObject
     {
@@ -337,6 +388,8 @@ public sealed partial class MainWindow
 
         tab.PageType = e.SourcePageType;
         tab.Parameter = e.Parameter;
+        tab.TitleRetryHooked = false;
+        tab.TitleFromPage = false;
         RefreshTabTitle(tab);
 
         // 代码构建的页面常常在导航完成后才填好页头，下一帧再补一次标题

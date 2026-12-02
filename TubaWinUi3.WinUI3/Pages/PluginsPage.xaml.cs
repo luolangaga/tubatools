@@ -8,6 +8,7 @@ using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
 using Microsoft.UI.Xaml.Media.Imaging;
+using TubaWinUi3.Models;
 using TubaWinUi3.Services;
 using TubaWinUi3.Services.Plugins;
 using Windows.Foundation;
@@ -36,7 +37,7 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
     private bool _busy;
     private bool _hasMore;
     private bool _showDocs;
-    private bool _discover = true;
+    private PluginTab _tab = PluginTab.Discover;
     private bool _detailOpen;
     private bool _detailBusy;
     private bool _heroFloatOn;
@@ -48,6 +49,9 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
     private Border? _detailSourceIcon;
     private static string L(string key, string fallback) => LocalizationService.L("Plugins_" + key, fallback);
 
+    /// <summary>插件页的三个标签：发现（NuGet）/ 已安装 / 社区工具（工具仓库）。</summary>
+    private enum PluginTab { Discover, Installed, Community }
+
     public PluginsPage()
     {
         InitializeComponent();
@@ -55,6 +59,7 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
         NavBar.SizeChanged += (_, _) => PositionNavUnderline(false);
         AvailableList.SizeChanged += (_, _) => UpdateGridMetrics();
         InstalledList.SizeChanged += (_, _) => UpdateGridMetrics();
+        CommunityList.SizeChanged += (_, _) => UpdateCommunityGridMetrics();
         ActualThemeChanged += (_, _) =>
         {
             if (_selectedPackage is not null) ApplyDetailHeroGradient(_selectedPackage);
@@ -65,6 +70,8 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
     {
         base.OnNavigatedTo(e);
         _showDocs = e.Parameter is "docs";
+        if (e.Parameter is SearchNavigationTarget { HighlightCommunityToolName: { Length: > 0 } communityName })
+            _pendingCommunitySearch = communityName;
     }
 
     private async void Page_Loaded(object sender, RoutedEventArgs e)
@@ -73,7 +80,15 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
         _animationsEnabled = _uiSettings.AnimationsEnabled;
         ApplyTooltips();
         ApplySafeModeState();
-        SetTab(true, animate: false);
+        SyncCommunitySourceSelector();
+        SetTab(PluginTab.Discover, animate: false);
+        if (_pendingCommunitySearch is { Length: > 0 } communityQuery)
+        {
+            // 全局搜索点社区工具：直接落到社区标签并带上搜索词
+            _pendingCommunitySearch = null;
+            SetTab(PluginTab.Community, animate: false);
+            CommunitySearchBox.Text = communityQuery;
+        }
         RefreshInstalled();
         UpdateSectionHeaders();
         UpdateHero();
@@ -87,6 +102,7 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
     private void Page_Unloaded(object sender, RoutedEventArgs e)
     {
         _lifetime?.Cancel();
+        _communityCts?.Cancel();
         StopHeroFloat();
     }
 
@@ -98,6 +114,8 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
         UpdateSectionHeaders();
         RefreshInstalled();
         RenderAvailable(0);
+        if (_communityLoadedOnce) { RebuildCommunityCategories(); ApplyCommunityFilter(); }
+        SyncCommunitySourceSelector();
         if (_detailOpen && _selectedPackage is not null)
         {
             PopulateDetailHeader(_selectedPackage, _selectedInstalled);
@@ -110,6 +128,9 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
         ToolTipService.SetToolTip(RefreshButton, L("Refresh", "刷新"));
         ToolTipService.SetToolTip(DetailBackButton, L("Back", "返回"));
         ToolTipService.SetToolTip(DetailTopNuGet, L("NuGetPage", "NuGet 页面"));
+        ToolTipService.SetToolTip(CommunityRefreshButton, L("Refresh", "刷新"));
+        // ToolTipService.ToolTip 是附加属性，Uid 解析不到，只能在这里赋值。
+        ToolTipService.SetToolTip(CommunitySourceSelector, L("SourceSwitchHint", "切换社区仓库来源"));
     }
 
     private void SetBusy(bool value)
@@ -123,7 +144,7 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
         if (value)
         {
             StartRefreshSpin();
-            if (_discover && AvailableList.Items.Count == 0)
+            if (_tab == PluginTab.Discover && AvailableList.Items.Count == 0)
             {
                 AvailableSkeleton.Visibility = Visibility.Visible;
                 StartAvailableSkeletonPulse();
@@ -735,31 +756,66 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
         finally { SafeModeButton.IsEnabled = true; }
     }
 
-    private void DiscoverTab_Click(object sender, RoutedEventArgs e) => SetTab(true, animate: true);
+    private void DiscoverTab_Click(object sender, RoutedEventArgs e) => SetTab(PluginTab.Discover, animate: true);
 
-    private void InstalledTab_Click(object sender, RoutedEventArgs e) => SetTab(false, animate: true);
+    private void InstalledTab_Click(object sender, RoutedEventArgs e) => SetTab(PluginTab.Installed, animate: true);
 
-    private void SetTab(bool discover, bool animate)
+    private void SetTab(PluginTab tab, bool animate)
     {
-        var changed = _discover != discover || AvailablePane.Visibility != (discover ? Visibility.Visible : Visibility.Collapsed);
-        _discover = discover;
-        var from = discover ? InstalledPane : AvailablePane;
-        var to = discover ? AvailablePane : InstalledPane;
+        var previous = _tab;
+        _tab = tab;
+
+        var target = tab switch
+        {
+            PluginTab.Discover => AvailablePane,
+            PluginTab.Installed => InstalledPane,
+            _ => CommunityPane
+        };
+        var current = previous switch
+        {
+            PluginTab.Discover => AvailablePane,
+            PluginTab.Installed => InstalledPane,
+            _ => CommunityPane
+        };
+
+        var changed = !ReferenceEquals(target, current) || target.Visibility != Visibility.Visible;
         if (changed)
         {
-            if (animate) AnimatePaneSwitch(from, to);
+            if (animate) AnimatePaneSwitch(current, target);
             else
             {
-                AvailablePane.Visibility = discover ? Visibility.Visible : Visibility.Collapsed;
-                InstalledPane.Visibility = discover ? Visibility.Collapsed : Visibility.Visible;
+                AvailablePane.Visibility = tab == PluginTab.Discover ? Visibility.Visible : Visibility.Collapsed;
+                InstalledPane.Visibility = tab == PluginTab.Installed ? Visibility.Visible : Visibility.Collapsed;
+                CommunityPane.Visibility = tab == PluginTab.Community ? Visibility.Visible : Visibility.Collapsed;
             }
         }
-        DiscoverTab.Foreground = ResourceBrush(discover ? "TextFillColorPrimaryBrush" : "TextFillColorSecondaryBrush");
-        InstalledTab.Foreground = ResourceBrush(discover ? "TextFillColorSecondaryBrush" : "TextFillColorPrimaryBrush");
+
+        DiscoverTab.Foreground = ResourceBrush(tab == PluginTab.Discover ? "TextFillColorPrimaryBrush" : "TextFillColorSecondaryBrush");
+        InstalledTab.Foreground = ResourceBrush(tab == PluginTab.Installed ? "TextFillColorPrimaryBrush" : "TextFillColorSecondaryBrush");
+        CommunityTab.Foreground = ResourceBrush(tab == PluginTab.Community ? "TextFillColorPrimaryBrush" : "TextFillColorSecondaryBrush");
         PositionNavUnderline(animate);
         UpdateHero();
-        if (!discover) RefreshInstalled();
+        UpdateCommunityHeader();
+        if (tab == PluginTab.Installed) RefreshInstalled();
+        if (tab == PluginTab.Community && !_communityLoadedOnce && !_communityLoading) _ = LoadCommunityAsync();
+        if (tab == PluginTab.Community) RefreshCommunityRowsOnEnter();
     }
+
+    /// <summary>社区标签的筛选行只在社区标签可见时占位；发现/已安装标签不需要搜索与分类下拉。</summary>
+    private void UpdateCommunityHeader()
+    {
+        if (CommunityHint is null) return;
+        var community = _tab == PluginTab.Community;
+        // NuGet 的搜索/刷新只服务「发现」；社区标签自带一套筛选，不能两边同时占满导航行。
+        DiscoverActions.Visibility = _tab == PluginTab.Discover ? Visibility.Visible : Visibility.Collapsed;
+        CommunitySearchBox.IsEnabled = community && !_communityLoading;
+        CommunityCategoryFilter.IsEnabled = community && !_communityLoading;
+        CommunitySubmitButton.IsEnabled = community;
+        if (community && CommunityHint.Text.Length == 0) CommunityHint.Text = CommunitySafetyHint();
+    }
+
+    private static string CommunitySafetyHint() => LC("CommunityHint",
+        "社区包由第三方作者提供，图吧工具箱不对其安全性负责。仅在信任作者时安装。");
 
     private async Task InstallAsync(PluginPackage package, InstalledPlugin? installed)
     {
@@ -858,7 +914,7 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
     private void UpdateHero()
     {
         if (HeroCard is null) return;
-        var visible = _discover && string.IsNullOrWhiteSpace(SearchBox.Text);
+        var visible = _tab == PluginTab.Discover && string.IsNullOrWhiteSpace(SearchBox.Text);
         HeroCard.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
         if (!visible)
         {
@@ -1326,7 +1382,7 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
         _selectedInstalled = null;
         _detailSourceIcon = null;
         try { ConnectedAnimationService.GetForCurrentView().GetAnimation("PluginIcon"); } catch { }
-        if (_discover && HeroCard.Visibility == Visibility.Visible) StartHeroFloat();
+        if (_tab == PluginTab.Discover && HeroCard.Visibility == Visibility.Visible) StartHeroFloat();
         AvailableList.Focus(FocusState.Programmatic);
     }
 

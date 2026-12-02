@@ -70,4 +70,7 @@ public sealed class SearchNavigationTarget
     public string? HighlightToolPath { get; init; }
     public string? HighlightSettingKey { get; init; }
     public string? HighlightBuiltinId { get; init; }
+
+    /// <summary>社区工具名：导航到插件页后自动切到「社区工具」标签并把搜索框填上它。</summary>
+    public string? HighlightCommunityToolName { get; init; }
 }

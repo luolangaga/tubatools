@@ -71,6 +71,9 @@ public sealed partial class SpaceCleanupPage : Page
     public SpaceCleanupPage()
     {
         InitializeComponent();
+        // NTFS 整盘直读扫描与部分清理项需要管理员权限；普通权限下仍可做目录级分析与回收站清理
+        TubaWinUi3.Controls.AdminGateBar.Attach(NoticeStack,
+            "NTFS 整盘直读扫描需要管理员权限；当前可进行目录级空间分析与常规清理。");
         var fullscreenKey = new KeyboardAccelerator { Key = VirtualKey.F11 };
         fullscreenKey.Invoked += (_, args) => { ToggleFullscreen(this, new RoutedEventArgs()); args.Handled = true; };
         KeyboardAccelerators.Add(fullscreenKey);

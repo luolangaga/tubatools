@@ -1,0 +1,10 @@
+﻿{
+  "apiVersion": 2,
+  "assembly": "plugin/Tubatools.HardwareProbe.dll",
+  "entryType": "Tubatools.HardwareProbe.HardwareProbePlugin",
+  "name": "硬件信息诊断",
+  "description": "逐项复刻硬件信息页的读取步骤并逐条记录，用于定位打开硬件信息时蓝屏/卡死发生在哪一步",
+  "author": "图吧工具箱",
+  "website": "https://github.com/luolangaga/tubawinui3",
+  "icon": "assets/icon.svg"
+}

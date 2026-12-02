@@ -18,6 +18,9 @@ public sealed class BuiltinToolWindow
     /// <summary>最近激活的工具窗口；页面内"返回/关闭"按钮通过它路由到正确窗口。</summary>
     public static BuiltinToolWindow? ActiveWindow { get; private set; }
 
+    /// <summary>当前所有独立工具窗口（后台工作集回收巡检可见性用）。</summary>
+    public static IReadOnlyList<Window> OpenWindows => _openWindows.ConvertAll(w => w._window);
+
     private static int _forceWindowDepth;
 
     /// <summary>是否处于"强制独立窗口"作用域（AI 助手启动内置工具时使用，与设置项无关）。</summary>
@@ -112,6 +115,9 @@ public sealed class BuiltinToolWindow
         // 直接导航的页面型工具（如本地AI试炼场）没有 ToolContentPage 包装，单独兜底清理模型/句柄
         else if (_frame.Content is AiPlaygroundPage playground)
             playground.CleanupOnWindowClose();
+        // 资源监视器独立窗口：与内嵌 Unloaded 同一条清理路径，并把所有权交还内嵌页
+        else if (_frame.Content is HardwareDetailPage monitor)
+            monitor.CleanupOnWindowClose();
         if (ActiveWindow == this)
             ActiveWindow = _openWindows.LastOrDefault(w => w != this);
         _openWindows.Remove(this);

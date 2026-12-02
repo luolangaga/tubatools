@@ -521,6 +521,21 @@ public static class ToolMetadataService
         LoadMetadata().Where(t => t.Directory is not null &&
             (category is null || string.Equals(t.Category, category, StringComparison.OrdinalIgnoreCase))).ToList();
 
+    /// <summary>新简洁 schema：按分类 + 精确目录名取带 launch 索引的官方条目（定点探测快速路径用）。</summary>
+    internal static JsonToolMetadata? GetLaunchIndexedByDir(string category, string toolDir)
+    {
+        var dirName = Path.GetFileName(toolDir);
+        if (string.IsNullOrWhiteSpace(dirName)) return null;
+        return LoadMetadata().FirstOrDefault(t => t.Directory is null && t.Builtin is null
+            && t.Launch is { Count: > 0 }
+            && string.Equals(t.Dir, dirName, StringComparison.OrdinalIgnoreCase)
+            && string.Equals(t.Category, category, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>全部带 launch 索引的官方条目（索引数据生成 / 校验用）。</summary>
+    internal static IReadOnlyList<JsonToolMetadata> GetLaunchIndexed() =>
+        LoadMetadata().Where(t => t.Directory is null && t.Launch is { Count: > 0 }).ToList();
+
     private static IReadOnlyList<JsonToolMetadata> LoadMetadata()
     {
         lock (MetadataGate)
@@ -544,9 +559,13 @@ public static class ToolMetadataService
                     .Select(record => Path.GetFullPath(Path.Combine(ToolCatalog.ToolsRoot, record.Category, record.ToolId)))
                     .ToHashSet(StringComparer.OrdinalIgnoreCase);
                 _metadata = UserToolLibrary.Load(official, legacy)
-                    .Where(t => t["source"]?.GetValue<string>() != "community" &&
-                        (t["directory"] is null || !retiredCommunityDirectories.Contains(
-                            Path.GetFullPath(UserToolLibrary.ResolveDirectory(t["directory"]!.GetValue<string>())))))
+                    .Where(t =>
+                    {
+                        if (t["directory"] is null) return true;
+                        var directory = Path.GetFullPath(
+                            UserToolLibrary.ResolveDirectory(t["directory"]!.GetValue<string>()));
+                        return !retiredCommunityDirectories.Contains(directory);
+                    })
                     .Select(t => t.Deserialize<JsonToolMetadata>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!)
                     .ToList();
             }
@@ -722,6 +741,14 @@ public static class ToolMetadataService
         public string? TutorialUrl { get; set; }
         public List<string>? Tags { get; set; }
         public List<JsonArchVariant>? ArchVariants { get; set; }
+
+        /// <summary>新简洁 schema：精确目录名（相对分类根）。与收藏/排序键 ToolsRoot/分类/目录名 一致。
+        /// 区别于用户库的 Directory（绝对/相对数据目录）：Dir 仅用于官方收录工具的定点探测。</summary>
+        public string? Dir { get; set; }
+
+        /// <summary>新简洁 schema：各架构启动文件（arm64/x64/x86 → 相对分类根的路径）。
+        /// 有它时扫描走 File.Exists 定点探测，不再递归枚举目录、按后缀猜架构、读 FileVersionInfo。</summary>
+        public Dictionary<string, string>? Launch { get; set; }
         [System.Text.Json.Serialization.JsonPropertyName("version")]
         public int? ToolVersion { get; set; }
         public int? Order { get; set; }

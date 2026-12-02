@@ -101,7 +101,6 @@ public static class HardwareInfoService
     private const uint FileShareReadWrite = 0x3;
     private const uint OpenExistingDisposition = 0x3;
     private const uint IoctlDiskGetDriveLayoutEx = 0x00070050;
-    private const int ErrorInsufficientBuffer = 122;
 
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern SafeFileHandle CreateFileW(
@@ -146,16 +145,15 @@ public static class HardwareInfoService
 
             if (handle.IsInvalid) return null;
 
-            var buffer = new byte[64];
-            if (DeviceIoControl(handle, IoctlDiskGetDriveLayoutEx, IntPtr.Zero, 0, buffer, (uint)buffer.Length, out var returned, IntPtr.Zero))
-                return MapPartitionStyle(BitConverter.ToUInt32(buffer, 0).ToString());
-
-            if (Marshal.GetLastWin32Error() != ErrorInsufficientBuffer || returned == 0)
+            // 先用足够大的缓冲一次拿到分区布局：DRIVE_LAYOUT_INFORMATION_EX 头部 48 字节，
+            // 之后每个分区 144 字节。缓冲区给足，避免「先要大小再重试」时把
+            // lpBytesReturned 当成缓冲区长度使用——那是 IOCTL 真正写入的字节数，
+            // 大于自己申请的缓冲时会造成原生堆写坏（进程直接崩溃）。
+            var buffer = new byte[48 + 144 * 128];
+            if (!DeviceIoControl(handle, IoctlDiskGetDriveLayoutEx, IntPtr.Zero, 0, buffer, (uint)buffer.Length, out var returned, IntPtr.Zero))
                 return null;
 
-            // 缓冲区不够时系统通过 lpBytesReturned 告诉真实大小，按真实大小重试。
-            buffer = new byte[returned];
-            if (!DeviceIoControl(handle, IoctlDiskGetDriveLayoutEx, IntPtr.Zero, 0, buffer, (uint)buffer.Length, out _, IntPtr.Zero))
+            if (returned < sizeof(uint))
                 return null;
 
             return MapPartitionStyle(BitConverter.ToUInt32(buffer, 0).ToString());
@@ -193,42 +191,45 @@ public static class HardwareInfoService
     private delegate int EnumAdapters1Delegate(IntPtr pFactory, uint adapterIndex, out IntPtr ppAdapter);
     private delegate int GetDescDelegate(IntPtr pAdapter, out DXGI_ADAPTER_DESC pDesc);
 
-    private static unsafe (string name, ulong dedicatedVram, ulong sharedVram)[] EnumerateDxgiAdapters()
+    /// <summary>
+    /// 经 DXGI 拿显存大小（WMI 的 AdapterRAM 在 4GB 处截断，独显基本不可用）。
+    /// 只走 IDXGIFactory1：IDXGIFactory 没有 EnumAdapters1，在它的 vtable 上按索引取
+    /// 第 12 项会读到表外内存并调进垃圾指针——这是典型的访问违例闪退，
+    /// 而且只在缺少 IDXGIFactory1 的老系统 / 部分显卡组合上出现。
+    /// 这里每一步都做边界校验，任何异常都只让显存退回「未能读取」。
+    /// </summary>
+    private static (string name, ulong dedicatedVram, ulong sharedVram)[] EnumerateDxgiAdapters()
     {
         var results = new List<(string, ulong, ulong)>();
 
         IntPtr factoryPtr = IntPtr.Zero;
-        var iidFactory1 = IID_IDXGIFactory1;
-        int hr = CreateDXGIFactory1(ref iidFactory1, out factoryPtr);
-        if (hr < 0)
-        {
-            var iidFactory = IID_IDXGIFactory;
-            hr = CreateDXGIFactory(ref iidFactory, out factoryPtr);
-            if (hr < 0) return results.ToArray();
-        }
-
         try
         {
-            for (uint i = 0; ; i++)
-            {
-                IntPtr vtable = Marshal.ReadIntPtr(factoryPtr);
-                IntPtr methodPtr = Marshal.ReadIntPtr(vtable + 12 * IntPtr.Size);
-                var enumAdapters1 = Marshal.GetDelegateForFunctionPointer<EnumAdapters1Delegate>(methodPtr);
+            var iidFactory1 = IID_IDXGIFactory1;
+            if (CreateDXGIFactory1(ref iidFactory1, out factoryPtr) < 0 || factoryPtr == IntPtr.Zero)
+                return results.ToArray();
 
-                hr = enumAdapters1(factoryPtr, i, out IntPtr adapterPtr);
-                if (hr < 0) break;
+            // IDXGIFactory1::EnumAdapters1 在 IUnknown(3) + IDXGIObject(4) + IDXGIFactory(5) 之后
+            const int EnumAdapters1Slot = 12;
+            var enumAdapters1 = GetComMethod<EnumAdapters1Delegate>(factoryPtr, EnumAdapters1Slot);
+            if (enumAdapters1 is null) return results.ToArray();
+
+            for (uint i = 0; i < 16; i++)
+            {
+                IntPtr adapterPtr = IntPtr.Zero;
+                if (enumAdapters1(factoryPtr, i, out adapterPtr) < 0 || adapterPtr == IntPtr.Zero) break;
 
                 try
                 {
-                    IntPtr adapterVtable = Marshal.ReadIntPtr(adapterPtr);
-                    IntPtr getDescPtr = Marshal.ReadIntPtr(adapterVtable + 8 * IntPtr.Size);
-                    var getDesc = Marshal.GetDelegateForFunctionPointer<GetDescDelegate>(getDescPtr);
+                    // IDXGIAdapter::GetDesc 在 IUnknown(3) + IDXGIObject(4) 之后
+                    var getDesc = GetComMethod<GetDescDelegate>(adapterPtr, 8);
+                    if (getDesc is null) continue;
 
-                    DXGI_ADAPTER_DESC desc = default;
-                    hr = getDesc(adapterPtr, out desc);
-                    if (hr >= 0)
+                    if (getDesc(adapterPtr, out var desc) >= 0)
                     {
-                        results.Add((desc.Description, (ulong)(long)desc.DedicatedVideoMemory, (ulong)(long)desc.SharedSystemMemory));
+                        results.Add((desc.Description ?? "",
+                            (ulong)Math.Max(0, (long)desc.DedicatedVideoMemory),
+                            (ulong)Math.Max(0, (long)desc.SharedSystemMemory)));
                     }
                 }
                 finally
@@ -237,12 +238,27 @@ public static class HardwareInfoService
                 }
             }
         }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[HardwareInfo] DXGI 适配器枚举失败: {ex.Message}");
+        }
         finally
         {
-            Marshal.Release(factoryPtr);
+            if (factoryPtr != IntPtr.Zero) Marshal.Release(factoryPtr);
         }
 
         return results.ToArray();
+    }
+
+    /// <summary>按槽位取 COM 方法指针；指针为空时返回 null（绝不让空函数指针外抛）。</summary>
+    private static T? GetComMethod<T>(IntPtr instance, int slot) where T : Delegate
+    {
+        if (instance == IntPtr.Zero) return null;
+        var vtable = Marshal.ReadIntPtr(instance);
+        if (vtable == IntPtr.Zero) return null;
+        var methodPtr = Marshal.ReadIntPtr(vtable, slot * IntPtr.Size);
+        if (methodPtr == IntPtr.Zero) return null;
+        return Marshal.GetDelegateForFunctionPointer<T>(methodPtr);
     }
 
     private static IReadOnlyList<HardwareInfoSection>? _cache;
@@ -579,7 +595,8 @@ public static class HardwareInfoService
                     SupplementalValue = item.SupplementalValue,
                     DeviceValues = item.DeviceValues.ToArray(),
                     PortCapabilities = item.PortCapabilities?.ToArray(),
-                    IsPending = item.IsPending
+                    IsPending = item.IsPending,
+                    IsFailed = item.IsFailed
                 });
             }
             result.Add(newSection);
@@ -754,8 +771,14 @@ public static class HardwareInfoService
         return rows;
     }
 
+    /// <summary>
+    /// 单项采集失败时行内显示的文案。它是服务层的数据值（与「未能读取」同源），
+    /// 界面按 <see cref="HardwareInfoItem.IsFailed"/> 标记替换成当前语言的 <c>Hw_ReadFailedValue</c>。
+    /// </summary>
+    internal const string ReadingFailedValue = "读取失败";
+
     /// <summary>详情行的逐项收集器：每项完成立即产出一帧（弱项不再拖住快项），全部完成后再按规范顺序返回。</summary>
-    private sealed class DetailCollector
+    internal sealed class DetailCollector
     {
         private readonly object _gate = new();
         private readonly HardwareInfoItem?[] _items = new HardwareInfoItem?[DetailRowLabels.Length];
@@ -768,15 +791,15 @@ public static class HardwareInfoService
         }
 
         /// <summary>必出结果的行（多数详情项）；结果为 null 时这一行不上报。</summary>
-        public Task Track(int index, Task<HardwareInfoItem> task) => TrackAsync(index, AsNullable(task));
+        public Task Track(int index, Task<HardwareInfoItem> task) => TrackAsync(index, AsNullable(task), reportFailure: true);
 
-        /// <summary>可选行（NPU、电池）：采集任务本身可能返回 null，null 即该行不存在。</summary>
-        public Task TrackOptional(int index, Task<HardwareInfoItem?> task) => TrackAsync(index, task);
+        /// <summary>可选行（NPU、电池）：采集任务本身可能返回 null，null 即该行不存在；失败同样视为不存在。</summary>
+        public Task TrackOptional(int index, Task<HardwareInfoItem?> task) => TrackAsync(index, task, reportFailure: false);
 
         private static async Task<HardwareInfoItem?> AsNullable(Task<HardwareInfoItem> task) =>
             await task.ConfigureAwait(false);
 
-        private async Task TrackAsync(int index, Task<HardwareInfoItem?> task)
+        private async Task TrackAsync(int index, Task<HardwareInfoItem?> task, bool reportFailure)
         {
             HardwareInfoItem? item = null;
             try
@@ -785,8 +808,11 @@ public static class HardwareInfoService
             }
             catch (Exception ex)
             {
-                // 单项失败只让这一行缺失，不拖垮整份硬件信息。
                 Debug.WriteLine($"[HardwareInfo] 详情项「{DetailRowLabels[index]}」采集失败: {ex.Message}");
+                // 必需行失败时显示「读取失败」并留在规范位置：整行消失会让列表凭空少一行，
+                // 用户既看不到失败提示，也会以为硬件不存在。可选行失败仍按「不存在」处理。
+                if (reportFailure)
+                    item = new HardwareInfoItem { Label = DetailRowLabels[index], Value = ReadingFailedValue, IsFailed = true };
             }
             Complete(index, item);
         }
@@ -1314,7 +1340,7 @@ public static class HardwareInfoService
     }
 
     internal static IReadOnlyList<string> BuildDiskDeviceValues(IReadOnlyList<DiskDetail> disks) =>
-        disks.Select(disk => $"{disk.Model}{(string.IsNullOrWhiteSpace(disk.Size) ? "" : $" ({disk.Size})")} · 温度：{FormatDiskTemperature(disk.Temperature)}").ToArray();
+        disks.Select(disk => $"{disk.Model}{(string.IsNullOrWhiteSpace(disk.Size) ? "" : $" ({disk.Size})")}").ToArray();
 
     internal static IReadOnlyList<HardwareInfoSection> ApplyDiskDetailSnapshot(
         IReadOnlyList<HardwareInfoSection> source, IReadOnlyList<DiskDetail> disks)
@@ -1350,6 +1376,10 @@ public static class HardwareInfoService
         return matches.Length == 1 ? matches[0].Temperature : null;
     }
 
+    /// <summary>
+    /// 硬件概览的磁盘清单（只含 WMI 元数据）。名字保留是为了调用点稳定；
+    /// 温度采集已在 1.8.1 蓝屏回归中移除，见 <see cref="BuildDiskDetails"/>。
+    /// </summary>
     internal static IReadOnlyList<DiskDetail> ReadDisksWithTemperatures() =>
         Safe(() => BuildDiskDetails(includeFullDetails: false), []);
 
@@ -1357,7 +1387,7 @@ public static class HardwareInfoService
         IsValidDiskTemperature(temperature)
             ? $"{temperature:0.#} °C" : "未能读取";
 
-    private static bool IsValidDiskTemperature(float? temperature) =>
+    internal static bool IsValidDiskTemperature(float? temperature) =>
         temperature is { } value && float.IsFinite(value) && value > -40 && value < 150;
 
     internal static float? ResolveDiskTemperature(float? sensor, int? smart) =>
@@ -2620,8 +2650,9 @@ public static class HardwareInfoService
             });
         }
 
-        EnrichDiskTemperatures(disks);
-        EnrichDiskSmart(includeFullDetails ? disks : disks.Where(disk => !IsValidDiskTemperature(disk.Temperature)).ToList());
+        // 不再读取磁盘温度：见 git 历史 / 1.8.1 蓝屏回归说明。
+        // 温度原本用于决定是否补读 SMART，去掉后统一按清单深度决定。
+        EnrichDiskSmart(disks);
 
         return disks;
     }
@@ -2640,7 +2671,6 @@ public static class HardwareInfoService
                 var isNvme = ContainsAny(disk.InterfaceType, "NVMe") || ContainsAny(disk.PnpDeviceId, "NVMe");
                 var isSsd = string.Equals(disk.MediaType, "SSD", StringComparison.OrdinalIgnoreCase);
                 var smart = DiskSmartReader.ReadDiskSmart((uint)disk.Index, isNvme, isSsd, disk.Model ?? "", disk.PnpDeviceId ?? "");
-                disk.Temperature = ResolveDiskTemperature(disk.Temperature, smart.TemperatureC);
                 if (!smart.HasSmart) continue;
 
                 disk.SmartHealth = smart.Status switch
@@ -2671,22 +2701,6 @@ public static class HardwareInfoService
         if (bytes >= tb) return $"{bytes / tb:0.##} TB";
         if (bytes >= gb) return $"{bytes / gb:0.#} GB";
         return $"{bytes / 1024d / 1024d:0.#} MB";
-    }
-
-    private static void EnrichDiskTemperatures(List<DiskDetail> disks)
-    {
-        if (disks.Count == 0) return;
-        try
-        {
-            var temps = LiteMonitorService.ReadDiskTemperatures();
-            if (temps.Count == 0) return;
-            foreach (var disk in disks)
-            {
-                var uniqueModel = disks.Count(other => string.Equals(other.Model, disk.Model, StringComparison.OrdinalIgnoreCase)) == 1;
-                disk.Temperature = FindDiskTemperature(disk.Index, disk.Model, temps, uniqueModel);
-            }
-        }
-        catch { }
     }
 
     internal static string? DetermineMediaType(string? mediaType, string? interfaceType, string? model, long rotationRate)

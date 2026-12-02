@@ -253,6 +253,20 @@
                                 <ToggleSwitch x:Name="CloseToTrayToggle" VerticalAlignment="Center" Toggled="CloseToTrayToggle_Toggled"/>
                             </toolkit:SettingsCard>
                         </Border>
+                        <Border x:Name="SettingsTrafficKeepBackgroundCard" Style="{StaticResource SettingsRowSurface}">
+                            <toolkit:SettingsCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" MinHeight="76">
+                                <toolkit:SettingsCard.Header>
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Style="{StaticResource SettingsRowTitle}" Text="流量监控器关闭后继续后台监控" TextWrapping="Wrap"/>
+                                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Text="开启后关闭窗口或离开页面时，流量监控器转入系统托盘继续采样与记录，重开页面可继续回放/导出；关闭则窗口关闭即停止监控"/>
+                                    </StackPanel>
+                                </toolkit:SettingsCard.Header>
+                                <toolkit:SettingsCard.HeaderIcon>
+                                    <FontIcon FontSize="18" Glyph="&#xE9D9;" Foreground="{ThemeResource FluentIconForegroundBrush}" />
+                                </toolkit:SettingsCard.HeaderIcon>
+                                <ToggleSwitch x:Name="TrafficKeepBackgroundToggle" VerticalAlignment="Center" Toggled="TrafficKeepBackgroundToggle_Toggled"/>
+                            </toolkit:SettingsCard>
+                        </Border>
                         <Border x:Name="SettingsFastModeCard" Style="{StaticResource SettingsRowSurface}">
                             <toolkit:SettingsCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" MinHeight="76">
                                 <toolkit:SettingsCard.Header>

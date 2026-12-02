@@ -14,7 +14,7 @@
         </Grid.RowDefinitions>
         <controls:ToolPageHeader ToolId="driver-store" Title="驱动管理" Glyph="&#xE9D5;"
             Subtitle="查看驱动版本与设备关联，批量备份、安装和清理旧版本" HeaderPadding="0,16,0,0"/>
-        <StackPanel Grid.Row="1" Spacing="6">
+        <StackPanel x:Name="StatusStack" Grid.Row="1" Spacing="6">
             <ProgressBar x:Name="Progress" IsIndeterminate="True" Visibility="Collapsed"/>
             <TextBlock x:Name="Status" Visibility="Collapsed" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"/>
             <InfoBar x:Name="ResultBar" IsOpen="False" IsClosable="True" Visibility="Collapsed" Closed="ResultBar_Closed"/>

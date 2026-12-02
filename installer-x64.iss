@@ -40,6 +40,10 @@ UsePreviousTasks=no
 DisableDirPage=no
 DirExistsWarning=no
 AppendDefaultDirName=yes
+; 主实例互斥体（SingleInstanceService.MutexName）。程序关主窗口后会留在托盘继续运行，
+; 此时覆盖安装会把 XBF/DLL 换成半新半旧的一套，下次启动直接 XamlParseException（Issue #281）。
+; 用互斥体而不是窗口检测：托盘常驻时同样没有主窗口，但进程仍在跑。
+AppMutex=TubaWinUi3.MainInstance
 
 [Languages]
 Name: "chinesesimplified"; MessagesFile: "ChineseSimplified.isl"
@@ -119,6 +123,42 @@ begin
   end;
 end;
 
+// 安装后确认程序本体完整（Issue #281）。与主程序 Services/InstallIntegrityCheck.RequiredFiles
+// 使用同一份清单：缺任何一个，下次启动都会在 MainWindow.InitializeComponent 抛 XamlParseException。
+// 注意 Inno Pascal Script 不支持嵌套函数，逐项检查写成带 var 参数的顶层 procedure。
+procedure TubaRequireFile(const FileName: String; MinBytes: Int64; var Missing: String);
+var
+  Full: String;
+  Size: Int64;
+begin
+  Full := ExpandConstant('{app}\') + FileName;
+  if not FileExists(Full) then
+    Missing := Missing + #13#10 + '  · ' + FileName + '：文件缺失'
+  else if (not FileSize64(Full, Size)) then
+    Missing := Missing + #13#10 + '  · ' + FileName + '：无法读取文件大小'
+  else if Size < MinBytes then
+    Missing := Missing + #13#10 + '  · ' + FileName + '：文件疑似不完整（' + IntToStr(Size) + ' 字节）'
+end;
+
+procedure TubaCheckAppFiles;
+var
+  Missing: String;
+begin
+  Missing := '';
+  TubaRequireFile('TubaWinUi3.exe', 0, Missing);
+  TubaRequireFile('TubaWinUi3.dll', 262144, Missing);
+  TubaRequireFile('MainWindow.xbf', 1024, Missing);
+  TubaRequireFile('App.xbf', 256, Missing);
+  TubaRequireFile('TubaWinUi3.pri', 65536, Missing);
+  TubaRequireFile('Microsoft.ui.xaml.dll', 1048576, Missing);
+  TubaRequireFile('Microsoft.WindowsAppRuntime.dll', 262144, Missing);
+
+  if Missing <> '' then
+    MsgBox('安装文件不完整，程序可能无法启动：' + Missing + #13#10#13#10 +
+           '请把安装目录加入杀毒软件白名单后重新运行安装程序；' + #13#10 +
+           '若仍失败，请先在任务管理器结束「图吧工具箱」进程再安装。', mbError, MB_OK);
+end;
+
 // 主程序快捷方式置「以管理员身份运行」标志：Inno 无原生 RunAs 参数，按 MS-SHLLINK 在
 // .lnk 生成后补丁字节——LinkFlags DWORD 位于偏移 0x14，SLDF_RUNAS_USER=0x2000，
 // 即第 22 字节（1-based）|= 0x20。Explorer 随后直接弹 UAC 并以管理员单进程启动，
@@ -147,6 +187,9 @@ begin
     if not FileExists(ExpandConstant('{app}\TubaWinUi3.PluginSdk.dll')) then
       MsgBox('安装文件不完整：缺少 TubaWinUi3.PluginSdk.dll。' + #13#10 +
         '请把安装目录加入杀毒软件白名单后重新运行安装程序。', mbError, MB_OK);
+    // Issue #281：主窗口 XAML 编译产物/资源包缺失或半新半旧 → 下次启动即 XamlParseException。
+    // 与程序内 InstallIntegrityCheck.RequiredFiles 同一份清单，在这里当场暴露而不是等用户踩坑。
+    TubaCheckAppFiles;
   end;
 end;
 

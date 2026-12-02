@@ -592,10 +592,13 @@ public static class UpdateService
         }
         else
         {
-            if (!await VerifyPackageForOpeningAsync(file)) return false;
-            var folder = Path.GetDirectoryName(file)!;
-            Process.Start("explorer.exe", folder);
-            return true;
+            // 同上：便携版 zip 由程序解压 + 退出后覆盖，不再打开文件夹让用户热解压。
+            if (await TryApplyPortableUpdateAsync())
+            {
+                App.RequestExit();
+                return true;
+            }
+            return false;
         }
     }
 
@@ -692,6 +695,7 @@ public static class UpdateService
     public static async Task<bool> LaunchUpdateFromItem()
     {
         LastLaunchWasCancelled = false;
+        LastLaunchError = null;
         if (_pendingDownloadItem is not null)
         {
             var fileName = _pendingDownloadItem.ResolvedFileName;
@@ -714,9 +718,15 @@ public static class UpdateService
             }
             else
             {
-                if (!await VerifyPackageForOpeningAsync(filePath)) return false;
-                Process.Start("explorer.exe", UpdateTempDir);
-                return true;
+                // 便携版 zip：不能像旧流程那样「打开文件夹」让用户在程序运行中解压覆盖——
+                // 被占用的 exe/DLL 换不掉，其余文件已经更新，安装目录留下半套文件（Issue #281）。
+                // 改为由程序解压到暂存目录，启动「退出后覆盖并重启」脚本。
+                if (await TryApplyPortableUpdateAsync())
+                {
+                    App.RequestExit();
+                    return true;
+                }
+                return false;
             }
         }
 
@@ -726,17 +736,64 @@ public static class UpdateService
 
     public static bool LastLaunchWasCancelled { get; private set; }
 
-    private static async Task<bool> VerifyPackageForOpeningAsync(string file)
+    /// <summary>最近一次便携版自动更新准备失败的原因（供更新提示弹窗展示）。</summary>
+    public static string? LastLaunchError { get; private set; }
+
+    /// <summary>待安装的更新是否是便携版 zip（而不是安装器 exe）。</summary>
+    public static bool PendingUpdateIsPortableArchive()
     {
-        LastLaunchWasCancelled = false;
-        using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(5));
+        var name = _pendingDownloadItem?.ResolvedFileName;
+        if (string.IsNullOrEmpty(name)) name = Path.GetFileName(FindDownloadedUpdateFile() ?? string.Empty);
+        return name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>
+    /// 便携版更新：校验并解压到受保护的暂存目录，启动「等本进程退出 → 覆盖安装目录 → 重启」脚本。
+    /// 返回 true 表示脚本已启动、调用方应立即退出本进程；失败原因写入 <see cref="LastLaunchError"/>。
+    /// </summary>
+    public static async Task<bool> TryApplyPortableUpdateAsync()
+    {
+        LastLaunchError = null;
+
+        if (RuntimeHelper.IsMsixPackaged || RuntimeHelper.IsInstalled)
+        {
+            LastLaunchError = "商店/安装版请使用安装包更新，不能覆盖便携版目录";
+            return false;
+        }
+
+        var path = ResolvePendingUpdatePath();
+        if (path is null)
+        {
+            LastLaunchError = "更新文件不存在或已被清理";
+            return false;
+        }
+
         try
         {
-            await using var verified = await Task.Run(() => UpdatePackageTrust.OpenVerifiedAsync(file, timeout.Token, DownloadIntegrityDialog.ConfirmAsync));
+            var prepared = await SafePortableUpdate.PrepareAsync(path, CancellationToken.None);
+            if (!SafePortableUpdate.Start(prepared))
+            {
+                LastLaunchError = "更新脚本未能启动（可能被杀毒软件拦截）";
+                return false;
+            }
             return true;
         }
-        catch (OperationCanceledException) { LastLaunchWasCancelled = true; return false; }
-        catch { return false; }
+        catch (Exception ex)
+        {
+            LastLaunchError = ex.Message;
+            Debug.WriteLine("[Update] 便携版自动更新准备失败: " + ex);
+            return false;
+        }
+    }
+
+    private static string? ResolvePendingUpdatePath()
+    {
+        if (_pendingDownloadItem?.ResolvedFileName is { Length: > 0 } name)
+        {
+            var path = Path.Combine(UpdateTempDir, name);
+            if (File.Exists(path)) return path;
+        }
+        return FindDownloadedUpdateFile();
     }
 
     // UI readiness is a quick file-shape check, never permission to execute. Full verification and

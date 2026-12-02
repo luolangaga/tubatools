@@ -146,6 +146,64 @@ public class ScheduledTaskXmlTests
         Assert.DoesNotContain("Games & Tools", xml, StringComparison.Ordinal);
     }
 
+    // ---------------------------------------------------------------------
+    // 任务用户校验：登录触发器写账户名，Principal 被任务计划程序归一化成 SID。
+    // 旧版只比较 Principal 的 SID 与「机器名\用户名」——永远不相等，于是每次创建
+    // 都报「计划任务已提交，但校验未通过：任务用户与当前用户不一致」。
+    // ---------------------------------------------------------------------
+
+    [Fact]
+    public void IsSameUser_AcceptsAccountNameWrittenToLogonTrigger()
+    {
+        var name = AutoStartService.CurrentUser();
+
+        Assert.True(AutoStartService.IsSameUser(name, name, AutoStartService.CurrentUserSid()));
+        // Windows 账户名大小写不敏感
+        Assert.True(AutoStartService.IsSameUser(name.ToUpperInvariant(), name, null));
+    }
+
+    [Fact]
+    public void IsSameUser_AcceptsSidWrittenToPrincipal()
+    {
+        var name = AutoStartService.CurrentUser();
+        var sid = AutoStartService.CurrentUserSid();
+        Assert.NotNull(sid);
+
+        // 这就是被 schtasks 归一化后的 Principal UserId 形态
+        Assert.True(AutoStartService.IsSameUser(sid!, name, sid));
+    }
+
+    [Fact]
+    public void IsSameUser_RejectsOtherOrEmptyUser()
+    {
+        Assert.False(AutoStartService.IsSameUser("", AutoStartService.CurrentUser(), null));
+        Assert.False(AutoStartService.IsSameUser(@"OTHERPC\someone", AutoStartService.CurrentUser(), null));
+        Assert.False(AutoStartService.IsSameUser("not-a-user", AutoStartService.CurrentUser(), null));
+    }
+
+    [Fact]
+    public void AutoStartQuery_ReadsLogonTriggerUser_NotPrincipalSid()
+    {
+        // 真实任务 XML 的节点顺序是 Principal → LogonTrigger；必须专门取触发器里的
+        // UserId，不能用 Descendants().First(UserId)（那会先拿到 Principal 的 SID）。
+        var code = File.ReadAllText(Path.Combine(FindRepoRoot(), "TubaWinUi3.WinUI3", "Services", "AutoStart", "AutoStartService.cs"));
+
+        Assert.Contains("LogonTrigger", code);
+        Assert.DoesNotContain("var userId = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == \"UserId\")", code);
+        Assert.Contains("IsSameUser(", code);
+    }
+
+    private static string FindRepoRoot()
+    {
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null)
+        {
+            if (File.Exists(Path.Combine(dir.FullName, "TubaWinUi3.sln"))) return dir.FullName;
+            dir = dir.Parent;
+        }
+        throw new InvalidOperationException("未找到仓库根目录（TubaWinUi3.sln）");
+    }
+
     [Fact]
     public void Escape_HandlesAllXmlSignificantCharacters()
     {

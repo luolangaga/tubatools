@@ -4,18 +4,35 @@ public sealed class MonitorSample
 {
     public DateTimeOffset CapturedAt { get; internal set; }
     public string? SensorError { get; internal set; }
-    internal MonitorSample Copy() => (MonitorSample)MemberwiseClone();
+    internal MonitorSample Copy()
+    {
+        var copy = (MonitorSample)MemberwiseClone();
+        copy.DiskIo = new List<DiskIoSample>(DiskIo);
+        copy.Gpus = new List<GpuSample>(Gpus);
+        copy.CpuCoreLoads = (float[])CpuCoreLoads.Clone();
+        return copy;
+    }
     public float CpuLoad = -1, CpuTemp = -1, CpuClock = -1, CpuPower = -1;
     public string CpuName = "";
+    /// <summary>LHM 每个逻辑处理器的利用率（CPU Core #1 = [0]），无传感器时为空。</summary>
+    public float[] CpuCoreLoads = [];
+    /// <summary>核心当前最忙进程（按每核心采样估算；无法获取时为空）。</summary>
+    public string[] CpuCoreTopProcesses = [];
     /// <summary>传感器库实际创建的 CPU 温度传感器数量（0 = CPU 型号不认识，>0 但无值 = 驱动/ring0 不可用）。</summary>
     public int CpuTempSensors;
 
-    public float GpuLoad = -1, GpuTemp = -1, GpuClock = -1, GpuPower = -1, GpuVramLoad = -1, GpuVramUsedGB = -1;
+    public float GpuLoad = -1, GpuTemp = -1, GpuClock = -1, GpuPower = -1, GpuVramLoad = -1, GpuVramUsedGB = -1, GpuVramTotalGB = -1;
     public string GpuName = "";
+
+    /// <summary>全部物理 GPU（按优先级排序，首项为主 GPU）；多显卡时图表用多条线分别表示占用。</summary>
+    public List<GpuSample> Gpus = new();
 
     public float MemLoad = -1, MemUsedGB = -1, MemTotalGB = -1;
 
     public float DiskReadMBs = -1, DiskWriteMBs = -1, DiskTemp = -1;
+
+    /// <summary>每块物理盘的读写速率与温度（LHM 存储传感器；无管理员权限时可能为空）。</summary>
+    public List<DiskIoSample> DiskIo = new();
 
     public float NetUpMBs = -1, NetDownMBs = -1;
 
@@ -29,6 +46,10 @@ public sealed class MonitorSample
     public float RenderLatencyMs = -1;
     public string FpsProcess = "";
 }
+
+public sealed record DiskIoSample(string Name, int? Index, float ReadMBs, float WriteMBs, float Temp);
+
+public sealed record GpuSample(string Name, float Load, float Temp, float Power, float VramUsedGB, float VramTotalGB);
 
 public sealed class GpuInfo
 {

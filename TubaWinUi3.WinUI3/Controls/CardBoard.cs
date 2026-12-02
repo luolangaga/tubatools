@@ -29,6 +29,9 @@ public sealed class CardBoard : Panel
     /// <summary>列数上限（宽屏铺满但不无限铺开，保持卡片可读宽度）。</summary>
     public int MaxColumns { get; set; } = 3;
 
+    /// <summary>规则网格模式：行优先 + 行内等高对齐（硬件参数视图），关闭瀑布流的最短列选择与铺满拉伸。</summary>
+    public bool RegularGrid { get; set; }
+
     /// <summary>
     /// 「铺满」目标高度（由页面按视口可用高度设置）：内容比它矮时把缺口平均拉伸回卡片，
     /// 让各列底部对齐并填满窗口；内容更高时正常滚动，不做任何压缩。
@@ -82,7 +85,9 @@ public sealed class CardBoard : Panel
             ordered.Add(element);
         }
 
-        var placements = CardLayoutMath.Arrange(items, _columnWidth, _columns, ColumnGap, RowGap);
+        var placements = RegularGrid
+            ? CardLayoutMath.ArrangeGrid(items, _columnWidth, _columns, ColumnGap, RowGap)
+            : CardLayoutMath.Arrange(items, _columnWidth, _columns, ColumnGap, RowGap);
         var naturalBottom = 0d;
         foreach (var placement in placements)
             naturalBottom = Math.Max(naturalBottom, placement.Rect.Bottom);
@@ -90,8 +95,8 @@ public sealed class CardBoard : Panel
         var totalHeight = naturalBottom;
 
         // 铺满：内容比目标高度矮时，把每列缺口平均补给单列卡片并重排一次
-        // （位置随高度下移，保证不重叠、各列底部对齐到目标高度）。
-        if (_fillHeight > naturalBottom + FillThreshold && placements.Count > 0)
+        // （位置随高度下移，保证不重叠、各列底部对齐到目标高度）。规则网格不做拉伸。
+        if (!RegularGrid && _fillHeight > naturalBottom + FillThreshold && placements.Count > 0)
         {
             var resolved = new List<BoardItem>(placements.Count);
             for (var i = 0; i < placements.Count; i++)

@@ -18,6 +18,11 @@ public sealed class CommunityTool : INotifyPropertyChanged
     public string? DownloadFilter { get; init; }
     public string? LaunchTarget { get; init; }
     public IReadOnlyList<CommunityArchVariant>? ArchVariants { get; init; }
+
+    /// <summary>新简洁 schema：各架构启动文件映射（arm64/x64/x86 → 相对工具目录的路径）。
+    /// 与官方 tools.json 的 launch 字段同构；旧 plugin.json 无此字段时由解析器从
+    /// launchTarget/archVariants 归一化而来，下游统一读这一份。</summary>
+    public IReadOnlyDictionary<string, string>? Launch { get; init; }
     public string? Author { get; init; }
     public DateTimeOffset? SubmittedAt { get; init; }
     public string? Homepage { get; init; }
@@ -40,6 +45,19 @@ public sealed class CommunityTool : INotifyPropertyChanged
     public bool CanInstall => InstallStatus is CommunityToolInstallStatus.NotInstalled or CommunityToolInstallStatus.UpdateAvailable;
     public bool CanLaunch => InstallStatus == CommunityToolInstallStatus.Installed;
     public bool CanUninstall => InstallStatus != CommunityToolInstallStatus.NotInstalled;
+
+    /// <summary>目录里留着未完成的下载（*.download）：取消/关闭后允许「继续下载」断点续传。</summary>
+    private bool _hasPartialDownload;
+    public bool HasPartialDownload
+    {
+        get => _hasPartialDownload;
+        set
+        {
+            if (_hasPartialDownload == value) return;
+            _hasPartialDownload = value;
+            NotifyDerived();
+        }
+    }
 
     public string InstallStatusText => InstallStatus switch
     {
@@ -65,25 +83,50 @@ public sealed class CommunityTool : INotifyPropertyChanged
         NotifyDerived();
     }
 
-    /// <summary>卡片药丸文本：忙碌时显示进度，否则显示安装状态。</summary>
-    public string StatusText => IsBusy && !string.IsNullOrWhiteSpace(BusyText) ? BusyText : InstallStatusText;
+    /// <summary>卡片药丸文本：忙碌时显示进度；有半成品时提示中断；否则显示安装状态。</summary>
+    public string StatusText => IsBusy && !string.IsNullOrWhiteSpace(BusyText)
+        ? BusyText
+        : HasPartialDownload && InstallStatus == CommunityToolInstallStatus.NotInstalled
+            ? "下载中断"
+            : HasPartialDownload && InstallStatus == CommunityToolInstallStatus.UpdateAvailable
+                ? "更新中断"
+                : InstallStatusText;
 
     public string LaunchButtonText => IsBusy
         ? (string.IsNullOrWhiteSpace(BusyText) ? "处理中..." : BusyText)
         : InstallStatus switch
         {
             CommunityToolInstallStatus.Installed => "打开",
-            CommunityToolInstallStatus.UpdateAvailable => "更新",
-            _ => "下载"
+            CommunityToolInstallStatus.UpdateAvailable => HasPartialDownload ? "继续更新" : "更新",
+            _ => HasPartialDownload ? "继续下载" : "下载"
         };
 
     public bool CanPrimaryAct => !IsBusy && (CanInstall || CanLaunch);
 
     private string? _iconPath;
+    private IReadOnlyList<string> _iconPaths = [];
+
+    /// <summary>图标候选直链（按优先级）：GitCode 源下主用 GitHub 代理，失败再逐个回退。</summary>
+    public IReadOnlyList<string> IconPaths
+    {
+        get => _iconPaths;
+        set
+        {
+            _iconPaths = value ?? [];
+            _iconPath = _iconPaths.Count > 0 ? _iconPaths[0] : null;
+            OnPropertyChanged(nameof(IconPath));
+        }
+    }
+
     public string? IconPath
     {
         get => _iconPath;
-        set { _iconPath = value; OnPropertyChanged(nameof(IconPath)); }
+        set
+        {
+            _iconPath = value;
+            _iconPaths = string.IsNullOrWhiteSpace(value) ? [] : [value];
+            OnPropertyChanged(nameof(IconPath));
+        }
     }
 
     private bool _isAuthor;
@@ -134,6 +177,7 @@ public sealed class CommunityTool : INotifyPropertyChanged
         OnPropertyChanged(nameof(InstallStatus));
         OnPropertyChanged(nameof(InstallStatusText));
         OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(HasPartialDownload));
         OnPropertyChanged(nameof(CanInstall));
         OnPropertyChanged(nameof(CanLaunch));
         OnPropertyChanged(nameof(CanUninstall));

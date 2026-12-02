@@ -10,13 +10,17 @@
     mc:Ignorable="d">
 
     <Grid>
-        <InfoBar x:Name="SensorStatus" IsOpen="False" IsClosable="True" Severity="Warning"
-                 Title="硬件监控状态" Canvas.ZIndex="2000" Margin="24,80,24,0"
-                 VerticalAlignment="Top" HorizontalAlignment="Center" MaxWidth="640">
-            <InfoBar.ActionButton>
-                <Button Content="重试" Click="RetrySensors_Click" AutomationProperties.AutomationId="RetryMonitorSensors"/>
-            </InfoBar.ActionButton>
-        </InfoBar>
+        <StackPanel Canvas.ZIndex="2000" Margin="24,80,24,0" VerticalAlignment="Top"
+                    HorizontalAlignment="Stretch" MaxWidth="640" Spacing="8">
+            <InfoBar x:Name="SensorStatus" IsOpen="False" IsClosable="True" Severity="Warning"
+                     Title="硬件监控状态">
+                <InfoBar.ActionButton>
+                    <Button Content="重试" Click="RetrySensors_Click" AutomationProperties.AutomationId="RetryMonitorSensors"/>
+                </InfoBar.ActionButton>
+            </InfoBar>
+            <!-- 开启自动监控后推荐开机自启的结果（成功/失败） -->
+            <InfoBar x:Name="AutoStartHintBar" IsOpen="False" IsClosable="True" Severity="Success" />
+        </StackPanel>
         <!-- Admin Required Overlay -->
         <Grid x:Name="AdminOverlay" Visibility="Collapsed"
               Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"

@@ -1,0 +1,48 @@
+using System.Diagnostics;
+
+namespace TubaWinUi3.Services;
+
+/// <summary>
+/// 启动耗时打点：仅当环境变量 TUBA_STARTUP_TIMING=1 时启用，正常用户零开销（每个 Mark 只是一次静态 bool 判断）。
+/// 以进程创建时间（含 OS 加载器 + .NET 运行时初始化）为零点，记录各里程碑的毫秒数，
+/// 首帧后追加写入 %LocalAppData%/TubaWinUi3/startup-timing.log，供本机实测启动链路各段耗时。
+/// </summary>
+internal static class StartupTiming
+{
+    private static readonly bool Enabled =
+        Environment.GetEnvironmentVariable("TUBA_STARTUP_TIMING") == "1";
+
+    private static readonly DateTime Zero = Process.GetCurrentProcess().StartTime.ToUniversalTime();
+    private static readonly List<string> Lines = new();
+    private static readonly object Gate = new();
+    private static bool _flushed;
+
+    public static bool IsEnabled => Enabled;
+
+    public static void Mark(string label)
+    {
+        if (!Enabled) return;
+        var ms = (long)(DateTime.UtcNow - Zero).TotalMilliseconds;
+        lock (Gate) Lines.Add($"{ms,7} ms  {label}");
+    }
+
+    /// <summary>首帧里程碑后调用，把本次启动的各段落盘（每次启动只写一次）。</summary>
+    public static void Flush()
+    {
+        if (!Enabled) return;
+        lock (Gate)
+        {
+            if (_flushed) return;
+            _flushed = true;
+            try
+            {
+                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TubaWinUi3");
+                Directory.CreateDirectory(dir);
+                var path = Path.Combine(dir, "startup-timing.log");
+                var header = $"==== {DateTime.Now:yyyy-MM-dd HH:mm:ss}  pid={Environment.ProcessId} ====";
+                File.AppendAllText(path, header + Environment.NewLine + string.Join(Environment.NewLine, Lines) + Environment.NewLine + Environment.NewLine);
+            }
+            catch { /* 打点失败绝不影响启动 */ }
+        }
+    }
+}

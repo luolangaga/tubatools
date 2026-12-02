@@ -123,10 +123,15 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
     private void HardwarePage_Loaded(object sender, RoutedEventArgs e)
     {
         _pageAlive = true;
-        AppSettings.SettingChanged -= OnSettingChanged;
-        AppSettings.SettingChanged += OnSettingChanged;
-        ApplyHardwareStyle();
-        StartUptimeTimer();
+        // Loaded/OnNavigatedTo 由 XAML 直接调用：异常穿透 ABI 边界会变成
+        // stowed exception（0xc000027b）直接终止进程，因此就地兜住。
+        UiGuard.Run("硬件信息页初始化", () =>
+        {
+            AppSettings.SettingChanged -= OnSettingChanged;
+            AppSettings.SettingChanged += OnSettingChanged;
+            ApplyHardwareStyle();
+            StartUptimeTimer();
+        });
     }
 
     private void StartUptimeTimer()
@@ -440,7 +445,19 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
             var loadedRows = sections[2].Items.Count(item => !item.IsPending);
             if (!isFinal && loadedRows < _appliedDetailRows) return;
             _appliedDetailRows = loadedRows;
-            ApplySections(sections);
+
+            // 这是逐项补齐的帧回调，跑在 UI 线程上：一帧渲染出错会直接升级成
+            // 全局未处理异常（进程崩溃）。单帧失败只丢掉这一帧，下一帧照常补齐。
+            try
+            {
+                ApplySections(sections);
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[Hardware] 详情帧渲染失败: {ex.Message}");
+                return;
+            }
+
             // 内容已经出来，转圈会挡住卡片；未完成的慢项作为占位行留在列表末尾继续补齐。
             SetLoading(false);
         }
@@ -464,16 +481,35 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
         catch (Exception ex)
         {
             if (!_pageAlive || generation != _loadGeneration) return;
-            ModelText.Text = LocalizationService.L("Hw_Unknown", "未知");
-            SystemText.Text = LocalizationService.L("Hw_Unknown", "未知");
-            UpdateUptime(true);
-            DetailsRepeater.ItemsSource = Array.Empty<HardwareInfoItem>();
-            ShowStatusBar(LocalizationService.L("Hw_LoadFailed", "硬件信息读取失败"), ex.Message, InfoBarSeverity.Error);
+            // 整份盘点失败：卡片与列表都退化为「读取失败」，而不是留一半数据或直接闪退。
+            ShowLoadFailure(ex);
         }
         finally
         {
             if (_pageAlive && generation == _loadGeneration) SetLoading(false);
         }
+    }
+
+    /// <summary>整份盘点失败时的收尾：所有位置都写明「读取失败」，并在状态栏给出原因。</summary>
+    private void ShowLoadFailure(Exception ex)
+    {
+        var failed = LocalizationService.L("Hw_ReadFailedValue", "读取失败");
+        try
+        {
+            ModelText.Text = failed;
+            SystemText.Text = failed;
+            UpdateUptime(true);
+            DetailsRepeater.ItemsSource = new[]
+            {
+                new HardwareInfoItem { Label = LocalizationService.L("Hw_DetailsHeader.Text", "详细信息"), Value = failed }
+            };
+        }
+        catch (Exception renderEx)
+        {
+            Debug.WriteLine($"[Hardware] 读取失败提示渲染失败: {renderEx.Message}");
+        }
+
+        ShowStatusBar(LocalizationService.L("Hw_LoadFailed", "硬件信息读取失败"), ex.Message, InfoBarSeverity.Error);
     }
 
     /// <summary>
@@ -482,6 +518,13 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
     private void ApplySections(IReadOnlyList<HardwareInfoSection> sections)
     {
         if (!_pageAlive) return;
+        // 整页重排（布局结构切换 + 详情列表重建）都在这里：任何一步失败都不能
+        // 抛回 Snapshot 回调 / 主题切换这类 ABI 边界，否则进程直接终止。
+        UiGuard.Run("硬件信息页渲染", () => ApplySectionsCore(sections));
+    }
+
+    private void ApplySectionsCore(IReadOnlyList<HardwareInfoSection> sections)
+    {
         UpdateLayoutStructure();
 
         _currentSections = sections;
@@ -505,6 +548,9 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
             }
             if (item.PortCapabilities is not null)
                 item.Value = HardwarePortService.BuildSummary(item.PortCapabilities!);
+            // 采集失败的行按当前语言显示失败文案（服务层只给标记，值仍是中文数据值）。
+            if (item.IsFailed)
+                item.Value = LocalizationService.L("Hw_ReadFailedValue", "读取失败");
             if (!_shownValues.TryGetValue(item.Label, out var shown) ||
                 !string.Equals(shown, item.Value, StringComparison.Ordinal))
                 _fillingLabels.Add(item.Label);
@@ -551,6 +597,9 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
             var visual = ElementCompositionPreview.GetElementVisual(target);
             visual.StopAnimation("Opacity");
             visual.StopAnimation("Translation");
+            // 基值保持可见：动画被下一次刷新打断时不能留下透明的文字。
+            visual.Opacity = 1;
+            target.Opacity = 1;
 
             var compositor = visual.Compositor;
             var ease = compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f));
@@ -559,7 +608,6 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
             fade.InsertKeyFrame(0f, 0f);
             fade.InsertKeyFrame(1f, 1f, ease);
             fade.Duration = TimeSpan.FromMilliseconds(220);
-            visual.Opacity = 0;
             visual.StartAnimation("Opacity", fade);
 
             var rise = compositor.CreateVector3KeyFrameAnimation();
@@ -700,36 +748,46 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
     private static void PlayRowFill(Grid row, int index)
     {
         var stagger = Math.Min(Math.Max(index, 0), 5) * 24;
+        const double fadeMs = 220;
+        const double riseMs = 340;
+        var fadeTotal = stagger + fadeMs;
+        var riseTotal = stagger + riseMs;
         try
         {
             ElementCompositionPreview.SetIsTranslationEnabled(row, true);
             var visual = ElementCompositionPreview.GetElementVisual(row);
             visual.StopAnimation("Opacity");
             visual.StopAnimation("Translation");
+            // 合成层的基值必须始终是「行静止时可见」：动画被中断（元素回收复用、下一次
+            // 刷新重置）时会回落到基值，基值若被写成 0，这一行就永久透明、只剩布局高度，
+            // 看上去就是行间凭空多出一大片空白，而且每次刷新都会累积更多行。
+            visual.Opacity = 1;
             row.Opacity = 1;
 
             var compositor = visual.Compositor;
             var ease = compositor.CreateCubicBezierEasingFunction(new Vector2(0.16f, 1f), new Vector2(0.3f, 1f));
 
+            // 错开时间写进关键帧，而不是用 DelayTime：DelayTime 期间显示的是基值，
+            // 那样会先整行闪一下再淡入。
             var fade = compositor.CreateScalarKeyFrameAnimation();
             fade.InsertKeyFrame(0f, 0f);
+            if (stagger > 0) fade.InsertKeyFrame((float)(stagger / fadeTotal), 0f);
             fade.InsertKeyFrame(1f, 1f, ease);
-            fade.Duration = TimeSpan.FromMilliseconds(220);
-            fade.DelayTime = TimeSpan.FromMilliseconds(stagger);
-            visual.Opacity = 0;
+            fade.Duration = TimeSpan.FromMilliseconds(fadeTotal);
             visual.StartAnimation("Opacity", fade);
 
             var slide = compositor.CreateVector3KeyFrameAnimation();
             slide.InsertKeyFrame(0f, new Vector3(0f, 10f, 0f));
+            if (stagger > 0) slide.InsertKeyFrame((float)(stagger / riseTotal), new Vector3(0f, 10f, 0f));
             slide.InsertKeyFrame(1f, Vector3.Zero, ease);
-            slide.Duration = TimeSpan.FromMilliseconds(340);
-            slide.DelayTime = TimeSpan.FromMilliseconds(stagger);
+            slide.Duration = TimeSpan.FromMilliseconds(riseTotal);
             visual.StartAnimation("Translation", slide);
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"[Hardware] 数据填充动画失败: {ex.Message}");
-            row.Opacity = 1;
+            ResetRowVisual(row, dimmed: false);
+            return;
         }
 
         // 高光衬底：一层很淡的底色从有到无，像数据刚落进这一行。
@@ -754,19 +812,25 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
     /// <summary>把行恢复成静止状态（元素回收复用后必须清掉上一行残留的动画与位移）。</summary>
     private static void ResetRowVisual(Grid row, bool dimmed)
     {
+        // 还在采集的行整体压暗一点：骨架在位、内容待填。
+        var target = dimmed ? 0.62 : 1;
         try
         {
             var visual = ElementCompositionPreview.GetElementVisual(row);
             visual.StopAnimation("Opacity");
             visual.StopAnimation("Translation");
             visual.Properties.InsertVector3("Translation", Vector3.Zero);
+            // StopAnimation 会让不透明度回落到合成层基值，而基值在动画里被写成过 0。
+            // 必须直接写合成层：动画期间 DP 的 row.Opacity 一直是 1（值没变），
+            // 再赋一次 1 是空操作，不会把基值推回可见值 —— 那一行就会永久透明，
+            // 只剩布局高度，看上去就是行间凭空多出空白，且每次刷新累积更多行。
+            visual.Opacity = (float)target;
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"[Hardware] 重置行视觉失败: {ex.Message}");
         }
-        // 还在采集的行整体压暗一点：骨架在位、内容待填。
-        row.Opacity = dimmed ? 0.62 : 1;
+        row.Opacity = target;
 
         if (FindChildByName<Border>(row, "FillFlash") is { } flash)
             flash.Opacity = 0;

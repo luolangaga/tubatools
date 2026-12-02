@@ -141,18 +141,22 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        Services.StartupTiming.Mark("MW: InitializeComponent done");
         // 节日日历是纯本地计算，先在构造阶段解析一次（启动页也要显示节日问候）；
         // 粒子层要等启动页退场后才初始化，不抢占启动时间。
         FestivalService.Initialize();
         FestivalService.Changed += OnFestivalChanged;
         InitializeTabs();
+        Services.StartupTiming.Mark("MW: InitializeTabs done");
         Services.AiAgent.ComputerControlService.PendingInteractionRequested += OpenAssistantInteraction;
         FavoritesService.SaveFailed += OnPersistenceFailed;
         AppSettings.SaveFailed += OnPersistenceFailed;
 
         ApplyNavigationIcons();
+        Services.StartupTiming.Mark("MW: NavIcons done");
         Services.IconThemeService.Changed += ApplyNavigationIcons;
         InitializeAiAssistantIntro();
+        Services.StartupTiming.Mark("MW: AiIntro done");
         NavView.ActualThemeChanged += NavigationThemeChanged;
         NavView.Loaded += PluginNavigationLoaded;
         Activated += NavigationWindowActivated;
@@ -168,6 +172,7 @@ public sealed partial class MainWindow : Window
         // 标题栏定制一律走 SafeTitleBar：部分 Windows 10 版本 AppWindow.TitleBar 为 null，
         // 构造函数里的空引用会以 STOWED_EXCEPTION_80004003 让进程闪退（见 SafeTitleBar 注释）
         SafeTitleBar.ApplyExtendedTall(this, AppTitleBar);
+        Services.StartupTiming.Mark("MW: SafeTitleBar done");
 
         var iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
         try
@@ -181,8 +186,10 @@ public sealed partial class MainWindow : Window
         }
 
         ApplyTitleBarTheme(ElementTheme.Default);
+        Services.StartupTiming.Mark("MW: TitleBarTheme done");
 
         BackdropService.ApplyBackdrop(this);
+        Services.StartupTiming.Mark("MW: Backdrop done");
         BackdropService.BackdropChanged += OnBackdropChanged;
 
         WindowSizeService.ApplyMinimumWindowSize(this);
@@ -215,6 +222,7 @@ public sealed partial class MainWindow : Window
         AppSettings.SettingChanged += OnBackgroundSettingChanged;
         NavView.Loaded += NavView_Loaded;
         LocalizationService.LanguageChanged += OnLanguageChanged;
+        Services.StartupTiming.Mark("MW: ctor end");
     }
 
     private void NavView_Loaded(object sender, RoutedEventArgs e)
@@ -450,11 +458,22 @@ public sealed partial class MainWindow : Window
 
     /// <summary>这次关闭是否应改写成「隐藏到托盘」（判据集中在 CloseToTrayService，单测覆盖）。</summary>
     private bool ShouldHideToTray()
-        => CloseToTrayService.ShouldHideOnClose(
+    {
+        // 「关闭后继续后台监控」：流量监控器还在采样时把本次关闭改写成后台常驻，
+        // 否则进程直接退出会把监控与记录一起掐断。真退出/注销关机不参与。
+        if (!_exitRequested && !App.IsExiting && !CloseToTrayService.IsSessionEnding &&
+            TrafficMonitorService.ShouldEnterBackgroundOnClose(
+                TrafficMonitorService.KeepBackgroundOnClose, TrafficMonitorService.IsRunning, App.IsLiteMode))
+        {
+            App.IsLiteMode = true;
+            TrayIconService.Show("流量监控器", TrafficMonitorService.Stop);
+        }
+        return CloseToTrayService.ShouldHideOnClose(
             CloseToTrayService.IsEnabled,
             App.IsLiteMode,
             _exitRequested || App.IsExiting,
             CloseToTrayService.IsSessionEnding);
+    }
 
     /// <summary>系统关闭入口（标题栏 ×、Alt+F4、系统菜单）：取消关闭，改为隐藏到系统托盘。</summary>
     private void MainWindow_Closing(AppWindow sender, AppWindowClosingEventArgs args)
@@ -500,8 +519,30 @@ public sealed partial class MainWindow : Window
     }
 
     /// <summary>
+    /// 登录自启 + 隐藏界面（原生后台启动）：窗口自始至终不显示、不出首帧，只注册托盘入口。
+    /// 与下面 <see cref="HideToTrayOnStartup"/> 的区别：这里没有「先 Activate 再 Hide」那一下，
+    /// 登录时不会闪一下窗口。恢复入口（托盘单击）仍走 <see cref="RestoreFromTray"/> / Activate。
+    /// </summary>
+    public void StartHidden()
+    {
+        try
+        {
+            // 双保险：即使某些系统版本在构造后已有可视窗口，也在首帧前收起（此时同步代码还没让消息泵跑）。
+            AppWindow.Hide();
+            AppWindow.IsShownInSwitchers = false;
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[MainWindow] 后台启动隐藏窗口失败: {ex.Message}");
+        }
+
+        ShowHiddenStartupTray();
+    }
+
+    /// <summary>
     /// 登录自启 + 设置要求隐藏界面：窗口刚 Activate 完立刻收起（此时合成器还没出帧，用户看不到闪烁），
     /// 只留托盘图标。首次隐藏给一次气泡说明，之后静默。
+    /// 新启动路径已改用 <see cref="StartHidden"/>（原生不显示窗口），这里保留给「已显示的窗口再收起」。
     /// </summary>
     public void HideToTrayOnStartup()
     {
@@ -515,6 +556,12 @@ public sealed partial class MainWindow : Window
             System.Diagnostics.Debug.WriteLine($"[MainWindow] 自启隐藏窗口失败: {ex.Message}");
         }
 
+        ShowHiddenStartupTray();
+    }
+
+    /// <summary>后台启动的托盘入口 + 一次性说明气泡（不依赖窗口是否可见）。</summary>
+    private static void ShowHiddenStartupTray()
+    {
         try
         {
             TrayIconService.ShowForCloseToTray();
@@ -1136,9 +1183,9 @@ public sealed partial class MainWindow : Window
         NavFrame.Navigate(typeof(PerformanceBenchmarkPage));
     }
 
-    public void LaunchCatalogTool(ToolItem tool)
+    public void LaunchCatalogTool(ToolItem tool, bool runAsAdmin = false)
     {
-        _ = CatalogToolLauncher.LaunchAsync(tool, DispatcherQueue, () => NavFrame.XamlRoot, ShowCatalogToolStatus);
+        _ = CatalogToolLauncher.LaunchAsync(tool, DispatcherQueue, () => NavFrame.XamlRoot, ShowCatalogToolStatus, runAsAdmin);
     }
 
     private void OnPersistenceFailed(string message) => DispatcherQueue.TryEnqueue(() =>
@@ -1430,6 +1477,11 @@ public sealed partial class MainWindow : Window
                 frame.Navigate(typeof(SettingsPage),
                     new SearchNavigationTarget { HighlightSettingKey = result.MatchKey });
                 SyncNavSelection("settings");
+                break;
+            case SearchItemKind.CommunityTool:
+                frame.Navigate(typeof(PluginsPage),
+                    new SearchNavigationTarget { HighlightCommunityToolName = result.Title });
+                SyncNavSelection("community");
                 break;
             case SearchItemKind.QuickAction:
                 HandleQuickAction(result.MatchKey);

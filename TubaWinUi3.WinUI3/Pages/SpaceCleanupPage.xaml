@@ -55,7 +55,9 @@
             <SelectorBarItem x:Name="JunkMode" Text="垃圾清理"/>
             <SelectorBarItem x:Name="WindowsMode" Text="Windows 清理"/>
         </SelectorBar>
-        <InfoBar x:Name="Notice" Grid.Row="2" IsOpen="False" IsClosable="True"/>
+        <StackPanel x:Name="NoticeStack" Grid.Row="2" Spacing="8">
+            <InfoBar x:Name="Notice" IsOpen="False" IsClosable="True"/>
+        </StackPanel>
         <Grid x:Name="AnalysisPane" Grid.Row="3" RowSpacing="12">
             <Grid.RowDefinitions>
                 <RowDefinition Height="Auto"/>

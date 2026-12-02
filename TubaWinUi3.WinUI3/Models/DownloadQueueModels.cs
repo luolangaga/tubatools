@@ -227,9 +227,11 @@ public sealed class UpdateInstallProcessor : IDownloadPostProcessor
         }
         else if (isZip && _isPortableMode)
         {
-            statusProgress?.Report("正在打开文件夹...");
-            var folder = Path.GetDirectoryName(downloadedFilePath)!;
-            System.Diagnostics.Process.Start("explorer.exe", folder);
+            // 便携版 zip 绝不能在程序运行时解压覆盖：被占用的 exe/DLL 换不掉、其余文件已更新，
+            // 安装目录会留下半套文件，下次启动直接 XamlParseException（Issue #281）。
+            // 这里只报告就绪，真正的安装在更新提示的「立即安装」里由 SafePortableUpdate 完成
+            // （先解压到暂存目录，等本进程退出后再覆盖并重启）。
+            statusProgress?.Report("更新包已下载，请在更新提示中点击「立即安装」");
         }
         else
         {
@@ -296,6 +298,12 @@ public sealed class DownloadItem : INotifyPropertyChanged
     internal string? ResolvedFileName { get; set; }
     internal long ResolvedSize { get; set; }
     internal long ResumePosition { get; set; }
+
+    /// <summary>
+    /// 用户点的是「取消」而不是「暂停」：下载中断收敛到 Cancelled（并清理半成品），
+    /// 不能像暂停那样落到 Paused。暂停/恢复与取消是两种语义，前者保留 .download 续传。
+    /// </summary>
+    internal bool CancelRequested { get; set; }
 
     /// <summary>UI 进度节流：上次派发进度的 Environment.TickCount64。</summary>
     internal long LastProgressTick;
@@ -366,11 +374,13 @@ public sealed class DownloadItem : INotifyPropertyChanged
         ResolvedSize = 0;
         ResumePosition = 0;
         LastProgressTick = 0;
+        CancelRequested = false;
     }
 
     internal void PrepareResume()
     {
         Cts = new CancellationTokenSource();
+        CancelRequested = false;
     }
 
     public event PropertyChangedEventHandler? PropertyChanged;
@@ -1041,9 +1051,13 @@ public sealed class CommunityToolInstallProcessor : IDownloadPostProcessor
             _request.RepoPath,
             _request.FileName,
             _request.LaunchTarget,
-            DateTimeOffset.Now));
+            DateTimeOffset.Now,
+            destinationPath));
 
         Services.ToolCatalog.RefreshToolsRoot();
+
+        // 下载即提取：安装完成就把主程序图标解析进缓存，首次展示卡片无需再提取。
+        Services.ToolIconService.WarmToolIconAsync(destinationPath, _request.LaunchTarget).GetAwaiter().GetResult();
 
         if (App.MainWindow is MainWindow mainWindow)
         {

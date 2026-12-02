@@ -6,15 +6,11 @@
     xmlns:controls="using:TubaWinUi3.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:l="using:WinUI3Localizer"
-    xmlns:lvc="using:LiveChartsCore.SkiaSharpView.WinUI"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
     <Page.Resources>
-        <!-- 分区卡片：共享 FluentCardStyle（Padding 16 / 圆角 8 / 官方卡底卡描边） -->
         <Style x:Key="SectionCardStyle" TargetType="Border" BasedOn="{StaticResource FluentCardStyle}" />
-
-        <!-- 分区标题：共享 SectionHeaderStyle（14 SemiBold） -->
         <Style x:Key="SectionTitleStyle" TargetType="TextBlock" BasedOn="{StaticResource SectionHeaderStyle}">
             <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
@@ -37,171 +33,420 @@
                 <TextBlock Grid.Column="2" FontSize="12" FontWeight="SemiBold" Text="{Binding Value}" TextWrapping="Wrap" VerticalAlignment="Center" />
             </Grid>
         </DataTemplate>
+
+        <!-- 概览卡片：低密度、大数字、任务管理器式趋势图 -->
+        <Style x:Key="OverviewTileStyle" TargetType="Border" BasedOn="{StaticResource FluentCardStyle}">
+            <Setter Property="Padding" Value="16,12,16,12" />
+            <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+        </Style>
+
+        <Style x:Key="ModeButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="14,7" />
+            <Setter Property="CornerRadius" Value="6" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Style>
+
+        <Style x:Key="ProcColumnHeaderStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="6,4" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="HorizontalContentAlignment" Value="Right" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+        </Style>
+
+        <Style x:Key="ProcListItemStyle" TargetType="ListViewItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="6" />
+        </Style>
     </Page.Resources>
 
-    <Grid Background="Transparent">
-        <ScrollViewer x:Name="ContentScroller" Padding="24,8,24,24" VerticalScrollBarVisibility="Auto">
-            <StackPanel
-                x:Name="LayoutRoot"
-                Spacing="16"
-                HorizontalAlignment="Stretch">
+    <Grid x:Name="RootGrid" Background="Transparent" Padding="24,10,24,12" RowSpacing="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
 
-                <!-- Header -->
-                <Grid x:Name="HeaderPanel" ColumnSpacing="8">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <Button
-                        Padding="8,4"
-                        Click="BackButton_Click"
-                        VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon FontSize="14" Glyph="&#xE72B;" />
-                            <TextBlock FontSize="14" Text="返回" l:Uids.Uid="HwDetail_Back" />
-                        </StackPanel>
-                    </Button>
-                    <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                        <StackPanel Orientation="Horizontal" Spacing="8">
-                            <TextBlock FontSize="20" FontWeight="SemiBold" Text="详细信息" l:Uids.Uid="HwDetail_Title" />
-                            <Border
-                                x:Name="CpuzBadge"
-                                Visibility="Collapsed"
-                                Style="{StaticResource StatusPillStyle}"
-                                Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}"
-                                VerticalAlignment="Center"
-                                Margin="0,4,0,0">
-                                <TextBlock
-                                    FontSize="12"
-                                    FontWeight="SemiBold"
-                                    Foreground="{ThemeResource SystemFillColorSuccessBrush}"
-                                    Text="CPU-Z" />
-                            </Border>
-                        </StackPanel>
-                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="完整硬件参数一览" l:Uids.Uid="HwDetail_Subtitle" />
-                    </StackPanel>
-                    <Button
-                        x:Name="ExportButton"
-                        Grid.Column="2"
-                        Click="ExportButton_Click"
-                        Style="{StaticResource ToolHeaderActionButtonStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon FontSize="14" Glyph="&#xEDE1;" />
-                            <TextBlock FontSize="14" Text="导出" l:Uids.Uid="HwDetail_Export" />
-                        </StackPanel>
-                    </Button>
-                    <Button
-                        x:Name="RefreshButton"
-                        Grid.Column="3"
-                        Click="RefreshButton_Click"
-                        Style="{StaticResource ToolHeaderActionButtonStyle}">
-                        <StackPanel Orientation="Horizontal" Spacing="6">
-                            <FontIcon x:Name="RefreshIcon" FontSize="14" Glyph="&#xE72C;" />
-                            <TextBlock FontSize="14" Text="刷新" l:Uids.Uid="HwDetail_Refresh" />
-                        </StackPanel>
-                    </Button>
-                </Grid>
-
-                <!-- 瀑布流参数卡片（代码动态生成；自适应列数 + 自动均衡分列 + 铺满对齐） -->
-                <controls:CardBoard
-                    x:Name="Board"
-                    ColumnGap="14"
-                    RowGap="14"
-                    MaxColumns="6"
-                    MinColumnWidth="336" />
-
-                <!-- Real-time monitoring section -->
-                <StackPanel x:Name="RealtimeSection" Spacing="8" Margin="0,8,0,0">
-                    <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="实时信息" l:Uids.Uid="HwDetail_Realtime" Margin="0,0,0,2" />
-
-                    <Grid ColumnSpacing="8" RowSpacing="8">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-
-                        <Border Style="{StaticResource SectionCardStyle}" Grid.Column="0" Padding="12">
-                            <StackPanel Spacing="8">
-                                <Grid>
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="CPU" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="CpuLoadText" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Right" Text="--" VerticalAlignment="Center" />
-                                </Grid>
-                                <lvc:CartesianChart x:Name="CpuChart" Height="80" Background="Transparent" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource SectionCardStyle}" Grid.Column="1" Padding="12">
-                            <StackPanel Spacing="8">
-                                <Grid>
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="GPU" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="GpuLoadText" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Right" Text="--" VerticalAlignment="Center" />
-                                </Grid>
-                                <lvc:CartesianChart x:Name="GpuChart" Height="80" Background="Transparent" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource SectionCardStyle}" Grid.Column="2" Padding="12">
-                            <StackPanel Spacing="8">
-                                <Grid>
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="内存" l:Uids.Uid="HwDetail_RealtimeMem" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="MemLoadText" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Right" Text="--" VerticalAlignment="Center" />
-                                </Grid>
-                                <lvc:CartesianChart x:Name="MemChart" Height="80" Background="Transparent" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource SectionCardStyle}" Grid.Column="3" Padding="12">
-                            <StackPanel Spacing="8">
-                                <Grid>
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="硬盘" l:Uids.Uid="HwDetail_RealtimeDisk" VerticalAlignment="Center" />
-                                    <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <TextBlock x:Name="DiskReadText" FontSize="12" FontWeight="SemiBold" Text="--" />
-                                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="/" VerticalAlignment="Center" />
-                                        <TextBlock x:Name="DiskWriteText" FontSize="12" FontWeight="SemiBold" Text="--" />
-                                    </StackPanel>
-                                </Grid>
-                                <lvc:CartesianChart x:Name="DiskChart" Height="80" Background="Transparent" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border x:Name="BatteryCard" Style="{StaticResource SectionCardStyle}" Grid.Column="4" Padding="12" Visibility="Collapsed">
-                            <StackPanel Spacing="8">
-                                <Grid>
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="电池" l:Uids.Uid="HwDetail_RealtimeBattery" VerticalAlignment="Center" />
-                                    <StackPanel Orientation="Horizontal" Spacing="4" HorizontalAlignment="Right" VerticalAlignment="Center">
-                                        <TextBlock x:Name="BatPercentText" FontSize="18" FontWeight="SemiBold" Text="--" />
-                                        <TextBlock x:Name="BatPowerText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="" VerticalAlignment="Center" />
-                                    </StackPanel>
-                                </Grid>
-                                <lvc:CartesianChart x:Name="BatChart" Height="80" Background="Transparent" />
-                            </StackPanel>
-                        </Border>
-
-                    </Grid>
+        <!-- 页头（独立窗口提示条挂在页头下方，不占用内容行号） -->
+        <StackPanel Grid.Row="0" Spacing="8">
+        <Grid x:Name="HeaderPanel" ColumnSpacing="8">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Button Padding="8,4" Click="BackButton_Click" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon FontSize="14" Glyph="&#xE72B;" />
+                    <TextBlock x:Name="BackLabel" FontSize="14" Text="返回" l:Uids.Uid="HwDetail_Back" />
                 </StackPanel>
+            </Button>
+            <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center" Margin="4,0,0,0">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <TextBlock FontSize="20" FontWeight="SemiBold" Text="详细信息" l:Uids.Uid="HwDetail_Title" />
+                    <Border x:Name="CpuzBadge" Visibility="Collapsed" Style="{StaticResource StatusPillStyle}"
+                            Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}" VerticalAlignment="Center" Margin="0,4,0,0">
+                        <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource SystemFillColorSuccessBrush}" Text="CPU-Z" />
+                    </Border>
+                </StackPanel>
+                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="实时资源监视 · 完整硬件参数" l:Uids.Uid="HwDetail_Subtitle" />
             </StackPanel>
-        </ScrollViewer>
+            <TextBox x:Name="SearchBox" Grid.Column="2" Width="240" VerticalAlignment="Center"
+                     PlaceholderText="搜索进程名称或 PID" TextChanged="Search_TextChanged" />
+            <Button x:Name="PauseButton" Grid.Column="3" Click="Pause_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon x:Name="PauseIcon" FontSize="14" Glyph="&#xE769;" />
+                    <TextBlock x:Name="PauseLabel" FontSize="14" Text="暂停" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="RefreshButton" Grid.Column="4" Click="RefreshButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon x:Name="RefreshIcon" FontSize="14" Glyph="&#xE72C;" />
+                    <TextBlock FontSize="14" Text="刷新" l:Uids.Uid="HwDetail_Refresh" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="ExportButton" Grid.Column="5" Click="ExportButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon FontSize="14" Glyph="&#xEDE1;" />
+                    <TextBlock FontSize="14" Text="导出" l:Uids.Uid="HwDetail_Export" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="PopoutButton" Grid.Column="6" Click="PopoutButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon FontSize="14" Glyph="&#xE8A7;" />
+                    <TextBlock x:Name="PopoutLabel" FontSize="14" Text="独立窗口" />
+                </StackPanel>
+            </Button>
+            <Button x:Name="TopmostButton" Grid.Column="6" Visibility="Collapsed" Click="Topmost_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="6">
+                    <FontIcon x:Name="TopmostIcon" FontSize="14" Glyph="&#xE718;" />
+                    <TextBlock x:Name="TopmostLabel" FontSize="14" Text="顶置" />
+                </StackPanel>
+            </Button>
+        </Grid>
+        <InfoBar x:Name="DetachedBar" IsOpen="False" IsClosable="False" Severity="Informational">
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button x:Name="DetachedActivateButton" Content="前往窗口" Click="DetachedActivate_Click" Style="{StaticResource AccentButtonStyle}" />
+                <Button x:Name="DetachedReturnButton" Content="收回到本页" Click="DetachedReturn_Click" />
+            </StackPanel>
+        </InfoBar>
+        </StackPanel>
 
-        <ProgressRing
-            x:Name="LoadingRing"
-            Width="48"
-            Height="48"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Center"
-            IsActive="False"
-            Visibility="Collapsed" />
+        <!-- 概览：CPU / 内存 / 磁盘 / 网络 / GPU / 电池（笔记本） -->
+        <Grid x:Name="OverviewGrid" Grid.Row="1" ColumnSpacing="12">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition x:Name="BatteryColumn" Width="0" />
+            </Grid.ColumnDefinitions>
 
-        <InfoBar
-            x:Name="StatusBar"
-            Margin="24"
-            HorizontalAlignment="Right"
-            VerticalAlignment="Bottom"
-            IsClosable="True"
-            IsOpen="False" />
+            <Border x:Name="CpuTile" Style="{StaticResource OverviewTileStyle}" Tag="Cpu" Tapped="OverviewTile_Tapped" IsTapEnabled="True">
+                <Grid RowSpacing="4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                            <Ellipse x:Name="CpuDot" Width="8" Height="8" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="CPU" />
+                        </StackPanel>
+                        <TextBlock x:Name="CpuCapText" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Right" Text="100%" />
+                    </Grid>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Bottom">
+                        <TextBlock x:Name="CpuValueText" FontSize="27" FontWeight="SemiBold" Text="--" />
+                        <TextBlock x:Name="CpuUnitText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="%" VerticalAlignment="Bottom" Margin="0,0,0,5" />
+                    </StackPanel>
+                    <TextBlock x:Name="CpuSubText" Grid.Row="2" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="--" TextTrimming="CharacterEllipsis" />
+                    <controls:ResourceSparkline x:Name="CpuSpark" Grid.Row="3" Height="52" Margin="0,4,0,0" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="MemTile" Grid.Column="1" Style="{StaticResource OverviewTileStyle}" Tag="Memory" Tapped="OverviewTile_Tapped" IsTapEnabled="True">
+                <Grid RowSpacing="4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                            <Ellipse x:Name="MemDot" Width="8" Height="8" />
+                            <TextBlock x:Name="MemTileLabel" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="内存" />
+                        </StackPanel>
+                        <TextBlock x:Name="MemCapText" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Right" Text="--" />
+                    </Grid>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Bottom">
+                        <TextBlock x:Name="MemValueText" FontSize="27" FontWeight="SemiBold" Text="--" />
+                        <TextBlock x:Name="MemUnitText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="GB" VerticalAlignment="Bottom" Margin="0,0,0,5" />
+                    </StackPanel>
+                    <TextBlock x:Name="MemSubText" Grid.Row="2" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="--" TextTrimming="CharacterEllipsis" />
+                    <controls:ResourceSparkline x:Name="MemSpark" Grid.Row="3" Height="52" Margin="0,4,0,0" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="DiskTile" Grid.Column="2" Style="{StaticResource OverviewTileStyle}" Tag="Disk" Tapped="OverviewTile_Tapped" IsTapEnabled="True">
+                <Grid RowSpacing="4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                            <Ellipse x:Name="DiskDot" Width="8" Height="8" />
+                            <TextBlock x:Name="DiskTileLabel" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="磁盘" />
+                        </StackPanel>
+                        <TextBlock x:Name="DiskCapText" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Right" Text="--" />
+                    </Grid>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Bottom">
+                        <TextBlock x:Name="DiskValueText" FontSize="27" FontWeight="SemiBold" Text="--" />
+                        <TextBlock x:Name="DiskUnitText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="MB/s" VerticalAlignment="Bottom" Margin="0,0,0,5" />
+                    </StackPanel>
+                    <TextBlock x:Name="DiskSubText" Grid.Row="2" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="--" TextTrimming="CharacterEllipsis" />
+                    <controls:ResourceSparkline x:Name="DiskSpark" Grid.Row="3" Height="52" Margin="0,4,0,0" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="NetTile" Grid.Column="3" Style="{StaticResource OverviewTileStyle}" Tag="Network" Tapped="OverviewTile_Tapped" IsTapEnabled="True">
+                <Grid RowSpacing="4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                            <Ellipse x:Name="NetDot" Width="8" Height="8" />
+                            <TextBlock x:Name="NetTileLabel" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="网络" />
+                        </StackPanel>
+                        <TextBlock x:Name="NetCapText" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Right" Text="--" />
+                    </Grid>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Bottom">
+                        <TextBlock x:Name="NetValueText" FontSize="27" FontWeight="SemiBold" Text="--" />
+                        <TextBlock x:Name="NetUnitText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="MB/s" VerticalAlignment="Bottom" Margin="0,0,0,5" />
+                    </StackPanel>
+                    <TextBlock x:Name="NetSubText" Grid.Row="2" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="--" TextTrimming="CharacterEllipsis" />
+                    <controls:ResourceSparkline x:Name="NetSpark" Grid.Row="3" Height="52" Margin="0,4,0,0" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="GpuTile" Grid.Column="4" Style="{StaticResource OverviewTileStyle}" Tag="Gpu" Tapped="OverviewTile_Tapped" IsTapEnabled="True">
+                <Grid RowSpacing="4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                            <Ellipse x:Name="GpuDot" Width="8" Height="8" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="GPU" />
+                        </StackPanel>
+                        <TextBlock x:Name="GpuCapText" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Right" Text="100%" />
+                    </Grid>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Bottom">
+                        <TextBlock x:Name="GpuValueText" FontSize="27" FontWeight="SemiBold" Text="--" />
+                        <TextBlock x:Name="GpuUnitText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="%" VerticalAlignment="Bottom" Margin="0,0,0,5" />
+                    </StackPanel>
+                    <TextBlock x:Name="GpuSubText" Grid.Row="2" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="--" TextTrimming="CharacterEllipsis" />
+                    <controls:ResourceSparkline x:Name="GpuSpark" Grid.Row="3" Height="52" Margin="0,4,0,0" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="BatteryTile" Grid.Column="5" Style="{StaticResource OverviewTileStyle}" Tag="Battery" Tapped="OverviewTile_Tapped" IsTapEnabled="True" Visibility="Collapsed">
+                <Grid RowSpacing="4">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Grid>
+                        <StackPanel Orientation="Horizontal" Spacing="7" VerticalAlignment="Center">
+                            <Ellipse x:Name="BatDot" Width="8" Height="8" />
+                            <TextBlock x:Name="BatTileLabel" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="电池" />
+                        </StackPanel>
+                        <TextBlock x:Name="BatCapText" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Right" Text="100%" />
+                    </Grid>
+                    <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="5" VerticalAlignment="Bottom">
+                        <TextBlock x:Name="BatValueText" FontSize="27" FontWeight="SemiBold" Text="--" />
+                        <TextBlock x:Name="BatUnitText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="%" VerticalAlignment="Bottom" Margin="0,0,0,5" />
+                    </StackPanel>
+                    <TextBlock x:Name="BatSubText" Grid.Row="2" FontSize="11" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="--" TextTrimming="CharacterEllipsis" />
+                    <controls:ResourceSparkline x:Name="BatSpark" Grid.Row="3" Height="52" Margin="0,4,0,0" />
+                </Grid>
+            </Border>
+        </Grid>
+
+        <!-- 视图切换 -->
+        <StackPanel x:Name="ModeBar" Grid.Row="2" Orientation="Horizontal" Spacing="4">
+            <Button x:Name="ModeProcessesButton" Style="{StaticResource ModeButtonStyle}" Tag="Processes" Click="ModeButton_Click" Content="进程" />
+            <Button x:Name="ModePerformanceButton" Style="{StaticResource ModeButtonStyle}" Tag="Performance" Click="ModeButton_Click" Content="性能" />
+            <Button x:Name="ModeCoreAnalysisButton" Style="{StaticResource ModeButtonStyle}" Tag="CoreAnalysis" Click="ModeButton_Click" Content="核心分析" />
+            <Button x:Name="ModeNetworkButton" Style="{StaticResource ModeButtonStyle}" Tag="Network" Click="ModeButton_Click" Content="网络详情" />
+            <Button x:Name="ModeStartupButton" Style="{StaticResource ModeButtonStyle}" Tag="Startup" Click="ModeButton_Click" Content="启动项" />
+            <Button x:Name="ModeParamsButton" Style="{StaticResource ModeButtonStyle}" Tag="Params" Click="ModeButton_Click" Content="硬件参数" />
+        </StackPanel>
+
+        <!-- 内容区 -->
+        <Grid x:Name="ContentArea" Grid.Row="3">
+            <!-- 进程视图 -->
+            <Grid x:Name="ProcessesPanel">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource SectionCardStyle}" Padding="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <Grid Margin="16,12,8,8" ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="ProcessCountText" Style="{StaticResource SectionTitleStyle}" Text="进程" />
+                            <TextBlock x:Name="ProcSelectionText" Grid.Column="1" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                       VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                            <Button x:Name="ProcColumnMenuButton" Grid.Column="2" Padding="6,4" Background="Transparent" BorderThickness="0"
+                                    Click="ColumnMenu_Click" ToolTipService.ToolTip="显示 / 隐藏 / 恢复列">
+                                <FontIcon FontSize="13" Glyph="&#xE712;" />
+                            </Button>
+                            <Button x:Name="ConfigToggleButton" Grid.Column="3" Padding="6,4" Background="Transparent" BorderThickness="0"
+                                    Click="ConfigToggle_Click" ToolTipService.ToolTip="显示 / 隐藏本机配置">
+                                <FontIcon x:Name="ConfigToggleIcon" FontSize="14" Glyph="&#xE7B3;" />
+                            </Button>
+                        </Grid>
+                        <ScrollViewer x:Name="ProcHScroll" Grid.Row="1" HorizontalScrollBarVisibility="Auto" HorizontalScrollMode="Enabled"
+                                      VerticalScrollBarVisibility="Disabled" VerticalScrollMode="Disabled" Padding="0,0,0,2">
+                            <Grid x:Name="ProcTable" Width="900">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+                                <Grid Margin="8,0,0,4">
+                                    <Grid x:Name="ProcHeaderHost" />
+                                </Grid>
+                                <ListView x:Name="ProcessList" Grid.Row="1" SelectionMode="Single"
+                                          ItemContainerStyle="{StaticResource ProcListItemStyle}"
+                                          SelectionChanged="ProcessList_SelectionChanged"
+                                          ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <ListView.ItemsPanel>
+                                        <ItemsPanelTemplate>
+                                            <ItemsStackPanel Orientation="Vertical" />
+                                        </ItemsPanelTemplate>
+                                    </ListView.ItemsPanel>
+                                </ListView>
+                            </Grid>
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+                <Border x:Name="ConfigPanel" Grid.Column="1" Width="300" Margin="12,0,0,0" Style="{StaticResource SectionCardStyle}" Padding="0">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
+                        <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,14,16,10">
+                            <FontIcon FontSize="16" Glyph="&#xE7F8;" />
+                            <TextBlock x:Name="ConfigTitleText" Style="{StaticResource SectionTitleStyle}" Text="本机配置" />
+                        </StackPanel>
+                        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="16,0,16,16">
+                            <StackPanel x:Name="ConfigEntries" Spacing="14" />
+                        </ScrollViewer>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- 性能视图（任务管理器式：左资源列表 + 大图 + 图下参数） -->
+            <Grid x:Name="PerformancePanel" Visibility="Collapsed" ColumnSpacing="0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="PerfRailColumn" Width="236" />
+                    <ColumnDefinition Width="8" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <Border Style="{StaticResource SectionCardStyle}" Padding="8">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel x:Name="PerfRail" Spacing="6" />
+                    </ScrollViewer>
+                </Border>
+                <Border x:Name="PerfRailSplitter" Grid.Column="1" Background="Transparent"
+                        PointerPressed="PerfRailSplitter_PointerPressed"
+                        PointerMoved="PerfRailSplitter_PointerMoved"
+                        PointerReleased="PerfRailSplitter_PointerReleased"
+                        PointerCaptureLost="PerfRailSplitter_PointerReleased"
+                        ToolTipService.ToolTip="拖动调整左侧资源栏宽度">
+                    <Border Width="1" HorizontalAlignment="Center" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Opacity="0.6" />
+                </Border>
+                <Border Grid.Column="2" Style="{StaticResource SectionCardStyle}" Padding="0">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="18,14,14,18">
+                        <StackPanel Spacing="10">
+                            <Grid ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock x:Name="PerfTitleText" FontSize="15" FontWeight="SemiBold" Text="CPU" VerticalAlignment="Center" />
+                                <TextBlock x:Name="PerfHardwareText" Grid.Column="1" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                <Button x:Name="CleanMemoryButton" Grid.Column="2" Padding="10,4" Click="CleanMemory_Click"
+                                        ToolTipService.ToolTip="清空工作集与待机缓存">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <FontIcon FontSize="13" Glyph="&#xE74B;" />
+                                        <TextBlock FontSize="12" Text="清理内存" />
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                            <Border BorderBrush="{ThemeResource DividerStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="6"
+                                    Background="{ThemeResource LayerFillColorDefaultBrush}" Padding="1">
+                                <Grid>
+                                    <controls:ResourceSparkline x:Name="PerfChart" Height="232" ShowAxes="True"
+                                                               ToolTipService.ToolTip="右键切换总占用 / 每核心占用" />
+                                    <Grid x:Name="CoreGrid" MinHeight="232" Visibility="Collapsed" ColumnSpacing="3" RowSpacing="3" Padding="4" />
+                                </Grid>
+                            </Border>
+                            <StackPanel x:Name="PerfLegend" Orientation="Horizontal" Spacing="16" />
+                            <Border x:Name="MemComposition" Visibility="Collapsed" />
+                            <Grid x:Name="PerfStatsGrid" />
+                        </StackPanel>
+                    </ScrollViewer>
+                </Border>
+            </Grid>
+
+            <!-- 核心分析：每核心一条时间轴，进程色块 + 切换记录 -->
+            <controls:CoreAnalysisPanel x:Name="CoreAnalysisPanel" Visibility="Collapsed" />
+
+            <!-- 整合的流量监控器（宿主模式下只显示连接明细表） -->
+            <Frame x:Name="TrafficFrame" Visibility="Collapsed" />
+
+            <!-- 整合的启动项管理（代码构建视图直接宿主，不走 Frame.Navigate） -->
+            <Grid x:Name="StartupHost" Visibility="Collapsed" />
+
+            <!-- 硬件参数瀑布流（原详细信息内容，完整保留） -->
+            <ScrollViewer x:Name="ParamsScroll" Visibility="Collapsed" VerticalScrollBarVisibility="Auto" Padding="0,4,0,8">
+                <controls:CardBoard x:Name="Board" ColumnGap="12" RowGap="12" MaxColumns="4" MinColumnWidth="320" RegularGrid="True" />
+            </ScrollViewer>
+        </Grid>
+
+        <!-- 状态栏 -->
+        <Grid Grid.Row="4">
+            <TextBlock x:Name="StatusLeftText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="--" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+            <TextBlock x:Name="StatusRightText" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" Text="--" />
+        </Grid>
+
+        <ProgressRing x:Name="LoadingRing" Width="48" Height="48" HorizontalAlignment="Center" VerticalAlignment="Center" IsActive="False" Visibility="Collapsed" />
+        <InfoBar x:Name="StatusBar" Margin="24" HorizontalAlignment="Right" VerticalAlignment="Bottom" IsClosable="True" IsOpen="False" />
     </Grid>
 </Page>

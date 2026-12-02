@@ -8,6 +8,7 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        Services.StartupTiming.Mark("Main entry");
         // The Windows computer-use provider runs as a hidden mode of this executable so it
         // shares the app runtime. It must not initialize XAML or any UI service.
         if (Services.AiAgent.ComputerUseProviderHost.IsInvocation())

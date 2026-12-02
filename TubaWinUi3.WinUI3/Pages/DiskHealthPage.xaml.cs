@@ -117,6 +117,9 @@ public sealed partial class DiskHealthPage : Page, ILocalizablePage
     {
         _embedded = embedded;
         InitializeComponent();
+        // 内嵌 / 独立两种形态都保留提示条：SMART 读取本来就靠管理员权限
+        TubaWinUi3.Controls.AdminGateBar.Attach(BodyStack,
+            "读取磁盘 SMART 健康数据需要管理员权限；当前只能看到型号、容量等基础信息。");
         if (embedded)
         {
             PageHeader.Visibility = Visibility.Collapsed;

@@ -1,0 +1,7 @@
+<Page
+    x:Class="TubaWinUi3.Pages.MonitorPlaceholderPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- 必须有 XAML：纯代码 Page 不参与 XAML 类型元数据注册，Frame.Navigate 会在 WinRT 层拿到空类型指针并访问违规。 -->
+    <Grid />
+</Page>

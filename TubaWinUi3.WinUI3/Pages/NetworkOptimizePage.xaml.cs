@@ -129,6 +129,8 @@ public sealed partial class NetworkOptimizePage : Page
     public NetworkOptimizePage()
     {
         InitializeComponent();
+        TubaWinUi3.Controls.AdminGateBar.Attach(BodyStack,
+            "修改网络适配器、DNS 与 TCP 参数需要管理员权限；当前只能查看状态。");
         // 代码构建的语义色画刷不会随主题自动刷新：切换主题时就地更新实例（已绑定的控件自动跟随）
         ActualThemeChanged += (_, _) =>
         {

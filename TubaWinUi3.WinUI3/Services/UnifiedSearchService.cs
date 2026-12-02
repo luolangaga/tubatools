@@ -45,6 +45,7 @@ public static class UnifiedSearchService
 
         SearchExternalTools(normalized, results);
         SearchBuiltinTools(normalized, results);
+        SearchCommunityTools(normalized, results);
         SearchSettings(normalized, results);
 
         DeduplicateResults(results);
@@ -123,6 +124,35 @@ public static class UnifiedSearchService
                     BuiltinToolId = tool.IsBuiltinLink ? tool.BuiltinToolId : null,
                     Category = tool.Category,
                     Score = isCustom ? score + 1 : score
+                });
+            }
+        }
+        catch { }
+    }
+
+    /// <summary>社区工具（插件页「社区工具」列表）：用已加载的缓存，不额外发请求。</summary>
+    private static void SearchCommunityTools(string query, List<SearchResult> results)
+    {
+        try
+        {
+            foreach (var tool in CommunityToolService.GetCachedTools())
+            {
+                var score = ToolSearchMatcher.Score(query, tool.Name,
+                    new[] { tool.Description ?? "", tool.Category, tool.Publisher ?? "" }.Concat(tool.Tags));
+                if (score <= 0) continue;
+
+                results.Add(new SearchResult
+                {
+                    Title = tool.Name,
+                    Subtitle = string.Format(
+                        LocalizationService.L("Search_CommunitySubtitle", "社区 · {0}"),
+                        LocalizationService.GetCategoryDisplayName(tool.Category)),
+                    Glyph = tool.IconGlyph ?? "\uE8B7",
+                    Kind = SearchItemKind.CommunityTool,
+                    MatchKey = tool.Id,
+                    IconPath = tool.IconPath,
+                    Category = tool.Category,
+                    Score = score
                 });
             }
         }

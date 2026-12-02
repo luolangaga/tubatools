@@ -82,6 +82,59 @@ public class ShellTabTitleTests
     }
 
     [Fact]
+    public void PagesWithoutPageHeader_StillGetReadableTitles()
+    {
+        // 这些页面没有 ToolPageHeader（纯代码构建或自带标题），如果不收录，
+        // 标签条会把 C# 类名（如 DisplayToolsPage）当标题显示。
+        var playground = ShellTabTitle.Describe(typeof(Pages.AiPlaygroundPage), null);
+        Assert.NotNull(playground);
+        Assert.Equal("ai-playground", playground!.Value.BuiltinToolId);
+        Assert.True(playground.Value.UseBuiltinName);
+
+        var display = ShellTabTitle.Describe(typeof(Pages.DisplayToolsPage), null);
+        Assert.Equal("display-tools", display!.Value.BuiltinToolId);
+
+        var screen = ShellTabTitle.Describe(typeof(Pages.ScreenTestPage), null);
+        Assert.Equal("screen-test", screen!.Value.BuiltinToolId);
+
+        var ranking = ShellTabTitle.Describe(typeof(Pages.PerformanceRankingPage), null);
+        Assert.Equal("performance-ranking", ranking!.Value.BuiltinToolId);
+
+        var detail = ShellTabTitle.Describe(typeof(Pages.HardwareDetailPage), null);
+        Assert.NotNull(detail);
+        Assert.Equal("ShellTab_HardwareDetail", detail!.Value.ResourceKey);
+
+        var tool = ShellTabTitle.Describe(typeof(Pages.ToolContentPage), null);
+        Assert.Equal("ShellTab_Tool", tool!.Value.ResourceKey);
+
+        var plugin = ShellTabTitle.Describe(typeof(Pages.PluginToolPage), null);
+        Assert.Equal("ShellTab_PluginTool", plugin!.Value.ResourceKey);
+    }
+
+    [Fact]
+    public void LegacyRankingPages_ShareTheMergedTitle()
+    {
+        foreach (var type in new[] { typeof(Pages.CpuRankingPage), typeof(Pages.GpuRankingPage) })
+        {
+            var info = ShellTabTitle.Describe(type, null);
+            Assert.NotNull(info);
+            Assert.Equal("performance-ranking", info!.Value.BuiltinToolId);
+        }
+    }
+
+    [Fact]
+    public void MainNavigationPages_CarryNavTagForColoredIcons()
+    {
+        Assert.Equal("home", ShellTabTitle.Home.NavTag);
+        Assert.Equal("hardware", ShellTabTitle.Describe(typeof(Pages.HardwarePage), null)!.Value.NavTag);
+        Assert.Equal("builtin", ShellTabTitle.Describe(typeof(Pages.BuiltinToolsPage), null)!.Value.NavTag);
+        Assert.Equal("benchmark", ShellTabTitle.Describe(typeof(Pages.PerformanceBenchmarkPage), null)!.Value.NavTag);
+        Assert.Equal("community", ShellTabTitle.Describe(typeof(Pages.PluginsPage), null)!.Value.NavTag);
+        Assert.Equal("ai-assistant", ShellTabTitle.Describe(typeof(Pages.AiAssistantPage), null)!.Value.NavTag);
+        Assert.Equal("settings", ShellTabTitle.Describe(typeof(Pages.SettingsPage), null)!.Value.NavTag);
+    }
+
+    [Fact]
     public void HomePageWithoutCategory_FallsBackToHomeTab()
     {
         // 教程页等外部入口会无参数导航到 HomePage，它和首页是同一个位置

@@ -2,27 +2,24 @@
   "$schema": "https://example.local/tubawinui3-tools.schema.json",
   "tools": [
     {
-      "match": "内存管理",
-      "builtin": "memory-manager",
-      "categories": ["系统工具"]
-    },
-    {
-      "match": "驱动管理",
+      "match": "\u9A71\u52A8\u7BA1\u7406",
       "builtin": "driver-store",
-      "categories": ["系统工具"]
+      "categories": [
+        "\u7CFB\u7EDF\u5DE5\u5177"
+      ]
     },
     {
       "match": "CPU-Z",
       "order": 1,
-      "description": "处理器、主板、内存和显卡基础信息查看工具。",
+      "description": "\u5904\u7406\u5668\u3001\u4E3B\u677F\u3001\u5185\u5B58\u548C\u663E\u5361\u57FA\u7840\u4FE1\u606F\u67E5\u770B\u5DE5\u5177\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/cpu-z",
       "publisher": "CPUID",
       "tags": [
         "CPU",
-        "主板",
-        "硬件检测"
+        "\u4E3B\u677F",
+        "\u786C\u4EF6\u68C0\u6D4B"
       ],
-      "downloadUrl": "gc:Tools/处理器工具/CPUZ",
+      "downloadUrl": "gc:Tools/\u5904\u7406\u5668\u5DE5\u5177/CPUZ",
       "archVariants": [
         {
           "file": "cpuz_x32.exe",
@@ -37,18 +34,24 @@
           "arch": "ARM64"
         }
       ],
-      "version": 1
+      "version": 1,
+      "dir": "CPUZ",
+      "launch": {
+        "arm64": "CPUZ/cpuz_arm64.exe",
+        "x86": "CPUZ/cpuz_x32.exe",
+        "x64": "CPUZ/cpuz_x64.exe"
+      }
     },
     {
       "match": "CoreTemp",
       "order": 2,
-      "description": "CPU 温度实时监控工具，支持每个核心独立温度显示和系统托盘通知。",
+      "description": "CPU \u6E29\u5EA6\u5B9E\u65F6\u76D1\u63A7\u5DE5\u5177\uFF0C\u652F\u6301\u6BCF\u4E2A\u6838\u5FC3\u72EC\u7ACB\u6E29\u5EA6\u663E\u793A\u548C\u7CFB\u7EDF\u6258\u76D8\u901A\u77E5\u3002",
       "publisher": "ALCPU",
       "tags": [
         "CPU",
-        "温度监控"
+        "\u6E29\u5EA6\u76D1\u63A7"
       ],
-      "downloadUrl": "gc:Tools/处理器工具/CoreTemp",
+      "downloadUrl": "gc:Tools/\u5904\u7406\u5668\u5DE5\u5177/CoreTemp",
       "archVariants": [
         {
           "file": "Core Temp x86.exe",
@@ -60,34 +63,42 @@
         }
       ],
       "version": 1,
-      "category": "处理器工具",
+      "category": "\u5904\u7406\u5668\u5DE5\u5177",
       "categories": [
-        "综合检测"
-      ]
+        "\u7EFC\u5408\u68C0\u6D4B"
+      ],
+      "dir": "CoreTemp",
+      "launch": {
+        "x64": "CoreTemp/Core Temp x64.exe"
+      }
     },
     {
       "match": "C2CLatency",
       "order": 3,
-      "description": "CPU 缓存到缓存延迟测试工具，测量 L1/L2/L3 缓存间通信延迟。",
+      "description": "CPU \u7F13\u5B58\u5230\u7F13\u5B58\u5EF6\u8FDF\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u6D4B\u91CF L1/L2/L3 \u7F13\u5B58\u95F4\u901A\u4FE1\u5EF6\u8FDF\u3002",
       "publisher": "",
       "tags": [
         "CPU",
-        "延迟测试"
+        "\u5EF6\u8FDF\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/处理器工具/C2CLatency",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5904\u7406\u5668\u5DE5\u5177/C2CLatency",
+      "version": 1,
+      "dir": "C2CLatency",
+      "launch": {
+        "x64": "C2CLatency/C2CLatency.exe"
+      }
     },
     {
       "match": "LinX",
       "order": 4,
-      "description": "基于 Intel LINPACK 的 CPU 稳定性测试工具，用于极限烤机和超频验证。",
+      "description": "\u57FA\u4E8E Intel LINPACK \u7684 CPU \u7A33\u5B9A\u6027\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u7528\u4E8E\u6781\u9650\u70E4\u673A\u548C\u8D85\u9891\u9A8C\u8BC1\u3002",
       "publisher": "",
       "tags": [
         "CPU",
-        "烤机",
-        "稳定性测试"
+        "\u70E4\u673A",
+        "\u7A33\u5B9A\u6027\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/处理器工具/LinX",
+      "downloadUrl": "gc:Tools/\u5904\u7406\u5668\u5DE5\u5177/LinX",
       "archVariants": [
         {
           "file": "32-bit\\linpack_xeon32.exe",
@@ -99,143 +110,179 @@
         }
       ],
       "version": 1,
-      "category": "处理器工具",
+      "category": "\u5904\u7406\u5668\u5DE5\u5177",
       "categories": [
-        "烤鸡工具"
-      ]
+        "\u70E4\u9E21\u5DE5\u5177"
+      ],
+      "dir": "LinX",
+      "launch": {
+        "x64": "LinX/LinX.exe"
+      }
     },
     {
       "match": "Prime95",
       "order": 5,
-      "description": "GIMPS 项目分布式计算客户端，广泛用于 CPU 稳定性测试和烤机。",
+      "description": "GIMPS \u9879\u76EE\u5206\u5E03\u5F0F\u8BA1\u7B97\u5BA2\u6237\u7AEF\uFF0C\u5E7F\u6CDB\u7528\u4E8E CPU \u7A33\u5B9A\u6027\u6D4B\u8BD5\u548C\u70E4\u673A\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/prime95",
       "publisher": "GIMPS",
       "tags": [
         "CPU",
-        "烤机",
-        "稳定性测试"
+        "\u70E4\u673A",
+        "\u7A33\u5B9A\u6027\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/处理器工具/Prime95",
+      "downloadUrl": "gc:Tools/\u5904\u7406\u5668\u5DE5\u5177/Prime95",
       "version": 1,
-      "category": "处理器工具",
+      "category": "\u5904\u7406\u5668\u5DE5\u5177",
       "categories": [
-        "烤鸡工具"
-      ]
+        "\u70E4\u9E21\u5DE5\u5177"
+      ],
+      "dir": "Prime95",
+      "launch": {
+        "x64": "Prime95/prime95.exe"
+      }
     },
     {
       "match": "SuperPI",
       "order": 6,
-      "description": "CPU 圆周率计算性能测试工具，计算 π 的指定位数衡量 CPU 单核性能。",
+      "description": "CPU \u5706\u5468\u7387\u8BA1\u7B97\u6027\u80FD\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u8BA1\u7B97 \u03C0 \u7684\u6307\u5B9A\u4F4D\u6570\u8861\u91CF CPU \u5355\u6838\u6027\u80FD\u3002",
       "publisher": "",
       "tags": [
         "CPU",
-        "性能测试"
+        "\u6027\u80FD\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/处理器工具/superpi",
+      "downloadUrl": "gc:Tools/\u5904\u7406\u5668\u5DE5\u5177/superpi",
       "version": 1,
-      "category": "处理器工具",
+      "category": "\u5904\u7406\u5668\u5DE5\u5177",
       "categories": [
-        "烤鸡工具"
-      ]
+        "\u70E4\u9E21\u5DE5\u5177"
+      ],
+      "dir": "superpi",
+      "launch": {
+        "x64": "superpi/Superpi.exe"
+      }
     },
     {
       "match": "ThrottleStop",
       "order": 7,
-      "description": "CPU 降频监控和功耗控制工具，可解除笔记本 CPU 功耗限制。",
+      "description": "CPU \u964D\u9891\u76D1\u63A7\u548C\u529F\u8017\u63A7\u5236\u5DE5\u5177\uFF0C\u53EF\u89E3\u9664\u7B14\u8BB0\u672C CPU \u529F\u8017\u9650\u5236\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/throttlestop",
       "publisher": "uWebb Software",
       "tags": [
         "CPU",
-        "降频",
-        "功耗控制"
+        "\u964D\u9891",
+        "\u529F\u8017\u63A7\u5236"
       ],
-      "downloadUrl": "gc:Tools/处理器工具/ThrottleStop",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5904\u7406\u5668\u5DE5\u5177/ThrottleStop",
+      "version": 1,
+      "dir": "ThrottleStop",
+      "launch": {
+        "x64": "ThrottleStop/start.bat"
+      }
     },
     {
       "match": "wPrime",
       "order": 8,
-      "description": "多线程 CPU 性能测试工具，通过计算质数衡量多核计算能力。",
+      "description": "\u591A\u7EBF\u7A0B CPU \u6027\u80FD\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u901A\u8FC7\u8BA1\u7B97\u8D28\u6570\u8861\u91CF\u591A\u6838\u8BA1\u7B97\u80FD\u529B\u3002",
       "publisher": "wPrime",
       "tags": [
         "CPU",
-        "性能测试"
+        "\u6027\u80FD\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/处理器工具/wPrime",
+      "downloadUrl": "gc:Tools/\u5904\u7406\u5668\u5DE5\u5177/wPrime",
       "version": 1,
-      "category": "处理器工具",
+      "category": "\u5904\u7406\u5668\u5DE5\u5177",
       "categories": [
-        "烤鸡工具"
-      ]
+        "\u70E4\u9E21\u5DE5\u5177"
+      ],
+      "dir": "wPrime",
+      "launch": {
+        "x64": "wPrime/wPrime.exe"
+      }
     },
     {
       "match": "xiangqi",
       "order": 9,
-      "description": "Fritz 国际象棋基准测试，通过象棋算法评估 CPU 多核运算性能。",
+      "description": "Fritz \u56FD\u9645\u8C61\u68CB\u57FA\u51C6\u6D4B\u8BD5\uFF0C\u901A\u8FC7\u8C61\u68CB\u7B97\u6CD5\u8BC4\u4F30 CPU \u591A\u6838\u8FD0\u7B97\u6027\u80FD\u3002",
       "publisher": "ChessBase",
       "tags": [
         "CPU",
-        "性能测试"
+        "\u6027\u80FD\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/处理器工具/XIANGQI",
+      "downloadUrl": "gc:Tools/\u5904\u7406\u5668\u5DE5\u5177/XIANGQI",
       "version": 1,
-      "category": "处理器工具",
+      "category": "\u5904\u7406\u5668\u5DE5\u5177",
       "categories": [
-        "烤鸡工具"
-      ]
+        "\u70E4\u9E21\u5DE5\u5177"
+      ],
+      "dir": "XIANGQI",
+      "launch": {
+        "x64": "XIANGQI/xiangqi.exe"
+      }
     },
     {
       "match": "GPU-Z",
       "order": 10,
-      "description": "显卡型号、核心参数、显存、传感器和 BIOS 信息查看工具。",
+      "description": "\u663E\u5361\u578B\u53F7\u3001\u6838\u5FC3\u53C2\u6570\u3001\u663E\u5B58\u3001\u4F20\u611F\u5668\u548C BIOS \u4FE1\u606F\u67E5\u770B\u5DE5\u5177\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/gpu-z",
       "publisher": "TechPowerUp",
       "tags": [
-        "显卡",
-        "硬件检测"
+        "\u663E\u5361",
+        "\u786C\u4EF6\u68C0\u6D4B"
       ],
-      "downloadUrl": "gc:Tools/显卡工具/GPUZ",
-      "version": 2
+      "downloadUrl": "gc:Tools/\u663E\u5361\u5DE5\u5177/GPUZ",
+      "version": 2,
+      "dir": "GPUZ",
+      "launch": {
+        "x64": "GPUZ/GPU-Z.exe"
+      }
     },
     {
       "match": "DDU",
       "order": 11,
-      "description": "显卡驱动彻底卸载工具，安全清除 AMD/NVIDIA/Intel 显卡驱动残留。",
+      "description": "\u663E\u5361\u9A71\u52A8\u5F7B\u5E95\u5378\u8F7D\u5DE5\u5177\uFF0C\u5B89\u5168\u6E05\u9664 AMD/NVIDIA/Intel \u663E\u5361\u9A71\u52A8\u6B8B\u7559\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/ddu",
       "publisher": "Wagnardsoft",
       "tags": [
-        "显卡",
-        "驱动卸载"
+        "\u663E\u5361",
+        "\u9A71\u52A8\u5378\u8F7D"
       ],
-      "downloadUrl": "gc:Tools/显卡工具/DDU",
+      "downloadUrl": "gc:Tools/\u663E\u5361\u5DE5\u5177/DDU",
       "version": 1,
-      "category": "显卡工具",
+      "category": "\u663E\u5361\u5DE5\u5177",
       "categories": [
-        "综合检测"
-      ]
+        "\u7EFC\u5408\u68C0\u6D4B"
+      ],
+      "dir": "DDU",
+      "launch": {
+        "x64": "DDU/Display Driver Uninstaller.exe"
+      }
     },
     {
       "match": "DXVAChecker",
       "order": 12,
-      "description": "DirectX 视频加速（DXVA）硬件解码能力检测工具。",
+      "description": "DirectX \u89C6\u9891\u52A0\u901F\uFF08DXVA\uFF09\u786C\u4EF6\u89E3\u7801\u80FD\u529B\u68C0\u6D4B\u5DE5\u5177\u3002",
       "publisher": "",
       "tags": [
-        "显卡",
-        "解码检测"
+        "\u663E\u5361",
+        "\u89E3\u7801\u68C0\u6D4B"
       ],
-      "downloadUrl": "gc:Tools/显卡工具/dxvachecker",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u663E\u5361\u5DE5\u5177/dxvachecker",
+      "version": 1,
+      "dir": "dxvachecker",
+      "launch": {
+        "x64": "dxvachecker/DXVAChecker.exe"
+      }
     },
     {
       "match": "GpuTest",
       "order": 13,
-      "description": "跨平台 GPU 基准测试工具，支持 OpenGL 压力测试和性能评分。",
+      "description": "\u8DE8\u5E73\u53F0 GPU \u57FA\u51C6\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u652F\u6301 OpenGL \u538B\u529B\u6D4B\u8BD5\u548C\u6027\u80FD\u8BC4\u5206\u3002",
       "publisher": "Geeks3D",
       "tags": [
-        "显卡",
-        "性能测试"
+        "\u663E\u5361",
+        "\u6027\u80FD\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/显卡工具/GpuTest_Windows x64",
+      "downloadUrl": "gc:Tools/\u663E\u5361\u5DE5\u5177/GpuTest_Windows x64",
       "archVariants": [
         {
           "dir": "GpuTest_Windows x64",
@@ -243,73 +290,89 @@
         }
       ],
       "version": 1,
-      "category": "显卡工具",
+      "category": "\u663E\u5361\u5DE5\u5177",
       "categories": [
-        "烤鸡工具"
-      ]
+        "\u70E4\u9E21\u5DE5\u5177"
+      ],
+      "dir": "GpuTest_Windows x64",
+      "launch": {
+        "x64": "GpuTest_Windows x64/GpuTest.exe"
+      }
     },
     {
       "match": "nvidiaInspector",
       "order": 14,
-      "description": "NVIDIA 显卡信息查看和超频工具，可调节电压、频率和风扇曲线。",
+      "description": "NVIDIA \u663E\u5361\u4FE1\u606F\u67E5\u770B\u548C\u8D85\u9891\u5DE5\u5177\uFF0C\u53EF\u8C03\u8282\u7535\u538B\u3001\u9891\u7387\u548C\u98CE\u6247\u66F2\u7EBF\u3002",
       "publisher": "Orbmu2k",
       "tags": [
-        "显卡",
+        "\u663E\u5361",
         "NVIDIA",
-        "超频"
+        "\u8D85\u9891"
       ],
-      "downloadUrl": "gc:Tools/显卡工具/nvidiaInspector",
+      "downloadUrl": "gc:Tools/\u663E\u5361\u5DE5\u5177/nvidiaInspector",
       "version": 1,
-      "category": "显卡工具",
+      "category": "\u663E\u5361\u5DE5\u5177",
       "categories": [
-        "烤鸡工具"
-      ]
+        "\u70E4\u9E21\u5DE5\u5177"
+      ],
+      "dir": "nvidiaInspector",
+      "launch": {
+        "x64": "nvidiaInspector/nvidiaInspector.exe"
+      }
     },
     {
       "match": "nvidiaProfileInspector",
       "order": 15,
-      "description": "NVIDIA 显卡驱动配置文件编辑器，可修改隐藏驱动设置和 SLI 配置。",
+      "description": "NVIDIA \u663E\u5361\u9A71\u52A8\u914D\u7F6E\u6587\u4EF6\u7F16\u8F91\u5668\uFF0C\u53EF\u4FEE\u6539\u9690\u85CF\u9A71\u52A8\u8BBE\u7F6E\u548C SLI \u914D\u7F6E\u3002",
       "publisher": "",
       "tags": [
-        "显卡",
+        "\u663E\u5361",
         "NVIDIA",
-        "驱动配置"
+        "\u9A71\u52A8\u914D\u7F6E"
       ],
-      "downloadUrl": "gc:Tools/显卡工具/nvidiaProfileInspector",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u663E\u5361\u5DE5\u5177/nvidiaProfileInspector",
+      "version": 1,
+      "dir": "nvidiaProfileInspector",
+      "launch": {
+        "x64": "nvidiaProfileInspector/nvidiaProfileInspector.exe"
+      }
     },
     {
       "match": "FurMark_win64",
       "order": 18,
-      "description": "FurMark 2（64 位）GPU 压力测试和烤机工具，支持 Vulkan 和 OpenGL，用于检测显卡稳定性。",
+      "description": "FurMark 2\uFF0864 \u4F4D\uFF09GPU \u538B\u529B\u6D4B\u8BD5\u548C\u70E4\u673A\u5DE5\u5177\uFF0C\u652F\u6301 Vulkan \u548C OpenGL\uFF0C\u7528\u4E8E\u68C0\u6D4B\u663E\u5361\u7A33\u5B9A\u6027\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/furmark",
       "publisher": "Geeks3D",
       "launchTarget": "FurMark_GUI.exe",
       "tags": [
-        "烤机",
-        "显卡",
-        "稳定性测试",
+        "\u70E4\u673A",
+        "\u663E\u5361",
+        "\u7A33\u5B9A\u6027\u6D4B\u8BD5",
         "x64"
       ],
-      "downloadUrl": "gc:Tools/烤鸡工具/FurMark_win64",
+      "downloadUrl": "gc:Tools/\u70E4\u9E21\u5DE5\u5177/FurMark_win64",
       "version": 1,
-      "category": "烤鸡工具",
+      "category": "\u70E4\u9E21\u5DE5\u5177",
       "categories": [
-        "显卡工具"
-      ]
+        "\u663E\u5361\u5DE5\u5177"
+      ],
+      "dir": "FurMark_win64",
+      "launch": {
+        "x64": "FurMark_win64/FurMark_GUI.exe"
+      }
     },
     {
       "match": "CrystalDiskInfo",
       "order": 19,
-      "description": "硬盘 SMART、健康状态、温度和通电时间查看工具。",
+      "description": "\u786C\u76D8 SMART\u3001\u5065\u5EB7\u72B6\u6001\u3001\u6E29\u5EA6\u548C\u901A\u7535\u65F6\u95F4\u67E5\u770B\u5DE5\u5177\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/crystaldiskinfo",
       "publisher": "Crystal Dew World",
       "tags": [
-        "硬盘",
+        "\u786C\u76D8",
         "SMART",
-        "健康检测"
+        "\u5065\u5EB7\u68C0\u6D4B"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/CrystalDiskInfo",
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/CrystalDiskInfo",
       "archVariants": [
         {
           "file": "DiskInfo32.exe",
@@ -324,19 +387,25 @@
           "arch": "ARM64"
         }
       ],
-      "version": 1
+      "version": 1,
+      "dir": "CrystalDiskInfo",
+      "launch": {
+        "x86": "CrystalDiskInfo/DiskInfo32.exe",
+        "x64": "CrystalDiskInfo/DiskInfo64.exe",
+        "arm64": "CrystalDiskInfo/DiskInfoA64.exe"
+      }
     },
     {
       "match": "CrystalDiskMark",
       "order": 20,
-      "description": "硬盘读写速度基准测试工具，测量顺序和随机读写性能。",
+      "description": "\u786C\u76D8\u8BFB\u5199\u901F\u5EA6\u57FA\u51C6\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u6D4B\u91CF\u987A\u5E8F\u548C\u968F\u673A\u8BFB\u5199\u6027\u80FD\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/crystaldiskmark",
       "publisher": "Crystal Dew World",
       "tags": [
-        "硬盘",
-        "速度测试"
+        "\u786C\u76D8",
+        "\u901F\u5EA6\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/CrystalDiskMark",
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/CrystalDiskMark",
       "archVariants": [
         {
           "file": "DiskMark32.exe",
@@ -351,207 +420,273 @@
           "arch": "ARM64"
         }
       ],
-      "version": 1
+      "version": 1,
+      "dir": "CrystalDiskMark",
+      "launch": {
+        "x86": "CrystalDiskMark/DiskMark32.exe",
+        "x64": "CrystalDiskMark/DiskMark64.exe",
+        "arm64": "CrystalDiskMark/DiskMarkA64.exe"
+      }
     },
     {
       "match": "AS SSD",
       "order": 21,
-      "description": "SSD 专用基准测试工具，测量顺序/随机读写速度和访问时间。",
+      "description": "SSD \u4E13\u7528\u57FA\u51C6\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u6D4B\u91CF\u987A\u5E8F/\u968F\u673A\u8BFB\u5199\u901F\u5EA6\u548C\u8BBF\u95EE\u65F6\u95F4\u3002",
       "publisher": "Alex Schepeljanski",
       "tags": [
-        "硬盘",
+        "\u786C\u76D8",
         "SSD",
-        "速度测试"
+        "\u901F\u5EA6\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/ASSSDBenchmark",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/ASSSDBenchmark",
+      "version": 1,
+      "dir": "ASSSDBenchmark",
+      "launch": {
+        "x64": "ASSSDBenchmark/ASSSDBenchmark.exe"
+      }
     },
     {
       "match": "ATTO",
       "order": 22,
-      "description": "ATTO 磁盘基准测试工具，测量不同块大小下的磁盘读写速度。",
+      "description": "ATTO \u78C1\u76D8\u57FA\u51C6\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u6D4B\u91CF\u4E0D\u540C\u5757\u5927\u5C0F\u4E0B\u7684\u78C1\u76D8\u8BFB\u5199\u901F\u5EA6\u3002",
       "publisher": "ATTO Technology",
       "tags": [
-        "硬盘",
-        "速度测试"
+        "\u786C\u76D8",
+        "\u901F\u5EA6\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/ATTODISKBENCHMARK",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/ATTODISKBENCHMARK",
+      "version": 1,
+      "dir": "ATTODISKBENCHMARK",
+      "launch": {
+        "x64": "ATTODISKBENCHMARK/ATTO \u78C1\u76D8\u57FA\u51C6\u6D4B\u8BD5.exe"
+      }
     },
     {
       "match": "DiskGenius",
       "order": 23,
-      "description": "磁盘分区、数据恢复、坏道检测和分区表维护工具。数据恢复功能对固态硬盘（SSD）成功率通常较低。",
+      "description": "\u78C1\u76D8\u5206\u533A\u3001\u6570\u636E\u6062\u590D\u3001\u574F\u9053\u68C0\u6D4B\u548C\u5206\u533A\u8868\u7EF4\u62A4\u5DE5\u5177\u3002\u6570\u636E\u6062\u590D\u529F\u80FD\u5BF9\u56FA\u6001\u786C\u76D8\uFF08SSD\uFF09\u6210\u529F\u7387\u901A\u5E38\u8F83\u4F4E\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/diskgenius",
       "publisher": "Eassos",
       "tags": [
-        "硬盘",
-        "分区",
-        "数据恢复"
+        "\u786C\u76D8",
+        "\u5206\u533A",
+        "\u6570\u636E\u6062\u590D"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/DiskGenius",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/DiskGenius",
+      "version": 1,
+      "dir": "DiskGenius",
+      "launch": {
+        "x64": "DiskGenius/DiskGenius.exe"
+      }
     },
     {
       "match": "FinalData",
       "order": 25,
-      "description": "数据恢复工具，恢复误删除、格式化或病毒破坏的文件。注意：固态硬盘（SSD）因 TRIM 自动清理数据，恢复成功率通常较低。",
+      "description": "\u6570\u636E\u6062\u590D\u5DE5\u5177\uFF0C\u6062\u590D\u8BEF\u5220\u9664\u3001\u683C\u5F0F\u5316\u6216\u75C5\u6BD2\u7834\u574F\u7684\u6587\u4EF6\u3002\u6CE8\u610F\uFF1A\u56FA\u6001\u786C\u76D8\uFF08SSD\uFF09\u56E0 TRIM \u81EA\u52A8\u6E05\u7406\u6570\u636E\uFF0C\u6062\u590D\u6210\u529F\u7387\u901A\u5E38\u8F83\u4F4E\u3002",
       "publisher": "FINALDATA Inc.",
       "tags": [
-        "硬盘",
-        "数据恢复"
+        "\u786C\u76D8",
+        "\u6570\u636E\u6062\u590D"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/finaldata",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/finaldata",
+      "version": 1,
+      "dir": "finaldata",
+      "launch": {
+        "x64": "finaldata/FINALDATA.exe"
+      }
     },
     {
       "match": "H2testw",
       "order": 26,
-      "description": "U盘/存储卡容量真实性检测工具，鉴别扩容盘和假容量存储设备。",
-      "publisher": "Harald Bögeholz",
+      "description": "U\u76D8/\u5B58\u50A8\u5361\u5BB9\u91CF\u771F\u5B9E\u6027\u68C0\u6D4B\u5DE5\u5177\uFF0C\u9274\u522B\u6269\u5BB9\u76D8\u548C\u5047\u5BB9\u91CF\u5B58\u50A8\u8BBE\u5907\u3002",
+      "publisher": "Harald B\u00F6geholz",
       "tags": [
-        "硬盘",
-        "U盘",
-        "真伪检测"
+        "\u786C\u76D8",
+        "U\u76D8",
+        "\u771F\u4F2A\u68C0\u6D4B"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/H2testw",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/H2testw",
+      "version": 1,
+      "dir": "H2testw",
+      "launch": {
+        "x64": "H2testw/h2testw_1.4.exe"
+      }
     },
     {
       "match": "HDTune",
       "order": 27,
-      "description": "硬盘性能测试和健康检测工具，支持传输速率、存取时间和健康状态检测。",
+      "description": "\u786C\u76D8\u6027\u80FD\u6D4B\u8BD5\u548C\u5065\u5EB7\u68C0\u6D4B\u5DE5\u5177\uFF0C\u652F\u6301\u4F20\u8F93\u901F\u7387\u3001\u5B58\u53D6\u65F6\u95F4\u548C\u5065\u5EB7\u72B6\u6001\u68C0\u6D4B\u3002",
       "publisher": "EFD Software",
       "tags": [
-        "硬盘",
-        "速度测试",
-        "健康检测"
+        "\u786C\u76D8",
+        "\u901F\u5EA6\u6D4B\u8BD5",
+        "\u5065\u5EB7\u68C0\u6D4B"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/HDTune",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/HDTune",
+      "version": 1,
+      "dir": "HDTune",
+      "launch": {
+        "x64": "HDTune/HDTune.exe"
+      }
     },
     {
       "match": "LLFTOOL",
       "order": 28,
-      "description": "低级格式化工具，对磁盘进行彻底的底层擦除和格式化。",
+      "description": "\u4F4E\u7EA7\u683C\u5F0F\u5316\u5DE5\u5177\uFF0C\u5BF9\u78C1\u76D8\u8FDB\u884C\u5F7B\u5E95\u7684\u5E95\u5C42\u64E6\u9664\u548C\u683C\u5F0F\u5316\u3002",
       "publisher": "",
       "tags": [
-        "硬盘",
-        "格式化"
+        "\u786C\u76D8",
+        "\u683C\u5F0F\u5316"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/LLFTOOL",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/LLFTOOL",
+      "version": 1,
+      "dir": "LLFTOOL",
+      "launch": {
+        "x64": "LLFTOOL/LLFTOOL.exe"
+      }
     },
     {
       "match": "MyDiskTest",
       "order": 29,
-      "description": "U盘/存储卡扩容检测和速度测试工具，可识别虚假容量存储设备。",
+      "description": "U\u76D8/\u5B58\u50A8\u5361\u6269\u5BB9\u68C0\u6D4B\u548C\u901F\u5EA6\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u53EF\u8BC6\u522B\u865A\u5047\u5BB9\u91CF\u5B58\u50A8\u8BBE\u5907\u3002",
       "publisher": "",
       "tags": [
-        "硬盘",
-        "U盘",
-        "真伪检测"
+        "\u786C\u76D8",
+        "U\u76D8",
+        "\u771F\u4F2A\u68C0\u6D4B"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/mydisktest",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/mydisktest",
+      "version": 1,
+      "dir": "mydisktest",
+      "launch": {
+        "x64": "mydisktest/MyDiskTest_v298.exe"
+      }
     },
     {
       "match": "SpaceSniffer",
       "order": 30,
-      "description": "磁盘空间可视化分析工具，以树状图直观展示文件夹占用空间。",
+      "description": "\u78C1\u76D8\u7A7A\u95F4\u53EF\u89C6\u5316\u5206\u6790\u5DE5\u5177\uFF0C\u4EE5\u6811\u72B6\u56FE\u76F4\u89C2\u5C55\u793A\u6587\u4EF6\u5939\u5360\u7528\u7A7A\u95F4\u3002",
       "publisher": "Uderzo Software",
       "tags": [
-        "硬盘",
-        "空间分析"
+        "\u786C\u76D8",
+        "\u7A7A\u95F4\u5206\u6790"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/SpaceSniffer",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/SpaceSniffer",
+      "version": 1,
+      "dir": "SpaceSniffer",
+      "launch": {
+        "x64": "SpaceSniffer/SpaceSniffer.exe"
+      }
     },
     {
       "match": "SSDZ",
       "order": 32,
-      "description": "SSD 固态硬盘信息查看和健康检测工具。",
+      "description": "SSD \u56FA\u6001\u786C\u76D8\u4FE1\u606F\u67E5\u770B\u548C\u5065\u5EB7\u68C0\u6D4B\u5DE5\u5177\u3002",
       "publisher": "",
       "tags": [
-        "硬盘",
+        "\u786C\u76D8",
         "SSD",
-        "健康检测"
+        "\u5065\u5EB7\u68C0\u6D4B"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/SSDZ",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/SSDZ",
+      "version": 1,
+      "dir": "SSDZ",
+      "launch": {
+        "x64": "SSDZ/SSDZ.exe"
+      }
     },
     {
       "match": "TxBENCH",
       "order": 33,
-      "description": "SSD 存储设备基准测试工具，支持多种读写模式性能评估。",
+      "description": "SSD \u5B58\u50A8\u8BBE\u5907\u57FA\u51C6\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u652F\u6301\u591A\u79CD\u8BFB\u5199\u6A21\u5F0F\u6027\u80FD\u8BC4\u4F30\u3002",
       "publisher": "Texim Corporation",
       "tags": [
-        "硬盘",
+        "\u786C\u76D8",
         "SSD",
-        "速度测试"
+        "\u901F\u5EA6\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/TxBENCH",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/TxBENCH",
+      "version": 1,
+      "dir": "TxBENCH",
+      "launch": {
+        "x64": "TxBENCH/TxBENCH.exe"
+      }
     },
     {
       "match": "URWTEST",
       "order": 34,
-      "description": "U盘读写速度测试工具，检测 U盘实际读写性能。",
+      "description": "U\u76D8\u8BFB\u5199\u901F\u5EA6\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u68C0\u6D4B U\u76D8\u5B9E\u9645\u8BFB\u5199\u6027\u80FD\u3002",
       "publisher": "",
       "tags": [
-        "硬盘",
-        "U盘",
-        "速度测试"
+        "\u786C\u76D8",
+        "U\u76D8",
+        "\u901F\u5EA6\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/URWTEST",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/URWTEST",
+      "version": 1,
+      "dir": "URWTEST",
+      "launch": {
+        "x64": "URWTEST/urwtest_v18.exe"
+      }
     },
     {
       "match": "WinDirStat",
       "order": 35,
-      "description": "磁盘空间使用统计工具，以彩色方块图展示文件类型和空间占用。",
+      "description": "\u78C1\u76D8\u7A7A\u95F4\u4F7F\u7528\u7EDF\u8BA1\u5DE5\u5177\uFF0C\u4EE5\u5F69\u8272\u65B9\u5757\u56FE\u5C55\u793A\u6587\u4EF6\u7C7B\u578B\u548C\u7A7A\u95F4\u5360\u7528\u3002",
       "publisher": "Seifert",
       "tags": [
-        "硬盘",
-        "空间分析"
+        "\u786C\u76D8",
+        "\u7A7A\u95F4\u5206\u6790"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/windirstat",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/windirstat",
+      "version": 1,
+      "dir": "windirstat",
+      "launch": {
+        "x64": "windirstat/windirstat.exe"
+      }
     },
     {
       "match": "WizTree",
       "order": 36,
-      "description": "超快磁盘空间分析工具，使用 MFT 快速扫描 NTFS 分区文件占用。",
+      "description": "\u8D85\u5FEB\u78C1\u76D8\u7A7A\u95F4\u5206\u6790\u5DE5\u5177\uFF0C\u4F7F\u7528 MFT \u5FEB\u901F\u626B\u63CF NTFS \u5206\u533A\u6587\u4EF6\u5360\u7528\u3002",
       "publisher": "Antibody Software",
       "tags": [
-        "硬盘",
-        "空间分析"
+        "\u786C\u76D8",
+        "\u7A7A\u95F4\u5206\u6790"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/WizTree",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/WizTree",
+      "version": 1,
+      "dir": "WizTree",
+      "launch": {
+        "x64": "WizTree/WizTree.exe"
+      }
     },
     {
-      "match": "魔方数据恢复",
+      "match": "\u9B54\u65B9\u6570\u636E\u6062\u590D",
       "order": 38,
-      "description": "文件数据恢复工具，支持误删除、格式化和分区丢失的数据恢复。注意：固态硬盘（SSD）因 TRIM 自动清理数据，恢复成功率通常较低。",
-      "publisher": "青岛软媒",
+      "description": "\u6587\u4EF6\u6570\u636E\u6062\u590D\u5DE5\u5177\uFF0C\u652F\u6301\u8BEF\u5220\u9664\u3001\u683C\u5F0F\u5316\u548C\u5206\u533A\u4E22\u5931\u7684\u6570\u636E\u6062\u590D\u3002\u6CE8\u610F\uFF1A\u56FA\u6001\u786C\u76D8\uFF08SSD\uFF09\u56E0 TRIM \u81EA\u52A8\u6E05\u7406\u6570\u636E\uFF0C\u6062\u590D\u6210\u529F\u7387\u901A\u5E38\u8F83\u4F4E\u3002",
+      "publisher": "\u9752\u5C9B\u8F6F\u5A92",
       "tags": [
-        "硬盘",
-        "数据恢复"
+        "\u786C\u76D8",
+        "\u6570\u636E\u6062\u590D"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/魔方数据恢复",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/\u9B54\u65B9\u6570\u636E\u6062\u590D",
+      "version": 1,
+      "dir": "\u9B54\u65B9\u6570\u636E\u6062\u590D",
+      "launch": {
+        "x64": "\u9B54\u65B9\u6570\u636E\u6062\u590D/\u9B54\u65B9\u6570\u636E\u6062\u590D.exe"
+      }
     },
     {
       "match": "memtest",
       "order": 39,
-      "description": "内存稳定性测试工具，通过反复读写检测内存错误。",
+      "description": "\u5185\u5B58\u7A33\u5B9A\u6027\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u901A\u8FC7\u53CD\u590D\u8BFB\u5199\u68C0\u6D4B\u5185\u5B58\u9519\u8BEF\u3002",
       "publisher": "",
       "tags": [
-        "内存",
-        "稳定性测试"
+        "\u5185\u5B58",
+        "\u7A33\u5B9A\u6027\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/内存工具/memtest",
+      "downloadUrl": "gc:Tools/\u5185\u5B58\u5DE5\u5177/memtest",
       "archVariants": [
         {
           "dir": "memtest64",
@@ -559,223 +694,279 @@
         }
       ],
       "version": 1,
-      "category": "内存工具",
+      "category": "\u5185\u5B58\u5DE5\u5177",
       "categories": [
-        "烤鸡工具"
-      ]
+        "\u70E4\u9E21\u5DE5\u5177"
+      ],
+      "dir": "memtest",
+      "launch": {
+        "x64": "memtest/memtest.exe"
+      }
     },
     {
       "match": "MemTest64",
       "order": 40,
-      "description": "64 位内存稳定性测试工具，支持大容量内存的错误检测。",
+      "description": "64 \u4F4D\u5185\u5B58\u7A33\u5B9A\u6027\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u652F\u6301\u5927\u5BB9\u91CF\u5185\u5B58\u7684\u9519\u8BEF\u68C0\u6D4B\u3002",
       "publisher": "TechPowerUp",
       "tags": [
-        "内存",
-        "稳定性测试"
+        "\u5185\u5B58",
+        "\u7A33\u5B9A\u6027\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/内存工具/memtest64",
+      "downloadUrl": "gc:Tools/\u5185\u5B58\u5DE5\u5177/memtest64",
       "version": 1,
-      "category": "内存工具",
+      "category": "\u5185\u5B58\u5DE5\u5177",
       "categories": [
-        "烤鸡工具"
+        "\u70E4\u9E21\u5DE5\u5177"
       ]
     },
     {
       "match": "memtestpro",
       "order": 41,
-      "description": "专业版内存测试工具，支持多线程和更全面的内存错误检测。",
+      "description": "\u4E13\u4E1A\u7248\u5185\u5B58\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u652F\u6301\u591A\u7EBF\u7A0B\u548C\u66F4\u5168\u9762\u7684\u5185\u5B58\u9519\u8BEF\u68C0\u6D4B\u3002",
       "publisher": "",
       "tags": [
-        "内存",
-        "稳定性测试"
+        "\u5185\u5B58",
+        "\u7A33\u5B9A\u6027\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/内存工具/memtestpro",
+      "downloadUrl": "gc:Tools/\u5185\u5B58\u5DE5\u5177/memtestpro",
       "version": 1,
-      "category": "内存工具",
+      "category": "\u5185\u5B58\u5DE5\u5177",
       "categories": [
-        "烤鸡工具"
-      ]
+        "\u70E4\u9E21\u5DE5\u5177"
+      ],
+      "dir": "memtestpro",
+      "launch": {
+        "x64": "memtestpro/memtestpro.exe"
+      }
     },
     {
       "match": "Thaiphoon",
       "order": 42,
-      "description": "内存 SPD 信息读取工具，查看内存条制造商、时序、频率等详细参数。",
+      "description": "\u5185\u5B58 SPD \u4FE1\u606F\u8BFB\u53D6\u5DE5\u5177\uFF0C\u67E5\u770B\u5185\u5B58\u6761\u5236\u9020\u5546\u3001\u65F6\u5E8F\u3001\u9891\u7387\u7B49\u8BE6\u7EC6\u53C2\u6570\u3002",
       "publisher": "",
       "tags": [
-        "内存",
+        "\u5185\u5B58",
         "SPD",
-        "硬件检测"
+        "\u786C\u4EF6\u68C0\u6D4B"
       ],
-      "downloadUrl": "gc:Tools/内存工具/Thaiphoon",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5185\u5B58\u5DE5\u5177/Thaiphoon",
+      "version": 1,
+      "dir": "Thaiphoon",
+      "launch": {
+        "x64": "Thaiphoon/Thaiphoon.exe"
+      }
     },
     {
       "match": "TestMem5",
       "order": 43,
-      "description": "第五代内存稳定性测试工具（TM5），支持多种测试配置和极限压力测试。",
+      "description": "\u7B2C\u4E94\u4EE3\u5185\u5B58\u7A33\u5B9A\u6027\u6D4B\u8BD5\u5DE5\u5177\uFF08TM5\uFF09\uFF0C\u652F\u6301\u591A\u79CD\u6D4B\u8BD5\u914D\u7F6E\u548C\u6781\u9650\u538B\u529B\u6D4B\u8BD5\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/testmem5",
       "publisher": "",
       "tags": [
-        "内存",
-        "稳定性测试"
+        "\u5185\u5B58",
+        "\u7A33\u5B9A\u6027\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/内存工具/tm5",
+      "downloadUrl": "gc:Tools/\u5185\u5B58\u5DE5\u5177/tm5",
       "version": 1
     },
     {
-      "match": "魔方内存盘",
+      "match": "\u9B54\u65B9\u5185\u5B58\u76D8",
       "order": 44,
-      "description": "虚拟内存盘（RAM Disk）创建工具，将部分内存虚拟为高速磁盘。",
-      "publisher": "青岛软媒",
+      "description": "\u865A\u62DF\u5185\u5B58\u76D8\uFF08RAM Disk\uFF09\u521B\u5EFA\u5DE5\u5177\uFF0C\u5C06\u90E8\u5206\u5185\u5B58\u865A\u62DF\u4E3A\u9AD8\u901F\u78C1\u76D8\u3002",
+      "publisher": "\u9752\u5C9B\u8F6F\u5A92",
       "tags": [
-        "内存",
-        "虚拟磁盘"
+        "\u5185\u5B58",
+        "\u865A\u62DF\u78C1\u76D8"
       ],
-      "downloadUrl": "gc:Tools/内存工具/魔方内存盘",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5185\u5B58\u5DE5\u5177/\u9B54\u65B9\u5185\u5B58\u76D8",
+      "version": 1,
+      "dir": "\u9B54\u65B9\u5185\u5B58\u76D8",
+      "launch": {
+        "x64": "\u9B54\u65B9\u5185\u5B58\u76D8/ramdisk.exe"
+      }
     },
     {
       "match": "ZenTimings",
       "order": 45,
-      "description": "AMD Zen 架构内存时序和频率实时查看工具，支持 DDR4/DDR5 时序、子时序和电压监控。",
+      "description": "AMD Zen \u67B6\u6784\u5185\u5B58\u65F6\u5E8F\u548C\u9891\u7387\u5B9E\u65F6\u67E5\u770B\u5DE5\u5177\uFF0C\u652F\u6301 DDR4/DDR5 \u65F6\u5E8F\u3001\u5B50\u65F6\u5E8F\u548C\u7535\u538B\u76D1\u63A7\u3002",
       "publisher": "ZenTimings",
       "tags": [
-        "内存",
+        "\u5185\u5B58",
         "AMD",
-        "时序",
-        "硬件检测"
+        "\u65F6\u5E8F",
+        "\u786C\u4EF6\u68C0\u6D4B"
       ],
-      "downloadUrl": "gc:Tools/内存工具/ZenTimings",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5185\u5B58\u5DE5\u5177/ZenTimings",
+      "version": 1,
+      "dir": "ZenTimings",
+      "launch": {
+        "x64": "ZenTimings/ZenTimings.exe"
+      }
     },
     {
       "match": "UFO",
       "order": 47,
-      "description": "UFO Test 在线显示器刷新率和运动模糊测试工具。",
+      "description": "UFO Test \u5728\u7EBF\u663E\u793A\u5668\u5237\u65B0\u7387\u548C\u8FD0\u52A8\u6A21\u7CCA\u6D4B\u8BD5\u5DE5\u5177\u3002",
       "publisher": "",
       "tags": [
-        "显示器",
-        "刷新率测试"
+        "\u663E\u793A\u5668",
+        "\u5237\u65B0\u7387\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/显示器工具/UFO测试",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u663E\u793A\u5668\u5DE5\u5177/UFO\u6D4B\u8BD5",
+      "version": 1,
+      "dir": "UFO\u6D4B\u8BD5",
+      "launch": {
+        "x64": "UFO\u6D4B\u8BD5/Start.bat"
+      }
     },
     {
       "match": "Windows HDR Calibration",
       "order": 48,
-      "description": "微软官方 HDR 校准工具，用于校准显示器 HDR 亮度和色彩表现，通过 Microsoft Store 安装。",
+      "description": "\u5FAE\u8F6F\u5B98\u65B9 HDR \u6821\u51C6\u5DE5\u5177\uFF0C\u7528\u4E8E\u6821\u51C6\u663E\u793A\u5668 HDR \u4EAE\u5EA6\u548C\u8272\u5F69\u8868\u73B0\uFF0C\u901A\u8FC7 Microsoft Store \u5B89\u88C5\u3002",
       "publisher": "Microsoft",
       "tags": [
-        "显示器",
+        "\u663E\u793A\u5668",
         "HDR",
-        "校准"
+        "\u6821\u51C6"
       ],
       "wingetId": "9N7F2SM5D1LR",
-      "version": 1
+      "version": 1,
+      "dir": "Windows HDR Calibration",
+      "launch": {
+        "x64": "Windows HDR Calibration/Start.ps1"
+      }
     },
     {
       "match": "AresonMouseTest",
       "order": 49,
-      "description": "鼠标按键和滚轮测试工具，检测鼠标各按键是否正常响应。",
+      "description": "\u9F20\u6807\u6309\u952E\u548C\u6EDA\u8F6E\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u68C0\u6D4B\u9F20\u6807\u5404\u6309\u952E\u662F\u5426\u6B63\u5E38\u54CD\u5E94\u3002",
       "publisher": "Areson",
       "tags": [
-        "外设",
-        "鼠标测试"
+        "\u5916\u8BBE",
+        "\u9F20\u6807\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/外设工具/AresonMouseTest",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5916\u8BBE\u5DE5\u5177/AresonMouseTest",
+      "version": 1,
+      "dir": "AresonMouseTest",
+      "launch": {
+        "x64": "AresonMouseTest/\u9F20\u6807\u6D4B\u8BD5\u8F6F\u4EF6AresonMouseTestProgram.exe"
+      }
     },
     {
       "match": "Keyboard Test Utility",
       "order": 50,
-      "description": "键盘按键测试工具，逐键检测键盘每个按键是否正常工作。",
+      "description": "\u952E\u76D8\u6309\u952E\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u9010\u952E\u68C0\u6D4B\u952E\u76D8\u6BCF\u4E2A\u6309\u952E\u662F\u5426\u6B63\u5E38\u5DE5\u4F5C\u3002",
       "publisher": "Javad Taheri",
       "tags": [
-        "外设",
-        "键盘测试"
+        "\u5916\u8BBE",
+        "\u952E\u76D8\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/外设工具/Keyboard Test Utility",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5916\u8BBE\u5DE5\u5177/Keyboard Test Utility",
+      "version": 1,
+      "dir": "Keyboard Test Utility",
+      "launch": {
+        "x64": "Keyboard Test Utility/Keyboard Test Utility.exe"
+      }
     },
     {
       "match": "KeyTweak",
       "order": 51,
-      "description": "键盘按键重映射工具，可自定义修改键盘按键映射关系。",
+      "description": "\u952E\u76D8\u6309\u952E\u91CD\u6620\u5C04\u5DE5\u5177\uFF0C\u53EF\u81EA\u5B9A\u4E49\u4FEE\u6539\u952E\u76D8\u6309\u952E\u6620\u5C04\u5173\u7CFB\u3002",
       "publisher": "Travis Krumsick",
       "tags": [
-        "外设",
-        "键盘",
-        "按键映射"
+        "\u5916\u8BBE",
+        "\u952E\u76D8",
+        "\u6309\u952E\u6620\u5C04"
       ],
-      "downloadUrl": "gc:Tools/外设工具/KeyTweak",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5916\u8BBE\u5DE5\u5177/KeyTweak",
+      "version": 1,
+      "dir": "KeyTweak",
+      "launch": {
+        "x64": "KeyTweak/KeyTweak.exe"
+      }
     },
     {
       "match": "MOUSERATE",
       "order": 52,
-      "description": "鼠标回报率检测工具，实时测量鼠标 USB 报告速率（Hz）。",
+      "description": "\u9F20\u6807\u56DE\u62A5\u7387\u68C0\u6D4B\u5DE5\u5177\uFF0C\u5B9E\u65F6\u6D4B\u91CF\u9F20\u6807 USB \u62A5\u544A\u901F\u7387\uFF08Hz\uFF09\u3002",
       "publisher": "",
       "tags": [
-        "外设",
-        "鼠标",
-        "回报率"
+        "\u5916\u8BBE",
+        "\u9F20\u6807",
+        "\u56DE\u62A5\u7387"
       ],
-      "downloadUrl": "gc:Tools/外设工具/MOUSERATE",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5916\u8BBE\u5DE5\u5177/MOUSERATE",
+      "version": 1,
+      "dir": "MOUSERATE",
+      "launch": {
+        "x64": "MOUSERATE/MOUSERATE.EXE"
+      }
     },
     {
       "match": "MouseTester",
       "order": 53,
-      "description": "鼠标性能测试工具，检测鼠标移动轨迹、抖动和按键延迟。",
+      "description": "\u9F20\u6807\u6027\u80FD\u6D4B\u8BD5\u5DE5\u5177\uFF0C\u68C0\u6D4B\u9F20\u6807\u79FB\u52A8\u8F68\u8FF9\u3001\u6296\u52A8\u548C\u6309\u952E\u5EF6\u8FDF\u3002",
       "publisher": "",
       "tags": [
-        "外设",
-        "鼠标测试"
+        "\u5916\u8BBE",
+        "\u9F20\u6807\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/外设工具/MouseTester",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5916\u8BBE\u5DE5\u5177/MouseTester",
+      "version": 1,
+      "dir": "MouseTester",
+      "launch": {
+        "x64": "MouseTester/MouseTester.exe"
+      }
     },
     {
-      "match": "鼠标单击变双击",
+      "match": "\u9F20\u6807\u5355\u51FB\u53D8\u53CC\u51FB",
       "order": 54,
-      "description": "鼠标微动故障检测工具，识别鼠标单击变双击的微动老化问题。",
+      "description": "\u9F20\u6807\u5FAE\u52A8\u6545\u969C\u68C0\u6D4B\u5DE5\u5177\uFF0C\u8BC6\u522B\u9F20\u6807\u5355\u51FB\u53D8\u53CC\u51FB\u7684\u5FAE\u52A8\u8001\u5316\u95EE\u9898\u3002",
       "publisher": "",
       "tags": [
-        "外设",
-        "鼠标测试"
+        "\u5916\u8BBE",
+        "\u9F20\u6807\u6D4B\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/外设工具/鼠标单机变双击测试器",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5916\u8BBE\u5DE5\u5177/\u9F20\u6807\u5355\u673A\u53D8\u53CC\u51FB\u6D4B\u8BD5\u5668",
+      "version": 1,
+      "dir": "\u9F20\u6807\u5355\u673A\u53D8\u53CC\u51FB\u6D4B\u8BD5\u5668",
+      "launch": {
+        "x64": "\u9F20\u6807\u5355\u673A\u53D8\u53CC\u51FB\u6D4B\u8BD5\u5668/\u9F20\u6807\u5355\u51FB\u53D8\u53CC\u51FB\u6D4B\u8BD5\u5668V2.0.exe"
+      }
     },
     {
       "match": "AIDA64",
       "order": 56,
-      "description": "系统硬件信息、传感器监控和稳定性测试工具。",
+      "description": "\u7CFB\u7EDF\u786C\u4EF6\u4FE1\u606F\u3001\u4F20\u611F\u5668\u76D1\u63A7\u548C\u7A33\u5B9A\u6027\u6D4B\u8BD5\u5DE5\u5177\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/aida64",
       "publisher": "FinalWire",
       "tags": [
-        "综合检测",
-        "传感器"
+        "\u7EFC\u5408\u68C0\u6D4B",
+        "\u4F20\u611F\u5668"
       ],
-      "downloadUrl": "gc:Tools/综合检测/AIDA64",
+      "downloadUrl": "gc:Tools/\u7EFC\u5408\u68C0\u6D4B/AIDA64",
       "version": 1,
-      "category": "综合检测",
+      "category": "\u7EFC\u5408\u68C0\u6D4B",
       "categories": [
-        "处理器工具",
-        "显卡工具"
-      ]
+        "\u5904\u7406\u5668\u5DE5\u5177",
+        "\u663E\u5361\u5DE5\u5177"
+      ],
+      "dir": "AIDA64",
+      "launch": {
+        "x64": "AIDA64/aida64.exe"
+      }
     },
     {
       "match": "HWiNFO",
       "order": 57,
-      "description": "专业硬件信息读取、传感器监控和日志记录工具。",
+      "description": "\u4E13\u4E1A\u786C\u4EF6\u4FE1\u606F\u8BFB\u53D6\u3001\u4F20\u611F\u5668\u76D1\u63A7\u548C\u65E5\u5FD7\u8BB0\u5F55\u5DE5\u5177\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/hwinfo",
       "publisher": "REALiX",
       "tags": [
-        "综合检测",
-        "传感器"
+        "\u7EFC\u5408\u68C0\u6D4B",
+        "\u4F20\u611F\u5668"
       ],
-      "downloadUrl": "gc:Tools/综合检测/hwinfo",
+      "downloadUrl": "gc:Tools/\u7EFC\u5408\u68C0\u6D4B/hwinfo",
       "launchTarget": "HWiNFO64.exe",
       "archVariants": [
         {
@@ -792,22 +983,27 @@
         }
       ],
       "version": 3,
-      "category": "综合检测",
+      "category": "\u7EFC\u5408\u68C0\u6D4B",
       "categories": [
-        "处理器工具",
-        "显卡工具"
-      ]
+        "\u5904\u7406\u5668\u5DE5\u5177",
+        "\u663E\u5361\u5DE5\u5177"
+      ],
+      "dir": "hwinfo",
+      "launch": {
+        "x64": "hwinfo/HWiNFO64.exe",
+        "arm64": "hwinfo/HWiNFO_ARM64.exe"
+      }
     },
     {
       "match": "HWMonitor",
       "order": 58,
-      "description": "硬件温度、电压和风扇转速监控工具，实时显示传感器数据。",
+      "description": "\u786C\u4EF6\u6E29\u5EA6\u3001\u7535\u538B\u548C\u98CE\u6247\u8F6C\u901F\u76D1\u63A7\u5DE5\u5177\uFF0C\u5B9E\u65F6\u663E\u793A\u4F20\u611F\u5668\u6570\u636E\u3002",
       "publisher": "CPUID",
       "tags": [
-        "综合检测",
-        "温度监控"
+        "\u7EFC\u5408\u68C0\u6D4B",
+        "\u6E29\u5EA6\u76D1\u63A7"
       ],
-      "downloadUrl": "gc:Tools/综合检测/HWMonitor",
+      "downloadUrl": "gc:Tools/\u7EFC\u5408\u68C0\u6D4B/HWMonitor",
       "archVariants": [
         {
           "file": "HWMonitor_x32.exe",
@@ -822,60 +1018,77 @@
           "arch": "ARM64"
         }
       ],
-      "version": 1
+      "version": 1,
+      "dir": "HWMonitor",
+      "launch": {
+        "arm64": "HWMonitor/hwmonitor_arm64.exe",
+        "x64": "HWMonitor/HWMonitor_x64.exe"
+      }
     },
     {
       "match": "RWEverything",
       "order": 59,
-      "description": "硬件寄存器读写工具，可访问 PCI、SMBus、Super I/O 等底层硬件信息。",
+      "description": "\u786C\u4EF6\u5BC4\u5B58\u5668\u8BFB\u5199\u5DE5\u5177\uFF0C\u53EF\u8BBF\u95EE PCI\u3001SMBus\u3001Super I/O \u7B49\u5E95\u5C42\u786C\u4EF6\u4FE1\u606F\u3002",
       "publisher": "",
       "tags": [
-        "综合检测",
-        "底层读写"
+        "\u7EFC\u5408\u68C0\u6D4B",
+        "\u5E95\u5C42\u8BFB\u5199"
       ],
-      "downloadUrl": "gc:Tools/综合检测/RWEverything",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u7EFC\u5408\u68C0\u6D4B/RWEverything",
+      "version": 1,
+      "dir": "RWEverything",
+      "launch": {
+        "x64": "RWEverything/Rw.exe"
+      }
     },
     {
       "match": "LatencyMon",
       "order": 61,
-      "description": "系统实时音频延迟检测工具，分析 DPC/ISR 延迟和硬页面错误，排查音频卡顿和爆音。",
+      "description": "\u7CFB\u7EDF\u5B9E\u65F6\u97F3\u9891\u5EF6\u8FDF\u68C0\u6D4B\u5DE5\u5177\uFF0C\u5206\u6790 DPC/ISR \u5EF6\u8FDF\u548C\u786C\u9875\u9762\u9519\u8BEF\uFF0C\u6392\u67E5\u97F3\u9891\u5361\u987F\u548C\u7206\u97F3\u3002",
       "publisher": "Resplendence Software",
       "tags": [
-        "其他",
-        "延迟检测",
+        "\u5176\u4ED6",
+        "\u5EF6\u8FDF\u68C0\u6D4B",
         "DPC"
       ],
-      "downloadUrl": "gc:Tools/其他工具/LatencyMon",
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/LatencyMon",
       "version": 1,
-      "category": "其他工具",
+      "category": "\u5176\u4ED6\u5DE5\u5177",
       "categories": [
-        "处理器工具"
-      ]
+        "\u5904\u7406\u5668\u5DE5\u5177"
+      ],
+      "dir": "LatencyMon",
+      "launch": {
+        "x64": "LatencyMon/LatMon.exe"
+      }
     },
     {
       "match": "BatteryInfoView",
       "order": 62,
-      "description": "笔记本电池容量、循环、损耗和实时状态查看工具。",
+      "description": "\u7B14\u8BB0\u672C\u7535\u6C60\u5BB9\u91CF\u3001\u5FAA\u73AF\u3001\u635F\u8017\u548C\u5B9E\u65F6\u72B6\u6001\u67E5\u770B\u5DE5\u5177\u3002",
       "publisher": "NirSoft",
       "tags": [
-        "电池",
-        "硬件检测"
+        "\u7535\u6C60",
+        "\u786C\u4EF6\u68C0\u6D4B"
       ],
-      "downloadUrl": "gc:Tools/其他工具/BatteryInfoView",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/BatteryInfoView",
+      "version": 1,
+      "dir": "BatteryInfoView",
+      "launch": {
+        "x64": "BatteryInfoView/BatteryInfoView.exe"
+      }
     },
     {
       "match": "BlueScreenView",
       "order": 63,
-      "description": "蓝屏崩溃转储分析工具，查看 BSOD 错误代码和导致崩溃的驱动。",
+      "description": "\u84DD\u5C4F\u5D29\u6E83\u8F6C\u50A8\u5206\u6790\u5DE5\u5177\uFF0C\u67E5\u770B BSOD \u9519\u8BEF\u4EE3\u7801\u548C\u5BFC\u81F4\u5D29\u6E83\u7684\u9A71\u52A8\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/bluescreenview",
       "publisher": "NirSoft",
       "tags": [
-        "系统",
-        "蓝屏分析"
+        "\u7CFB\u7EDF",
+        "\u84DD\u5C4F\u5206\u6790"
       ],
-      "downloadUrl": "gc:Tools/其他工具/bluescreenview",
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/bluescreenview",
       "archVariants": [
         {
           "file": "BlueScreenViewx86.exe",
@@ -886,142 +1099,178 @@
           "arch": "x64"
         }
       ],
-      "version": 1
+      "version": 1,
+      "dir": "bluescreenview",
+      "launch": {
+        "x64": "bluescreenview/BlueScreenViewx64.exe"
+      }
     },
     {
       "match": "DesktopOK",
       "order": 64,
-      "description": "桌面图标位置保存和恢复工具，防止分辨率变化后图标排列混乱。",
+      "description": "\u684C\u9762\u56FE\u6807\u4F4D\u7F6E\u4FDD\u5B58\u548C\u6062\u590D\u5DE5\u5177\uFF0C\u9632\u6B62\u5206\u8FA8\u7387\u53D8\u5316\u540E\u56FE\u6807\u6392\u5217\u6DF7\u4E71\u3002",
       "publisher": "SoftwareOK",
       "tags": [
-        "系统",
-        "桌面管理"
+        "\u7CFB\u7EDF",
+        "\u684C\u9762\u7BA1\u7406"
       ],
-      "downloadUrl": "gc:Tools/其他工具/DesktopOK",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/DesktopOK",
+      "version": 1,
+      "dir": "DesktopOK",
+      "launch": {
+        "x64": "DesktopOK/DesktopOK.exe"
+      }
     },
     {
       "match": "DirectX Repair",
       "order": 65,
-      "description": "DirectX 修复工具，自动检测和修复 DirectX 组件缺失或损坏问题。",
+      "description": "DirectX \u4FEE\u590D\u5DE5\u5177\uFF0C\u81EA\u52A8\u68C0\u6D4B\u548C\u4FEE\u590D DirectX \u7EC4\u4EF6\u7F3A\u5931\u6216\u635F\u574F\u95EE\u9898\u3002",
       "publisher": "",
       "tags": [
-        "系统",
+        "\u7CFB\u7EDF",
         "DirectX",
-        "修复"
+        "\u4FEE\u590D"
       ],
-      "downloadUrl": "gc:Tools/其他工具/DirectX_Repair",
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/DirectX_Repair",
       "version": 1,
-      "category": "其他工具",
+      "category": "\u5176\u4ED6\u5DE5\u5177",
       "categories": [
-        "显卡工具"
-      ]
+        "\u663E\u5361\u5DE5\u5177"
+      ],
+      "dir": "DirectX_Repair",
+      "launch": {
+        "x64": "DirectX_Repair/DirectX Repair.exe"
+      }
     },
     {
       "match": "Everything",
       "order": 67,
-      "description": "超快文件搜索工具，基于 NTFS USN 日志实现瞬间文件名搜索。",
+      "description": "\u8D85\u5FEB\u6587\u4EF6\u641C\u7D22\u5DE5\u5177\uFF0C\u57FA\u4E8E NTFS USN \u65E5\u5FD7\u5B9E\u73B0\u77AC\u95F4\u6587\u4EF6\u540D\u641C\u7D22\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/everything",
       "publisher": "voidtools",
       "tags": [
-        "系统",
-        "文件搜索"
+        "\u7CFB\u7EDF",
+        "\u6587\u4EF6\u641C\u7D22"
       ],
-      "downloadUrl": "gc:Tools/其他工具/Everything",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/Everything",
+      "version": 1,
+      "dir": "Everything",
+      "launch": {
+        "x64": "Everything/everything.exe"
+      }
     },
     {
       "match": "HiBit Uninstaller",
       "order": 68,
-      "description": "强大的软件卸载工具，支持强制卸载、批量卸载和清理残留注册表。",
+      "description": "\u5F3A\u5927\u7684\u8F6F\u4EF6\u5378\u8F7D\u5DE5\u5177\uFF0C\u652F\u6301\u5F3A\u5236\u5378\u8F7D\u3001\u6279\u91CF\u5378\u8F7D\u548C\u6E05\u7406\u6B8B\u7559\u6CE8\u518C\u8868\u3002",
       "publisher": "HiBitSoft",
       "tags": [
-        "系统",
-        "软件卸载"
+        "\u7CFB\u7EDF",
+        "\u8F6F\u4EF6\u5378\u8F7D"
       ],
-      "downloadUrl": "gc:Tools/其他工具/HiBit Uninstaller",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/HiBit Uninstaller",
+      "version": 1,
+      "dir": "HiBit Uninstaller",
+      "launch": {
+        "x64": "HiBit Uninstaller/HiBitUninstaller-Portable.exe"
+      }
     },
     {
       "match": "GifCam",
       "order": 69,
-      "description": "GIF 动画录制工具，通过窗口框选区域直接录制 GIF 图片。",
+      "description": "GIF \u52A8\u753B\u5F55\u5236\u5DE5\u5177\uFF0C\u901A\u8FC7\u7A97\u53E3\u6846\u9009\u533A\u57DF\u76F4\u63A5\u5F55\u5236 GIF \u56FE\u7247\u3002",
       "publisher": "Bahraniapps",
       "tags": [
-        "系统",
-        "GIF录制"
+        "\u7CFB\u7EDF",
+        "GIF\u5F55\u5236"
       ],
-      "downloadUrl": "gc:Tools/其他工具/gifcam",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/gifcam",
+      "version": 1,
+      "dir": "gifcam",
+      "launch": {
+        "x64": "gifcam/GifCam.exe"
+      }
     },
     {
       "match": "MSIAfterburner",
       "order": 70,
-      "description": "MSI Afterburner 显卡超频监控工具下载入口，支持所有品牌显卡。",
+      "description": "MSI Afterburner \u663E\u5361\u8D85\u9891\u76D1\u63A7\u5DE5\u5177\u4E0B\u8F7D\u5165\u53E3\uFF0C\u652F\u6301\u6240\u6709\u54C1\u724C\u663E\u5361\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/msi-afterburner",
       "publisher": "MSI",
       "tags": [
-        "显卡",
-        "超频",
-        "监控"
+        "\u663E\u5361",
+        "\u8D85\u9891",
+        "\u76D1\u63A7"
       ],
-      "downloadUrl": "gc:Tools/其他工具/MSIAfterburnerSetup",
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/MSIAfterburnerSetup",
       "version": 1,
-      "category": "其他工具",
+      "category": "\u5176\u4ED6\u5DE5\u5177",
       "categories": [
-        "显卡工具"
-      ]
+        "\u663E\u5361\u5DE5\u5177"
+      ],
+      "dir": "MSIAfterburnerSetup",
+      "launch": {
+        "x64": "MSIAfterburnerSetup/start.bat"
+      }
     },
     {
       "match": "Process Explorer",
       "order": 72,
-      "description": "高级进程管理工具，以树状结构显示进程关系和详细系统资源占用。",
+      "description": "\u9AD8\u7EA7\u8FDB\u7A0B\u7BA1\u7406\u5DE5\u5177\uFF0C\u4EE5\u6811\u72B6\u7ED3\u6784\u663E\u793A\u8FDB\u7A0B\u5173\u7CFB\u548C\u8BE6\u7EC6\u7CFB\u7EDF\u8D44\u6E90\u5360\u7528\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/process-explorer",
       "publisher": "Sysinternals",
       "tags": [
-        "系统",
-        "进程管理"
+        "\u7CFB\u7EDF",
+        "\u8FDB\u7A0B\u7BA1\u7406"
       ],
-      "downloadUrl": "gc:Tools/其他工具/procexp",
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/procexp",
       "version": 1
     },
     {
       "match": "Rufus",
       "order": 73,
-      "description": "U盘启动盘制作工具，快速创建可引导 USB 安装盘。",
+      "description": "U\u76D8\u542F\u52A8\u76D8\u5236\u4F5C\u5DE5\u5177\uFF0C\u5FEB\u901F\u521B\u5EFA\u53EF\u5F15\u5BFC USB \u5B89\u88C5\u76D8\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/u-disk-boot",
       "publisher": "Akeo Consulting",
       "tags": [
-        "系统",
-        "U盘启动"
+        "\u7CFB\u7EDF",
+        "U\u76D8\u542F\u52A8"
       ],
-      "downloadUrl": "gc:Tools/其他工具/rufus",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/rufus",
+      "version": 1,
+      "dir": "rufus",
+      "launch": {
+        "x64": "rufus/rufus.exe"
+      }
     },
     {
       "match": "UltraISO",
       "order": 74,
-      "description": "光盘映像文件制作和编辑工具，支持 ISO 创建、编辑和刻录。",
+      "description": "\u5149\u76D8\u6620\u50CF\u6587\u4EF6\u5236\u4F5C\u548C\u7F16\u8F91\u5DE5\u5177\uFF0C\u652F\u6301 ISO \u521B\u5EFA\u3001\u7F16\u8F91\u548C\u523B\u5F55\u3002",
       "publisher": "EZB Systems",
       "tags": [
-        "系统",
+        "\u7CFB\u7EDF",
         "ISO",
-        "光盘映像"
+        "\u5149\u76D8\u6620\u50CF"
       ],
-      "downloadUrl": "gc:Tools/其他工具/ULTRAISO",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/ULTRAISO",
+      "version": 1,
+      "dir": "ULTRAISO",
+      "launch": {
+        "x64": "ULTRAISO/ULTRAISO.exe"
+      }
     },
     {
       "match": "Ventoy",
       "order": 75,
-      "description": "多系统 U盘启动制作工具，直接拷贝 ISO 文件即可启动，无需反复格式化。",
+      "description": "\u591A\u7CFB\u7EDF U\u76D8\u542F\u52A8\u5236\u4F5C\u5DE5\u5177\uFF0C\u76F4\u63A5\u62F7\u8D1D ISO \u6587\u4EF6\u5373\u53EF\u542F\u52A8\uFF0C\u65E0\u9700\u53CD\u590D\u683C\u5F0F\u5316\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/u-disk-boot",
       "publisher": "",
       "tags": [
-        "系统",
-        "U盘启动"
+        "\u7CFB\u7EDF",
+        "U\u76D8\u542F\u52A8"
       ],
-      "downloadUrl": "gc:Tools/其他工具/ventoy",
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/ventoy",
       "archVariants": [
         {
           "file": "Ventoy2Disk.exe",
@@ -1040,44 +1289,57 @@
           "arch": "ARM64"
         }
       ],
-      "version": 1
+      "version": 1,
+      "dir": "ventoy",
+      "launch": {
+        "x64": "ventoy/Ventoy2Disk.exe",
+        "arm64": "ventoy/altexe/Ventoy2Disk_ARM64.exe"
+      }
     },
     {
       "match": "WinDbg",
       "order": 76,
-      "description": "微软官方内核级调试器，用于驱动和系统级问题的深度调试分析。",
+      "description": "\u5FAE\u8F6F\u5B98\u65B9\u5185\u6838\u7EA7\u8C03\u8BD5\u5668\uFF0C\u7528\u4E8E\u9A71\u52A8\u548C\u7CFB\u7EDF\u7EA7\u95EE\u9898\u7684\u6DF1\u5EA6\u8C03\u8BD5\u5206\u6790\u3002",
       "publisher": "Microsoft",
       "tags": [
-        "系统",
-        "调试"
+        "\u7CFB\u7EDF",
+        "\u8C03\u8BD5"
       ],
-      "downloadUrl": "gc:Tools/其他工具/WinDbg",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/WinDbg",
+      "version": 1,
+      "dir": "WinDbg",
+      "launch": {
+        "x64": "WinDbg/windbg.exe"
+      }
     },
     {
       "match": "FPT64",
       "name": "FPT64",
       "order": 77,
-      "description": "Intel Flash Programming Tool 64 位版，用于刷写和备份 Intel 主板 BIOS/ME 固件。",
+      "description": "Intel Flash Programming Tool 64 \u4F4D\u7248\uFF0C\u7528\u4E8E\u5237\u5199\u548C\u5907\u4EFD Intel \u4E3B\u677F BIOS/ME \u56FA\u4EF6\u3002",
       "publisher": "Intel",
       "launchTarget": "fptw64.exe",
       "tags": [
-        "主板",
-        "BIOS刷写",
+        "\u4E3B\u677F",
+        "BIOS\u5237\u5199",
         "Intel"
       ],
-      "downloadUrl": "gc:Tools/显卡工具/FPT64",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u663E\u5361\u5DE5\u5177/FPT64",
+      "version": 1,
+      "dir": "FPT64",
+      "launch": {
+        "x64": "FPT64/fptw64.exe"
+      }
     },
     {
       "match": "FanControl",
       "order": 78,
-      "description": "开源风扇曲线控制工具，支持自定义风扇转速策略和多风扇联动控制。",
+      "description": "\u5F00\u6E90\u98CE\u6247\u66F2\u7EBF\u63A7\u5236\u5DE5\u5177\uFF0C\u652F\u6301\u81EA\u5B9A\u4E49\u98CE\u6247\u8F6C\u901F\u7B56\u7565\u548C\u591A\u98CE\u6247\u8054\u52A8\u63A7\u5236\u3002",
       "publisher": "Rem0o",
       "tags": [
-        "风扇",
-        "温控",
-        "开源"
+        "\u98CE\u6247",
+        "\u6E29\u63A7",
+        "\u5F00\u6E90"
       ],
       "downloadUrl": "gh:Rem0o/FanControl.Releases",
       "downloadFilter": "FanControl*_net_10_0.zip",
@@ -1086,12 +1348,12 @@
     {
       "match": "PowerToys",
       "order": 79,
-      "description": "微软官方系统增强工具集，包含窗口管理、颜色拾取、批量重命名、快捷键指南等实用功能。",
+      "description": "\u5FAE\u8F6F\u5B98\u65B9\u7CFB\u7EDF\u589E\u5F3A\u5DE5\u5177\u96C6\uFF0C\u5305\u542B\u7A97\u53E3\u7BA1\u7406\u3001\u989C\u8272\u62FE\u53D6\u3001\u6279\u91CF\u91CD\u547D\u540D\u3001\u5FEB\u6377\u952E\u6307\u5357\u7B49\u5B9E\u7528\u529F\u80FD\u3002",
       "publisher": "Microsoft",
       "tags": [
-        "系统",
-        "系统增强",
-        "微软官方"
+        "\u7CFB\u7EDF",
+        "\u7CFB\u7EDF\u589E\u5F3A",
+        "\u5FAE\u8F6F\u5B98\u65B9"
       ],
       "downloadUrl": "gh:microsoft/PowerToys",
       "downloadFilter": "PowerToysUserSetup*-x64.exe",
@@ -1100,72 +1362,88 @@
     {
       "match": "USBDeview",
       "order": 80,
-      "description": "USB 设备历史记录查看和管理工具，可查看所有曾连接的 USB 设备详情和供电信息。",
+      "description": "USB \u8BBE\u5907\u5386\u53F2\u8BB0\u5F55\u67E5\u770B\u548C\u7BA1\u7406\u5DE5\u5177\uFF0C\u53EF\u67E5\u770B\u6240\u6709\u66FE\u8FDE\u63A5\u7684 USB \u8BBE\u5907\u8BE6\u60C5\u548C\u4F9B\u7535\u4FE1\u606F\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/usbdeview",
       "publisher": "NirSoft",
       "tags": [
         "USB",
-        "设备管理",
-        "硬件检测"
+        "\u8BBE\u5907\u7BA1\u7406",
+        "\u786C\u4EF6\u68C0\u6D4B"
       ],
-      "downloadUrl": "gc:Tools/其他工具/USBDeview",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/USBDeview",
+      "version": 1,
+      "dir": "USBDeview",
+      "launch": {
+        "x64": "USBDeview/USBDeview.exe"
+      }
     },
     {
       "match": "USBTreeView",
       "order": 81,
-      "description": "USB 控制器拓扑结构查看工具，以树状图展示 USB 控制器、集线器和设备层级关系。",
+      "description": "USB \u63A7\u5236\u5668\u62D3\u6251\u7ED3\u6784\u67E5\u770B\u5DE5\u5177\uFF0C\u4EE5\u6811\u72B6\u56FE\u5C55\u793A USB \u63A7\u5236\u5668\u3001\u96C6\u7EBF\u5668\u548C\u8BBE\u5907\u5C42\u7EA7\u5173\u7CFB\u3002",
       "publisher": "Uwe Sieber",
       "tags": [
         "USB",
-        "拓扑",
-        "硬件检测"
+        "\u62D3\u6251",
+        "\u786C\u4EF6\u68C0\u6D4B"
       ],
-      "downloadUrl": "gc:Tools/其他工具/USBTreeView",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/USBTreeView",
+      "version": 1,
+      "dir": "USBTreeView",
+      "launch": {
+        "x64": "USBTreeView/UsbTreeView.exe"
+      }
     },
     {
       "match": "RAMMap",
       "order": 82,
-      "description": "物理内存分配详细查看工具，以多种视图展示内存使用、缓存和进程占用。",
+      "description": "\u7269\u7406\u5185\u5B58\u5206\u914D\u8BE6\u7EC6\u67E5\u770B\u5DE5\u5177\uFF0C\u4EE5\u591A\u79CD\u89C6\u56FE\u5C55\u793A\u5185\u5B58\u4F7F\u7528\u3001\u7F13\u5B58\u548C\u8FDB\u7A0B\u5360\u7528\u3002",
       "publisher": "Sysinternals",
       "tags": [
-        "内存",
-        "内存分析",
-        "系统工具"
+        "\u5185\u5B58",
+        "\u5185\u5B58\u5206\u6790",
+        "\u7CFB\u7EDF\u5DE5\u5177"
       ],
-      "downloadUrl": "gc:Tools/其他工具/RAMMap",
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/RAMMap",
       "version": 1,
-      "category": "其他工具",
+      "category": "\u5176\u4ED6\u5DE5\u5177",
       "categories": [
-        "内存工具"
-      ]
+        "\u5185\u5B58\u5DE5\u5177"
+      ],
+      "dir": "RAMMap",
+      "launch": {
+        "x64": "RAMMap/RAMMap.exe"
+      }
     },
     {
       "match": "Autoruns",
       "order": 83,
-      "description": "开机启动项和自注册管理工具，可管理所有自启动位置包括驱动、服务和计划任务。",
+      "description": "\u5F00\u673A\u542F\u52A8\u9879\u548C\u81EA\u6CE8\u518C\u7BA1\u7406\u5DE5\u5177\uFF0C\u53EF\u7BA1\u7406\u6240\u6709\u81EA\u542F\u52A8\u4F4D\u7F6E\u5305\u62EC\u9A71\u52A8\u3001\u670D\u52A1\u548C\u8BA1\u5212\u4EFB\u52A1\u3002",
       "tutorialUrl": "https://tubawinui3.cn/tutorials/autoruns",
       "publisher": "Sysinternals",
       "tags": [
-        "系统",
-        "启动项",
-        "系统优化"
+        "\u7CFB\u7EDF",
+        "\u542F\u52A8\u9879",
+        "\u7CFB\u7EDF\u4F18\u5316"
       ],
-      "downloadUrl": "gc:Tools/其他工具/Autoruns",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/Autoruns",
+      "version": 1,
+      "dir": "Autoruns",
+      "launch": {
+        "x64": "Autoruns/Autoruns.exe"
+      }
     },
     {
       "match": "Procmon",
       "order": 84,
-      "description": "实时进程活动监控工具，监控文件、注册表、网络和进程/线程活动，排查系统问题利器。",
+      "description": "\u5B9E\u65F6\u8FDB\u7A0B\u6D3B\u52A8\u76D1\u63A7\u5DE5\u5177\uFF0C\u76D1\u63A7\u6587\u4EF6\u3001\u6CE8\u518C\u8868\u3001\u7F51\u7EDC\u548C\u8FDB\u7A0B/\u7EBF\u7A0B\u6D3B\u52A8\uFF0C\u6392\u67E5\u7CFB\u7EDF\u95EE\u9898\u5229\u5668\u3002",
       "publisher": "Sysinternals",
       "tags": [
-        "系统",
-        "进程监控",
-        "系统诊断"
+        "\u7CFB\u7EDF",
+        "\u8FDB\u7A0B\u76D1\u63A7",
+        "\u7CFB\u7EDF\u8BCA\u65AD"
       ],
-      "downloadUrl": "gc:Tools/其他工具/ProcessMonitor",
+      "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/ProcessMonitor",
       "archVariants": [
         {
           "file": "Procmon.exe",
@@ -1180,20 +1458,25 @@
           "arch": "ARM64"
         }
       ],
-      "version": 1
+      "version": 1,
+      "dir": "ProcessMonitor",
+      "launch": {
+        "x64": "ProcessMonitor/Procmon.exe",
+        "arm64": "ProcessMonitor/Procmon64a.exe"
+      }
     },
     {
       "match": "BOOTICE",
       "order": 85,
-      "description": "磁盘引导扇区管理工具，支持 MBR/GPT 分区表编辑、引导记录备份恢复和 U盘启动制作。",
+      "description": "\u78C1\u76D8\u5F15\u5BFC\u6247\u533A\u7BA1\u7406\u5DE5\u5177\uFF0C\u652F\u6301 MBR/GPT \u5206\u533A\u8868\u7F16\u8F91\u3001\u5F15\u5BFC\u8BB0\u5F55\u5907\u4EFD\u6062\u590D\u548C U\u76D8\u542F\u52A8\u5236\u4F5C\u3002",
       "publisher": "Pauly",
       "tags": [
-        "硬盘",
-        "引导扇区",
+        "\u786C\u76D8",
+        "\u5F15\u5BFC\u6247\u533A",
         "MBR",
         "GPT"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/BOOTICE",
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/BOOTICE",
       "archVariants": [
         {
           "file": "BOOTICEx86_2016.06.17_v1.3.4.0.exe",
@@ -1204,406 +1487,440 @@
           "arch": "x64"
         }
       ],
-      "version": 1
+      "version": 1,
+      "dir": "BOOTICE",
+      "launch": {
+        "x64": "BOOTICE/BOOTICEx64_2016.06.17_v1.3.4.0.exe"
+      }
     },
     {
       "match": "FreeMove",
       "order": 86,
-      "description": "已安装程序移动工具，可将已安装的软件从 C 盘移动到其他分区而不破坏快捷方式和注册表链接。",
+      "description": "\u5DF2\u5B89\u88C5\u7A0B\u5E8F\u79FB\u52A8\u5DE5\u5177\uFF0C\u53EF\u5C06\u5DF2\u5B89\u88C5\u7684\u8F6F\u4EF6\u4ECE C \u76D8\u79FB\u52A8\u5230\u5176\u4ED6\u5206\u533A\u800C\u4E0D\u7834\u574F\u5FEB\u6377\u65B9\u5F0F\u548C\u6CE8\u518C\u8868\u94FE\u63A5\u3002",
       "publisher": "ImbaSoft",
       "tags": [
-        "硬盘",
-        "软件迁移",
-        "分区"
+        "\u786C\u76D8",
+        "\u8F6F\u4EF6\u8FC1\u79FB",
+        "\u5206\u533A"
       ],
-      "downloadUrl": "gc:Tools/硬盘工具/FreeMove",
-      "version": 1
+      "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/FreeMove",
+      "version": 1,
+      "dir": "FreeMove",
+      "launch": {
+        "x64": "FreeMove/FreeMove.exe"
+      }
     },
     {
       "match": "RoboCopyEx",
       "order": 88,
-      "description": "取代 Windows 自带复制和粘贴的高性能文件复制工具",
+      "description": "\u53D6\u4EE3 Windows \u81EA\u5E26\u590D\u5236\u548C\u7C98\u8D34\u7684\u9AD8\u6027\u80FD\u6587\u4EF6\u590D\u5236\u5DE5\u5177",
       "publisher": "RoboCopyEx",
       "tags": [
-        "文件复制",
-        "文件管理"
+        "\u6587\u4EF6\u590D\u5236",
+        "\u6587\u4EF6\u7BA1\u7406"
       ],
-      "version": 1
+      "version": 1,
+      "dir": "RoboCopyEx",
+      "launch": {
+        "x64": "RoboCopyEx/RoboCopyEx Installer.exe"
+      }
     },
     {
-      "match": "360驱动大师",
+      "match": "360\u9A71\u52A8\u5927\u5E08",
       "order": 89,
-      "description": "360 驱动大师纯净版，自动检测、安装和更新电脑硬件驱动。",
-      "publisher": "奇虎360",
+      "description": "360 \u9A71\u52A8\u5927\u5E08\u7EAF\u51C0\u7248\uFF0C\u81EA\u52A8\u68C0\u6D4B\u3001\u5B89\u88C5\u548C\u66F4\u65B0\u7535\u8111\u786C\u4EF6\u9A71\u52A8\u3002",
+      "publisher": "\u5947\u864E360",
       "tags": [
-        "驱动",
-        "驱动更新",
-        "硬件检测"
+        "\u9A71\u52A8",
+        "\u9A71\u52A8\u66F4\u65B0",
+        "\u786C\u4EF6\u68C0\u6D4B"
       ],
       "version": 1
     },
     {
-      "match": ".NET环境补全",
+      "match": ".NET\u73AF\u5883\u8865\u5168",
       "builtin": "dotnet-completion",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "Hosts编辑器",
+      "match": "Hosts\u7F16\u8F91\u5668",
       "builtin": "hosts-editor",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "UniGetUI包管理器",
+      "match": "UniGetUI\u5305\u7BA1\u7406\u5668",
       "builtin": "unigetui",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "WiFi密码查看",
+      "match": "WiFi\u5BC6\u7801\u67E5\u770B",
       "builtin": "wifi-password",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "Windows镜像",
+      "match": "Windows\u955C\u50CF",
       "builtin": "windows-image",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "右键菜单管理",
+      "match": "\u53F3\u952E\u83DC\u5355\u7BA1\u7406",
       "builtin": "context-menu-mgr",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "后台节流省电",
+      "match": "\u540E\u53F0\u8282\u6D41\u7701\u7535",
       "builtin": "energy-star",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "垃圾清理",
+      "match": "\u5783\u573E\u6E05\u7406",
       "builtin": "space-cleanup",
       "categories": [
-        "系统工具",
-        "其他工具"
+        "\u7CFB\u7EDF\u5DE5\u5177",
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "局域网文件分享",
+      "match": "\u5C40\u57DF\u7F51\u6587\u4EF6\u5206\u4EAB",
       "builtin": "lan-file-share",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "常用软件",
+      "match": "\u5E38\u7528\u8F6F\u4EF6",
       "builtin": "winget-store",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "服务网点查询",
+      "match": "\u670D\u52A1\u7F51\u70B9\u67E5\u8BE2",
       "builtin": "service-center",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "游戏防晕3D",
+      "match": "\u6E38\u620F\u9632\u66553D",
       "builtin": "anti-motion-sickness",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "电池分析",
+      "match": "\u7535\u6C60\u5206\u6790",
       "builtin": "battery-analyzer",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "电脑使用教程",
+      "match": "\u7535\u8111\u4F7F\u7528\u6559\u7A0B",
       "builtin": "pc-tutorial",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "硬件伪装",
+      "match": "\u786C\u4EF6\u4F2A\u88C5",
       "builtin": "hardware-spoofer",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "插件",
+      "match": "\u63D2\u4EF6",
       "builtin": "plugins",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "端口查看器",
+      "match": "\u7AEF\u53E3\u67E5\u770B\u5668",
       "builtin": "port-viewer",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "网络测速",
+      "match": "\u7F51\u7EDC\u6D4B\u901F",
       "builtin": "speed-test",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "网络调度器",
+      "match": "\u7F51\u7EDC\u8C03\u5EA6\u5668",
       "builtin": "network-adapter-proxy",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "视频处理",
+      "match": "\u89C6\u9891\u5904\u7406",
       "builtin": "format-converter",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "窗口管理",
+      "match": "\u7A97\u53E3\u7BA1\u7406",
       "builtin": "window-manager",
-      "categories": [ "游戏工具" ]
+      "categories": [
+        "\u6E38\u620F\u5DE5\u5177"
+      ]
     },
     {
-      "match": "证书禁用",
+      "match": "\u8BC1\u4E66\u7981\u7528",
       "builtin": "cert-block",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "键盘测试",
+      "match": "\u952E\u76D8\u6D4B\u8BD5",
       "builtin": "keyboard-test",
       "categories": [
-        "外设工具"
+        "\u5916\u8BBE\u5DE5\u5177"
       ]
     },
     {
       "match": "y-cruncher",
-      "category": "烤鸡工具",
+      "category": "\u70E4\u9E21\u5DE5\u5177",
       "categories": [
-        "处理器工具"
+        "\u5904\u7406\u5668\u5DE5\u5177"
       ]
     },
     {
-      "match": "性能跑分",
+      "match": "\u6027\u80FD\u8DD1\u5206",
       "builtin": "performance-benchmark",
       "categories": [
-        "处理器工具"
+        "\u5904\u7406\u5668\u5DE5\u5177"
       ]
     },
     {
-      "match": "屏幕工具",
+      "match": "\u5C4F\u5E55\u5DE5\u5177",
       "builtin": "display-tools",
       "categories": [
-        "显示器工具"
+        "\u663E\u793A\u5668\u5DE5\u5177"
       ]
     },
     {
-      "match": "屏幕坏点检测",
+      "match": "\u5C4F\u5E55\u574F\u70B9\u68C0\u6D4B",
       "builtin": "screen-test",
       "categories": [
-        "显示器工具"
+        "\u663E\u793A\u5668\u5DE5\u5177"
       ]
     },
     {
       "match": "tm5",
-      "category": "内存工具",
+      "category": "\u5185\u5B58\u5DE5\u5177",
       "categories": [
-        "烤鸡工具"
-      ]
+        "\u70E4\u9E21\u5DE5\u5177"
+      ],
+      "dir": "tm5",
+      "launch": {
+        "x64": "tm5/TM5.exe"
+      }
     },
     {
-      "match": "一键双烤",
+      "match": "\u4E00\u952E\u53CC\u70E4",
       "builtin": "stress-test",
       "categories": [
-        "烤鸡工具"
+        "\u70E4\u9E21\u5DE5\u5177"
       ]
     },
     {
-      "match": "快速验机",
+      "match": "\u5FEB\u901F\u9A8C\u673A",
       "builtin": "quick-device-check",
       "categories": [
-        "综合检测"
+        "\u7EFC\u5408\u68C0\u6D4B"
       ]
     },
     {
-      "match": "性能排行",
+      "match": "\u6027\u80FD\u6392\u884C",
       "builtin": "performance-ranking",
       "categories": [
-        "综合检测"
+        "\u7EFC\u5408\u68C0\u6D4B"
       ]
     },
     {
       "match": "Geek Uninstaller",
-      "category": "其他工具"
+      "category": "\u5176\u4ED6\u5DE5\u5177",
+      "dir": "Geek Uninstaller",
+      "launch": {
+        "x64": "Geek Uninstaller/Geek Uninstaller.exe"
+      }
     },
     {
       "match": "procexp",
-      "category": "其他工具"
+      "category": "\u5176\u4ED6\u5DE5\u5177",
+      "dir": "procexp",
+      "launch": {
+        "x64": "procexp/procexp.exe"
+      }
     },
     {
-      "match": "磁盘健康",
+      "match": "\u78C1\u76D8\u5065\u5EB7",
       "builtin": "disk-health",
       "categories": [
-        "硬盘工具"
+        "\u786C\u76D8\u5DE5\u5177"
       ]
     },
     {
-      "match": "游戏监控",
+      "match": "\u6E38\u620F\u76D1\u63A7",
       "builtin": "game-monitor",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "记录查看",
+      "match": "\u8BB0\u5F55\u67E5\u770B",
       "builtin": "game-monitor-records",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "游戏联机助手",
+      "match": "\u6E38\u620F\u8054\u673A\u52A9\u624B",
       "builtin": "game-tunnel",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "网络优化",
+      "match": "\u7F51\u7EDC\u4F18\u5316",
       "builtin": "network-optimize",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "常用官网",
+      "match": "\u5E38\u7528\u5B98\u7F51",
       "builtin": "official-websites",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "流氓软件的克星",
+      "match": "\u6D41\u6C13\u8F6F\u4EF6\u7684\u514B\u661F",
       "builtin": "rogue-cleaner",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "运行库修复",
+      "match": "\u8FD0\u884C\u5E93\u4FEE\u590D",
       "builtin": "runtime-repair",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "恶意软件沙盒",
+      "match": "\u6076\u610F\u8F6F\u4EF6\u6C99\u76D2",
       "builtin": "sandboxie",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "启动项管理",
+      "match": "\u542F\u52A8\u9879\u7BA1\u7406",
       "builtin": "startup-manager",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "流量监控器",
+      "match": "\u6D41\u91CF\u76D1\u63A7\u5668",
       "builtin": "traffic-monitor",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "毒蘑菇测试",
+      "match": "\u6BD2\u8611\u83C7\u6D4B\u8BD5",
       "builtin": "volume-shader-test",
       "categories": [
-        "显卡工具"
+        "\u663E\u5361\u5DE5\u5177"
       ]
     },
     {
-      "match": "Windows 隐藏功能",
+      "match": "Windows \u9690\u85CF\u529F\u80FD",
       "builtin": "windows-feature",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "电子文盲测试",
+      "match": "\u7535\u5B50\u6587\u76F2\u6D4B\u8BD5",
       "builtin": "digital-literacy-test",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "时间同步",
+      "match": "\u65F6\u95F4\u540C\u6B65",
       "builtin": "time-sync",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "文件占用查看",
+      "match": "\u6587\u4EF6\u5360\u7528\u67E5\u770B",
       "builtin": "file-locksmith",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "环境变量",
+      "match": "\u73AF\u5883\u53D8\u91CF",
       "builtin": "environment-variables",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
     {
-      "match": "连接手机",
+      "match": "\u8FDE\u63A5\u624B\u673A",
       "builtin": "phone-link",
       "categories": [
-        "网络工具"
+        "\u7F51\u7EDC\u5DE5\u5177"
       ]
     },
     {
-      "match": "AI助手",
+      "match": "AI\u52A9\u624B",
       "builtin": "ai-assistant",
-      "categories": ["其他工具"]
+      "categories": [
+        "\u5176\u4ED6\u5DE5\u5177"
+      ]
     },
     {
-      "match": "本地AI试炼场",
+      "match": "\u672C\u5730AI\u8BD5\u70BC\u573A",
       "builtin": "ai-playground",
       "categories": [
-        "其他工具"
+        "\u5176\u4ED6\u5DE5\u5177"
       ]
     },
-    { "match": "网站加速", "builtin": "website-acceleration", "categories": ["网络工具"] }
+    {
+      "match": "\u7F51\u7AD9\u52A0\u901F",
+      "builtin": "website-acceleration",
+      "categories": [
+        "\u7F51\u7EDC\u5DE5\u5177"
+      ]
+    }
   ]
 }

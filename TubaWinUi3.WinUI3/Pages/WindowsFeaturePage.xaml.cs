@@ -55,6 +55,8 @@ public sealed partial class WindowsFeaturePage : Page
     public WindowsFeaturePage()
     {
         InitializeComponent();
+        // 已有的「当前未以管理员身份运行」提示条补上提权重启按钮
+        NotAdminBar.ActionButton = TubaWinUi3.Controls.AdminGateBar.CreateRestartButton();
         _visibleRows = new FeatureIncrementalCollection(_rows, DispatcherQueue);
         FeatureList.ItemsSource = _visibleRows;
     }

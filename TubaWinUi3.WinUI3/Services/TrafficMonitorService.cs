@@ -222,9 +222,31 @@ public static class TrafficMonitorService
 
     public static bool IsRunning => _cts is not null;
 
+    /// <summary>当前采样网卡（未运行 = -1）：接管方据此跳过同网卡重启，避免采样断口。</summary>
+    public static int ActiveAdapterIndex => _cts is not null ? _activeAdapterIndex : -1;
+
+    private static int _activeAdapterIndex = -1;
+
+    /// <summary>设置键：关闭窗口/离开页面后继续后台监控与记录（托盘常驻）。默认关闭 = 关闭即停止。</summary>
+    public const string KeepBackgroundSettingKey = "TrafficMonitorKeepBackground";
+
+    /// <summary>「关闭后继续后台监控」开关当前值。</summary>
+    public static bool KeepBackgroundOnClose => AppSettings.GetBool(KeepBackgroundSettingKey, false);
+
+    /// <summary>记录器放在服务层：页面关闭/导航走后台记录不中断，重开页面继续回放与导出。</summary>
+    public static TrafficSnapshotRecorder Recorder { get; } = new();
+
+    /// <summary>记录开关（服务层）：页面「开始记录」按钮只翻转它并刷新 UI。</summary>
+    public static bool IsRecording { get; set; }
+
+    /// <summary>纯判据：关闭时是否应转后台常驻（开关开 + 采样在跑 + 尚未在后台）。</summary>
+    internal static bool ShouldEnterBackgroundOnClose(bool keepEnabled, bool isRunning, bool isLiteMode)
+        => keepEnabled && isRunning && !isLiteMode;
+
     public static void Start(int ifIndex)
     {
         Stop();
+        _activeAdapterIndex = ifIndex;
         _cts = new CancellationTokenSource();
         var token = _cts.Token;
 
@@ -310,6 +332,7 @@ public static class TrafficMonitorService
                         Connections = conns
                     };
 
+                    if (IsRecording) Recorder.Add(sample);
                     if (!token.IsCancellationRequested)
                         try { Tick?.Invoke(sample); } catch { }
                 }
@@ -324,6 +347,7 @@ public static class TrafficMonitorService
         _cts?.Cancel();
         _cts?.Dispose();
         _cts = null;
+        _activeAdapterIndex = -1;
     }
 
     internal static long CalculateRate(long deltaBytes, double elapsedSeconds)

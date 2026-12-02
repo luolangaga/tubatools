@@ -99,6 +99,12 @@ public sealed partial class UpdateBanner : UserControl
     {
         if (_isDownloaded)
         {
+            if (UpdateService.PendingUpdateIsPortableArchive())
+            {
+                await InstallPortableUpdateAsync();
+                return;
+            }
+
             ActionButton.IsEnabled = false;
             try { if (await UpdateService.LaunchUpdateFromItem()) return; }
             finally { ActionButton.IsEnabled = true; }
@@ -122,22 +128,143 @@ public sealed partial class UpdateBanner : UserControl
         }
     }
 
-    /// <summary>更新安装包无法启动时的恢复对话框：重新下载 / 打开下载文件夹 / 关闭。</summary>
+    /// <summary>
+    /// 便携版更新（Issue #281）：旧流程只打开下载文件夹，用户会对着仍在运行的程序解压覆盖——
+    /// 被占用的 exe/DLL 换不掉、其余文件已经更新，安装目录留下半套文件，下次启动直接 XamlParseException。
+    /// 现在由程序解压到受保护的暂存目录，等本进程退出后覆盖安装目录并自动重启。
+    /// </summary>
+    private async Task InstallPortableUpdateAsync()
+    {
+        if (!await ConfirmPortableUpdateAsync()) return;
+
+        ActionButton.IsEnabled = false;
+        ActionButton.Content = LocalizationService.L("UpdateBanner_PortablePreparing", "正在准备更新…");
+        BannerText.Text = LocalizationService.L("UpdateBanner_PortablePreparingHint",
+            "正在解压新版本，完成后程序将退出并自动重新打开");
+        BannerText.Visibility = Visibility.Visible;
+        try
+        {
+            if (await UpdateService.TryApplyPortableUpdateAsync())
+            {
+                // 脚本已在等本进程退出；必须走 App.RequestExit，「最小化到托盘」才不会被当成隐藏。
+                App.RequestExit();
+                return;
+            }
+        }
+        finally
+        {
+            ActionButton.IsEnabled = true;
+            ActionButton.Content = LocalizationService.L("UpdateBanner_InstallButton", "立即安装");
+        }
+
+        await ShowPortableFallbackDialogAsync(UpdateService.LastLaunchError);
+    }
+
+    private async Task<bool> ConfirmPortableUpdateAsync()
+    {
+        try
+        {
+            var dialog = new FluentContentDialog
+            {
+                Title = LocalizationService.L("UpdateBanner_PortableTitle", "便携版更新"),
+                Content = new TextBlock
+                {
+                    Text = LocalizationService.L("UpdateBanner_PortableConfirm",
+                        "工具箱将先退出，再把新版本解压覆盖到当前安装目录，完成后自动重新打开。\n" +
+                        "更新期间请不要手动解压或关闭窗口，否则新旧文件会混在一起。"),
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 420
+                },
+                PrimaryButtonText = LocalizationService.L("UpdateBanner_PortableStart", "退出并更新"),
+                CloseButtonText = LocalizationService.L("Common_Cancel", "取消"),
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = XamlRoot,
+                RequestedTheme = ThemeService.CurrentElementTheme
+            };
+            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>自动更新准备失败时的退路：退出程序后手动解压，或重新下载。</summary>
+    private async Task ShowPortableFallbackDialogAsync(string? reason)
+    {
+        try
+        {
+            var message = (string.IsNullOrWhiteSpace(reason)
+                              ? "自动更新没能准备好。"
+                              : "自动更新没能准备好：" + reason) +
+                          "\n\n可以退出程序后，把更新压缩包解压覆盖到安装目录；也可以重新下载后再试。";
+
+            var dialog = new FluentContentDialog
+            {
+                Title = LocalizationService.L("UpdateBanner_PortableFallbackTitle", "自动更新失败"),
+                Content = new TextBlock
+                {
+                    Text = message,
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 420
+                },
+                PrimaryButtonText = LocalizationService.L("UpdateBanner_ExitAndOpenFolder", "退出并打开文件夹"),
+                SecondaryButtonText = LocalizationService.L("UpdateBanner_RedownloadButton", "重新下载"),
+                CloseButtonText = LocalizationService.L("Common_Close", "关闭"),
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = XamlRoot,
+                RequestedTheme = ThemeService.CurrentElementTheme
+            };
+
+            var result = await dialog.ShowAsync();
+
+            if (result == ContentDialogResult.Primary)
+            {
+                UpdateService.OpenUpdateFolder();
+                App.RequestExit();
+            }
+            else if (result == ContentDialogResult.Secondary)
+            {
+                UpdateService.ClearPendingUpdate();
+                if (_updateInfo is not null)
+                {
+                    var item = UpdateService.AutoDownloadUpdate(_updateInfo);
+                    if (item is not null)
+                    {
+                        ShowDownloading();
+                        item.PropertyChanged += OnDownloadItemPropertyChanged;
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // 对话框自身异常不影响主流程
+        }
+    }
+
+    /// <summary>更新安装包无法启动时的恢复对话框：重新下载 / 退出并打开下载文件夹 / 关闭。</summary>
     private async Task ShowLaunchFailedDialogAsync()
     {
         try
         {
+            var message = string.IsNullOrWhiteSpace(UpdateService.LastLaunchError)
+                ? LocalizationService.L("UpdateBanner_LaunchFailedMessage", "更新安装包已被移除或损坏（可能受安全软件、清理工具或磁盘错误影响），无法启动。请重新下载后再安装。")
+                : LocalizationService.L("UpdateBanner_LaunchFailedReason", "更新包无法启动。") +
+                  "\n\n" + UpdateService.LastLaunchError +
+                  "\n\n请重新下载后再安装；若要手动覆盖，请先退出工具箱再解压。";
+
             var dialog = new TubaWinUi3.Controls.FluentContentDialog
             {
                 Title = LocalizationService.L("UpdateBanner_LaunchFailedTitle", "更新文件不可用"),
                 Content = new TextBlock
                 {
-                    Text = LocalizationService.L("UpdateBanner_LaunchFailedMessage", "更新安装包已被移除或损坏（可能受安全软件、清理工具或磁盘错误影响），无法启动。请重新下载后再安装。"),
+                    Text = message,
                     TextWrapping = TextWrapping.Wrap,
                     MaxWidth = 400
                 },
                 PrimaryButtonText = LocalizationService.L("UpdateBanner_RedownloadButton", "重新下载"),
-                SecondaryButtonText = LocalizationService.L("UpdateBanner_OpenFolderButton", "打开下载文件夹"),
+                SecondaryButtonText = LocalizationService.L("UpdateBanner_ExitAndOpenFolder", "退出并打开文件夹"),
                 CloseButtonText = LocalizationService.L("Common_Close", "关闭"),
                 DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = XamlRoot,
@@ -162,6 +289,7 @@ public sealed partial class UpdateBanner : UserControl
             else if (result == ContentDialogResult.Secondary)
             {
                 UpdateService.OpenUpdateFolder();
+                App.RequestExit();
             }
         }
         catch

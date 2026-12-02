@@ -36,6 +36,7 @@ public partial class App : Application
 
     public App()
     {
+        Services.StartupTiming.Mark("App ctor start");
         Environment.SetEnvironmentVariable("MICROSOFT_WINDOWSAPPRUNTIME_BASE_DIRECTORY", AppContext.BaseDirectory);
 
         // 切勿设置 WEBVIEW2_USER_DATA_FOLDER：它优先级高于一切，会覆盖进程内所有 WebView2 环境
@@ -44,6 +45,7 @@ public partial class App : Application
         // null 环境，不抛异常），表现为页面收不到消息、内容区空白。工具箱自己的 WebView2 统一经
         // WebView2EnvironmentService.GetAsync() 指定可写目录（%LocalAppData%\TubaWinUi3\WebView2）。
         InitializeComponent();
+        Services.StartupTiming.Mark("ctor: InitializeComponent done");
 
         // The computer-use MCP bridge is a stdio proxy: no settings, telemetry, UI or mutex.
         if (Services.AiAgent.ComputerUseMcpProxy.IsInvocation(Environment.GetCommandLineArgs()))
@@ -65,6 +67,7 @@ public partial class App : Application
         ConfigManager.EnsurePackagedDefaultLocation();
 
         AppSettings.Load();
+        Services.StartupTiming.Mark("ctor: AppSettings.Load done");
 
         // 匿名遥测（在线用户统计 + 错误日志）：默认开启，可在设置中关闭。
         // 初始化只构建对象、不做网络等待，上传全在后台进行，失败静默落盘续传。
@@ -72,6 +75,7 @@ public partial class App : Application
 
         // 界面语言必须在任何打了 Uid 的控件创建前就绪（MainWindow 在 OnLaunched 里创建）。
         LocalizationService.Initialize();
+        Services.StartupTiming.Mark("ctor: Localization done");
         // 旧版本把「逐次确认」当成默认写进了设置；默认应为全部权限，这里只修正一次。
         Services.AiAgent.AgentPermissionPolicy.MigrateLegacyDefault();
         AiProviderStore.SaveFailed += QueueProviderNotice;
@@ -79,16 +83,19 @@ public partial class App : Application
 
         // 通知身份（图吧工具箱）与点击回跳注册必须早于任何 Toast；工具包通知激活通道一并订阅。
         PhoneLinkNotifier.EnsureRegistered();
+        Services.StartupTiming.Mark("ctor: PhoneLink registered");
         try { Microsoft.Toolkit.Uwp.Notifications.ToastNotificationManagerCompat.OnActivated += OnToolkitToastActivated; } catch { }
 
         // 「关闭主窗口 → 最小化到系统托盘」：注销/关机时必须放行关闭，否则会拖住系统注销
         CloseToTrayService.AttachSessionEndingWatch();
 
         BuiltinToolRegistry.RegisterDefaults();
+        Services.StartupTiming.Mark("ctor: BuiltinRegistry done");
 
         AppDomain.CurrentDomain.UnhandledException += OnUnhandledException;
         TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
         UnhandledException += OnWinUIUnhandledException;
+        Services.StartupTiming.Mark("App ctor end");
     }
 
     private static int _providerNoticePending;
@@ -231,6 +238,7 @@ public partial class App : Application
 
     private void OnLaunchedCore(LaunchActivatedEventArgs args)
     {
+        Services.StartupTiming.Mark("OnLaunchedCore start");
         // 流氓软件的克星「安全增强菜单 - 复制完整路径」配方通过 --copy-path <路径>
         // 唤醒本程序复制路径到剪贴板（后台模式，不显示主窗口）。
         var cmdLine = Environment.GetCommandLineArgs();
@@ -453,17 +461,43 @@ public partial class App : Application
             return;
         }
 
+        // ETW 会话不随进程强杀回收：上次崩溃/被杀遗留的采样会话会占住内核采样通道，
+        // 让本次核心分析以 0x800705AA 失败并被误报成权限问题。启动时清一次（只动本程序死进程）。
+        try { Services.ResourceMonitor.CpuCoreAttributionService.CleanStaleCoreProfileSessions(); } catch { }
+        try { Services.ResourceMonitor.WorkingSetTrimmer.AttachIdleWatch(); } catch { }
+
         // 插件安全模式：命令行/上次选择一次性判定，并记下「本次尚未干净退出」。
         // 必须早于任何插件加载；恢复提示弹窗要等主窗口出来（没有 XamlRoot 弹不了），
         // 因此真正的加载在下面创建窗口、问过用户之后才开始。
         Services.Plugins.PluginSafeMode.Initialize(cmdLine);
 
+        Services.StartupTiming.Mark("before MainWindow");
         _window = new MainWindow();
-        Services.AgentCli.AgentQueryBroker.StartForMainInstance();
-        _window.Activate();
-
-        // 登录自启 + 隐藏界面：立刻收起窗口，只留托盘；后续加载照常进行，点托盘即可打开。
-        if (IsHiddenStartup) _window.HideToTrayOnStartup();
+        Services.StartupTiming.Mark("MainWindow constructed");
+        if (IsHiddenStartup)
+        {
+            // 登录自启 + 隐藏界面 = 原生后台启动：WinUI 窗口在 Activate 之前不会显示，
+            // 这里索性不 Activate，直接注册托盘入口。旧写法「先 Activate 再 Hide」会让窗口
+            // 在登录时亮一下再收起（闪屏），这里从根上不产生首帧。
+            _window.StartHidden();
+            Services.StartupTiming.Mark("started hidden (window never shown)");
+        }
+        else
+        {
+            _window.Activate();
+            Services.StartupTiming.Mark("Activate called");
+        }
+        if (Services.StartupTiming.IsEnabled && !IsHiddenStartup && _window.Content is FrameworkElement timingRoot)
+        {
+            void OnFirstFrameLoaded(object s, RoutedEventArgs e)
+            {
+                timingRoot.Loaded -= OnFirstFrameLoaded;
+                Services.StartupTiming.Mark("first Content.Loaded (first frame)");
+                Services.StartupTiming.Flush();
+            }
+            if (timingRoot.IsLoaded) { Services.StartupTiming.Mark("first Content.Loaded (already)"); Services.StartupTiming.Flush(); }
+            else timingRoot.Loaded += OnFirstFrameLoaded;
+        }
 
         // 上次异常退出 → 在加载任何插件之前询问是否以安全模式启动。
         // 这一步必须在 UI 线程上等弹窗结果，所以加载被拆成「窗口可用后才开始」。
@@ -484,37 +518,48 @@ public partial class App : Application
             }
         }
         else Services.Plugins.PluginManager.StartPlugins();
-        Services.AiAgent.ComputerControlService.Attach(_window);
-        Services.AiAgent.AiBrowserHostService.Start(_window);
         ToolItem.SetUIDispatcher(_window.DispatcherQueue);
-
-        // 「关闭时最小化到系统托盘」已开启的用户，启动即注册托盘图标（不等第一次关闭窗口）
-        CloseToTrayService.EnsureTrayIconForEnabledSetting();
-
-        // 连接手机：订阅消息/任务事件弹原生通知、注册 Toast 点击回跳、监听激活请求。
-        PhoneLinkNotifier.Initialize();
-        PhoneLinkActivation.StartWatcher(req => _window?.DispatcherQueue.TryEnqueue(() => OpenPhoneLinkActivation(req)));
-        // 单实例激活转发：监听重复启动进程写入的意图文件，唤醒窗口并按意图导航。
-        SingleInstanceService.StartWatcher(req => _window?.DispatcherQueue.TryEnqueue(() => ActivateExisting(req)));
-        if (PhoneLinkActivation.HasPending)
-            _window.DispatcherQueue.TryEnqueue(() => OpenPhoneLinkActivation(null));
         // 首次连接授权：配对成功但是本机未批准过的设备时，弹窗请用户确认。
         PhoneLinkService.PairApprovalHandler = RequestPairApprovalAsync;
-        // 游戏自动监控已内置到主程序：只要开关开启，主程序启动后就常驻轮询信号文件。
-        if (Services.ActiveIntercept.GameMonitorAutoService.IsEnabled)
-            Services.GameOverlayAutoService.Instance.Start();
 
-        // 环境变量页要靠窗口子类化才能收到外部程序的 WM_SETTINGCHANGE；
-        // 装不上只是少个提示，绝不能因此让启动失败。
-        try
+        // 首帧后再挂接非必需服务：Activate() 只是把首次渲染排进 dispatcher 队列，紧随其后的同步
+        // 调用原本会抢在首帧绘制之前执行。AI 控制/浏览器宿主、手机通知与激活监听、单实例转发监听、
+        // 托盘图标、游戏自动监控、环境变量监听都不影响首帧，降到低优先级队列让窗口先画出来。
+        // 单实例/手机监听启动时会先消费积压文件，延后一帧不会丢激活请求。
+        var startupWindow = _window;
+        startupWindow.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
-            Services.EnvVars.EnvironmentChangeWatcher.EnsureInstalled(
-                WinRT.Interop.WindowNative.GetWindowHandle(_window));
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"[EnvVars] 环境变量变更监听安装失败: {ex.Message}");
-        }
+            if (IsExiting) return;
+            Services.AgentCli.AgentQueryBroker.StartForMainInstance();
+            Services.AiAgent.ComputerControlService.Attach(startupWindow);
+            Services.AiAgent.AiBrowserHostService.Start(startupWindow);
+
+            // 「关闭时最小化到系统托盘」已开启的用户，启动即注册托盘图标（不等第一次关闭窗口）
+            CloseToTrayService.EnsureTrayIconForEnabledSetting();
+
+            // 连接手机：订阅消息/任务事件弹原生通知、注册 Toast 点击回跳、监听激活请求。
+            PhoneLinkNotifier.Initialize();
+            PhoneLinkActivation.StartWatcher(req => startupWindow.DispatcherQueue.TryEnqueue(() => OpenPhoneLinkActivation(req)));
+            // 单实例激活转发：监听重复启动进程写入的意图文件，唤醒窗口并按意图导航。
+            SingleInstanceService.StartWatcher(req => startupWindow.DispatcherQueue.TryEnqueue(() => ActivateExisting(req)));
+            if (PhoneLinkActivation.HasPending)
+                startupWindow.DispatcherQueue.TryEnqueue(() => OpenPhoneLinkActivation(null));
+            // 游戏自动监控已内置到主程序：只要开关开启，主程序启动后就常驻轮询信号文件。
+            if (Services.ActiveIntercept.GameMonitorAutoService.IsEnabled)
+                Services.GameOverlayAutoService.Instance.Start();
+
+            // 环境变量页要靠窗口子类化才能收到外部程序的 WM_SETTINGCHANGE；
+            // 装不上只是少个提示，绝不能因此让启动失败。
+            try
+            {
+                Services.EnvVars.EnvironmentChangeWatcher.EnsureInstalled(
+                    WinRT.Interop.WindowNative.GetWindowHandle(startupWindow));
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[EnvVars] 环境变量变更监听安装失败: {ex.Message}");
+            }
+        });
 
         // 首次启动按命令行意图导航（与重复启动转发共用同一分派逻辑）。
         // 插件工具要等后台插件加载完成才注册；其余意图立即导航，不等插件。
@@ -698,17 +743,24 @@ public partial class App : Application
     /// </summary>
     private void HandleLaunchFailure(Exception ex)
     {
+        // XamlParseException 几乎只有一个来源：主窗口 XBF / 资源包与程序文件不是同一份产物
+        // （更新中途被打断、覆盖安装时程序仍在运行、杀软隔离）。点名为用户给出可执行的修复指引。
+        var integrity = BuildIntegrityDiagnostic(ex);
+
         var detail = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] 启动失败（App.OnLaunched）:\n" +
                      $"版本: {UpdateService.CurrentVersion}  打包: {RuntimeHelper.IsMsixPackaged}  " +
                      $"管理员: {IsRunningAsAdmin()}  系统: {WindowsVersionText()}\n" +
                      $"程序: {Environment.ProcessPath}\n" +
-                     $"{ex}\n" + new string('-', 80) + "\n";
+                     $"{ex}\n" +
+                     (integrity.Length > 0 ? integrity + "\n" : string.Empty) +
+                     new string('-', 80) + "\n";
 
         LogService.WriteBlock(LogService.Crash, detail);
         try { Services.GameOverlayAutoService.Log($"启动失败: {ex.Message}\n{ex.StackTrace}"); } catch { }
         Debug.WriteLine(detail);
 
         _pendingException = ex;
+        _pendingFailureHint = integrity;
 
         // 主窗口没建起来也要留住进程：错误窗口提供复制/打包/重开，是用户唯一能求助的入口
         try
@@ -1263,6 +1315,7 @@ public partial class App : Application
     }
 
     private static Exception? _pendingException;
+    private static string _pendingFailureHint = string.Empty;
     private static bool _errorWindowOpen;
     private static bool _errorWindowQueued;
 
@@ -1357,6 +1410,42 @@ public partial class App : Application
         var ex = _pendingException;
         _pendingException = null;
         return ex;
+    }
+
+    /// <summary>启动失败时附带的文件完整性说明（与 <see cref="ConsumePendingException"/> 同批次消费）。</summary>
+    public static string ConsumePendingFailureHint()
+    {
+        var hint = _pendingFailureHint;
+        _pendingFailureHint = string.Empty;
+        return hint;
+    }
+
+    /// <summary>
+    /// 只有 XAML 解析失败才值得做安装完整性检查；其余启动异常与文件无关。
+    /// 返回空串 = 文件看起来完整（或检查本身失败），不打扰用户。
+    /// </summary>
+    private static string BuildIntegrityDiagnostic(Exception ex)
+    {
+        try
+        {
+            if (!IsXamlParseFailure(ex)) return string.Empty;
+            var problems = InstallIntegrityCheck.Inspect(AppContext.BaseDirectory);
+            return InstallIntegrityCheck.Describe(problems);
+        }
+        catch
+        {
+            return string.Empty;
+        }
+    }
+
+    private static bool IsXamlParseFailure(Exception? ex)
+    {
+        for (var current = ex; current is not null; current = current.InnerException)
+        {
+            if (current is Microsoft.UI.Xaml.Markup.XamlParseException) return true;
+            if (current.Message.Contains("XAML parsing failed", StringComparison.OrdinalIgnoreCase)) return true;
+        }
+        return false;
     }
 
     private void NavigateToErrorPage()

@@ -25,13 +25,20 @@ public sealed partial class TrafficMonitorPage : Page
     private enum DisplayMode { Live, Paused, Review }
     private sealed record ChartSample(DateTime Time, long Download, long Upload);
     public ObservableCollection<TrafficMonitorRow> Rows { get; } = [];
-    private readonly TrafficSnapshotRecorder _recorder = new();
+    private readonly List<ConnectionRowElement> _connRows = [];
+    private readonly Dictionary<string, ConnectionRowElement> _connRowCache = [];
+    private TrafficSnapshotRecorder _recorder => TrafficMonitorService.Recorder;
     private readonly List<ChartSample> _history = [];
     private readonly Dictionary<string, TrafficMonitorRow> _rowCache = [];
     private TrafficSnapshot? _lastSample;
     private TrafficSnapshot? _displaySample;
     private DisplayMode _mode;
-    private bool _ready, _disposed, _recording, _sliderReady, _selectingAdapter, _refreshing, _detailOpen;
+    private bool _ready, _disposed, _sliderReady, _selectingAdapter, _refreshing, _detailOpen;
+    private bool _recording
+    {
+        get => TrafficMonitorService.IsRecording;
+        set => TrafficMonitorService.IsRecording = value;
+    }
     private int _adapterIndex = -1;
     private string _adapterDescription = "";
     private Window? _connWindow, _chartWindow;
@@ -43,6 +50,10 @@ public sealed partial class TrafficMonitorPage : Page
     public TrafficMonitorPage()
     {
         InitializeComponent();
+        _keepBgInitializing = true;
+        KeepBackgroundToggle.IsOn = TrafficMonitorService.KeepBackgroundOnClose;
+        _keepBgInitializing = false;
+        BuildConnHeader();
         ChartInitializer.EnsureConfigured();
         foreach (var section in new[] { OverviewSection, ConnectionsSection, TrendSection, RecordingSection })
         {
@@ -79,12 +90,53 @@ public sealed partial class TrafficMonitorPage : Page
         _ = RefreshAdaptersAsync();
     }
 
+    private bool _hostedMode;
+
+    /// <summary>被资源监视器宿主时：隐藏重复页头、收紧外边距，网页/列表占满内容区。</summary>
+    internal bool HostedMode
+    {
+        get => _hostedMode;
+        set
+        {
+            _hostedMode = value;
+            if (!value) return;
+            Header.Visibility = Visibility.Collapsed;
+            ToolbarGrid.Visibility = Visibility.Collapsed;
+            OverviewSection.Visibility = Visibility.Collapsed;
+            TrendSection.Visibility = Visibility.Collapsed;
+            RecordingSection.Visibility = Visibility.Collapsed;
+            ConnectionsSection.IsExpanded = true;
+            ConnectionsBody.RowDefinitions[3].Height = new GridLength(480);
+            PageLayout.Padding = new Thickness(0, 0, 0, 8);
+        }
+    }
+
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        HostShutdown();
+    }
+
+    /// <summary>
+    /// 幂等清理。宿主页面（硬件详情资源监视器）在 Unloaded 阶段直接调用：
+    /// 那时内嵌 Frame 正随页面销毁，再调用 Frame.Navigate 会触发访问违规闪退。
+    /// </summary>
+    internal void HostShutdown(bool stopService = true)
+    {
+        if (_disposed) return;
         _disposed = true;
         TrafficMonitorService.Tick -= OnServiceTick;
-        if (!App.IsLiteMode) TrafficMonitorService.Stop();
+        if (stopService && !App.IsLiteMode)
+        {
+            // 「关闭后继续后台监控」开关：转托盘常驻，采样与记录继续；否则关闭即停止。
+            if (TrafficMonitorService.ShouldEnterBackgroundOnClose(
+                    TrafficMonitorService.KeepBackgroundOnClose, TrafficMonitorService.IsRunning, App.IsLiteMode))
+            {
+                App.IsLiteMode = true;
+                TrayIconService.Show("流量监控器", TrafficMonitorService.Stop);
+            }
+            else TrafficMonitorService.Stop();
+        }
         ClosePopoutWindows();
     }
 
@@ -94,6 +146,14 @@ public sealed partial class TrafficMonitorPage : Page
         App.IsLiteMode = true;
         TrayIconService.Show("流量监控器", TrafficMonitorService.Stop);
         App.MainWindow?.Close();
+    }
+
+    private bool _keepBgInitializing;
+
+    private void KeepBackground_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_keepBgInitializing) return;
+        AppSettings.Set(TrafficMonitorService.KeepBackgroundSettingKey, KeepBackgroundToggle.IsOn);
     }
 
     private async void RefreshAdapters_Click(object sender, RoutedEventArgs e) => await RefreshAdaptersAsync();
@@ -180,6 +240,7 @@ public sealed partial class TrafficMonitorPage : Page
         _pausedHistory = [];
         Rows.Clear();
         _rowCache.Clear();
+        ClearConnRows();
         _recorder.Clear();
         _recording = false;
         _mode = DisplayMode.Live;
@@ -210,6 +271,7 @@ public sealed partial class TrafficMonitorPage : Page
                 SpeedInText.Text = SpeedOutText.Text = "—";
                 Rows.Clear();
                 _rowCache.Clear();
+                ClearConnRows();
                 EmptyState.Visibility = Visibility.Visible;
                 EmptyText.Text = "网络暂不可用，恢复后将自动继续监控";
                 ExportViewItem.IsEnabled = false;
@@ -222,7 +284,6 @@ public sealed partial class TrafficMonitorPage : Page
         _lastSample = sample;
         _history.Add(new(sample.Time, sample.SpeedIn, sample.SpeedOut));
         _history.RemoveAll(s => s.Time < sample.Time.AddMinutes(-5));
-        if (_recording) _recorder.Add(sample);
         UpdateRecordUi();
         if (_mode != DisplayMode.Live) return;
         DisplaySnapshot(sample);
@@ -248,9 +309,17 @@ public sealed partial class TrafficMonitorPage : Page
 
     private void RefreshRows()
     {
+        try { RefreshRowsCore(); }
+        catch (Exception ex) { LogService.Error(LogService.App, "连接明细刷新失败", ex); }
+    }
+
+    private void RefreshRowsCore()
+    {
         if (_displaySample is not { } sample) return;
-        var entries = TrafficMonitorView.Build(sample.Connections, SearchBox.Text, ViewCombo.SelectedIndex == 0,
+        var entries = TrafficMonitorView.Build(sample.Connections, SearchBox.Text, groupByProcess: false,
             ActiveOnlyBox.IsChecked == true, (TrafficSort)Math.Max(0, SortCombo.SelectedIndex));
+
+        // 弹窗视图仍用行对象缓存（连接级）。
         var wanted = entries.Select(e => e.Key).ToHashSet();
         for (int i = Rows.Count - 1; i >= 0; i--)
             if (!wanted.Contains(Rows[i].Entry.Key)) { _rowCache.Remove(Rows[i].Entry.Key); Rows.RemoveAt(i); }
@@ -270,21 +339,121 @@ public sealed partial class TrafficMonitorPage : Page
                 if (current != i) Rows.Move(current, i);
             }
         }
-        var shownConnections = entries.Sum(e => e.Connections.Count);
+
+        // 主界面 = Argus 式连接明细表：一条 TCP 连接一行。
+        var connections = entries.SelectMany(e => e.Connections).ToList();
+        var wantedKeys = connections.Select(c => c.Key).ToHashSet();
+        for (int i = _connRows.Count - 1; i >= 0; i--)
+        {
+            var key = _connRows[i].Connection.Key;
+            if (wantedKeys.Contains(key)) continue;
+            _connRowCache.Remove(key);
+            _connRows.RemoveAt(i);
+        }
+        for (int i = 0; i < connections.Count; i++)
+        {
+            var info = connections[i];
+            if (_connRowCache.TryGetValue(info.Key, out var row))
+            {
+                row.Update(info);
+                var current = _connRows.IndexOf(row);
+                if (current != i)
+                {
+                    _connRows.RemoveAt(current);
+                    _connRows.Insert(i, row);
+                }
+            }
+            else
+            {
+                row = new ConnectionRowElement(info);
+                _connRowCache[info.Key] = row;
+                _connRows.Insert(i, row);
+            }
+        }
+        SyncConnectionRows();
+
+        var shownConnections = connections.Count;
         var count = Math.Max(sample.ConnectionCount, sample.Connections.Count);
-        ConnCountText.Text = ViewCombo.SelectedIndex == 0
-            ? $"{entries.Count} 个进程 · {shownConnections} / {count} 条连接"
-            : $"{shownConnections} / {count} 条连接";
+        ConnCountText.Text = $"{shownConnections} / {count} 条 TCP 连接";
         ConnectionsSection.Description = ConnCountText.Text;
-        EmptyState.Visibility = entries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyState.Visibility = connections.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = sample.Connections.Count == 0 ? "当前网卡没有已建立的 TCP 连接" : "没有符合筛选条件的网络活动";
         var unavailable = sample.Connections.Count(c => !c.HasTrafficStats);
         ScopeText.Text = unavailable > 0
-            ? $"{unavailable} 条连接统计不可用（—），可能需要管理员权限；带 * 的汇总仅包含可用统计。"
+            ? $"{unavailable} 条连接统计不可用（—），可能需要管理员权限。"
             : count > sample.Connections.Count
-                ? $"当前展示活跃度最高的 {sample.Connections.Count} 条 / 共 {count} 条 TCP 连接；汇总基于展示范围。"
+                ? $"当前展示活跃度最高的 {sample.Connections.Count} 条 / 共 {count} 条 TCP 连接。"
                 : "明细仅含已建立的 TCP 连接；累计从连接启用统计起计算，整卡流量包含所有协议。";
         ExportViewItem.IsEnabled = shownConnections > 0;
+    }
+
+    /// <summary>
+    /// 连接行直接铺在 StackPanel 上，不用 ListView。
+    /// ListView 的容器虚拟化在 ObservableCollection.Move 时会抛出 E_INVALIDARG（0xc000027b），
+    /// 连接每秒重排就会闪退；StackPanel 只做 UIElement 顺序同步，没有容器回收路径。
+    /// </summary>
+    private void SyncConnectionRows()
+    {
+        var host = ConnectionRowsHost;
+        if (host is null) return;
+        for (int i = 0; i < _connRows.Count; i++)
+        {
+            var desired = _connRows[i];
+            if (i < host.Children.Count && ReferenceEquals(host.Children[i], desired)) continue;
+            var existing = host.Children.IndexOf(desired);
+            if (existing >= 0) host.Children.RemoveAt(existing);
+            if (i < host.Children.Count) host.Children.RemoveAt(i);
+            host.Children.Insert(i, desired);
+        }
+        while (host.Children.Count > _connRows.Count)
+            host.Children.RemoveAt(host.Children.Count - 1);
+    }
+
+    internal static readonly (string Title, double Width, bool Right)[] ConnColumns =
+    [
+        ("进程", 190, false), ("PID", 62, true), ("协议", 54, false),
+        ("本地地址", 132, false), ("本地端口", 62, true),
+        ("远程地址", 150, false), ("远程端口", 66, true),
+        ("状态", 84, false), ("↓ 速率", 84, true), ("↑ 速率", 84, true), ("累计", 96, true)
+    ];
+
+    private void BuildConnHeader()
+    {
+        if (ConnHeaderHost is null) return;
+        ConnHeaderHost.Children.Clear();
+        ConnHeaderHost.ColumnDefinitions.Clear();
+        // 与进程/启动项/核心分析记录表同一种列头：浅底圆角 + 12px 次要色，不再用下划线分隔。
+        ConnHeaderHost.Background = new SolidColorBrush(ThemeColors.HeaderBg);
+        ConnHeaderHost.CornerRadius = new CornerRadius(5);
+        ConnHeaderHost.Padding = new Thickness(0, 4, 0, 5);
+        ConnHeaderLine.Visibility = Visibility.Collapsed;
+        double total = 0;
+        foreach (var (title, width, right) in ConnColumns)
+        {
+            ConnHeaderHost.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(width) });
+            var label = new TextBlock
+            {
+                Text = title,
+                FontSize = 12,
+                Foreground = new SolidColorBrush(ThemeColors.DimText),
+                HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+                VerticalAlignment = VerticalAlignment.Center,
+                Margin = new Thickness(right ? 8 : 10, 0, right ? 10 : 8, 0),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            Grid.SetColumn(label, ConnHeaderHost.ColumnDefinitions.Count - 1);
+            ConnHeaderHost.Children.Add(label);
+            total += width;
+        }
+        ConnTable.Width = total;
+        ConnHeaderLine.Width = total;
+    }
+
+    private void ClearConnRows()
+    {
+        _connRowCache.Clear();
+        _connRows.Clear();
+        ConnectionRowsHost?.Children.Clear();
     }
 
     private void Pause_Click(object sender, RoutedEventArgs e)
@@ -369,6 +538,8 @@ public sealed partial class TrafficMonitorPage : Page
     private void ChartRange_Changed(object sender, SelectionChangedEventArgs e) { if (_ready) RefreshChart(); }
     private void RefreshChart()
     {
+        // 宿主模式只展示连接明细，整个趋势区（含 LiveCharts 图表）已折叠，跳过无意义的图表更新。
+        if (_hostedMode) return;
         IEnumerable<ChartSample> source = _mode == DisplayMode.Review
             ? _recorder.ToArray().Select(s => new ChartSample(s.Time, s.SpeedIn, s.SpeedOut))
             : _mode == DisplayMode.Paused ? _pausedHistory : _history;
@@ -571,7 +742,6 @@ public sealed partial class TrafficMonitorPage : Page
             var result = await dialog.ShowAsync();
             if (result == ContentDialogResult.Primary)
             {
-                ViewCombo.SelectedIndex = 1;
                 SearchBox.Text = $"pid:{entry.ProcessId}";
             }
             else if (result == ContentDialogResult.Secondary)
@@ -615,8 +785,8 @@ public sealed partial class TrafficMonitorPage : Page
         if (!_ready) return;
         var narrow = e.NewSize.Width < 720;
         Grid.SetRow(SearchBox, narrow ? 1 : 0);
-        Grid.SetColumn(SearchBox, narrow ? 0 : 1);
-        Grid.SetColumnSpan(SearchBox, narrow ? 4 : 1);
+        Grid.SetColumn(SearchBox, 0);
+        Grid.SetColumnSpan(SearchBox, narrow ? 3 : 1);
         // 列表有明确高度，外层滚动不会把 ListView 无限测量，仍可虚拟化。
         ConnectionsBody.RowDefinitions[3].Height = new GridLength(Math.Clamp(e.NewSize.Height * 0.45, 200, 440));
         SpeedInText.FontSize = SpeedOutText.FontSize = e.NewSize.Width < 620 ? 24 : 28;
@@ -662,4 +832,60 @@ public sealed partial class TrafficMonitorRow : INotifyPropertyChanged
     public string UploadTotal => Entry.HasStats ? TrafficMonitorPage.FormatBytes(Entry.TotalOut) : "统计不可用";
     public event PropertyChangedEventHandler? PropertyChanged;
     public void Update(TrafficViewEntry entry) { Entry = entry; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("")); }
+}
+
+/// <summary>Argus 连接页式的紧凑连接行（一条 TCP 连接一行，代码构建、原地更新）。</summary>
+public sealed class ConnectionRowElement : Grid
+{
+    public TrafficConnectionInfo Connection { get; private set; }
+    private readonly TextBlock[] _cells;
+
+    public ConnectionRowElement(TrafficConnectionInfo info)
+    {
+        Connection = info;
+        Height = 30;
+        Padding = new Thickness(0, 0, 0, 0);
+        var columns = TrafficMonitorPage.ConnColumns;
+        _cells = new TextBlock[columns.Length];
+        for (int i = 0; i < columns.Length; i++)
+        {
+            var (_, width, right) = columns[i];
+            ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(width) });
+            var text = new TextBlock
+            {
+                FontSize = 12,
+                Foreground = new SolidColorBrush(ThemeColors.PrimaryText),
+                VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = right ? HorizontalAlignment.Right : HorizontalAlignment.Left,
+                Margin = new Thickness(right ? 8 : 10, 0, right ? 10 : 8, 0),
+                TextTrimming = TextTrimming.CharacterEllipsis
+            };
+            _cells[i] = text;
+            Grid.SetColumn(text, i);
+            Children.Add(text);
+        }
+
+        // 与进程表同一种行反馈：悬停浅底，不再每行一条下划线。
+        CornerRadius = new CornerRadius(4);
+        PointerEntered += (_, _) => Background = new SolidColorBrush(ThemeColors.RowHover);
+        PointerExited += (_, _) => Background = null;
+        Update(info);
+    }
+
+    public void Update(TrafficConnectionInfo info)
+    {
+        Connection = info;
+        _cells[0].Text = info.ProcessName;
+        _cells[1].Text = info.ProcessId.ToString();
+        _cells[2].Text = info.Protocol;
+        _cells[3].Text = info.LocalAddress;
+        _cells[4].Text = info.LocalPort.ToString();
+        _cells[5].Text = string.IsNullOrEmpty(info.RemoteDomain) ? info.RemoteAddress : info.RemoteDomain;
+        _cells[6].Text = info.RemotePort.ToString();
+        _cells[7].Text = info.HasTrafficStats ? "已建立" : "统计不可用";
+        _cells[8].Text = info.HasTrafficStats ? "↓ " + TrafficMonitorPage.FormatRate(info.SpeedIn) : "—";
+        _cells[9].Text = info.HasTrafficStats ? "↑ " + TrafficMonitorPage.FormatRate(info.SpeedOut) : "—";
+        _cells[10].Text = info.HasTrafficStats ? TrafficMonitorPage.FormatBytes(info.TotalIn + info.TotalOut) : "—";
+        ToolTipService.SetToolTip(this, $"{info.ProcessName} · PID {info.ProcessId}\n{info.Protocol}  {TrafficConnectionInfo.FormatEndpoint(info.LocalAddress, info.LocalPort)}  →  {info.DisplayRemote}" + (string.IsNullOrEmpty(info.RemoteDomain) ? "" : $"\n{info.RemoteDomain}"));
+    }
 }

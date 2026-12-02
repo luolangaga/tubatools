@@ -23,27 +23,58 @@ public static class CommunityToolInstallService
     }
 
     public static string GetToolDirectory(CommunityTool tool) =>
-        GetToolDirectory(tool.Id, tool.Category);
+        ResolveToolDirectory(tool.Id, tool.Category, tool.Name);
 
-    internal static string GetToolDirectory(string id, string category)
+    internal static string GetToolDirectory(string id, string category) =>
+        ResolveToolDirectory(id, category, null);
+
+    /// <summary>
+    /// 社区工具的安装落点：优先 Tools/&lt;分类&gt;/&lt;工具名&gt;，让装好的工具和内置/普通工具
+    /// 走同一条扫描与启动链路；Tools 根不可写（打包安装目录）时回退到用户数据目录。
+    /// </summary>
+    private static string ResolveToolDirectory(string id, string category, string? displayName)
     {
         var entry = ToolMetadataService.GetUserTools(category).FirstOrDefault(t =>
             t.Id?.Equals("community:" + id, StringComparison.OrdinalIgnoreCase) == true ||
             t.Match?.Equals(id, StringComparison.OrdinalIgnoreCase) == true &&
             (t.Source == "legacy" || t.Source == "community"));
         if (entry?.Directory is { } stored) return UserToolLibrary.ResolveDirectory(stored);
+
+        // 旧版直接装在 Tools 根下的目录（历史记录还在）继续沿用，避免出现两份。
         var legacy = Path.Combine(ToolCatalog.ToolsRoot, category, id);
         if (CommunityToolRegistry.TryGet(id) is not null && Directory.Exists(legacy)) return legacy;
+
+        // 旧版装在用户数据目录里的安装也继续沿用（含无 Name 的登记记录查询场景）。
+        var communityLegacy = Path.Combine(ToolCatalog.UserToolsRoot, "Community", category, id);
+        if (displayName is null)
+        {
+            return Directory.Exists(legacy) ? legacy : communityLegacy;
+        }
+        if (CommunityToolRegistry.TryGet(id) is not null && Directory.Exists(communityLegacy)) return communityLegacy;
+
+        var folder = SafeFolderName(displayName, id);
+        var official = Path.Combine(ToolCatalog.ToolsRoot, category, folder);
+        if (CanWriteUnder(ToolCatalog.ToolsRoot)) return official;
+
         return Path.Combine(ToolCatalog.UserToolsRoot, "Community", category, id);
     }
 
-    public static bool IsInstalledOnDisk(CommunityTool tool)
+    private static string SafeFolderName(string? name, string id)
+    {
+        var value = string.IsNullOrWhiteSpace(name) ? id : name.Trim();
+        foreach (var invalid in Path.GetInvalidFileNameChars())
+            value = value.Replace(invalid, '_');
+        return value.Length == 0 ? id : value;
+    }
+
+    private static bool CanWriteUnder(string root)
     {
         try
         {
-            var toolDir = GetToolDirectory(tool);
-            return Directory.Exists(toolDir) &&
-                   Directory.EnumerateFileSystemEntries(toolDir).Any();
+            if (!Directory.Exists(root)) return false;
+            var probe = Path.Combine(root, ".tuba-write-" + Guid.NewGuid().ToString("N"));
+            using (File.Create(probe, 1, FileOptions.DeleteOnClose)) { }
+            return true;
         }
         catch
         {
@@ -51,10 +82,71 @@ public static class CommunityToolInstallService
         }
     }
 
+    /// <summary>
+    /// 目录里是否有能真正打开的启动目标（launchTarget / 架构选择 / 目录内 exe）。
+    /// **不能只看「目录里有文件」**：下载队列的半成品（*.download / *.tubadl）和失败后
+    /// 留在目录里的压缩包都不是安装结果——下载取消后目录里只剩半成品，旧判定会把卡片
+    /// 误显示成「已安装 / 打开」，点开只会弹「找不到工具主程序，可能已被移动或删除」。
+    /// </summary>
+    public static bool IsInstalledOnDisk(CommunityTool tool)
+    {
+        // 先做免扫描的廉价判断：目录不存在或只剩半成品时不必进入 ToolCatalog 的分类扫描。
+        try
+        {
+            var toolDir = GetToolDirectory(tool);
+            if (!Directory.Exists(toolDir)) return false;
+            if (!Directory.EnumerateFileSystemEntries(toolDir)
+                    .Any(entry => !DownloadQueueService.IsPartialArtifact(entry)))
+                return false;
+        }
+        catch
+        {
+            return false;
+        }
+
+        return ResolveLaunchPath(tool) is not null;
+    }
+
     public static CommunityToolInstallStatus CheckStatus(CommunityTool tool)
     {
         var record = CommunityToolRegistry.TryGet(tool.Id);
         return ResolveStatus(IsInstalledOnDisk(tool), record?.Sha, tool.FileSha);
+    }
+
+    /// <summary>
+    /// 目录顶层是否留着下载半成品（*.download / *.tubadl）。取消或关闭应用后未完成的下载
+    /// 会留下它，卡片据此显示「继续下载」，再次入队时由 Downloader 从断点续传。
+    /// </summary>
+    public static bool HasPartialDownload(CommunityTool tool)
+    {
+        try
+        {
+            var toolDir = GetToolDirectory(tool);
+            if (!Directory.Exists(toolDir)) return false;
+            return Directory.EnumerateFiles(toolDir, "*", SearchOption.TopDirectoryOnly)
+                .Any(DownloadQueueService.IsPartialArtifact);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>删除未完成的下载半成品（不动已解压的工具内容），返回删除的文件数。</summary>
+    public static int DiscardPartialDownload(CommunityTool tool)
+    {
+        var toolDir = GetToolDirectory(tool);
+        var removed = DownloadQueueService.DeletePartialArtifacts(toolDir);
+
+        // 目录里只剩半成品时顺手移除空目录，不留一个没有意义的工具文件夹。
+        try
+        {
+            if (Directory.Exists(toolDir) && !Directory.EnumerateFileSystemEntries(toolDir).Any())
+                Directory.Delete(toolDir, false);
+        }
+        catch { }
+
+        return removed;
     }
 
     /// <summary>清理工具目录已不存在的安装记录（惰性维护，页面加载时调用一次）。</summary>
@@ -66,6 +158,10 @@ public static class CommunityToolInstallService
         var existing = FindActiveItem(tool);
         if (existing is not null)
             return existing;
+
+        // 同一工具的旧失败/取消项先清出队列：否则「继续下载」会和旧项并存，
+        // 在下载中心点旧项的「重试」还会对同一个目录开出第二个下载任务。
+        ClearTerminalItems(tool);
 
         var toolDir = GetToolDirectory(tool);
 
@@ -134,6 +230,24 @@ public static class CommunityToolInstallService
         catch { }
 
         return null;
+    }
+
+    /// <summary>清掉同一工具在队列里已经结束的失败/取消项（半成品保留，续传不受影响）。</summary>
+    private static void ClearTerminalItems(CommunityTool tool)
+    {
+        try
+        {
+            var stale = DownloadQueueService.Queue
+                .Where(item => item.Tag is CommunityTool queued &&
+                    string.Equals(queued.Id, tool.Id, StringComparison.OrdinalIgnoreCase) &&
+                    item.State is DownloadItemState.Failed or DownloadItemState.Cancelled)
+                .Select(item => item.Id)
+                .ToList();
+
+            foreach (var id in stale)
+                DownloadQueueService.Remove(id);
+        }
+        catch { }
     }
 
     public static void CancelInstall(CommunityTool tool)

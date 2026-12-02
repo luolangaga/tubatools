@@ -28,7 +28,7 @@
                 <RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
                 <RowDefinition Height="Auto" /><RowDefinition Height="*" />
             </Grid.RowDefinitions>
-            <StackPanel Grid.Row="0" Spacing="16">
+            <StackPanel x:Name="BodyStack" Grid.Row="0" Spacing="16">
 
                 <!-- Stat cards -->
                 <Grid ColumnSpacing="8">

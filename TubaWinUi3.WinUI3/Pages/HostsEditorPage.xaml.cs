@@ -22,6 +22,9 @@ public sealed partial class HostsEditorPage : Page
     {
         InitializeComponent();
 
+        TubaWinUi3.Controls.AdminGateBar.Attach(BodyStack,
+            "保存 hosts 文件需要管理员权限；当前只能查看内容。");
+
         PageHeader.Subtitle = HostsEditorService.HostsPath;
 
         ApplyThemeVisuals();

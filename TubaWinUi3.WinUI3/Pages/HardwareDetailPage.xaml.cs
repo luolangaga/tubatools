@@ -1,36 +1,36 @@
-﻿using System.Collections.ObjectModel;
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Text;
-using LiveChartsCore;
-using LiveChartsCore.SkiaSharpView;
-using LiveChartsCore.SkiaSharpView.Painting;
-using LiveChartsCore.SkiaSharpView.WinUI;
+using Microsoft.UI.Windowing;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
-using SkiaSharp;
 using TubaWinUi3.Controls;
 using TubaWinUi3.Models;
 using TubaWinUi3.Services;
+using TubaWinUi3.Services.ResourceMonitor;
 
 namespace TubaWinUi3.Pages;
 
 /// <summary>
-/// 硬件详细信息页：全部硬件参数的瀑布流卡片 + 实时监控。
-/// 卡片由「分区定义 → 采集数据 → 行项目」构建，排布完全自动（自适应列数 + 均衡分列 + 铺满对齐），
-/// 不提供手动拖动/缩放——布局始终由默认策略保证合理。
+/// 硬件详细信息页 = 资源监视器（任务管理器式概览图 + 进程列表 + 性能大图 + 本机配置/功耗）
+/// 整合内存管理与流量监控器，并完整保留原硬件参数瀑布流卡片（导出/复制/CPU-Z 徽章不变）。
+/// 卡片由「分区定义 → 采集数据 → 行项目」构建，排布完全自动；
+/// 采样/概览/性能视图在 HardwareDetailPage.Monitor.cs，进程列表在 HardwareDetailPage.Processes.cs。
 /// </summary>
-public sealed partial class HardwareDetailPage : Page, ILocalizablePage
+public sealed partial class HardwareDetailPage : Page, ILocalizablePage, MonitorOwnership.IMonitorInstance
 {
     private bool _dataLoaded;
     private DispatcherTimer? _monitorTimer;
-    private const int MaxPoints = 50;
     private HardwareDetailData? _lastDetailData;
     private bool _pageAlive;
     private bool _monitorReadInFlight;
     private int _monitorGeneration;
+
+    // 前缀用常量拼接：避免资源键扫描把前缀字面量误认成一个资源键。
+    private const string ResPrefix = "HwDetail_";
+    private static string L(string key, string zh) => LocalizationService.L(ResPrefix + key, zh);
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
@@ -46,93 +46,213 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage
         try
         {
             if (XamlRoot is null) return false;
-            // Check this page's host: hardware details can also live in a separate tool window.
             var hwnd = Microsoft.UI.Win32Interop.GetWindowFromWindowId(XamlRoot.ContentIslandEnvironment.AppWindowId);
             return hwnd != IntPtr.Zero && IsWindowVisible(hwnd) && !IsIconic(hwnd);
         }
         catch (System.Runtime.InteropServices.COMException)
         {
-            // The owning window may have been torn down between timer callbacks.
             return false;
         }
     }
 
-    private readonly ObservableCollection<double> _cpuHist = [];
-    private readonly ObservableCollection<double> _gpuHist = [];
-    private readonly ObservableCollection<double> _memHist = [];
-    private readonly ObservableCollection<double> _diskReadHist = [], _diskWriteHist = [];
-    private readonly ObservableCollection<double> _batHist = [];
-    private bool _isLaptop;
-
     public HardwareDetailPage()
     {
         InitializeComponent();
-        ChartInitializer.EnsureConfigured();
+        // 构造函数在 Frame.Navigate 内部执行：这里抛出的异常会直接终止进程
+        // （历史事故：导航目标缺 XAML 元数据时 0xc0000005）。图表初始化会加载
+        // SkiaSharp 原生库，失败只应让实时图表不可用，不能让整页进不去。
+        UiGuard.Run("硬件详情图表初始化", ChartInitializer.EnsureConfigured);
+        InitializeProcessList();
+        ApplyMonitorLabels();
+        InitializeSampleRateBox();
         Loaded += HardwareDetailPage_Loaded;
         Unloaded += HardwareDetailPage_Unloaded;
-        // 代码构建的画刷（图表调色板 / 条目计数）不会随主题自动刷新，切换主题后按缓存数据重渲染
-        ActualThemeChanged += (_, _) =>
+        // 代码构建的画刷（图表调色板 / 热力色 / 条目计数）不会随主题自动刷新，切换主题后按缓存数据重渲染
+        ActualThemeChanged += (_, _) => UiGuard.Run("硬件详情主题切换", () =>
         {
             if (!_pageAlive) return;
             StopRealtimeMonitor();
             InitRealtimeMonitor();
             if (_lastDetailData is not null)
                 ApplyData(_lastDetailData);
-        };
+        });
     }
 
     private void HardwareDetailPage_Loaded(object sender, RoutedEventArgs e)
     {
         _pageAlive = true;
-        _ = LoadDetailAsync();
-        InitRealtimeMonitor();
-        ContentScroller.SizeChanged += ContentScroller_SizeChanged;
-        RealtimeSection.SizeChanged += ContentScroller_SizeChanged;
-        UpdateBoardFillHeight();
+        // Loaded 由 XAML 直接调用：这里抛出的异常会穿透 ABI 边界变成 stowed exception
+        // （0xc000027b）直接终止进程，必须就地兜住。
+        UiGuard.Run("硬件详情页初始化", () =>
+        {
+            _ = LoadDetailAsync();
+            var inWindow = BuiltinToolWindow.IsInToolWindow(this);
+            PopoutButton.Visibility = inWindow ? Visibility.Collapsed : Visibility.Visible;
+            if (inWindow)
+            {
+                _windowPage = this;
+                BackLabel.Text = L("Close", "关闭");
+                // 扩展 Tall 标题栏占顶部约 48px：页头下移避开标题与胶囊按钮重叠，
+                // 并把页头设为拖拽区（其中的按钮/输入框仍可正常点击）。
+                RootGrid.Padding = new Thickness(24, 56, 24, 12);
+                BuiltinToolWindow.FindHostingWindow(this)?.SetTitleBar(HeaderPanel);
+                TopmostButton.Visibility = Visibility.Visible;
+                InitializeTopmost();
+            }
+            // 独立窗口无条件接管采样；内嵌页在窗口持有所有权时挂起排队（提示条）。
+            MonitorOwnership.Join(this, takeOver: inWindow);
+            if (ReferenceEquals(MonitorOwnership.Current, this))
+                InitRealtimeMonitor();
+            ContentArea.SizeChanged += ContentArea_SizeChanged;
+            UpdateBoardFillHeight();
+        });
     }
 
-    private void HardwareDetailPage_Unloaded(object sender, RoutedEventArgs e)
+    private void HardwareDetailPage_Unloaded(object sender, RoutedEventArgs e) => TeardownMonitor();
+
+    /// <summary>WinUI 关闭窗口不触发 Unloaded：BuiltinToolWindow.OnClosed 手动调用，与内嵌卸载同一条清理路径。</summary>
+    public void CleanupOnWindowClose() => TeardownMonitor();
+
+    private void TeardownMonitor()
     {
         _pageAlive = false;
+        if (ReferenceEquals(_windowPage, this)) _windowPage = null;
         StopRealtimeMonitor();
+        // 只有所有权持有者能停共享服务：内嵌页被窗口接管后卸载，不能把窗口的采样一起停掉。
+        if (ReferenceEquals(MonitorOwnership.Current, this)) ShutdownMonitor();
+        else
+        {
+            TrafficMonitorService.Tick -= OnTrafficTick;
+            // 内嵌流量子页随本页释放订阅，但采样归窗口所有，不能停。
+            if (TrafficFrame.Content is TrafficMonitorPage inner) inner.HostShutdown(stopService: false);
+        }
+        MonitorOwnership.Release(this);
         _statusBarTimer?.Stop();
         _statusBarTimer = null;
-        ContentScroller.SizeChanged -= ContentScroller_SizeChanged;
-        RealtimeSection.SizeChanged -= ContentScroller_SizeChanged;
+        ContentArea.SizeChanged -= ContentArea_SizeChanged;
+        // 图形表面随页面释放后，把驻留物理内存交还系统（任务管理器内存列下降）。
+        WorkingSetTrimmer.ScheduleAfterTeardown();
     }
 
-    private void ContentScroller_SizeChanged(object sender, SizeChangedEventArgs e)
+    #region 独立窗口（任务管理器式）
+
+    private static HardwareDetailPage? _windowPage;
+
+    public bool IsMonitorAlive => _pageAlive;
+
+    /// <summary>被独立窗口接管：停本页 UI 更新，但共享服务（流量/内核采样）留给窗口继续用。</summary>
+    public void OnMonitorSuperseded()
     {
-        UpdateBoardFillHeight();
+        UiGuard.Run("资源监视器接管挂起", () =>
+        {
+            StopRealtimeMonitor();
+            TrafficMonitorService.Tick -= OnTrafficTick;
+            _statusBarTimer?.Stop();
+            _statusBarTimer = null;
+            DetachedBar.IsOpen = true;
+            // 挂起期间折叠图表区：Skia 合成表面随可见性释放，不让内嵌页白占一份显存/内存。
+            OverviewGrid.Visibility = Visibility.Collapsed;
+            ContentArea.Visibility = Visibility.Collapsed;
+        });
     }
 
-    /// <summary>
-    /// 把「铺满」目标高度交给卡片面板：视口高度减去页头 / 提示 / 实时区等固定内容，
-    /// 剩下的空间让卡片自动拉高填满（内容更高时照常滚动，不压缩）。
-    /// </summary>
+    /// <summary>窗口关闭交还所有权：恢复本页实时更新，并按当前视图重接内核采样。</summary>
+    public void OnMonitorResumed()
+    {
+        UiGuard.Run("资源监视器交还恢复", () =>
+        {
+            if (!_pageAlive) return;
+            DetachedBar.IsOpen = false;
+            OverviewGrid.Visibility = Visibility.Visible;
+            ContentArea.Visibility = Visibility.Visible;
+            InitRealtimeMonitor();
+            if (_mode == "CoreAnalysis")
+                CpuCoreAttributionService.Instance.Start(Math.Max(1, _lastMonitor?.CpuCoreLoads.Length ?? Environment.ProcessorCount));
+            else if (_mode == "Performance" && _cpuCoreMode && _lastMonitor?.CpuCoreLoads is { Length: > 0 } loads)
+                CpuCoreAttributionService.Instance.Start(loads.Length);
+        });
+    }
+
+    private void PopoutButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (BuiltinToolWindow.IsInToolWindow(this)) return;
+        if (_windowPage is { IsMonitorAlive: true } live)
+        {
+            BuiltinToolWindow.FindHostingWindow(live)?.Activate();
+            return;
+        }
+        BuiltinToolWindow.Show(typeof(HardwareDetailPage), null, L("WindowTitle", "资源监视器"));
+    }
+
+    private void DetachedActivate_Click(object sender, RoutedEventArgs e) => PopoutButton_Click(sender, e);
+
+    private void DetachedReturn_Click(object sender, RoutedEventArgs e)
+    {
+        if (_windowPage is { } live)
+            BuiltinToolWindow.FindHostingWindow(live)?.Close();
+    }
+
+    #endregion
+
+    private void ContentArea_SizeChanged(object sender, SizeChangedEventArgs e) => UpdateBoardFillHeight();
+
+    /// <summary>参数视图在资源监视器里是标签页而非整页：卡片保持自然高度、顶部对齐，
+    /// 不再做旧整页的「拉伸铺满视口」（那会把每张卡拉出大片空白，布局不适配），超出时正常滚动。</summary>
     private void UpdateBoardFillHeight()
     {
-        try
-        {
-            var viewport = ContentScroller.ViewportHeight;
-            if (viewport <= 0)
-            {
-                Board.FillHeight = 0;
-                return;
-            }
+        Board.FillHeight = 0;
+    }
 
-            var padding = ContentScroller.Padding;
-            var chrome = HeaderPanel.ActualHeight
-                       + RealtimeSection.ActualHeight
-                       + RealtimeSection.Margin.Top
-                       + LayoutRoot.Spacing * 2;
-            Board.FillHeight = Math.Max(0, viewport - padding.Top - padding.Bottom - chrome - 2);
-        }
-        catch (Exception ex)
+    /// <summary>新增 UI 文案的本地化（模式栏 / 列头 / 右键菜单 / 概览标签）。</summary>
+    private void ApplyMonitorLabels()
+    {
+        SearchBox.PlaceholderText = L("SearchPlaceholder", "搜索进程名称或 PID");
+        PauseLabel.Text = L("Pause", "暂停");
+        ModeProcessesButton.Content = L("ModeProcesses", "进程");
+        ModePerformanceButton.Content = L("ModePerformance", "性能");
+        ModeNetworkButton.Content = L("ModeNetwork", "网络详情");
+        ModeStartupButton.Content = L("ModeStartup", "启动项");
+        ModeParamsButton.Content = L("ModeParams", "硬件参数");
+        ConfigTitleText.Text = L("ConfigTitle", "本机配置");
+        ToolTipService.SetToolTip(ConfigToggleButton, L("ConfigToggleTip", "显示 / 隐藏本机配置"));
+        MemTileLabel.Text = L("ColMemory", "内存");
+        DiskTileLabel.Text = L("DiskTile", "磁盘");
+        NetTileLabel.Text = L("ColNetwork", "网络");
+        BatTileLabel.Text = L("BatteryTile", "电池");
+        // 列头由代码按列定义构建（可拖拽换位 / 改宽 / 显隐），这里只刷新一次。
+        RefreshProcessHeaders();
+        ToolTipService.SetToolTip(ProcColumnMenuButton, L("ColumnMenuTip", "显示 / 隐藏 / 恢复列"));
+        PopoutLabel.Text = L("Popout", "独立窗口");
+        ToolTipService.SetToolTip(PopoutButton, L("PopoutTip", "像任务管理器一样在独立窗口打开资源监视器"));
+        DetachedBar.Title = L("DetachedTitle", "已在独立窗口运行");
+        DetachedBar.Message = L("DetachedMessage", "本页实时刷新已暂停，采样与记录在独立窗口继续；关闭窗口后自动回到本页。");
+        DetachedActivateButton.Content = L("DetachedActivate", "前往窗口");
+        DetachedReturnButton.Content = L("DetachedReturn", "收回到本页");
+    }
+
+    private void InitRealtimeMonitor()
+    {
+        // 图表系列、调色板与原生初始化都在这里：失败只能让实时区空着，
+        // 不能把异常抛回 XAML 回调（否则 0xc000027b 直接终止进程）。
+        UiGuard.Run("硬件详情实时监控初始化", () =>
         {
-            Debug.WriteLine($"[HwDetail] 铺满高度计算失败: {ex.Message}");
-            Board.FillHeight = 0;
-        }
+            SetupMonitorVisuals();
+            var sampleMs = MonitorSampleRate.Get();
+            CoreAnalysisPanel.SampleSeconds = sampleMs / 1000.0;
+            _monitorTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(sampleMs) };
+            _monitorTimer.Tick += MonitorTimer_Tick;
+            _monitorTimer.Start();
+        });
+
+        var generation = ++_monitorGeneration;
+        _ = UpdateMonitorAsync(generation);
+    }
+
+    private void StopRealtimeMonitor()
+    {
+        _monitorGeneration++;
+        _monitorTimer?.Stop();
+        _monitorTimer = null;
     }
 
     #region 分区定义
@@ -200,208 +320,36 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage
 
     #endregion
 
-    #region 实时监控
-
-    /// <summary>主题语义色 → Skia 画刷色（保留原有 alpha 派生，如 40/30）。</summary>
-    private static SKColor ChartColor(Windows.UI.Color color, byte alpha = 255)
-        => new(color.R, color.G, color.B, alpha);
-
-    private void InitRealtimeMonitor()
-    {
-        _isLaptop = HardwareInfoService.IsLaptop();
-        BatteryCard.Visibility = _isLaptop ? Visibility.Visible : Visibility.Collapsed;
-
-        CpuChart.Series = [new LineSeries<double>
-        {
-            Values = _cpuHist,
-            Stroke = new SolidColorPaint(ChartColor(ThemeColors.Series1)) { StrokeThickness = 2 },
-            Fill = new SolidColorPaint(ChartColor(ThemeColors.Series1, 40)),
-            GeometrySize = 0,
-            LineSmoothness = 0.4
-        }];
-        CpuChart.XAxes = [new Axis { IsVisible = false }];
-        CpuChart.YAxes = [new Axis { IsVisible = false, MinLimit = 0, MaxLimit = 100 }];
-        CpuChart.AnimationsSpeed = TimeSpan.Zero;
-        CpuChart.EasingFunction = null;
-
-        GpuChart.Series = [new LineSeries<double>
-        {
-            Values = _gpuHist,
-            Stroke = new SolidColorPaint(ChartColor(ThemeColors.Series2)) { StrokeThickness = 2 },
-            Fill = new SolidColorPaint(ChartColor(ThemeColors.Series2, 40)),
-            GeometrySize = 0,
-            LineSmoothness = 0.4
-        }];
-        GpuChart.XAxes = [new Axis { IsVisible = false }];
-        GpuChart.YAxes = [new Axis { IsVisible = false, MinLimit = 0, MaxLimit = 100 }];
-        GpuChart.AnimationsSpeed = TimeSpan.Zero;
-        GpuChart.EasingFunction = null;
-
-        MemChart.Series = [new LineSeries<double>
-        {
-            Values = _memHist,
-            Stroke = new SolidColorPaint(ChartColor(ThemeColors.Series3)) { StrokeThickness = 2 },
-            Fill = new SolidColorPaint(ChartColor(ThemeColors.Series3, 40)),
-            GeometrySize = 0,
-            LineSmoothness = 0.4
-        }];
-        MemChart.XAxes = [new Axis { IsVisible = false }];
-        MemChart.YAxes = [new Axis { IsVisible = false, MinLimit = 0, MaxLimit = 100 }];
-        MemChart.AnimationsSpeed = TimeSpan.Zero;
-        MemChart.EasingFunction = null;
-
-        DiskChart.Series =
-        [
-            new LineSeries<double>
-            {
-                Values = _diskReadHist,
-                Stroke = new SolidColorPaint(ChartColor(ThemeColors.Series1)) { StrokeThickness = 1.5f },
-                Fill = new SolidColorPaint(ChartColor(ThemeColors.Series1, 30)),
-                GeometrySize = 0,
-                LineSmoothness = 0.4
-            },
-            new LineSeries<double>
-            {
-                Values = _diskWriteHist,
-                Stroke = new SolidColorPaint(ChartColor(ThemeColors.Series2)) { StrokeThickness = 1.5f },
-                Fill = new SolidColorPaint(ChartColor(ThemeColors.Series2, 30)),
-                GeometrySize = 0,
-                LineSmoothness = 0.4
-            }
-        ];
-        DiskChart.XAxes = [new Axis { IsVisible = false }];
-        DiskChart.YAxes = [new Axis { IsVisible = false, MinLimit = 0 }];
-        DiskChart.AnimationsSpeed = TimeSpan.Zero;
-        DiskChart.EasingFunction = null;
-
-        if (_isLaptop)
-        {
-            BatChart.Series = [new LineSeries<double>
-            {
-                Values = _batHist,
-                Stroke = new SolidColorPaint(ChartColor(ThemeColors.AccentGreen)) { StrokeThickness = 2 },
-                Fill = new SolidColorPaint(ChartColor(ThemeColors.AccentGreen, 40)),
-                GeometrySize = 0,
-                LineSmoothness = 0.4
-            }];
-            BatChart.XAxes = [new Axis { IsVisible = false }];
-            BatChart.YAxes = [new Axis { IsVisible = false, MinLimit = 0, MaxLimit = 100 }];
-            BatChart.AnimationsSpeed = TimeSpan.Zero;
-            BatChart.EasingFunction = null;
-        }
-
-        _monitorTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _monitorTimer.Tick += MonitorTimer_Tick;
-        _monitorTimer.Start();
-        var generation = ++_monitorGeneration;
-        _ = UpdateMonitorAsync(generation);
-    }
-
-    private void StopRealtimeMonitor()
-    {
-        _monitorGeneration++;
-        _monitorTimer?.Stop();
-        _monitorTimer = null;
-    }
-
-    private async void MonitorTimer_Tick(object? sender, object e)
-    {
-        try
-        {
-            await UpdateMonitorAsync(_monitorGeneration);
-        }
-        catch
-        {
-            // 页面销毁/卸载期间更新 UI 可能抛 COMException，忽略即可
-        }
-    }
-
-    private async Task UpdateMonitorAsync(int generation)
-    {
-        if (_monitorReadInFlight || !CanUpdateRealtimeMonitor()) return;
-        _monitorReadInFlight = true;
-        MonitorSample sample;
-        try
-        {
-            sample = await Task.Run(() => LiteMonitorService.Instance.Read());
-        }
-        catch
-        {
-            return;
-        }
-        finally
-        {
-            _monitorReadInFlight = false;
-        }
-
-        // 读取期间页面可能已销毁（用户快速返回）或主题切换重建了监控，
-        // 这时整批样本作废，不再触碰已卸载/已重建的 UI。
-        if (generation != _monitorGeneration || !CanUpdateRealtimeMonitor()) return;
-
-        try
-        {
-            Push(_cpuHist, Val(sample.CpuLoad));
-            Push(_gpuHist, Val(sample.GpuLoad));
-            Push(_memHist, Val(sample.MemLoad));
-            Push(_diskReadHist, Val(sample.DiskReadMBs));
-            Push(_diskWriteHist, Val(sample.DiskWriteMBs));
-
-            if (_isLaptop)
-                Push(_batHist, Val(sample.BatPercent));
-
-            CpuLoadText.Text = sample.CpuLoad >= 0 ? $"{sample.CpuLoad:0}%" : "--";
-            GpuLoadText.Text = sample.GpuLoad >= 0 ? $"{sample.GpuLoad:0}%" : "--";
-            MemLoadText.Text = sample.MemLoad >= 0 ? $"{sample.MemLoad:0}%" : "--";
-            DiskReadText.Text = sample.DiskReadMBs >= 0 ? $"↑{sample.DiskReadMBs:0.0}" : "--";
-            DiskWriteText.Text = sample.DiskWriteMBs >= 0 ? $"↓{sample.DiskWriteMBs:0.0}" : "--";
-
-            if (_isLaptop)
-            {
-                BatPercentText.Text = sample.BatPercent >= 0 ? $"{sample.BatPercent:0}%" : "--";
-                BatPowerText.Text = sample.BatPower >= 0
-                    ? $"{(sample.BatCharging ? "+" : "")}{sample.BatPower:0.1}W"
-                    : "";
-            }
-        }
-        catch
-        {
-            // 极少数情况下控件已被释放（如页面快速切换），不再更新
-        }
-    }
-
-    private static void Push(ObservableCollection<double> list, double value)
-    {
-        list.Add(value);
-        if (list.Count > MaxPoints) list.RemoveAt(0);
-    }
-
-    private static double Val(float v) => v >= 0 ? Math.Round(v, 1) : 0;
-
-    #endregion
-
     #region 卡片构建
 
     private void ApplyData(HardwareDetailData data)
     {
-        _lastDetailData = data;
-
-        // 顺序 = 分区定义顺序；列与跨度完全交给瀑布流自动计算（无手动排布）
-        Board.Children.Clear();
-        foreach (var section in BuildSections(data))
+        // 卡片是整批动态创建的（图标 SVG、ItemsRepeater 模板、跨列布局都在这里）：
+        // 任何一张卡片构建失败都不能让整页抛穿 ABI 边界，否则就是直接闪退。
+        UiGuard.Run("硬件详情卡片渲染", () =>
         {
-            var card = CreateCard(section);
-            CardBoard.SetColumnSpan(card, Math.Max(1, section.Definition.Span));
-            Board.Children.Add(card);
-        }
+            _lastDetailData = data;
 
-        // CPU-Z badge
-        CpuzBadge.Visibility = data.Cpu?.IsVerified == true || data.Motherboard?.IsVerified == true
-            ? Visibility.Visible : Visibility.Collapsed;
+            Board.Children.Clear();
+            foreach (var section in BuildSections(data))
+            {
+                var card = CreateCard(section);
+                CardBoard.SetColumnSpan(card, Math.Max(1, section.Definition.Span));
+                Board.Children.Add(card);
+            }
 
-        _dataLoaded = true;
+            CpuzBadge.Visibility = data.Cpu?.IsVerified == true || data.Motherboard?.IsVerified == true
+                ? Visibility.Visible : Visibility.Collapsed;
 
-        // 卡片内容变化后重新校准铺满高度（内容区高度变化会影响可用空间）
-        UpdateBoardFillHeight();
+            _dataLoaded = true;
+            RefreshConfigPanel(data);
+            // 概览卡右上角展示设备数量（内存卡保留总容量、网络卡保留适配器数）。
+            CpuCapText.Text = data.Cpu is { Cores: > 0 } cpu ? string.Format(L("CpuCoreCount", "{0} 核 {1} 线程"), cpu.Cores, cpu.Threads) : "";
+            DiskCapText.Text = data.Disks.Count > 0 ? string.Format(L("DiskCount", "{0} 块硬盘"), data.Disks.Count) : "--";
+            GpuCapText.Text = data.Gpus.Count > 0 ? string.Format(L("GpuCount", "{0} 个 GPU"), data.Gpus.Count) : "";
+            NetCapText.Text = data.NetworkAdapters.Count > 0 ? string.Format(L("NetAdapterCount", "{0} 个适配器"), data.NetworkAdapters.Count) : "--";
+            UpdateBoardFillHeight();
+        });
     }
 
     private FrameworkElement CreateCard(DetailSection section)
@@ -414,7 +362,6 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage
 
         var panel = (StackPanel)card.Child;
 
-        // 标题区：分区图标 + 标题 + 条目数
         var header = new Grid
         {
             ColumnSpacing = 8,
@@ -477,15 +424,22 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage
         _ = LoadDetailAsync(forceRefresh: true);
     }
 
-    /// <summary>语言切换后按当前语言重建参数卡片（标题等 Uid 控件自动更新）。</summary>
+    /// <summary>语言切换后按当前语言重建参数卡片与监视器文案。</summary>
     public void ApplyLocalization()
     {
+        ApplyMonitorLabels();
         if (_lastDetailData is not null)
             ApplyData(_lastDetailData);
+        RefreshProcessHeaders();
     }
 
     private void BackButton_Click(object sender, RoutedEventArgs e)
     {
+        if (BuiltinToolWindow.IsInToolWindow(this))
+        {
+            BuiltinToolWindow.FindHostingWindow(this)?.Close();
+            return;
+        }
         if (Frame.CanGoBack)
             Frame.GoBack();
         else
@@ -569,6 +523,25 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage
         return sb.ToString();
     }
 
+    /// <summary>整份详情读取失败时的收尾：状态栏写明「读取失败」，界面保持可用，不闪退。</summary>
+    private void ShowDetailLoadFailure(Exception ex)
+    {
+        UiGuard.Run("硬件详情读取失败提示", () =>
+        {
+            if (!_pageAlive) return;
+            Board.Children.Clear();
+            var failed = LocalizationService.L("Hw_ReadFailedValue", "读取失败");
+            var message = new TextBlock
+            {
+                Text = LocalizationService.L("Hw_LoadFailed", "硬件信息读取失败") + "：" + failed,
+                TextWrapping = TextWrapping.Wrap,
+                Opacity = 0.75
+            };
+            Board.Children.Add(message);
+            ShowStatusBar(LocalizationService.L("Hw_LoadFailed", "硬件信息读取失败"), ex.Message, InfoBarSeverity.Error);
+        });
+    }
+
     private async Task LoadDetailAsync(bool forceRefresh = false)
     {
         if (_dataLoaded && !forceRefresh) return;
@@ -588,13 +561,14 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage
         }
         catch (Exception ex)
         {
-            if (_pageAlive)
-                ShowStatusBar(LocalizationService.L("Hw_LoadFailed", "硬件信息读取失败"), ex.Message, InfoBarSeverity.Error);
+            ShowDetailLoadFailure(ex);
         }
         finally
         {
-            if (_pageAlive)
-                SetLoading(false);
+            UiGuard.Run("硬件详情加载收尾", () =>
+            {
+                if (_pageAlive) SetLoading(false);
+            });
         }
     }
 
@@ -961,10 +935,6 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage
         TryCopyToClipboard(item.Value);
     }
 
-    /// <summary>
-    /// 复制并给出反馈。剪贴板被占用是瞬时状态，失败重试由 ClipboardService 负责；
-    /// 这里只负责把最终结果翻译成状态栏提示（失败也不抛，避免闪退）。
-    /// </summary>
     private bool TryCopyToClipboard(string text)
     {
         var result = ClipboardService.TrySetText(text);
@@ -989,6 +959,65 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage
         StatusBar.IsOpen = true;
 
         RestartStatusBarTimer(TimeSpan.FromSeconds(5));
+    }
+
+    private void InitializeTopmost()
+    {
+        var on = AppSettings.GetBool("MonitorWindowTopmost", false);
+        var presenter = BuiltinToolWindow.FindHostingWindow(this)?.AppWindow.Presenter as OverlappedPresenter;
+        if (presenter is not null) presenter.IsAlwaysOnTop = on;
+        UpdateTopmostButton(on);
+    }
+
+    private void Topmost_Click(object sender, RoutedEventArgs e)
+    {
+        var presenter = BuiltinToolWindow.FindHostingWindow(this)?.AppWindow.Presenter as OverlappedPresenter;
+        if (presenter is null) return;
+        presenter.IsAlwaysOnTop = !presenter.IsAlwaysOnTop;
+        AppSettings.Set("MonitorWindowTopmost", presenter.IsAlwaysOnTop);
+        UpdateTopmostButton(presenter.IsAlwaysOnTop);
+    }
+
+    private void UpdateTopmostButton(bool on)
+    {
+        TopmostIcon.Glyph = on ? "" : "";
+        TopmostLabel.Text = L(on ? "HwDetail_TopmostOn" : "HwDetail_Topmost", on ? "已顶置" : "顶置");
+        ToolTipService.SetToolTip(TopmostButton, L("HwDetail_TopmostTip", "让资源监视器窗口保持在其他窗口之上"));
+    }
+
+    private ComboBox? _sampleRateBox;
+
+    /// <summary>采样频率选择器：挂在模式栏右侧，内嵌与独立窗口共用同一设置。</summary>
+    private void InitializeSampleRateBox()
+    {
+        var box = new ComboBox
+        {
+            FontSize = 12,
+            MinWidth = 76,
+            Margin = new Thickness(12, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center
+        };
+        foreach (var ms in MonitorSampleRate.OptionsMs)
+            box.Items.Add(new ComboBoxItem { Content = MonitorSampleRate.Label(ms), Tag = ms });
+        box.SelectedIndex = Array.IndexOf(MonitorSampleRate.OptionsMs, MonitorSampleRate.Get());
+        box.SelectionChanged += SampleRateBox_SelectionChanged;
+        ToolTipService.SetToolTip(box, L("HwDetail_SampleRateTip", "采样频率：进程表、概览曲线与核心分析的刷新间隔"));
+        ModeBar.Children.Add(box);
+        _sampleRateBox = box;
+    }
+
+    private void SampleRateBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_sampleRateBox?.SelectedItem is not ComboBoxItem item || item.Tag is not int ms) return;
+        MonitorSampleRate.Set(ms);
+        CoreAnalysisPanel.SampleSeconds = ms / 1000.0;
+        if (_monitorTimer is not null)
+            _monitorTimer.Interval = TimeSpan.FromMilliseconds(ms);
+        if (!_pageAlive) return;
+        ShowStatusBar(L("HwDetail_SampleRate", "采样频率"),
+            L("HwDetail_SampleRateChanged", "刷新间隔已改为") + " " + MonitorSampleRate.Label(ms),
+            InfoBarSeverity.Informational);
+        RestartStatusBarTimer(TimeSpan.FromSeconds(3));
     }
 
     private DispatcherTimer? _statusBarTimer;

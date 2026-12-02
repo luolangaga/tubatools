@@ -100,6 +100,60 @@ public static class CardLayoutMath
     }
 
     /// <summary>
+    /// 规则网格排布（硬件参数视图）：按声明顺序行优先放置，跨列放不下时换行；
+    /// 同一行所有卡片拉伸到该行最高卡片的高度 → 行底对齐、列宽固定，没有瀑布流的错位缝隙。
+    /// </summary>
+    public static List<CardPlacement> ArrangeGrid(
+        IReadOnlyList<BoardItem> items,
+        double columnWidth,
+        int columnCount,
+        double columnGap,
+        double rowGap)
+    {
+        var placements = new List<CardPlacement>(items?.Count ?? 0);
+        if (items is null || items.Count == 0) return placements;
+
+        var columns = Math.Max(1, columnCount);
+        var width = Math.Max(0, columnWidth);
+        var gapY = Math.Max(0, rowGap);
+
+        // 先分行：顺序扫描，剩余列放不下当前跨度就另起一行。
+        var rows = new List<List<int>>();
+        var current = new List<int>();
+        var used = 0;
+        for (var i = 0; i < items.Count; i++)
+        {
+            var span = Math.Clamp(items[i].ColumnSpan, 1, columns);
+            if (used + span > columns && current.Count > 0)
+            {
+                rows.Add(current);
+                current = [];
+                used = 0;
+            }
+            current.Add(i);
+            used += span;
+        }
+        if (current.Count > 0) rows.Add(current);
+
+        var y = 0d;
+        foreach (var row in rows)
+        {
+            var rowHeight = 0d;
+            foreach (var i in row) rowHeight = Math.Max(rowHeight, Math.Max(0, items[i].Height));
+            var x = 0d;
+            foreach (var i in row)
+            {
+                var span = Math.Clamp(items[i].ColumnSpan, 1, columns);
+                placements.Add(new CardPlacement((int)Math.Round(x / (width + columnGap)), span,
+                    new Rect(x, y, span * width + (span - 1) * columnGap, rowHeight)));
+                x += span * (width + columnGap);
+            }
+            y += rowHeight + gapY;
+        }
+        return placements;
+    }
+
+    /// <summary>
     /// 「铺满」补偿：内容比目标高度矮时，把每列的缺口平均补给该列的<b>单列卡片</b>
     /// （跨列卡片不动，否则会同时影响多列、破坏对齐）。
     /// 返回每张卡片的额外高度（0 = 不拉伸）；调用方把这些高度加回卡片后重新 Arrange，

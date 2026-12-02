@@ -85,7 +85,11 @@ public static class ToolIconService
             return cachedPath;
 
         var bundledIconPath = Path.Combine(BundledCacheRoot, $"{cacheKey}.png");
-        if (File.Exists(bundledIconPath) && !IsSourceStale(toolPath, bundledIconPath))
+        // 随包图标与同版本工具一起打包发布，按相对路径键命中即视为有效，不做 mtime 新旧比较：
+        // 用户机器上 Tools 是安装时解压的（exe mtime=安装日），晚于包内 PNG 的构建日，
+        // 旧的 IsSourceStale 会把随包图标全判成过期 → 首开仍逐个提取（开发机 PNG 较新故无法复现）。
+        // 包更新时 Tools 与 IconCache 同步更新；社区/自定义工具相对路径不同、无随包键，仍走提取。
+        if (File.Exists(bundledIconPath))
         {
             _memoryCache.Set(cacheKey, bundledIconPath);
             return bundledIconPath;
@@ -163,6 +167,27 @@ public static class ToolIconService
             }, cancellationToken).ConfigureAwait(false);
         }
         finally { ExtractionGate.Release(); }
+    }
+
+    /// <summary>下载/安装完成时即提取主程序图标入缓存，避免首次展示卡片时才提取（首开耗时）。
+    /// 尽力而为：找不到 exe 或提取失败都静默跳过，不影响安装本身。</summary>
+    public static async Task WarmToolIconAsync(string toolDirectory, string? launchTarget = null, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            if (!Directory.Exists(toolDirectory)) return;
+            string? exe = null;
+            if (!string.IsNullOrWhiteSpace(launchTarget))
+            {
+                var direct = Path.Combine(toolDirectory, launchTarget);
+                if (File.Exists(direct)) exe = direct;
+                else exe = Directory.EnumerateFiles(toolDirectory, launchTarget, SearchOption.AllDirectories).FirstOrDefault();
+            }
+            exe ??= Directory.EnumerateFiles(toolDirectory, "*.exe", SearchOption.AllDirectories).FirstOrDefault();
+            if (exe is not null)
+                await ExtractIconToCacheAsync(exe, cancellationToken).ConfigureAwait(false);
+        }
+        catch { }
     }
 
     public static async Task LoadIconsAsync(

@@ -62,7 +62,7 @@ public class HardwareSummaryTests
     }
 
     [Fact]
-    public void DiskDetailSnapshot_ReplacesStaleUnknownTemperatureWithoutMutatingDisplayedRows()
+    public void DiskDetailSnapshot_ReplacesStaleRowsAndKeepsSourceUntouched()
     {
         var source = new List<HardwareInfoSection>
         {
@@ -72,13 +72,15 @@ public class HardwareSummaryTests
         source[2].Items.Add(new HardwareInfoItem { Label = "硬盘", Value = "SSD · 温度：未能读取" });
         var updated = HardwareInfoService.ApplyDiskDetailSnapshot(source,
             new List<DiskDetail> { new() { Model = "SSD", Size = "953.9 GB", Temperature = 42 } });
-        Assert.Equal("SSD (953.9 GB) · 温度：42 °C", updated[2].Items[0].Value);
+        // Disk temperature is no longer read (1.8.1 storage-engine regression), so the
+        // snapshot must not append it even when a value is carried on the model.
+        Assert.Equal("SSD (953.9 GB)", updated[2].Items[0].Value);
         Assert.Equal("SSD · 温度：未能读取", source[2].Items[0].Value);
         Assert.Single(updated[2].Items[0].DeviceValues);
     }
 
     [Fact]
-    public void DiskDevices_KeepEachDriveAndItsTemperatureTogether()
+    public void DiskDevices_KeepEachDriveSeparateAndOmitTemperature()
     {
         var values = HardwareInfoService.BuildDiskDeviceValues(new List<DiskDetail>
         {
@@ -86,8 +88,8 @@ public class HardwareSummaryTests
             new() { Model = "SSD / Pro", Size = "1907.8 GB", Temperature = 33 }
         });
         Assert.Equal(2, values.Count);
-        Assert.Equal("SSD / Pro (953.9 GB) · 温度：35 °C", values[0]);
-        Assert.Equal("SSD / Pro (1907.8 GB) · 温度：33 °C", values[1]);
+        Assert.Equal("SSD / Pro (953.9 GB)", values[0]);
+        Assert.Equal("SSD / Pro (1907.8 GB)", values[1]);
     }
 
     [Fact]

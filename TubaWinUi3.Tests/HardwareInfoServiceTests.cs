@@ -514,4 +514,60 @@ public class HardwareInfoServiceTests
         Assert.Equal(9, rows.Count);
         Assert.DoesNotContain(rows, row => row.IsPending);
     }
+
+    /// <summary>
+    /// 必需行的采集任务抛异常时必须变成「读取失败」行而不是整行消失：
+    /// 行消失会让详情列表凭空少一行，用户看不到任何失败提示。
+    /// </summary>
+    [Fact]
+    public async Task DetailCollector_FailedRequiredRow_ReportsReadingFailedInPlace()
+    {
+        var collector = new HardwareInfoService.DetailCollector(onSnapshot: null);
+
+        await collector.Track(0, Task.FromResult(new HardwareInfoItem { Label = "主板", Value = "B650" }));
+        await collector.Track(1, Task.FromException<HardwareInfoItem>(new InvalidOperationException("WMI 挂了")));
+        await collector.Track(2, Task.FromResult(new HardwareInfoItem { Label = "内存", Value = "32 GB" }));
+
+        var rows = collector.BuildFinal();
+
+        Assert.Equal(new[] { "主板", "处理器", "内存" }, rows.Take(3).Select(row => row.Label));
+        var failed = rows[1];
+        Assert.False(failed.IsPending);
+        Assert.True(failed.IsFailed);
+        Assert.Equal(HardwareInfoService.ReadingFailedValue, failed.Value);
+        // 失败不能影响其他行。
+        Assert.Equal("B650", rows[0].Value);
+        Assert.Equal("32 GB", rows[2].Value);
+    }
+
+    /// <summary>可选行（NPU / 电池）没有硬件时本就该缺席，失败也按「不存在」处理，不留失败行。</summary>
+    [Fact]
+    public async Task DetailCollector_FailedOptionalRow_IsOmitted()
+    {
+        var collector = new HardwareInfoService.DetailCollector(onSnapshot: null);
+
+        await collector.TrackOptional(4, Task.FromException<HardwareInfoItem?>(new InvalidOperationException("读不到 NPU")));
+        await collector.TrackOptional(7, Task.FromException<HardwareInfoItem?>(new InvalidOperationException("读不到电池")));
+        await collector.Track(0, Task.FromResult(new HardwareInfoItem { Label = "主板", Value = "B650" }));
+
+        var rows = collector.BuildFinal();
+
+        Assert.DoesNotContain(rows, row => row.Label is "NPU" or "电池");
+        Assert.DoesNotContain(rows, row => row.IsFailed);
+    }
+
+    /// <summary>单项失败不能拖垮整份盘点：失败行仍按规范顺序落位，快照回调也不会中断。</summary>
+    [Fact]
+    public async Task DetailCollector_FailureStillPublishesSnapshots()
+    {
+        var snapshots = new List<IReadOnlyList<HardwareInfoItem>>();
+        var collector = new HardwareInfoService.DetailCollector(snapshot => snapshots.Add(snapshot));
+
+        await collector.Track(0, Task.FromResult(new HardwareInfoItem { Label = "主板", Value = "B650" }));
+        await collector.Track(3, Task.FromException<HardwareInfoItem>(new InvalidOperationException("显卡查询失败")));
+
+        Assert.Equal(2, snapshots.Count);
+        var last = snapshots[^1];
+        Assert.Contains(last, row => row.Label == "显卡" && row.IsFailed);
+    }
 }

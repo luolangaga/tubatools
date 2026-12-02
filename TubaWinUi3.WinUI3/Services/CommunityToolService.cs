@@ -23,11 +23,39 @@ public static class CommunityToolService
     private const string GitHubApiBase = $"https://api.github.com/repos/{UpstreamOwner}/{UpstreamRepo}";
     private const string PluginIndexFile = "plugins-index.json";
 
-    public static CommunityDataSource CurrentSource { get; set; } = CommunityDataSource.GitCode;
+    private const string SourceSettingKey = "CommunityToolSource";
+
+    private static CommunityDataSource _currentSource = LoadSource();
+
+    /// <summary>
+    /// 社区仓库来源。切换会作废缓存；选择本身存进设置，下次打开沿用同一来源
+    /// （与排行榜页的领导板来源同一套做法）。
+    /// </summary>
+    public static CommunityDataSource CurrentSource
+    {
+        get => _currentSource;
+        set
+        {
+            if (_currentSource == value) return;
+            _currentSource = value;
+            AppSettings.Set(SourceSettingKey, value.ToString());
+            InvalidateCache();
+        }
+    }
+
+    public static string CurrentSourceName => _currentSource == CommunityDataSource.GitCode ? "GitCode" : "GitHub";
+
+    internal static CommunityDataSource LoadSource() =>
+        Enum.TryParse<CommunityDataSource>(AppSettings.Get(SourceSettingKey), ignoreCase: true, out var source)
+            ? source
+            : CommunityDataSource.GitCode;
 
     private static string ApiBase => CurrentSource == CommunityDataSource.GitCode ? GitCodeApiBase : GitHubApiBase;
 
     private static List<CommunityTool>? _cache;
+
+    /// <summary>内存里已加载的社区工具（全局搜索用）：没加载过就返回空，不触发网络请求。</summary>
+    public static IReadOnlyList<CommunityTool> GetCachedTools() => _cache ?? [];
     private static DateTimeOffset _cacheTime;
     private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(10);
 
@@ -390,6 +418,28 @@ public static class CommunityToolService
         return $"{GitCodeRawBase}/{string.Join('/', encoded)}";
     }
 
+    private static string BuildGitHubRawUrl(string relativePath)
+    {
+        var segments = relativePath.Split('/');
+        var encoded = segments.Select(s => Uri.EscapeDataString(s));
+        return $"https://raw.githubusercontent.com/{UpstreamOwner}/{UpstreamRepo}/main/{string.Join('/', encoded)}";
+    }
+
+    /// <summary>按当前数据源解析仓库内静态资源（图标等）的直链，图标与数据源不再错配。</summary>
+    public static string ResolveAssetUrl(string relativePath) =>
+        CurrentSource == CommunityDataSource.GitCode ? BuildGitCodeRawUrl(relativePath) : BuildGitHubRawUrl(relativePath);
+
+    /// <summary>图标候选地址：GitHub raw 为主，两个 GitHub 代理兜底；GitCode 源下代理优先。</summary>
+    private static IReadOnlyList<string> BuildIconUrls(string relativePath)
+    {
+        var github = BuildGitHubRawUrl(relativePath);
+        var proxyNet = $"https://ghproxy.net/{github}";
+        var proxyCom = $"https://gh-proxy.com/{github}";
+        return CurrentSource == CommunityDataSource.GitCode
+            ? [proxyNet, proxyCom, github]
+            : [github, proxyNet, proxyCom];
+    }
+
     public static List<(string Name, string Url)> GetAllDownloadUrls(CommunityTool tool)
     {
         var urls = new List<(string Name, string Url)>();
@@ -432,54 +482,63 @@ public static class CommunityToolService
 
         var toolId = GenerateToolId(draft.Name);
         var jsonText = BuildPluginJson(draft, user.Login);
+        var dirPrefix = $"{PluginsPath}/{draft.Category}/{toolId}";
 
-        progress?.Report("正在 Fork 仓库...");
-
+        progress?.Report("正在准备 Fork...");
         var forkOwner = await EnsureForkAsync(token, ct);
 
+        // 提交前先把 Fork 同步到上游 main：旧 Fork 直接开分支会基于过时提交，
+        // PR 里夹带大量无关 diff 甚至冲突（删除流程早就这么做，提交此前漏了）。
+        progress?.Report("正在同步 Fork...");
+        await SyncForkWithUpstreamAsync(forkOwner, token, ct);
+
         progress?.Report("正在创建分支...");
+        var baseSha = await GetRefShaAsync(forkOwner, UpstreamRepo, "heads/main", token, ct)
+            ?? throw new InvalidOperationException("无法获取主分支信息");
 
         var branchName = $"plugin/{toolId}";
-        var mainSha = await GetRefShaAsync(forkOwner, UpstreamRepo, "heads/main", token, ct);
-        if (mainSha is null)
-            throw new InvalidOperationException("无法获取主分支信息");
-
-        var branchExists = await CheckRefExistsAsync(forkOwner, UpstreamRepo, $"heads/{branchName}", token, ct);
-        if (branchExists)
+        if (await CheckRefExistsAsync(forkOwner, UpstreamRepo, $"heads/{branchName}", token, ct))
             branchName = $"plugin/{toolId}-{DateTimeOffset.UtcNow.ToUnixTimeSeconds()}";
+        await CreateRefAsync(forkOwner, UpstreamRepo, $"refs/heads/{branchName}", baseSha, token, ct);
 
-        await CreateRefAsync(forkOwner, UpstreamRepo, $"refs/heads/{branchName}", mainSha, token, ct);
-
-        progress?.Report("正在上传文件...");
-
-        if (!string.IsNullOrWhiteSpace(draft.ZipFilePath) && File.Exists(draft.ZipFilePath))
+        try
         {
-            var zipFileName = Path.GetFileName(draft.ZipFilePath);
-            var zipRepoPath = $"{PluginsPath}/{draft.Category}/{toolId}/{zipFileName}";
-            await CreateBinaryFileAsync(forkOwner, UpstreamRepo, zipRepoPath, branchName, draft.ZipFilePath, token, ct);
-        }
+            // 单次原子提交：所有文件先建成 blob，再一次性组 tree → commit → 移动分支 ref。
+            // 旧实现逐文件走 contents API（每个文件一次 GET sha + 一次 PUT = 一个独立 commit），
+            // 中途失败会留下「有压缩包没 plugin.json」的残缺分支；Git Data API 要么全成要么全不成。
+            progress?.Report("正在上传文件...");
+            var treeEntries = new List<object>();
 
-        if (!string.IsNullOrWhiteSpace(draft.IconFilePath) && File.Exists(draft.IconFilePath))
+            if (!string.IsNullOrWhiteSpace(draft.ZipFilePath) && File.Exists(draft.ZipFilePath))
+                treeEntries.Add(await BuildTreeEntryAsync(forkOwner, $"{dirPrefix}/{Path.GetFileName(draft.ZipFilePath)}",
+                    await File.ReadAllBytesAsync(draft.ZipFilePath, ct), token, ct));
+
+            if (!string.IsNullOrWhiteSpace(draft.IconFilePath) && File.Exists(draft.IconFilePath))
+                treeEntries.Add(await BuildTreeEntryAsync(forkOwner, $"{dirPrefix}/{Path.GetFileName(draft.IconFilePath)}",
+                    await File.ReadAllBytesAsync(draft.IconFilePath, ct), token, ct));
+
+            treeEntries.Add(await BuildTreeEntryAsync(forkOwner, $"{dirPrefix}/plugin.json",
+                Encoding.UTF8.GetBytes(jsonText), token, ct));
+
+            progress?.Report("正在提交...");
+            var treeSha = await CreateTreeAsync(forkOwner, baseSha, treeEntries, token, ct);
+            var commitSha = await CreateCommitAsync(forkOwner, $"feat: add plugin {toolId}", treeSha, baseSha, token, ct);
+            await UpdateRefAsync(forkOwner, branchName, commitSha, token, ct);
+
+            progress?.Report("正在创建 Pull Request...");
+            var prUrl = await CreatePullRequestAsync(
+                branchName, forkOwner, toolId, draft.Name, draft.Description, draft.Category, user.Login, token, ct);
+
+            progress?.Report("提交成功！");
+            InvalidateCache();
+            return prUrl;
+        }
+        catch
         {
-            var iconFileName = Path.GetFileName(draft.IconFilePath);
-            var iconRepoPath = $"{PluginsPath}/{draft.Category}/{toolId}/{iconFileName}";
-            await CreateBinaryFileAsync(forkOwner, UpstreamRepo, iconRepoPath, branchName, draft.IconFilePath, token, ct);
+            // 失败时清掉刚建的分支，避免在用户 Fork 里留下孤儿分支（尽力而为，不掩盖原异常）。
+            try { await DeleteRefAsync(forkOwner, branchName, token, ct); } catch { }
+            throw;
         }
-
-        progress?.Report("正在提交插件信息...");
-
-        var pluginRepoPath = $"{PluginsPath}/{draft.Category}/{toolId}/plugin.json";
-        await CreateFileAsync(forkOwner, UpstreamRepo, pluginRepoPath, branchName, jsonText, token, ct);
-
-        progress?.Report("正在创建 Pull Request...");
-
-        var prUrl = await CreatePullRequestAsync(
-            branchName, forkOwner, toolId, draft.Name, draft.Description, draft.Category, user.Login, token, ct);
-
-        progress?.Report("提交成功！");
-
-        InvalidateCache();
-        return prUrl;
     }
 
     /// <summary>plugin.json 的唯一构建入口：提交上传与界面预览共用同一份内容。</summary>
@@ -493,7 +552,6 @@ public static class CommunityToolService
             ["description"] = draft.Description,
             ["category"] = draft.Category,
             ["tags"] = draft.Tags,
-            ["launchTarget"] = string.IsNullOrWhiteSpace(draft.LaunchTarget) ? null : draft.LaunchTarget,
             ["author"] = author,
             ["submittedAt"] = DateTimeOffset.UtcNow.ToString("o")
         };
@@ -505,17 +563,11 @@ public static class CommunityToolService
         if (!string.IsNullOrWhiteSpace(draft.DownloadUrl)) plugin["downloadUrl"] = draft.DownloadUrl;
         if (!string.IsNullOrWhiteSpace(draft.DownloadFilter)) plugin["downloadFilter"] = draft.DownloadFilter;
 
-        if (draft.ArchVariants.Count > 0)
-        {
-            plugin["archVariants"] = draft.ArchVariants
-                .Where(v => !string.IsNullOrWhiteSpace(v.EntryPath) && !string.IsNullOrWhiteSpace(v.Arch))
-                .Select(v => new Dictionary<string, object?>
-                {
-                    ["file"] = v.EntryPath.Replace('\\', '/').TrimStart('/'),
-                    ["arch"] = v.Arch
-                })
-                .ToList();
-        }
+        // 新简洁 schema：用 launch 映射（arm64/x64/x86 → 相对路径）取代旧的
+        // launchTarget + archVariants 数组。旧客户端读不到 launch 时回退磁盘枚举，仍可安装。
+        var launch = ToolLaunchIndex.FromLegacy(draft.LaunchTarget,
+            draft.ArchVariants.Select(v => ((string?)v.EntryPath, (string?)v.Arch)));
+        if (launch.Count > 0) plugin["launch"] = launch;
 
         return JsonSerializer.Serialize(plugin, new JsonSerializerOptions
         {
@@ -739,13 +791,26 @@ public static class CommunityToolService
             throw new InvalidOperationException($"Fork 失败：{(int)forkResp.StatusCode} {forkResp.StatusCode}\n{errBody}");
         }
 
-        await Task.Delay(3000, ct);
+        // GitHub 的 Fork 是异步完成的：轮询仓库就绪而不是固定睡 3 秒
+        // （慢的时候 3 秒不够、快的时候白等）。最多等 10 秒，超时仍返回，
+        // 后续请求若失败会给出明确错误而非静默卡死。
+        for (var i = 0; i < 10; i++)
+        {
+            await Task.Delay(1000, ct);
+            try
+            {
+                var ready = await client.GetAsync($"https://api.github.com/repos/{forkOwner}/{UpstreamRepo}", ct);
+                if (ready.IsSuccessStatusCode) return forkOwner;
+            }
+            catch (OperationCanceledException) { throw; }
+            catch { }
+        }
         return forkOwner;
     }
 
     private static async Task<string?> GetLatestTreeShaAsync(CancellationToken ct)
     {
-        using var client = CreateApiClient();
+        var client = CreateApiClient();
         var json = await client.GetStringAsync($"{ApiBase}/git/ref/heads/main", ct);
         var doc = JsonDocument.Parse(json);
         return doc.RootElement.GetProperty("object").GetProperty("sha").GetString();
@@ -753,7 +818,7 @@ public static class CommunityToolService
 
     private static async Task<string?> GetSubTreeShaAsync(string treeSha, string path, CancellationToken ct)
     {
-        using var client = CreateApiClient();
+        var client = CreateApiClient();
         var json = await client.GetStringAsync($"{ApiBase}/git/trees/{treeSha}", ct);
         var doc = JsonDocument.Parse(json);
         var tree = doc.RootElement.GetProperty("tree");
@@ -773,7 +838,7 @@ public static class CommunityToolService
 
     private static async Task<string?> DownloadBlobAsync(string sha, CancellationToken ct)
     {
-        using var client = CreateApiClient();
+        var client = CreateApiClient();
         var json = await client.GetStringAsync($"{ApiBase}/git/blobs/{sha}", ct);
         var doc = JsonDocument.Parse(json);
 
@@ -824,6 +889,26 @@ public static class CommunityToolService
                 }
             }
 
+            var launchTarget = root.TryGetProperty("launchTarget", out var lt) ? lt.GetString() : null;
+
+            // 新简洁 schema 优先读 launch 映射；旧 plugin.json 无 launch 时从
+            // launchTarget/archVariants 归一化，下游统一消费 Launch 这一份。
+            Dictionary<string, string> launch;
+            if (root.TryGetProperty("launch", out var launchEl) && launchEl.ValueKind == JsonValueKind.Object)
+            {
+                launch = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var lp in launchEl.EnumerateObject())
+                {
+                    var key = ToolLaunchIndex.NormalizeArch(lp.Name);
+                    if (lp.Value.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(lp.Value.GetString()))
+                        launch[key.Length > 0 ? key : lp.Name] = lp.Value.GetString()!.Replace('\\', '/').TrimStart('/');
+                }
+            }
+            else
+            {
+                launch = ToolLaunchIndex.FromLegacy(launchTarget, archVariants.Select(v => ((string?)v.File, (string?)v.Arch)));
+            }
+
             var tool = new CommunityTool
             {
                 Id = id,
@@ -836,8 +921,11 @@ public static class CommunityToolService
                 Icon = root.TryGetProperty("icon", out var ic) ? ic.GetString() : null,
                 DownloadUrl = root.TryGetProperty("downloadUrl", out var du) ? du.GetString() : null,
                 DownloadFilter = root.TryGetProperty("downloadFilter", out var df) ? df.GetString() : null,
-                LaunchTarget = root.TryGetProperty("launchTarget", out var lt) ? lt.GetString() : null,
+                LaunchTarget = launchTarget ?? (launch.TryGetValue("x64", out var l64) ? l64
+                    : launch.TryGetValue("x86", out var l86) ? l86
+                    : launch.Values.FirstOrDefault()),
                 ArchVariants = archVariants.Count > 0 ? archVariants : null,
+                Launch = launch.Count > 0 ? launch : null,
                 Author = root.TryGetProperty("author", out var au) ? au.GetString() : null,
                 SubmittedAt = root.TryGetProperty("submittedAt", out var sa) ? DateTimeOffset.TryParse(sa.GetString(), out var dt) ? dt : null : null,
                 Homepage = root.TryGetProperty("homepage", out var hp) ? hp.GetString() : null,
@@ -854,18 +942,10 @@ public static class CommunityToolService
 
             if (!string.IsNullOrWhiteSpace(tool.Icon) && !string.IsNullOrWhiteSpace(tool.RepoPath))
             {
-                if (shaMap is not null)
-                {
-                    var iconKey = $"{tool.RepoPath}/{tool.Icon}";
-                    if (shaMap.TryGetValue(iconKey, out var iconSha))
-                        tool.IconPath = $"https://raw.gitcode.com/{GitCodeOwner}/{GitCodeRepo}/blobs/{iconSha}/{Uri.EscapeDataString(tool.Icon)}";
-                    else
-                        tool.IconPath = BuildGitCodeRawUrl($"{tool.RepoPath}/{tool.Icon}");
-                }
-                else
-                {
-                    tool.IconPath = $"https://raw.githubusercontent.com/{UpstreamOwner}/{UpstreamRepo}/main/{tool.RepoPath}/{tool.Icon}";
-                }
+                // 图标主备地址：GitCode 的 /-/raw/main 返回的是 HTML 查看页（不是图片字节），
+                // blobs 地址又必须带文件 sha，拿不到就只能整片空白；所以图标统一走 GitHub raw，
+                // 再挂 ghproxy / gh-proxy 两个代理做兜底，按数据源调整优先级。
+                tool.IconPaths = BuildIconUrls($"{tool.RepoPath}/{tool.Icon}");
             }
 
             return tool;
@@ -915,82 +995,75 @@ public static class CommunityToolService
         }
     }
 
-    private static async Task CreateFileAsync(string owner, string repo, string path, string branch, string content, string token, CancellationToken ct)
+    // ---------- Git Data API：单次原子提交 ----------
+    // blob（文件内容）→ tree（目录快照）→ commit（提交）→ ref（移动分支）。
+    // 相比逐文件 contents API，省掉每个文件的 GET sha 往返，且整次提交是一个 commit，
+    // 不会出现「传了一半」的残缺分支。
+
+    private static async Task<object> BuildTreeEntryAsync(string owner, string path, byte[] bytes, string token, CancellationToken ct)
     {
-        using var client = GitHubAuthService.CreateAuthenticatedClient();
-        var base64Content = Convert.ToBase64String(Encoding.UTF8.GetBytes(content));
-        var payload = new Dictionary<string, object?>
-        {
-            ["message"] = $"feat: add plugin - {path.Split('/')[^2]}",
-            ["content"] = base64Content,
-            ["branch"] = branch
-        };
-        await PutContentAsync(client, owner, repo, path, branch, payload, ct,
-            err => $"提交文件失败：{err}");
+        var blobSha = await CreateBlobAsync(owner, bytes, token, ct);
+        return new { path, mode = "100644", type = "blob", sha = blobSha };
     }
 
-    private static async Task CreateBinaryFileAsync(string owner, string repo, string path, string branch, string localFilePath, string token, CancellationToken ct)
+    private static async Task<string> CreateBlobAsync(string owner, byte[] bytes, string token, CancellationToken ct)
     {
         using var client = GitHubAuthService.CreateAuthenticatedClient();
-        var bytes = await File.ReadAllBytesAsync(localFilePath, ct);
-        var base64Content = Convert.ToBase64String(bytes);
-        var fileName = Path.GetFileName(localFilePath);
-        var payload = new Dictionary<string, object?>
-        {
-            ["message"] = $"feat: upload {fileName}",
-            ["content"] = base64Content,
-            ["branch"] = branch
-        };
-        await PutContentAsync(client, owner, repo, path, branch, payload, ct,
-            err => $"上传 {fileName} 失败：{err}");
+        var body = JsonSerializer.Serialize(new { content = Convert.ToBase64String(bytes), encoding = "base64" });
+        var resp = await client.PostAsync(
+            $"https://api.github.com/repos/{owner}/{UpstreamRepo}/git/blobs",
+            new StringContent(body, Encoding.UTF8, "application/json"), ct);
+        return await ReadShaAsync(resp, "上传文件失败", ct);
     }
 
-    /// <summary>
-    /// 写入 contents。文件已存在时必须带 sha（GitHub 更新语义），
-    /// 否则返回 422 "sha wasn't supplied"。
-    /// </summary>
-    private static async Task PutContentAsync(
-        HttpClient client, string owner, string repo, string path, string branch,
-        Dictionary<string, object?> payload, CancellationToken ct, Func<string, string> formatError)
+    private static async Task<string> CreateTreeAsync(string owner, string baseTreeSha, List<object> entries, string token, CancellationToken ct)
     {
-        var sha = await GetContentShaAsync(client, owner, repo, path, branch, ct);
-        if (!string.IsNullOrWhiteSpace(sha))
-            payload["sha"] = sha;
+        using var client = GitHubAuthService.CreateAuthenticatedClient();
+        var body = JsonSerializer.Serialize(new { base_tree = baseTreeSha, tree = entries });
+        var resp = await client.PostAsync(
+            $"https://api.github.com/repos/{owner}/{UpstreamRepo}/git/trees",
+            new StringContent(body, Encoding.UTF8, "application/json"), ct);
+        return await ReadShaAsync(resp, "创建文件树失败", ct);
+    }
 
-        var body = JsonSerializer.Serialize(payload);
-        var httpContent = new StringContent(body, Encoding.UTF8, "application/json");
-        var resp = await client.PutAsync(
-            $"https://api.github.com/repos/{owner}/{repo}/contents/{EscapeRepoPath(path)}", httpContent, ct);
+    private static async Task<string> CreateCommitAsync(string owner, string message, string treeSha, string parentSha, string token, CancellationToken ct)
+    {
+        using var client = GitHubAuthService.CreateAuthenticatedClient();
+        var body = JsonSerializer.Serialize(new { message, tree = treeSha, parents = new[] { parentSha } });
+        var resp = await client.PostAsync(
+            $"https://api.github.com/repos/{owner}/{UpstreamRepo}/git/commits",
+            new StringContent(body, Encoding.UTF8, "application/json"), ct);
+        return await ReadShaAsync(resp, "创建提交失败", ct);
+    }
+
+    private static async Task UpdateRefAsync(string owner, string branch, string sha, string token, CancellationToken ct)
+    {
+        using var client = GitHubAuthService.CreateAuthenticatedClient();
+        var body = JsonSerializer.Serialize(new { sha, force = true });
+        var resp = await client.PatchAsync(
+            $"https://api.github.com/repos/{owner}/{UpstreamRepo}/git/refs/heads/{branch}",
+            new StringContent(body, Encoding.UTF8, "application/json"), ct);
         if (!resp.IsSuccessStatusCode)
         {
             var err = await resp.Content.ReadAsStringAsync(ct);
-            throw new InvalidOperationException(formatError($"{(int)resp.StatusCode}\n{err}"));
+            throw new InvalidOperationException($"更新分支失败：{(int)resp.StatusCode}\n{err}");
         }
     }
 
-    private static async Task<string?> GetContentShaAsync(
-        HttpClient client, string owner, string repo, string path, string branch, CancellationToken ct)
+    private static async Task DeleteRefAsync(string owner, string branch, string token, CancellationToken ct)
     {
-        try
-        {
-            using var resp = await client.GetAsync(
-                $"https://api.github.com/repos/{owner}/{repo}/contents/{EscapeRepoPath(path)}?ref={Uri.EscapeDataString(branch)}", ct);
-            if (!resp.IsSuccessStatusCode) return null;
-
-            var json = await resp.Content.ReadAsStringAsync(ct);
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.ValueKind != JsonValueKind.Object) return null;
-            return doc.RootElement.TryGetProperty("sha", out var shaEl) ? shaEl.GetString() : null;
-        }
-        catch (OperationCanceledException) { throw; }
-        catch
-        {
-            return null;
-        }
+        using var client = GitHubAuthService.CreateAuthenticatedClient();
+        await client.DeleteAsync($"https://api.github.com/repos/{owner}/{UpstreamRepo}/git/refs/heads/{branch}", ct);
     }
 
-    private static string EscapeRepoPath(string path) =>
-        string.Join("/", path.Split('/').Select(Uri.EscapeDataString));
+    private static async Task<string> ReadShaAsync(HttpResponseMessage resp, string errorPrefix, CancellationToken ct)
+    {
+        var json = await resp.Content.ReadAsStringAsync(ct);
+        if (!resp.IsSuccessStatusCode)
+            throw new InvalidOperationException($"{errorPrefix}：{(int)resp.StatusCode}\n{json}");
+        using var doc = JsonDocument.Parse(json);
+        return doc.RootElement.TryGetProperty("sha", out var shaEl) ? shaEl.GetString() ?? "" : "";
+    }
 
     private static async Task<string> CreatePullRequestAsync(
         string branch, string forkOwner, string toolId, string toolName,
@@ -1025,11 +1098,17 @@ public static class CommunityToolService
 
     private static async Task<string> GetStringAsync(string url, CancellationToken ct)
     {
-        using var client = CreateApiClient();
+        var client = CreateApiClient();
         return await client.GetStringAsync(url, ct);
     }
 
-    private static HttpClient CreateApiClient()
+    // 共享匿名客户端：HttpClient 线程安全、可并发复用，避免每请求 new 造成的 socket churn 与端口耗尽。
+    // 调用方不再 using 释放（共享生命周期）；鉴权请求仍走 GitHubAuthService 的带 token 客户端。
+    private static readonly HttpClient SharedApiClient = CreateApiClientCore();
+
+    private static HttpClient CreateApiClient() => SharedApiClient;
+
+    private static HttpClient CreateApiClientCore()
     {
         var client = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
         client.DefaultRequestHeaders.Add("User-Agent", "TubaWinUi3-Community");

@@ -45,26 +45,46 @@ internal static class NavigationIconService
     internal static IconElement Create(string category, string fallbackGlyph, bool highContrast)
     {
         // 图标工坊的自定义图片优先；高对比度下图片一律让位给字体字形。
-        var customImage = highContrast ? null : IconThemeService.GetNavigationCustomImage(category);
-        if (customImage is not null && BuiltinIconService.LoadAsset(customImage) is { } customSource)
-            return CreateImageIcon(customSource);
+        if (ResolveImage(category, highContrast) is { } image && BuiltinIconService.LoadAsset(image) is { } source)
+            return CreateImageIcon(source);
 
-        var customGlyph = AppSettings.Get($"CategoryGlyph_{category}");
-        if (!string.IsNullOrWhiteSpace(customGlyph)) return new FontIcon { Glyph = customGlyph };
-        if (highContrast) return new FontIcon { Glyph = fallbackGlyph };
+        return new FontIcon { Glyph = ResolveGlyph(category, fallbackGlyph) };
+    }
 
-        switch (IconThemeService.Preset)
+    /// <summary>
+    /// 同一套彩色图标的 <see cref="IconSource"/> 版本：TabView 标签头、菜单项这类
+    /// 只接受 IconSource 的位置用它，保证与导航栏的图标来源完全一致。
+    /// </summary>
+    internal static IconSource CreateIconSource(string category, string fallbackGlyph, bool highContrast)
+    {
+        if (ResolveImage(category, highContrast) is { } image && BuiltinIconService.LoadAsset(image) is { } source)
+            return new ImageIconSource { ImageSource = source };
+
+        return new FontIconSource { Glyph = ResolveGlyph(category, fallbackGlyph), FontSize = 14 };
+    }
+
+    /// <summary>这个位置最终该用哪张图；null = 用字体字形（自定义字形 / 高对比度 / 字体预设 / 缺资产）。</summary>
+    private static string? ResolveImage(string category, bool highContrast)
+    {
+        if (highContrast) return null;
+        if (IconThemeService.GetNavigationCustomImage(category) is { } custom) return custom;
+        if (CustomGlyph(category) is not null) return null;
+
+        return IconThemeService.Preset switch
         {
-            case PluginSdk.PluginIconPreset.FluentGlyph:
-                return new FontIcon { Glyph = fallbackGlyph };
-            case PluginSdk.PluginIconPreset.ClassicColor:
-                var classic = IconStudioCatalog.ClassicNavigationImage(category);
-                if (classic is not null && BuiltinIconService.LoadAsset(classic) is { } classicSource)
-                    return CreateImageIcon(classicSource);
-                return new FontIcon { Glyph = fallbackGlyph };
-        }
+            PluginSdk.PluginIconPreset.FluentGlyph => null,
+            PluginSdk.PluginIconPreset.ClassicColor => IconStudioCatalog.ClassicNavigationImage(category),
+            _ => IconStudioCatalog.DefaultNavigationImage(category)
+        };
+    }
 
-        return CreateImageIcon(new SvgImageSource(new Uri("ms-appx:///" + AssetFor(category))));
+    private static string ResolveGlyph(string category, string fallbackGlyph)
+        => CustomGlyph(category) ?? fallbackGlyph;
+
+    private static string? CustomGlyph(string category)
+    {
+        var glyph = AppSettings.Get($"CategoryGlyph_{category}");
+        return string.IsNullOrWhiteSpace(glyph) ? null : glyph;
     }
 
     internal static ImageIcon CreateImageIcon(ImageSource source) => new()

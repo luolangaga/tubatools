@@ -18,6 +18,8 @@ public sealed partial class DriverStorePage : Page
     public DriverStorePage()
     {
         InitializeComponent();
+        TubaWinUi3.Controls.AdminGateBar.Attach(StatusStack,
+            "备份、安装与删除驱动需要管理员权限；当前只能浏览驱动列表。");
         _ready = true;
         Loaded += async (_, _) => await RunAsync(ScanCoreAsync);
         Unloaded += (_, _) => _lifetime.Cancel();

@@ -98,7 +98,6 @@ public static class BuiltinToolRegistry
         Register(new EnvironmentVariablesTool());
         Register(new AiPlaygroundTool());
         Register(new AiAssistantTool());
-        Register(new MemoryManagerTool());
         Register(new DriverStoreTool());
         Register(new WindowManagerTool());
     }
