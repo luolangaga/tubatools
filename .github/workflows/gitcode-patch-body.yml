@@ -1,0 +1,51 @@
+name: Patch GitCode Release Body
+
+on:
+  push:
+    paths:
+      - .github/workflows/gitcode-patch-body.yml
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Copy GitHub release notes to GitCode
+        env:
+          GITCODE_ACCESS_TOKEN: ${{ secrets.GITCODE_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+
+          tag = 'v1.9.3'
+          gh_headers = {
+              'Authorization': f"Bearer {os.environ['GH_TOKEN']}",
+              'Accept': 'application/vnd.github+json',
+              'User-Agent': 'tubatools-release-sync',
+          }
+          gh_url = f'https://api.github.com/repos/luolangaga/tubatools/releases/tags/{tag}'
+          req = urllib.request.Request(gh_url, headers=gh_headers)
+          release = json.loads(urllib.request.urlopen(req, timeout=30).read())
+          body = release.get('body') or ''
+          print('GitHub body length:', len(body))
+
+          token = os.environ['GITCODE_ACCESS_TOKEN']
+          api = f'https://api.gitcode.com/api/v5/repos/luolangaga/tubatool/releases/{tag}?access_token={token}'
+          payload = {
+              'name': release.get('name') or f'图吧工具箱CE {tag}',
+              'body': body,
+              'release_status': 'latest',
+          }
+          data = json.dumps(payload, ensure_ascii=False).encode('utf-8')
+          req2 = urllib.request.Request(api, data=data, method='PATCH')
+          req2.add_header('Content-Type', 'application/json')
+          req2.add_header('Accept', 'application/json')
+          try:
+              resp = urllib.request.urlopen(req2, timeout=30)
+              print('GitCode PATCH HTTP', resp.status)
+              print(resp.read().decode('utf-8', errors='replace')[:1000])
+          except urllib.error.HTTPError as e:
+              print('GitCode PATCH HTTP', e.code)
+              print(e.read().decode('utf-8', errors='replace')[:2000])
+              raise
+          PY
