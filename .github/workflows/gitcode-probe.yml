@@ -25,7 +25,8 @@ jobs:
               data = json.loads(urllib.request.urlopen(req, timeout=20).read())
               keys = ['id', 'name', 'path', 'full_name', 'item_type', 'empty_repo',
                       'visibility', 'default_branch', 'lfs_enabled', 'mirror', 'is_mirror',
-                      'repository_type', 'repo_type', 'type']
+                      'repository_type', 'repo_type', 'type', 'status', 'namespace', 'creator',
+                      'project_labels', 'license', 'internal', 'public']
               print(json.dumps({k: data.get(k) for k in keys}, ensure_ascii=False, indent=2))
               print('ALL_KEYS:', sorted(data.keys()))
           except urllib.error.HTTPError as e:
