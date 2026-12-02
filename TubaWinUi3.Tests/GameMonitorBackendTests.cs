@@ -81,6 +81,8 @@ public class GameMonitorBackendTests
     [Theory]
     [InlineData("LockApp")]        // 合盖 / Win+L 锁屏：无边框全屏，最容易被当成游戏
     [InlineData("ClickToDo")]      // Win11 Click to Do：无边框满屏 AI 浮层，2026-09-19 实测中招
+    [InlineData("ShellHost")]      // Win11 开始菜单/搜索宿主：无边框满屏，2026-12-02 实测中招
+    [InlineData("GameBar")]        // Xbox Game Bar 浮层
     [InlineData("LogonUI")]        // 登录界面
     [InlineData("Windows.UI.Logon")]
     [InlineData("explorer")]
@@ -89,6 +91,25 @@ public class GameMonitorBackendTests
     public void ProcessFilter_ExcludesSystemShellSurfaces(string process)
     {
         Assert.True(GameProcessFilter.IsExcluded(process));
+    }
+
+    [Theory]
+    [InlineData("XamlExplorerHostIslandWindow")] // ShellHost 的满屏浮层类
+    [InlineData("Shell_TrayWnd")]
+    [InlineData("MultitaskingViewFrame")]
+    [InlineData("TaskSwitcherWnd")]
+    public void WindowClassFilter_ExcludesShellSurfaces(string className)
+    {
+        Assert.True(GameProcessFilter.IsExcludedWindowClass(className));
+    }
+
+    [Theory]
+    [InlineData("UnrealWindow")]   // 常见游戏窗口类
+    [InlineData("SDL_app")]
+    [InlineData("UnityWndClass")]
+    public void WindowClassFilter_KeepsGameWindows(string className)
+    {
+        Assert.False(GameProcessFilter.IsExcludedWindowClass(className));
     }
 
     [Theory]

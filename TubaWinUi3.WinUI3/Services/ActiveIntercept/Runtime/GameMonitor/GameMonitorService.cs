@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using System.Text;
 
 namespace TubaWinUi3.Services.ActiveIntercept.Runtime.GameMonitor;
 
@@ -15,6 +16,7 @@ namespace TubaWinUi3.Services.ActiveIntercept.Runtime.GameMonitor;
 ///
 /// 「是游戏」判据（两重，全部满足才算命中）：
 ///   a. 前台窗口属于非排除进程（外壳/浏览器/播放器等一律不算）；
+///      并额外排除系统外壳窗口类（Win11 ShellHost 的满屏浮层）；
 ///   b. 窗口接近全屏（≥93% 显示器面积 或 ≥97% 工作区面积 —— 覆盖独占全屏与无边框窗口；
 ///      带 WS_CAPTION 的普通窗口直接排除，浏览器全屏视频靠进程排除名单拦截）。
 /// 迟滞设计：加载画面/切桌面/暂停菜单短暂脱靶不闪断。
@@ -187,6 +189,10 @@ internal sealed class GameMonitorService : IDisposable
         // 窗口不可见 / 最小化 / 被遮蔽（cloak）→ 不是游戏画面
         if (!WinApi.IsWindowVisible(hwnd) || WinApi.IsIconic(hwnd) || IsWindowCloaked(hwnd)) return null;
 
+        // 系统外壳的浮层（开始菜单/搜索/任务切换/任务栏）在 Win11 上也是
+        // 无边框满屏窗口，仅靠进程名排除容易漏（ShellHost 就是典型）。
+        if (IsShellWindowClass(hwnd)) return null;
+
         string? proc = GetProcessName((int)pid);
         if (string.IsNullOrEmpty(proc) || GameProcessFilter.IsExcluded(proc)) return null;
 
@@ -242,6 +248,18 @@ internal sealed class GameMonitorService : IDisposable
             });
     }
 
+    /// <summary>
+    /// 已知的系统外壳浮层窗口类：Win11 的 ShellHost（开始菜单/搜索/任务视图）
+    /// 用 XamlExplorerHostIslandWindow 铺满屏幕，带对话框框架也不足以排除。
+    /// 这些类不属于任何游戏，直接判定为非游戏。
+    /// </summary>
+    private static bool IsShellWindowClass(IntPtr hwnd)
+    {
+        var buffer = new StringBuilder(256);
+        if (WinApi.GetClassNameW(hwnd, buffer, buffer.Capacity) <= 0) return false;
+        return GameProcessFilter.IsExcludedWindowClass(buffer.ToString());
+    }
+
     private static bool IsWindowCloaked(IntPtr hwnd)
     {
         try
@@ -286,7 +304,11 @@ internal static class GameProcessFilter
         "svchost", "dllhost", "conhost", "taskhostw", "sihost", "ctfmon", "fontdrvhost",
         "RuntimeBroker", "ApplicationFrameHost", "SearchHost", "SearchApp",
         "ShellExperienceHost", "StartMenuExperienceHost", "TextInputHost",
+        // Win11 新版开始菜单/搜索宿主：无边框满屏窗口，2026-12-02 实测被误判成游戏
+        "ShellHost", "ShellHostApp", "ShellHostCore",
         "Widgets", "WidgetService", "msedgewebview2",
+        // Xbox Game Bar 浮层
+        "GameBar", "GameBarFTServer", "XboxGameBarWidgets",
         // 锁屏 / 登录界面（合盖或 Win+L 后 LockApp 会变成无边框全屏前台窗口，
         // 命中全屏判据 → 被误判成游戏并自动开始录制，2026-09-18 实测踩坑）
         "LockApp", "LogonUI", "Windows.UI.Logon", "CredentialUIBroker",
@@ -313,6 +335,24 @@ internal static class GameProcessFilter
     };
 
     public static bool IsExcluded(string processName) => Excluded.Contains(processName);
+
+    /// <summary>
+    /// 系统外壳窗口类：开始菜单、搜索、任务栏、任务视图、Alt+Tab 切换器。
+    /// 这些窗口在 Win11 上常是无边框满屏，不能仅靠进程名兜底。
+    /// </summary>
+    private static readonly HashSet<string> ExcludedWindowClasses = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "Shell_TrayWnd",
+        "Shell_SecondaryTrayWnd",
+        "Progman",
+        "WorkerW",
+        "XamlExplorerHostIslandWindow",
+        "MultitaskingViewFrame",
+        "TaskSwitcherWnd",
+        "ForegroundStaging",
+    };
+
+    public static bool IsExcludedWindowClass(string className) => ExcludedWindowClasses.Contains(className);
 }
 
 /// <summary>检测循环用 Win32 声明（按需最小集合）。</summary>
@@ -351,6 +391,9 @@ internal static class WinApi
 
     [DllImport("user32.dll")]
     public static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+    public static extern int GetClassNameW(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
 
     [DllImport("user32.dll")]
     public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
