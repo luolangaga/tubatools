@@ -146,6 +146,14 @@ dotnet test --filter "FullyQualifiedName~ToolCatalogTests"        # one class / 
 - 图片→MP4/WebM 借用 FFmpeg（`BuildImageVideoArgs`：静态图 -loop 1 + 时长，GIF 直接转码）；OCR/ZIP/合并/拆分等非普通目标是 `ConvertSpecial`，由页面专门调度。
 - Win32 拖放复用 `Win32DropHelper`（管理员 UIPI 绕过）；文件多选用 `Win32Dialogs.PickOpenMultiple`。
 
+### 游戏卡顿分析（GameStutterPage）— 引导测试 + 瓶颈判定 + 报告导出
+- 内置工具 `game-stutter`（`Services/BuiltinTools/GameStutterTool.cs`，分类「游戏工具」，tools.json 有 builtin 挂载）。页面 `Pages/GameStutterPage.xaml(.cs)`：窗口管理同款十字拖拽/列表选窗（`WindowManagerService`）→ 选时长（5/10/15/30 分钟，默认 15）→ 分阶段引导（常规玩法 / 高压场景 / 复现卡顿）→ 报告。
+- 采样：页面 DispatcherTimer 1s 驱动，后台线程读 `LiteMonitorService.Instance.Read(fpsEnabled: true)`（LHM 硬件 + 每核负载）+ `ProcessCpuSampler`（TotalProcessorTime 差分：游戏进程占用 / 后台合计 / 最忙名单）+ `MemoryPressure`（GlobalMemoryStatusEx 可用内存 / 提交负载）。开始前 `FpsService.SetFocus(pid)` 锁定游戏进程帧率，结束 `ClearFocus()`。会话 `GameStutterSession` 只存内存，结束掐首尾无帧率段（与 GameMonitorRecorder 同口径）。
+- 分析引擎 `Services/GameStutter/GameStutterAnalyzer.cs` 纯逻辑：GPU 满载 / CPU 单核（最忙核心高而总占用低）/ CPU 多核 / 内存（含可用内存与提交负载）/ 显存 / 后台干扰（点名进程）/ 温度降频 / 磁盘加载（掉帧与读盘同步）/ 帧率上限（钉在 30/60/120/144/165/240 且硬件空闲）/ 引擎其他。每条结论带证据 + 可执行建议；阈值是 internal 常量，改判据只改这一处。
+- 导出 `GameStutterReportWriter`：PNG 长图（System.Drawing 直接绘制，不依赖 WebView2）、自包含 HTML（内联 SVG 曲线）、Markdown、原始 JSON。报告头部统一为「小字报告名 + 64px 游戏大图标 + 18pt 加粗游戏名 + 进程/PID 行」：图标在 Start 时经 `WindowIconService.LoadReportIconAsync` 抓取（优先 exe 的 256px 大尺寸帧，回退窗口图标），存 `Session.IconPng` 并注入 `Report.IconPng`（不进 JSON）；抓不到时只放大名称、不留空位。分析完成自动落盘 `<DataDir>/GameStutterReports/<时间戳>/`，页面按钮是另存为副本。**1% Low / 0.1% Low 是每秒读数均值（近似口径），报告里必须注明**；掉帧秒按「FPS < 全程中位数 60% 或帧时间 > max(50ms, 3×中位帧时间)」估算。
+- AI 复核是可选入口：`AgentAssistantDraftRequest(Draft)` 参数 → `AiAssistantPage.OnNavigatedTo` 新建会话预填提示词（不自动发送），附 Markdown 报告 + data.json 路径。文案口径「如果分析结果不准确，可以交给 AI 助手分析并给出建议」。
+- 离开页面（Unloaded）时测试自动结束并静默落盘，不丢数据。日志类别 `LogService.GameStutter`。测试 `GameStutterTests`（合成采样驱动判定/裁剪/导出，PNG 真实渲染校验）+ `GameStutterRegistrationTests`（注册表同集合串行）。
+
 ### 游戏联机助手（GameTunnelPage）— EasyTier 免登录虚拟网络联机
 
 - 「游戏联机助手」内置工具（id `game-tunnel`）= `Pages/GameTunnel/GameTunnelPage.xaml`：一个主页 + 全套弹窗（组件准备 / 主机向导 / 加入向导 / 邀请面板 / 教程 / 网络检测）。主页只回答「现在能不能玩、点哪里」，细节全部收进弹窗与分步向导里。

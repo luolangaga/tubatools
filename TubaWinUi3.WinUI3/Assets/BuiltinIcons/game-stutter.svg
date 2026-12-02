@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <linearGradient id="screen" x1="16" y1="24" x2="108" y2="96" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4CC2FF"/>
+      <stop offset="1" stop-color="#005FB8"/>
+    </linearGradient>
+    <linearGradient id="lens" x1="72" y1="64" x2="112" y2="108" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FFD34E"/>
+      <stop offset="1" stop-color="#F7630C"/>
+    </linearGradient>
+    <linearGradient id="line" x1="24" y1="40" x2="88" y2="72" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#9EF0C0"/>
+      <stop offset="1" stop-color="#0F7B0F"/>
+    </linearGradient>
+  </defs>
+  <rect x="12" y="22" width="92" height="66" rx="10" fill="url(#screen)"/>
+  <path d="M24 46 L38 42 L48 52 L58 38 L66 60 L74 48 L88 54" fill="none" stroke="url(#line)" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="46" y="90" width="24" height="8" rx="4" fill="#005FB8"/>
+  <rect x="34" y="98" width="48" height="8" rx="4" fill="#60CDFF"/>
+  <circle cx="88" cy="82" r="22" fill="url(#lens)"/>
+  <circle cx="88" cy="82" r="13" fill="#FFF3D6"/>
+  <path d="M80 84 L85 78 L90 86 L96 76" fill="none" stroke="#C42B1C" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="102" y="96" width="10" height="24" rx="5" transform="rotate(-45 107 108)" fill="#F7630C"/>
+</svg>

@@ -1790,6 +1790,13 @@
       ]
     },
     {
+      "match": "\u6E38\u620F\u5361\u987F\u5206\u6790",
+      "builtin": "game-stutter",
+      "categories": [
+        "\u6E38\u620F\u5DE5\u5177"
+      ]
+    },
+    {
       "match": "\u8BB0\u5F55\u67E5\u770B",
       "builtin": "game-monitor-records",
       "categories": [

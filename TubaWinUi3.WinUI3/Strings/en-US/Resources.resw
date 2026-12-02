@@ -2126,6 +2126,12 @@ Permissions
   <data name="Builtin_game-monitor_Name" xml:space="preserve">
     <value>Game Monitor</value>
   </data>
+  <data name="Builtin_game-stutter_Name" xml:space="preserve">
+    <value>Game Stutter Analyzer</value>
+  </data>
+  <data name="Builtin_game-stutter_Desc" xml:space="preserve">
+    <value>Pick a game window, run a guided test, identify CPU/GPU/memory/background bottlenecks, export image/HTML reports, and optionally hand off to the AI assistant for review</value>
+  </data>
   <data name="Builtin_game-monitor-records_Desc" xml:space="preserve">
     <value>Open JSON / CSV recordings exported by Game Monitor and replay historical FPS, temperature, and load data: one chart per metric with its own axis, plus grouping, range trimming, and P1/P99 statistics</value>
   </data>
@@ -4782,6 +4788,7 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Log_File_clipboard" xml:space="preserve"><value>Clipboard</value></data>
   <data name="Log_File_game-tunnel" xml:space="preserve"><value>Game tunnel</value></data>
   <data name="Log_File_game-overlay" xml:space="preserve"><value>Game overlay</value></data>
+  <data name="Log_File_game-stutter" xml:space="preserve"><value>Game stutter analysis</value></data>
   <data name="Log_File_stress-test" xml:space="preserve"><value>Stress test</value></data>
   <data name="Log_File_backend" xml:space="preserve"><value>Active intercept runtime</value></data>
   <data name="Log_File_rogue-cleaner" xml:space="preserve"><value>Rogue cleaner</value></data>

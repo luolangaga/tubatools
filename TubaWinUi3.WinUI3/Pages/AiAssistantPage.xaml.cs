@@ -98,6 +98,13 @@ public sealed partial class AiAssistantPage : Page
             var version = ++_focusVersion;
             _ = FocusInteractionSessionAsync(request.SessionId, version);
         }
+        else if (e.Parameter is AgentAssistantDraftRequest draftRequest)
+        {
+            // 外部工具「交给 AI 助手分析」：新建会话并预填提示词，不自动发送。
+            CacheDraft(_active); ++_focusVersion; _active = NewState();
+            _active.Draft = draftRequest.Draft;
+            CacheDraft(_active); SyncActive();
+        }
     }
     private void Page_Loaded(object sender, RoutedEventArgs e)
     {

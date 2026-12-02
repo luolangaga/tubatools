@@ -2142,6 +2142,12 @@
   <data name="Builtin_game-monitor_Name" xml:space="preserve">
     <value>游戏监控</value>
   </data>
+  <data name="Builtin_game-stutter_Name" xml:space="preserve">
+    <value>游戏卡顿分析</value>
+  </data>
+  <data name="Builtin_game-stutter_Desc" xml:space="preserve">
+    <value>选择游戏窗口进行引导测试，定位 CPU / GPU / 内存 / 后台瓶颈，导出图片 / HTML 报告，分析不准时还可交给 AI 助手复核</value>
+  </data>
   <data name="Builtin_game-monitor-records_Desc" xml:space="preserve">
     <value>解析游戏监控导出的 JSON / CSV 记录，回放 FPS、温度、负载等历史数据：每个指标一张独立图表、各自使用自己的纵轴刻度尺，支持分组切换、区间裁剪与 P1/P99 统计</value>
   </data>
@@ -4798,6 +4804,7 @@ else then stroke=#888888 visible=true
   <data name="Log_File_clipboard" xml:space="preserve"><value>剪贴板</value></data>
   <data name="Log_File_game-tunnel" xml:space="preserve"><value>游戏联机</value></data>
   <data name="Log_File_game-overlay" xml:space="preserve"><value>游戏监控</value></data>
+  <data name="Log_File_game-stutter" xml:space="preserve"><value>游戏卡顿分析</value></data>
   <data name="Log_File_stress-test" xml:space="preserve"><value>压力测试</value></data>
   <data name="Log_File_backend" xml:space="preserve"><value>主动拦截运行时</value></data>
   <data name="Log_File_rogue-cleaner" xml:space="preserve"><value>流氓软件清理</value></data>

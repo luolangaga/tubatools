@@ -55,6 +55,7 @@ public static class LogService
     public const string Clipboard = "clipboard";
     public const string GameTunnel = "game-tunnel";
     public const string GameOverlay = "game-overlay";
+    public const string GameStutter = "game-stutter";
     public const string StressTest = "stress-test";
     public const string Backend = "backend";
     public const string RogueCleaner = "rogue-cleaner";
@@ -64,7 +65,7 @@ public static class LogService
     /// <summary>已知类别，决定运行日志页的顺序。</summary>
     public static IReadOnlyList<string> KnownCategories { get; } =
     [
-        App, Startup, Crash, Agent, GameTunnel, GameOverlay, StressTest,
+        App, Startup, Crash, Agent, GameTunnel, GameOverlay, GameStutter, StressTest,
         Backend, RogueCleaner, Clipboard, PhoneLink, Plugin
     ];
 
@@ -497,6 +498,7 @@ public static class LogService
         Clipboard => LocalizationService.L("Log_File_clipboard", "剪贴板"),
         GameTunnel => LocalizationService.L("Log_File_game-tunnel", "游戏联机"),
         GameOverlay => LocalizationService.L("Log_File_game-overlay", "游戏监控"),
+        GameStutter => LocalizationService.L("Log_File_game-stutter", "游戏卡顿分析"),
         StressTest => LocalizationService.L("Log_File_stress-test", "压力测试"),
         Backend => LocalizationService.L("Log_File_backend", "主动拦截运行时"),
         RogueCleaner => LocalizationService.L("Log_File_rogue-cleaner", "流氓软件清理"),

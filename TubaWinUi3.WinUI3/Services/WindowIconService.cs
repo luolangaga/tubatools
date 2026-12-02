@@ -15,6 +15,39 @@ internal static class WindowIconService
         finally { Gate.Release(); }
     }
 
+    /// <summary>
+    /// 报告头部用的大图标：优先从可执行文件提取 256px 大尺寸帧（放大不糊），
+    /// 失败回退窗口图标 / 关联小图标。窗口图标可能与 exe 不同，但大尺寸清晰度优先。
+    /// </summary>
+    public static async Task<byte[]?> LoadReportIconAsync(nint window, string executablePath)
+    {
+        var large = await Task.Run(() => ExtractLarge(executablePath)).ConfigureAwait(false);
+        return large ?? await LoadPngAsync(window, executablePath).ConfigureAwait(false);
+    }
+
+    private static byte[]? ExtractLarge(string path)
+    {
+        try
+        {
+            if (string.IsNullOrEmpty(path) || !File.Exists(path)) return null;
+            // LOWORD = 期望大图标尺寸，HIWORD = 小图标尺寸；Vista+ 图标含 256px 帧时原样取出。
+            if (SHDefExtractIcon(path, 0, 0, out var large, out var small, 256 | (32 << 16)) != 0) return null;
+            try
+            {
+                if (large == 0) return null;
+                using var icon = Icon.FromHandle(large);
+                using var bitmap = icon.ToBitmap();
+                return bitmap.Width >= 48 ? Encode(bitmap) : null;
+            }
+            finally
+            {
+                if (large != 0) DestroyIcon(large);
+                if (small != 0) DestroyIcon(small);
+            }
+        }
+        catch { return null; }
+    }
+
     private static byte[]? LoadPng(nint window, string path)
     {
         try
@@ -54,10 +87,18 @@ internal static class WindowIconService
     private static byte[] Encode(Icon icon)
     {
         using var bitmap = icon.ToBitmap();
+        return Encode(bitmap);
+    }
+
+    private static byte[] Encode(Bitmap bitmap)
+    {
         using var stream = new MemoryStream();
         bitmap.Save(stream, ImageFormat.Png);
         return stream.ToArray();
     }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode)]
+    private static extern int SHDefExtractIcon(string pszIconFile, int iIndex, uint uFlags, out IntPtr phiconLarge, out IntPtr phiconSmall, uint nIconSize);
 
     [DllImport("user32.dll", EntryPoint = "SendMessageTimeoutW")] private static extern nint SendMessageTimeout(nint window, uint msg, nint wparam, nint lparam, uint flags, uint timeout, out nint result);
     [DllImport("user32.dll", EntryPoint = "GetClassLongPtrW")] private static extern nint GetClassLongPtr(nint window, int index);

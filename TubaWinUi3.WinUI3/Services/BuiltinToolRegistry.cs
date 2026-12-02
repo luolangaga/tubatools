@@ -68,6 +68,7 @@ public static class BuiltinToolRegistry
         Register(new PcTutorialTool());
         Register(new AntiMotionSicknessTool());
         Register(new GameMonitorTool());
+        Register(new GameStutterTool());
         Register(new GameMonitorRecordsTool());
         Register(new GameTunnelTool());
         Register(new WebsiteAccelerationTool());

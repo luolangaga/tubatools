@@ -1,0 +1,107 @@
+<Page x:Class="TubaWinUi3.Pages.GameStutterPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:TubaWinUi3.Controls"
+    Unloaded="Page_Unloaded">
+    <Grid RowSpacing="12">
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+        <controls:ToolPageHeader ToolId="game-stutter" Title="游戏卡顿分析" Subtitle="选择游戏窗口，进行引导式测试，定位 CPU / GPU / 内存 / 后台瓶颈" Glyph="&#xE9D9;" ShowDivider="False"/>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel Spacing="16" Margin="24,0,24,24">
+                <InfoBar x:Name="StatusBar" IsOpen="False" IsClosable="True"/>
+
+                <!-- 第 1 步：选择游戏窗口（与窗口管理同款十字拖拽 + 列表） -->
+                <Border x:Name="SelectCard" Padding="24" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <StackPanel Spacing="16">
+                        <TextBlock Text="第 1 步 · 选择游戏窗口" FontSize="18" FontWeight="SemiBold"/>
+                        <Grid ColumnSpacing="20">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <Button x:Name="Picker" Width="72" Height="72" CornerRadius="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}" BorderBrush="{ThemeResource AccentFillColorDefaultBrush}" BorderThickness="1" AutomationProperties.Name="按住并拖动十字选择游戏窗口">
+                                <FontIcon Glyph="&#xE8B0;" FontSize="32" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" IsHitTestVisible="False"/>
+                            </Button>
+                            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
+                                <TextBlock Text="拖动十字到游戏窗口，松开选择" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                                <TextBlock x:Name="PickerHint" Text="按 Esc 取消。也可以在下方列表选择窗口。" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+                            </StackPanel>
+                        </Grid>
+                        <Grid ColumnSpacing="8">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                            <ComboBox x:Name="WindowList" Header="应用窗口" PlaceholderText="选择游戏窗口" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" SelectionChanged="WindowList_SelectionChanged">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Label}" TextTrimming="CharacterEllipsis"/>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            <Button Grid.Column="1" Content="刷新列表" VerticalAlignment="Bottom" Click="Refresh_Click"/>
+                        </Grid>
+                        <TextBlock x:Name="SelectedInfo" Text="尚未选择窗口。请先启动游戏并进入画面，再选择游戏的渲染窗口（不是启动器）。" IsTextSelectionEnabled="True" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- 第 2 步：测试设置 -->
+                <Border x:Name="SetupCard" Padding="24" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="第 2 步 · 开始引导测试" FontSize="18" FontWeight="SemiBold"/>
+                        <StackPanel Orientation="Horizontal" Spacing="12">
+                            <ComboBox x:Name="DurationBox" Header="测试时长" Width="200" SelectionChanged="DurationBox_SelectionChanged"/>
+                            <Button x:Name="StartButton" Content="开始测试" Style="{ThemeResource AccentButtonStyle}" IsEnabled="False" VerticalAlignment="Bottom" Click="Start_Click"/>
+                        </StackPanel>
+                        <TextBlock x:Name="SetupHint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12"/>
+                    </StackPanel>
+                </Border>
+
+                <!-- 测试进行中 -->
+                <Border x:Name="RunningCard" Visibility="Collapsed" Padding="24" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <StackPanel Spacing="12">
+                        <Grid>
+                            <TextBlock x:Name="PhaseTitle" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="TimeLeft" HorizontalAlignment="Right" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        </Grid>
+                        <TextBlock x:Name="PhaseHint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <ProgressBar x:Name="TestProgress" Maximum="100"/>
+                        <Grid ColumnSpacing="10" RowSpacing="10">
+                            <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/><ColumnDefinition/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition/><RowDefinition/></Grid.RowDefinitions>
+                            <Border Grid.Row="0" Grid.Column="0" Padding="12" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}"><StackPanel><TextBlock Text="FPS" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><TextBlock x:Name="LiveFps" Text="--" FontSize="22" FontWeight="SemiBold"/></StackPanel></Border>
+                            <Border Grid.Row="0" Grid.Column="1" Padding="12" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}"><StackPanel><TextBlock Text="1% Low" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><TextBlock x:Name="LiveLow1" Text="--" FontSize="22" FontWeight="SemiBold"/></StackPanel></Border>
+                            <Border Grid.Row="0" Grid.Column="2" Padding="12" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}"><StackPanel><TextBlock Text="CPU 总占用" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><TextBlock x:Name="LiveCpu" Text="--" FontSize="22" FontWeight="SemiBold"/></StackPanel></Border>
+                            <Border Grid.Row="0" Grid.Column="3" Padding="12" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}"><StackPanel><TextBlock Text="最忙核心" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><TextBlock x:Name="LiveCore" Text="--" FontSize="22" FontWeight="SemiBold"/></StackPanel></Border>
+                            <Border Grid.Row="1" Grid.Column="0" Padding="12" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}"><StackPanel><TextBlock Text="GPU 占用" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><TextBlock x:Name="LiveGpu" Text="--" FontSize="22" FontWeight="SemiBold"/></StackPanel></Border>
+                            <Border Grid.Row="1" Grid.Column="1" Padding="12" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}"><StackPanel><TextBlock Text="内存占用" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><TextBlock x:Name="LiveMem" Text="--" FontSize="22" FontWeight="SemiBold"/></StackPanel></Border>
+                            <Border Grid.Row="1" Grid.Column="2" Padding="12" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}"><StackPanel><TextBlock Text="游戏进程 CPU" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><TextBlock x:Name="LiveGameCpu" Text="--" FontSize="22" FontWeight="SemiBold"/></StackPanel></Border>
+                            <Border Grid.Row="1" Grid.Column="3" Padding="12" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}"><StackPanel><TextBlock Text="后台合计 CPU" FontSize="11" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><TextBlock x:Name="LiveBg" Text="--" FontSize="22" FontWeight="SemiBold"/></StackPanel></Border>
+                        </Grid>
+                        <TextBlock x:Name="SensorHint" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="FinishEarlyButton" Content="提前结束并分析" Click="FinishEarly_Click"/>
+                            <Button x:Name="AbortButton" Content="放弃本次测试" Click="Abort_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+
+                <!-- 分析报告 -->
+                <Border x:Name="ReportCard" Visibility="Collapsed" Padding="24" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
+                    <StackPanel Spacing="12">
+                        <TextBlock Text="分析报告" FontSize="18" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="VerdictTitle" FontSize="20" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="VerdictSummary" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <TextBlock x:Name="ScoreLine" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="KeyStatsLine" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                        <StackPanel x:Name="FindingsPanel" Spacing="10"/>
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button x:Name="ExportPngButton" Content="导出图片报告…" Style="{ThemeResource AccentButtonStyle}" Click="ExportPng_Click"/>
+                            <Button x:Name="ExportHtmlButton" Content="导出 HTML 报告…" Click="ExportHtml_Click"/>
+                            <Button x:Name="OpenFolderButton" Content="打开报告文件夹" Click="OpenFolder_Click"/>
+                            <Button x:Name="RestartButton" Content="重新测试" Click="Restart_Click"/>
+                        </StackPanel>
+                        <StackPanel Spacing="6" Padding="12" CornerRadius="6" Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                            <TextBlock Text="如果分析结果不准确，可以交给 AI 助手分析并给出建议。" TextWrapping="Wrap" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                            <Button x:Name="AiButton" Content="交给 AI 助手分析（可选）" HorizontalAlignment="Left" Click="AiAnalyze_Click"/>
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
+</Page>
