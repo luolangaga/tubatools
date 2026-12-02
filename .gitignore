@@ -125,3 +125,32 @@ __pycache__/
 *.pyc
 cpu_latency_report_*.html
 website-winui3/.wrangler/
+
+# 本地构建验证副本与临时工作区（动辄数百 MB，机器本地产物，不入库）
+.backups/
+.buildcheck/
+.build-check/
+.build-check-md/
+.test-check/
+.tmp/
+.tmp-assets-tools/
+build-verify*/
+
+# 本地设计/宣传素材库（帧序列与渲染图，体积大；要入库单个源文件用 git add -f）
+design/
+promo-film/
+promo-video/
+promo-video-restored/
+microsoft-promo/
+other
+
+# 仓库根目录的一次性截图与图标试验产物
+_alias-*.png
+_au-*.png
+_aumid-*.png
+_msixicon-*.png
+_shellicon-*.png
+_start.png
+navcrop.png
+screen-*.png
+tools.index.generated.json
