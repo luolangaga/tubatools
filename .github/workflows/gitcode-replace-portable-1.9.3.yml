@@ -1,0 +1,117 @@
+name: Replace 1.9.3 Portable Assets on GitCode
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  replace:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Replace GitCode attachments and body
+        env:
+          GITCODE_ACCESS_TOKEN: ${{ secrets.GITCODE_ACCESS_TOKEN }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, urllib.parse, urllib.request, urllib.error
+
+          token = os.environ['GITCODE_ACCESS_TOKEN']
+          tag = 'v1.9.3'
+          api = 'https://api.gitcode.com/api/v5/repos/luolangaga/tubatool'
+          gh_api = 'https://api.github.com/repos/luolangaga/tubatools'
+
+          targets = [
+              'TubaWinUi3_Portable_1.9.3_x64.zip',
+              'TubaWinUi3_Portable_1.9.3_arm64.zip',
+              'TubaWinUi3_Lite_1.9.3_x64.zip',
+          ]
+
+          def request(url, method='GET', data=None, headers=None):
+              req = urllib.request.Request(url, data=data, method=method)
+              for k, v in (headers or {}).items():
+                  req.add_header(k, v)
+              return urllib.request.urlopen(req, timeout=300)
+
+          # Download updated files from the public GitHub release.
+          os.makedirs('files', exist_ok=True)
+          for name in targets:
+              url = f'https://github.com/luolangaga/tubatools/releases/download/{tag}/{urllib.parse.quote(name)}'
+              print(f'Downloading {name} from GitHub ...')
+              with request(url) as r, open(f'files/{name}', 'wb') as f:
+                  while True:
+                      chunk = r.read(1 << 20)
+                      if not chunk:
+                          break
+                      f.write(chunk)
+              print(f'  {os.path.getsize(f"files/{name}")} bytes')
+
+          # Remove old attachments with the same names.
+          with request(f'{api}/releases/tags/{tag}?access_token={token}') as r:
+              release = json.load(r)
+          for asset in release.get('assets', []):
+              if asset.get('type') != 'attach' or asset.get('name') not in targets:
+                  continue
+              asset_id = asset['id']
+              print(f'Deleting old attachment {asset["name"]} (id={asset_id}) ...')
+              req = urllib.request.Request(
+                  f'{api}/releases/{tag}/attach_files/{asset_id}?access_token={token}',
+                  method='DELETE')
+              try:
+                  with urllib.request.urlopen(req, timeout=120) as resp:
+                      print(f'  HTTP {resp.status}')
+              except urllib.error.HTTPError as e:
+                  print(f'  delete failed HTTP {e.code}: {e.read().decode("utf-8", "replace")}')
+                  raise
+
+          # Upload replacements.
+          for name in targets:
+              path = f'files/{name}'
+              url = f'{api}/releases/{tag}/upload_url?access_token={token}&file_name={urllib.parse.quote(name)}'
+              with request(url) as r:
+                  info = json.load(r)
+              upload_url = info.get('url', '')
+              headers = info.get('headers', {}) or {}
+              if not upload_url:
+                  raise RuntimeError(f'no upload url for {name}')
+              with open(path, 'rb') as f:
+                  data = f.read()
+              headers = dict(headers)
+              if not any(k.lower() == 'content-type' for k in headers):
+                  headers['Content-Type'] = 'application/octet-stream'
+              print(f'Uploading {name} ({len(data)} bytes) ...')
+              with request(upload_url, method='PUT', data=data, headers=headers) as r:
+                  print(f'  HTTP {r.status}')
+
+          # Use the GitHub release body (already contains the new hashes).
+          req = urllib.request.Request(
+              f'{gh_api}/releases/tags/{tag}',
+              headers={'Authorization': f'Bearer {os.environ["GH_TOKEN"]}',
+                       'Accept': 'application/vnd.github+json'})
+          with urllib.request.urlopen(req, timeout=120) as r:
+              gh_release = json.load(r)
+          body = gh_release['body']
+
+          payload = json.dumps({
+              'tag_name': tag,
+              'name': '图吧工具箱CE v1.9.3',
+              'body': body,
+              'target_commitish': 'master',
+              'release_status': 'latest',
+          }).encode('utf-8')
+          req = urllib.request.Request(
+              f'{api}/releases/{tag}?access_token={token}',
+              data=payload, method='PATCH', headers={'Content-Type': 'application/json'})
+          with urllib.request.urlopen(req, timeout=120) as r:
+              print(f'Release body updated: HTTP {r.status}')
+
+          # Verify.
+          with request(f'{api}/releases/tags/{tag}?access_token={token}') as r:
+              final = json.load(r)
+          print('Final attachments:')
+          for asset in final.get('assets', []):
+              if asset.get('type') == 'attach':
+                  print(f'  {asset["name"]}  {asset.get("size")}  {asset.get("digest")}')
+          PY
