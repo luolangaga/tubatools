@@ -10,13 +10,24 @@ jobs:
   replace:
     runs-on: ubuntu-latest
     steps:
+      - name: Optimize network for GitCode upload
+        run: |
+          set -e
+          PROXY_IP=159.138.147.37
+          for host in api.atomgit.com file.atomgit.com file.gitcode.com; do
+            if ! grep -qE "^[0-9.]+[[:space:]]+$host([[:space:]]|$)" /etc/hosts; then
+              echo "$PROXY_IP $host" | sudo tee -a /etc/hosts >/dev/null
+            fi
+          done
+          getent hosts api.atomgit.com file.atomgit.com file.gitcode.com
+
       - name: Replace GitCode attachments and body
         env:
           GITCODE_ACCESS_TOKEN: ${{ secrets.GITCODE_ACCESS_TOKEN }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           python3 - <<'PY'
-          import hashlib, json, os, urllib.parse, urllib.request, urllib.error
+          import json, os, time, urllib.parse, urllib.request, urllib.error
 
           token = os.environ['GITCODE_ACCESS_TOKEN']
           tag = 'v1.9.3'
@@ -33,7 +44,7 @@ jobs:
               req = urllib.request.Request(url, data=data, method=method)
               for k, v in (headers or {}).items():
                   req.add_header(k, v)
-              return urllib.request.urlopen(req, timeout=300)
+              return urllib.request.urlopen(req, timeout=900)
 
           # Download updated files from the public GitHub release.
           os.makedirs('files', exist_ok=True)
@@ -69,21 +80,32 @@ jobs:
           # Upload replacements.
           for name in targets:
               path = f'files/{name}'
-              url = f'{api}/releases/{tag}/upload_url?access_token={token}&file_name={urllib.parse.quote(name)}'
-              with request(url) as r:
-                  info = json.load(r)
-              upload_url = info.get('url', '')
-              headers = info.get('headers', {}) or {}
-              if not upload_url:
-                  raise RuntimeError(f'no upload url for {name}')
               with open(path, 'rb') as f:
                   data = f.read()
-              headers = dict(headers)
-              if not any(k.lower() == 'content-type' for k in headers):
-                  headers['Content-Type'] = 'application/octet-stream'
-              print(f'Uploading {name} ({len(data)} bytes) ...')
-              with request(upload_url, method='PUT', data=data, headers=headers) as r:
-                  print(f'  HTTP {r.status}')
+              last_error = None
+              for attempt in range(1, 4):
+                  try:
+                      url = f'{api}/releases/{tag}/upload_url?access_token={token}&file_name={urllib.parse.quote(name)}'
+                      with request(url) as r:
+                          info = json.load(r)
+                      upload_url = info.get('url', '')
+                      headers = dict(info.get('headers', {}) or {})
+                      if not upload_url:
+                          raise RuntimeError(f'no upload url for {name}')
+                      if not any(k.lower() == 'content-type' for k in headers):
+                          headers['Content-Type'] = 'application/octet-stream'
+                      print(f'Uploading {name} ({len(data)} bytes), attempt {attempt} ...', flush=True)
+                      with request(upload_url, method='PUT', data=data, headers=headers) as r:
+                          print(f'  HTTP {r.status}', flush=True)
+                      last_error = None
+                      break
+                  except Exception as e:
+                      last_error = e
+                      print(f'  attempt {attempt} failed: {e}', flush=True)
+                      if attempt < 3:
+                          time.sleep(30)
+              if last_error is not None:
+                  raise last_error
 
           # Use the GitHub release body (already contains the new hashes).
           req = urllib.request.Request(
