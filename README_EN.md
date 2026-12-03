@@ -143,7 +143,7 @@ Signing happens inside the automated build pipeline, so a signature means the bi
 
 - **Committers / Reviewers**: [@luolangaga](https://github.com/luolangaga)
 - **Approvers**: [@luolangaga](https://github.com/luolangaga)
-- **Privacy policy**: [PrivacyPolicy.txt](PrivacyPolicy.txt)
+- **Privacy policy**: [PrivacyPolicy.txt](PrivacyPolicy.txt) (single source) · [web version](docs/privacy-policy.html)
 
 ---
 
@@ -172,6 +172,6 @@ If this toolbox has been useful to you, you're welcome to buy me a milk tea ☕ 
 
 **If you find this useful, please give it a star!**
 
-<sub>WinUI 3 · .NET 10 · Windows App SDK · GPL-3.0 · [License](LICENSE)</sub>
+<sub>WinUI 3 · .NET 10 · Windows App SDK · GPL-3.0 · [License](LICENSE) · [Terms](EULA.txt)</sub>
 
 </div>

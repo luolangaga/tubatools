@@ -43,5 +43,5 @@ PE/旧兼容版读取同一用户 JSON 协议与数据位置，支持用户名�
 
 - 全量测试 2256/2256 通过。为避免覆盖正在运行的 Debug 程序，输出到 `bin/Issue215Validation/net10.0/`；使用 `ExcludeToolsFromPublish=true` 精简载荷，并从仓库补齐 CLI 文件存在性测试所需的 URWTEST 可执行文件。首次隔离目录层级错误导致 CLI 文档定位失败，调整目录后解决，未修改 CLI 测试。
 - 主程序、PE 版、.NET Framework 兼容版构建成功。主程序仍有现存编译警告。
-- 四种 Inno 脚本用实际 Pascal 代码编译通过；验证副本只将 `[Files]` 载荷替换为 License.txt，不执行安装。
+- 四种 Inno 脚本用实际 Pascal 代码编译通过；验证副本只将 `[Files]` 载荷替换为 EULA.txt（原 License.txt），不执行安装。
 - `git diff --check` 通过。尚未运行真实升级安装或手动界面验证。

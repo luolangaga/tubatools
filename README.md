@@ -143,7 +143,7 @@
 
 - **Committers / Reviewers**: [@luolangaga](https://github.com/luolangaga)
 - **Approvers**: [@luolangaga](https://github.com/luolangaga)
-- **隐私政策 / Privacy policy**: [PrivacyPolicy.txt](PrivacyPolicy.txt)
+- **隐私政策 / Privacy policy**: [PrivacyPolicy.txt](PrivacyPolicy.txt)（唯一源文件）· [网页版](docs/privacy-policy.html)
 
 ---
 
@@ -172,6 +172,6 @@
 
 **如果觉得有用，给个 Star 吧！**
 
-<sub>WinUI 3 · .NET 10 · Windows App SDK · GPL-3.0 · [许可证](LICENSE)</sub>
+<sub>WinUI 3 · .NET 10 · Windows App SDK · GPL-3.0 · [许可证](LICENSE) · [使用协议](EULA.txt)</sub>
 
 </div>
