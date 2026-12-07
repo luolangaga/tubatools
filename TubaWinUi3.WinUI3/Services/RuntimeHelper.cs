@@ -1,3 +1,6 @@
+using System.Security.Cryptography;
+using System.Text;
+
 namespace TubaWinUi3.Services;
 
 public static class RuntimeHelper
@@ -25,6 +28,28 @@ public static class RuntimeHelper
     public static bool IsLiteBuild => _isLiteBuild;
 
     public static bool IsInstalled => _isInstalled;
+
+    internal static void ConfigureStandaloneProfile()
+    {
+        var appDirectory = AppContext.BaseDirectory;
+        if (!File.Exists(Path.Combine(appDirectory, "standalone.profile"))) return;
+
+        // 每次由当前程序目录恢复配置，提权重启时也能找到同一份配置和单实例通道。
+        var profile = Environment.GetEnvironmentVariable("TUBA_LOCALAPPDATA_OVERRIDE");
+        if (string.IsNullOrWhiteSpace(profile) || !Path.IsPathFullyQualified(profile))
+        {
+            profile = Path.Combine(appDirectory, "profile");
+            Environment.SetEnvironmentVariable("TUBA_LOCALAPPDATA_OVERRIDE", profile);
+        }
+        Environment.SetEnvironmentVariable("LOCALAPPDATA", profile);
+
+        if (!string.IsNullOrWhiteSpace(Environment.GetEnvironmentVariable("TUBA_INSTANCE_SCOPE"))) return;
+
+        var normalizedDirectory = Path.TrimEndingDirectorySeparator(appDirectory).ToUpperInvariant();
+        var directoryBytes = Encoding.UTF8.GetBytes(normalizedDirectory);
+        var digest = SHA256.HashData(directoryBytes);
+        Environment.SetEnvironmentVariable("TUBA_INSTANCE_SCOPE", "standalone_" + Convert.ToHexString(digest.AsSpan(0, 16)));
+    }
 
     private static bool DetectMsixPackaged()
     {
@@ -111,6 +136,13 @@ public static class RuntimeHelper
                 System.Diagnostics.Debug.WriteLine($"[RuntimeHelper] 包身份解析失败({ex.GetType().Name}: {ex.Message})，回滚到 KnownFolder 解析");
                 LocalAppDataRootUsedFallback = true;
             }
+        }
+
+        var overrideRoot = Environment.GetEnvironmentVariable("TUBA_LOCALAPPDATA_OVERRIDE");
+        if (!string.IsNullOrWhiteSpace(overrideRoot) && Path.IsPathRooted(overrideRoot))
+        {
+            _localAppDataRoot = overrideRoot;
+            return overrideRoot;
         }
 
         _localAppDataRoot = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);

@@ -12,12 +12,18 @@ internal static class StartupTiming
     private static readonly bool Enabled =
         Environment.GetEnvironmentVariable("TUBA_STARTUP_TIMING") == "1";
 
-    private static readonly DateTime Zero = Process.GetCurrentProcess().StartTime.ToUniversalTime();
+    private static readonly DateTime Zero = Enabled ? GetProcessStartUtc() : default;
     private static readonly List<string> Lines = new();
     private static readonly object Gate = new();
     private static bool _flushed;
 
     public static bool IsEnabled => Enabled;
+
+    private static DateTime GetProcessStartUtc()
+    {
+        using var process = Process.GetCurrentProcess();
+        return process.StartTime.ToUniversalTime();
+    }
 
     public static void Mark(string label)
     {
@@ -36,7 +42,7 @@ internal static class StartupTiming
             _flushed = true;
             try
             {
-                var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TubaWinUi3");
+                var dir = Path.Combine(RuntimeHelper.GetLocalAppDataRoot(), "TubaWinUi3");
                 Directory.CreateDirectory(dir);
                 var path = Path.Combine(dir, "startup-timing.log");
                 var header = $"==== {DateTime.Now:yyyy-MM-dd HH:mm:ss}  pid={Environment.ProcessId} ====";

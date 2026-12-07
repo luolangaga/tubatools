@@ -1,16 +1,18 @@
+using System.ComponentModel;
 using Microsoft.UI.Xaml.Media;
 using TubaWinUi3.Services;
 
 namespace TubaWinUi3.Models;
 
-public sealed class SearchResult
+public sealed class SearchResult : INotifyPropertyChanged
 {
     public required string Title { get; init; }
     public required string Subtitle { get; init; }
     public required string Glyph { get; init; }
     public required SearchItemKind Kind { get; init; }
     public required string MatchKey { get; init; }
-    public string? IconPath { get; init; }
+    private string? _iconPath;
+    public string? IconPath { get => _iconPath; init => _iconPath = value; }
     public string? Category { get; init; }
     public double Score { get; init; }
 
@@ -18,6 +20,21 @@ public sealed class SearchResult
     public string? BuiltinToolId { get; init; }
 
     public bool HasIconPath => !string.IsNullOrEmpty(IconPath);
+
+    internal bool NeedsCachedToolIcon => _iconPath is null &&
+        (Kind is SearchItemKind.ExternalTool or SearchItemKind.CustomTool);
+
+    public event PropertyChangedEventHandler? PropertyChanged;
+
+    internal void ApplyCachedToolIcon(string path)
+    {
+        if (!NeedsCachedToolIcon) return;
+        _iconPath = path;
+        PropertyChanged?.Invoke(this, new(nameof(IconPath)));
+        PropertyChanged?.Invoke(this, new(nameof(HasIconPath)));
+        PropertyChanged?.Invoke(this, new(nameof(HasIconSource)));
+        PropertyChanged?.Invoke(this, new(nameof(HasGlyphFallback)));
+    }
 
     private ImageSource? _iconSource;
     private bool _iconSourceResolved;

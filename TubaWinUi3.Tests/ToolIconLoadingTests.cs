@@ -53,6 +53,29 @@ public sealed class ToolIconLoadingTests : IDisposable
     };
 
     [Fact]
+    public void SearchResult_CachedImageUpdatesItsExistingRow()
+    {
+        var result = new SearchResult
+        {
+            Title = "Tool", Subtitle = "Tools", Glyph = "\uE8B7", Kind = SearchItemKind.ExternalTool,
+            MatchKey = Path.Combine(_root, "tool.exe"),
+        };
+        var names = new List<string?>();
+        result.PropertyChanged += (_, e) => names.Add(e.PropertyName);
+
+        Assert.True(result.NeedsCachedToolIcon);
+        Assert.True(result.HasGlyphFallback);
+        var icon = Path.Combine(_root, "icon.png");
+        result.ApplyCachedToolIcon(icon);
+        result.ApplyCachedToolIcon(Path.Combine(_root, "duplicate.png"));
+
+        Assert.Equal(icon, result.IconPath);
+        Assert.True(result.HasIconPath);
+        Assert.False(result.HasGlyphFallback);
+        Assert.Equal(new[] { "IconPath", "HasIconPath", "HasIconSource", "HasGlyphFallback" }, names);
+    }
+
+    [Fact]
     public async Task CachedIcons_AreReadyBeforePublishingCards_WithoutBackgroundNotifications()
     {
         var executable = Path.Combine(_root, "cached.exe");

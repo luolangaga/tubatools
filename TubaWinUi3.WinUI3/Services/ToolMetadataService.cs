@@ -26,6 +26,7 @@ public sealed record RemoteToolVersion(string Match, int Version, string? Downlo
 
 public static class ToolMetadataService
 {
+    private static readonly JsonSerializerOptions CaseInsensitiveJsonOptions = new() { PropertyNameCaseInsensitive = true };
     private static IReadOnlyList<JsonToolMetadata>? _metadata;
 
     public static void InvalidateCache()
@@ -367,11 +368,25 @@ public static class ToolMetadataService
 
     private sealed record MatchEntry(JsonToolMetadata Entry, string Match, string MatchLower, string MatchNormLower, int Order);
 
+    private sealed class CategoryDirComparer : IEqualityComparer<(string Category, string Dir)>
+    {
+        public static readonly CategoryDirComparer Instance = new();
+        public bool Equals((string Category, string Dir) x, (string Category, string Dir) y) =>
+            string.Equals(x.Category, y.Category, StringComparison.OrdinalIgnoreCase) &&
+            string.Equals(x.Dir, y.Dir, StringComparison.OrdinalIgnoreCase);
+        public int GetHashCode((string Category, string Dir) obj) =>
+            HashCode.Combine(
+                StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Category),
+                StringComparer.OrdinalIgnoreCase.GetHashCode(obj.Dir));
+    }
+
     private sealed class MetadataIndex
     {
         internal IReadOnlyList<MatchEntry> Matches { get; init; } = [];
         internal IReadOnlyList<(string PrefixLower, JsonToolMetadata Entry)> RegisteredPrefixes { get; init; } = [];
         internal IReadOnlyDictionary<string, JsonToolMetadata> RegisteredDirs { get; init; } = new Dictionary<string, JsonToolMetadata>();
+        internal IReadOnlyDictionary<(string Category, string Dir), JsonToolMetadata> LaunchIndexedByDir { get; init; } =
+            new Dictionary<(string Category, string Dir), JsonToolMetadata>(CategoryDirComparer.Instance);
     }
 
     private static MetadataIndex? _index;
@@ -391,6 +406,7 @@ public static class ToolMetadataService
         var matches = new List<MatchEntry>();
         var prefixes = new List<(string PrefixLower, JsonToolMetadata Entry)>();
         var dirs = new Dictionary<string, JsonToolMetadata>(StringComparer.OrdinalIgnoreCase);
+        var launchIndexed = new Dictionary<(string Category, string Dir), JsonToolMetadata>(CategoryDirComparer.Instance);
 
         for (var i = 0; i < metadata.Count; i++)
         {
@@ -407,6 +423,12 @@ public static class ToolMetadataService
                 continue;
             }
 
+            if (item.Builtin is null && item.Launch is { Count: > 0 } &&
+                !string.IsNullOrWhiteSpace(item.Category) && !string.IsNullOrWhiteSpace(item.Dir))
+            {
+                launchIndexed.TryAdd((item.Category!, item.Dir!), item);
+            }
+
             if (string.IsNullOrWhiteSpace(item.Match)) continue;
             var match = item.Match!;
             matches.Add(new MatchEntry(item, match, match.ToLowerInvariant(), NormalizeForMatch(match), i));
@@ -416,7 +438,13 @@ public static class ToolMetadataService
             ? b.Match.Length - a.Match.Length
             : a.Order - b.Order);
 
-        return new MetadataIndex { Matches = matches, RegisteredPrefixes = prefixes, RegisteredDirs = dirs };
+        return new MetadataIndex
+        {
+            Matches = matches,
+            RegisteredPrefixes = prefixes,
+            RegisteredDirs = dirs,
+            LaunchIndexedByDir = launchIndexed
+        };
     }
 
     private static string NormalizeForMatch(string value) =>
@@ -525,11 +553,8 @@ public static class ToolMetadataService
     internal static JsonToolMetadata? GetLaunchIndexedByDir(string category, string toolDir)
     {
         var dirName = Path.GetFileName(toolDir);
-        if (string.IsNullOrWhiteSpace(dirName)) return null;
-        return LoadMetadata().FirstOrDefault(t => t.Directory is null && t.Builtin is null
-            && t.Launch is { Count: > 0 }
-            && string.Equals(t.Dir, dirName, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(t.Category, category, StringComparison.OrdinalIgnoreCase));
+        if (string.IsNullOrWhiteSpace(dirName) || string.IsNullOrWhiteSpace(category)) return null;
+        return GetIndex().LaunchIndexedByDir.GetValueOrDefault((category, dirName));
     }
 
     /// <summary>全部带 launch 索引的官方条目（索引数据生成 / 校验用）。</summary>
@@ -576,14 +601,14 @@ public static class ToolMetadataService
                             UserToolLibrary.ResolveDirectory(t["directory"]!.GetValue<string>()));
                         return !retiredCommunityDirectories.Contains(directory);
                     })
-                    .Select(t => t.Deserialize<JsonToolMetadata>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!)
+                    .Select(t => t.Deserialize<JsonToolMetadata>(CaseInsensitiveJsonOptions)!)
                     .ToList();
             }
             catch (Exception ex)
             {
                 // 用户库损坏不覆盖原文件、不阻断官方工具；刷新时仍会重试。
                 Debug.WriteLine($"[ToolMetadata] 用户工具库读取失败，原文件保留: {ex.Message}");
-                return official["tools"]?.Deserialize<List<JsonToolMetadata>>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
+                return official["tools"]?.Deserialize<List<JsonToolMetadata>>(CaseInsensitiveJsonOptions) ?? [];
             }
             _loadedDataDirectory = UserToolLibrary.DataDirectory;
             ApplyLanguageOverlay(metadataDirectory);
@@ -609,14 +634,18 @@ public static class ToolMetadataService
             }
 
             using var stream = File.OpenRead(overlayPath);
-            var overlay = JsonSerializer.Deserialize<JsonToolDatabase>(stream, new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            });
+            var overlay = JsonSerializer.Deserialize<JsonToolDatabase>(stream, CaseInsensitiveJsonOptions);
 
             if (overlay?.Tools is not { Count: > 0 })
             {
                 return;
+            }
+
+            var byMatch = new Dictionary<string, JsonToolMetadata>(StringComparer.OrdinalIgnoreCase);
+            foreach (var item in _metadata!)
+            {
+                if (item.Directory is null && !string.IsNullOrWhiteSpace(item.Match))
+                    byMatch.TryAdd(item.Match!, item);
             }
 
             foreach (var over in overlay.Tools)
@@ -626,9 +655,7 @@ public static class ToolMetadataService
                     continue;
                 }
 
-                var target = _metadata!.FirstOrDefault(t => t.Directory is null &&
-                    string.Equals(t.Match, over.Match, StringComparison.OrdinalIgnoreCase));
-                if (target is null)
+                if (!byMatch.TryGetValue(over.Match, out var target))
                 {
                     continue;
                 }

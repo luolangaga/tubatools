@@ -22,6 +22,20 @@ public static class SingleInstanceService
     /// <summary>主实例互斥体名。与旧 App 实现同名，保证既有「主实例在跑」判定继续成立。</summary>
     public const string MutexName = "TubaWinUi3.MainInstance";
 
+    internal static string ActiveMutexName
+    {
+        get
+        {
+            var scope = Environment.GetEnvironmentVariable("TUBA_INSTANCE_SCOPE")?.Trim();
+            if (string.IsNullOrEmpty(scope) || scope.Length > 48) return MutexName;
+            foreach (var ch in scope)
+                if (!(char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_')) return MutexName;
+            return $"{MutexName}.{scope}";
+        }
+    }
+
+    internal static bool HasScopedInstance => ActiveMutexName != MutexName;
+
     [DllImport("user32.dll", SetLastError = true)]
     private static extern bool AllowSetForegroundWindow(int dwProcessId);
 
@@ -47,7 +61,7 @@ public static class SingleInstanceService
     /// <summary>主实例是否在运行（只探测，不获取所有权）。</summary>
     public static bool IsRunning()
     {
-        try { bool exists = Mutex.TryOpenExisting(MutexName, out var mutex); mutex?.Dispose(); return exists; }
+        try { bool exists = Mutex.TryOpenExisting(ActiveMutexName, out var mutex); mutex?.Dispose(); return exists; }
         catch { return false; }
     }
 
@@ -66,7 +80,7 @@ public static class SingleInstanceService
         {
             try
             {
-                var mutex = new Mutex(true, MutexName, out var createdNew);
+                var mutex = new Mutex(true, ActiveMutexName, out var createdNew);
                 if (createdNew)
                 {
                     lock (_gate) _mutex = mutex;
@@ -90,7 +104,7 @@ public static class SingleInstanceService
         {
             try
             {
-                var mutex = new Mutex(false, MutexName);
+                var mutex = new Mutex(false, ActiveMutexName);
                 bool acquired;
                 try
                 {

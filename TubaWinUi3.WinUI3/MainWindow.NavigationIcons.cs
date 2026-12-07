@@ -77,14 +77,19 @@ public sealed partial class MainWindow
     // AccessibilitySettings.HighContrastChanged 在部分非打包环境订阅时会抛 0x80070490。
     // 使用已有的容错查询，在 XAML 主题变化及窗口重新激活时刷新，不依赖 WinRT 系统事件。
     private void NavigationThemeChanged(FrameworkElement sender, object args)
-        => ApplyNavigationIcons();
+        => RefreshNavigationContrast();
+
+    private void RefreshNavigationContrast()
+    {
+        if (_initialized && _navigationHighContrast != ThemeColors.IsSystemHighContrast())
+            ApplyNavigationIcons();
+    }
 
     private void NavigationWindowActivated(object sender, WindowActivatedEventArgs args)
     {
         // 失焦时整层隐藏，停止合成渲染；恢复焦点再打开。
         FestivalLayer.SetActive(args.WindowActivationState != WindowActivationState.Deactivated);
-        if (args.WindowActivationState != WindowActivationState.Deactivated &&
-            _navigationHighContrast != ThemeColors.IsSystemHighContrast())
-            ApplyNavigationIcons();
+        if (args.WindowActivationState != WindowActivationState.Deactivated)
+            RefreshNavigationContrast();
     }
 }

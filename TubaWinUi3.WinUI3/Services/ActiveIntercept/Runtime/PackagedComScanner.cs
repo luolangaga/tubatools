@@ -1,5 +1,6 @@
-using Microsoft.Win32;
+using System.Collections.Concurrent;
 using System.Xml;
+using Microsoft.Win32;
 using TubaWinUi3.Services.ActiveIntercept.Runtime.Models;
 
 namespace TubaWinUi3.Services.ActiveIntercept.Runtime;
@@ -14,15 +15,22 @@ public static class PackagedComScanner
 {
     private const string ClassIndexPath = @"PackagedCom\ClassIndex";
     private const string BlockedRoot = @"Software\Microsoft\Windows\CurrentVersion\Shell Extensions\Blocked";
+    private const int MaxManifestCacheEntries = 512;
+
+    internal sealed record ManifestEntry(string Id, string Clsid, string Name, bool Modern);
+    private sealed record CachedManifest(DateTime LastWriteUtc, long Length, IReadOnlyList<ManifestEntry> Entries);
+
+    private static readonly ConcurrentDictionary<string, CachedManifest> _manifestCache = new(StringComparer.OrdinalIgnoreCase);
+
+    internal static void ClearCache() => _manifestCache.Clear();
 
     /// <summary>扫描所有 Packaged COM 右键菜单扩展（HKCR 64 位视图）。</summary>
     public static List<ContextMenuItem> Scan()
     {
         var items = new List<ContextMenuItem>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var uniquePackages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 
-        // 收集 ClassIndex 下所有 CLSID → 包名的映射
-        var clsidPackages = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
         try
         {
             using var classes = RegistryKey.OpenBaseKey(RegistryHive.ClassesRoot, RegistryView.Registry64);
@@ -34,14 +42,7 @@ public static class PackagedComScanner
                 using var classKey = index.OpenSubKey(clsid, false);
                 if (classKey is null) continue;
                 foreach (var package in classKey.GetSubKeyNames())
-                {
-                    if (!clsidPackages.TryGetValue(clsid, out var list))
-                    {
-                        list = [];
-                        clsidPackages[clsid] = list;
-                    }
-                    list.Add(package);
-                }
+                    uniquePackages.Add(package);
             }
         }
         catch
@@ -49,137 +50,145 @@ public static class PackagedComScanner
             return items;
         }
 
-        // 扫描每个包的 AppX manifest，提取右键菜单声明
+        if (uniquePackages.Count == 0) return items;
+
         string windowsApps = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WindowsApps");
 
-        foreach (var (clsid, packages) in clsidPackages)
+        foreach (var package in uniquePackages)
         {
-            foreach (var package in packages)
+            var packagePath = Path.Combine(windowsApps, package);
+            var manifest = Path.Combine(packagePath, "AppxManifest.xml");
+            try
             {
-                var manifest = Path.Combine(windowsApps, package, "AppxManifest.xml");
-                if (!File.Exists(manifest)) continue;
+                var info = new FileInfo(manifest);
+                if (!info.Exists) continue;
 
-                try
+                var parsed = GetOrParseManifest(manifest, info.LastWriteTimeUtc, info.Length, package);
+                foreach (var spec in parsed.Entries)
                 {
-                    ParseManifest(manifest, clsid, package, items, seen);
+                    if (!seen.Add(spec.Id)) continue;
+                    items.Add(new ContextMenuItem
+                    {
+                        Id = spec.Id,
+                        Hive = RegHive.HKCU,
+                        View = RegView.Registry64,
+                        SubKey = BlockedRoot,
+                        Kind = ContextMenuKind.ShellExtension,
+                        Clsid = spec.Clsid,
+                        Name = spec.Name,
+                        ExePath = packagePath,
+                        IsModernMenu = spec.Modern,
+                        Writable = true,
+                    });
                 }
-                catch
-                {
-                    // manifest 解析失败（权限/损坏）跳过
-                }
+            }
+            catch
+            {
+                // manifest 解析/权限异常跳过
             }
         }
 
         return items;
     }
 
-    private static void ParseManifest(string manifest, string clsid, string package,
-        List<ContextMenuItem> items, HashSet<string> seen)
+    private static CachedManifest GetOrParseManifest(string manifestPath, DateTime stamp, long length, string package)
     {
-        var xml = new XmlDocument { XmlResolver = null };
-        xml.Load(manifest);
-
-        // 提取包信息
-        var identity = xml.SelectSingleNode("/*[local-name()='Package']/*[local-name()='Identity']");
-        var packageName = identity?.Attributes?["Name"]?.Value ?? package;
-        var publisher = identity?.Attributes?["Publisher"]?.Value ?? "";
-
-        // 现代右键菜单：windows.fileExplorerContextMenus → Verb 的 CLSID
-        var verbs = xml.SelectNodes(
-            "//*[local-name()='Extension' and @Category='windows.fileExplorerContextMenus']" +
-            "//*[local-name()='ItemType']/*[local-name()='Verb']");
-        if (verbs is not null)
+        if (_manifestCache.TryGetValue(manifestPath, out var cached) &&
+            cached.LastWriteUtc == stamp && cached.Length == length)
         {
-            foreach (XmlNode verb in verbs)
-            {
-                var verbClsid = GetAttr(verb, "Clsid");
-                var itemType = verb.ParentNode is not null ? GetAttr(verb.ParentNode, "Type") : "";
-                AddEntry(verbClsid, itemType, package, packageName, publisher, "现代", modern: true, items, seen);
-            }
+            return cached;
         }
 
-        // 传统兼容右键菜单：windows.fileExplorerClassicContextMenuHandler
-        var classicHandlers = xml.SelectNodes(
-            "//*[local-name()='Extension' and @Category='windows.fileExplorerClassicContextMenuHandler']" +
-            "//*[local-name()='ExtensionHandler']");
-        if (classicHandlers is not null)
-        {
-            foreach (XmlNode handler in classicHandlers)
-            {
-                var handlerClsid = GetAttr(handler, "Clsid");
-                var itemType = GetAttr(handler, "Type");
-                AddEntry(handlerClsid, itemType, package, packageName, publisher, "传统兼容", modern: false, items, seen);
-            }
-        }
+        var settings = new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null };
+        using var reader = XmlReader.Create(manifestPath, settings);
+        var parsed = new CachedManifest(stamp, length, ReadManifest(reader, package));
+        if (_manifestCache.Count >= MaxManifestCacheEntries) _manifestCache.Clear();
+        _manifestCache[manifestPath] = parsed;
+        return parsed;
     }
 
-    private static void AddEntry(string clsid, string itemType, string package,
-        string packageName, string publisher, string kind, bool modern,
-        List<ContextMenuItem> items, HashSet<string> seen)
+    internal static IReadOnlyList<ManifestEntry> ReadManifest(XmlReader reader, string package)
     {
-        if (!Guid.TryParse(clsid, out _)) return;
-        var normalized = "{" + clsid.Trim().Trim('{', '}').ToUpperInvariant() + "}";
-        var normalizedItem = NormalizeItemType(itemType);
-        var id = $"PackagedCom|HKCU|{normalized}|{normalizedItem}";
-        if (!seen.Add(id)) return;
+        var packageName = package;
+        var verbs = new List<(string Clsid, string ItemType)>();
+        var handlers = new List<(string Clsid, string ItemType)>();
+        int modernExtDepth = -1;
+        int classicExtDepth = -1;
+        var itemTypes = new Stack<(int Depth, string Type)>();
+        bool isPackage = false;
+        bool identityRead = false;
 
-        // 检查当前是否已被屏蔽
-        bool isBlocked = false;
-        try
+        while (reader.Read())
         {
-            using var classes = RegistryKey.OpenBaseKey(RegistryHive.ClassesRoot, RegistryView.Registry64);
-            using var blocked = classes.OpenSubKey(BlockedRoot, false);
-            isBlocked = blocked is not null &&
-                        blocked.GetValueNames().Any(n => string.Equals(n, normalized, StringComparison.OrdinalIgnoreCase));
+            if (reader.NodeType is not (XmlNodeType.Element or XmlNodeType.EndElement)) continue;
+            while (itemTypes.TryPeek(out var current) && reader.Depth <= current.Depth)
+                itemTypes.Pop();
+            if (reader.Depth <= modernExtDepth) modernExtDepth = -1;
+            if (reader.Depth <= classicExtDepth) classicExtDepth = -1;
+            if (reader.NodeType != XmlNodeType.Element) continue;
+            var localName = reader.LocalName;
+            if (reader.Depth == 0)
+            {
+                isPackage = localName == "Package";
+                continue;
+            }
+
+            if (isPackage && !identityRead && reader.Depth == 1 && localName == "Identity")
+            {
+                packageName = reader.GetAttribute("Name") ?? package;
+                identityRead = true;
+                continue;
+            }
+
+            if (localName == "Extension" && !reader.IsEmptyElement)
+            {
+                var category = reader.GetAttribute("Category");
+                if (category == "windows.fileExplorerContextMenus" && modernExtDepth < 0)
+                    modernExtDepth = reader.Depth;
+                else if (category == "windows.fileExplorerClassicContextMenuHandler" && classicExtDepth < 0)
+                    classicExtDepth = reader.Depth;
+                continue;
+            }
+
+            if (modernExtDepth >= 0 && reader.Depth > modernExtDepth)
+            {
+                if (localName == "ItemType" && !reader.IsEmptyElement)
+                    itemTypes.Push((reader.Depth, reader.GetAttribute("Type") ?? ""));
+                else if (localName == "Verb" && itemTypes.TryPeek(out var parent) &&
+                         reader.Depth == parent.Depth + 1)
+                    verbs.Add((reader.GetAttribute("Clsid") ?? "", parent.Type));
+            }
+            if (classicExtDepth >= 0 && reader.Depth > classicExtDepth && localName == "ExtensionHandler")
+                handlers.Add((reader.GetAttribute("Clsid") ?? "", reader.GetAttribute("Type") ?? ""));
         }
-        catch { }
 
-        var scene = itemType switch
-        {
-            var t when string.Equals(t, "*", StringComparison.OrdinalIgnoreCase) => "文件右键",
-            var t when string.Equals(t, "Directory", StringComparison.OrdinalIgnoreCase) => "文件夹右键",
-            var t when string.Equals(t, @"Directory\Background", StringComparison.OrdinalIgnoreCase) => "文件夹空白处右键",
-            var t when string.Equals(t, "Drive", StringComparison.OrdinalIgnoreCase) => "磁盘右键",
-            _ => "文件资源管理器右键",
-        };
+        // 保持原先 XPath 的优先级：同一 CLSID + 类型同时声明时保留现代菜单项。
+        var entries = new List<ManifestEntry>(verbs.Count + handlers.Count);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        AppendManifestEntries(verbs, packageName, modern: true, entries, seen);
+        AppendManifestEntries(handlers, packageName, modern: false, entries, seen);
+        return entries;
+    }
 
-        items.Add(new ContextMenuItem
+    private static void AppendManifestEntries(List<(string Clsid, string ItemType)> declarations,
+        string packageName, bool modern, List<ManifestEntry> entries, HashSet<string> seen)
+    {
+        if (declarations.Count == 0) return;
+        var name = modern ? $"{packageName}（现代）" : $"{packageName}（传统兼容）";
+        foreach (var (clsid, itemType) in declarations)
         {
-            Id = id,
-            Hive = RegHive.HKCU, // Packaged COM 屏蔽写 HKCU 的 Blocked 列表
-            View = RegView.Registry64,
-            SubKey = BlockedRoot,
-            Kind = ContextMenuKind.ShellExtension,
-            Clsid = normalized,
-            Name = $"{packageName}（{kind}）",
-            Command = "", // Packaged COM 通过 manifest 声明，无 command
-            ExePath = ResolvePackagePath(package),
-            IsModernMenu = modern,
-            Writable = true,
-        });
+            if (!Guid.TryParse(clsid, out var guid)) continue;
+            var normalized = guid.ToString("B").ToUpperInvariant();
+            var id = $"PackagedCom|HKCU|{normalized}|{NormalizeItemType(itemType)}";
+            if (seen.Add(id)) entries.Add(new ManifestEntry(id, normalized, name, modern));
+        }
     }
 
     private static string NormalizeItemType(string itemType)
     {
         if (string.IsNullOrWhiteSpace(itemType)) return "*";
         return itemType.Trim();
-    }
-
-    private static string ResolvePackagePath(string packageFullName)
-    {
-        try
-        {
-            var windowsApps = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "WindowsApps");
-            return Path.Combine(windowsApps, packageFullName);
-        }
-        catch { return ""; }
-    }
-
-    private static string GetAttr(XmlNode node, string name)
-    {
-        return node.Attributes?[name]?.Value ?? "";
     }
 }
 

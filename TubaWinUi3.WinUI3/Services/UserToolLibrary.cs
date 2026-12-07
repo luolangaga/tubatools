@@ -13,6 +13,8 @@ namespace TubaWinUi3.Services;
 internal static class UserToolLibrary
 {
     private static readonly object Gate = new();
+    private static readonly JsonSerializerOptions IndentedJsonOptions = new() { WriteIndented = true };
+    private static readonly string[] StateFields = ["order", "version", "hidden"];
     internal static string? RootOverride;
     internal static string DataDirectory => RootOverride ??
         (ToolMetadataService.MetadataRootOverride is { } metadata
@@ -30,7 +32,7 @@ internal static class UserToolLibrary
     }
 
     internal static void WriteObject(string path, JsonObject value)
-        => AtomicFile.WriteText(path, value.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+        => AtomicFile.WriteText(path, value.ToJsonString(IndentedJsonOptions));
 
     private static JsonArray Tools(JsonObject root)
     {
@@ -68,19 +70,31 @@ internal static class UserToolLibrary
             var catalog = ReadObject(CatalogPath);
             var state = ReadObject(StatePath);
             MigrateLegacy(official, catalog, state, legacyFiles);
-            var result = new List<JsonObject>();
-            var states = Tools(state).OfType<JsonObject>().ToList();
-            foreach (var original in Tools(official).OfType<JsonObject>())
+            var officialTools = Tools(official);
+            var catalogTools = Tools(catalog);
+            var result = new List<JsonObject>(officialTools.Count + catalogTools.Count);
+            var stateById = new Dictionary<string, JsonObject>(StringComparer.OrdinalIgnoreCase);
+            foreach (var node in Tools(state))
             {
+                if (node is JsonObject obj && obj["id"]?.GetValue<string>() is { Length: > 0 } stateId)
+                    stateById.TryAdd(stateId, obj);
+            }
+            foreach (var node in officialTools)
+            {
+                if (node is not JsonObject original) continue;
                 var entry = (JsonObject)original.DeepClone();
                 var key = "official:" + entry["match"]?.GetValue<string>();
-                ApplyState(entry, states.FirstOrDefault(s => Equal(s["id"], key)));
+                if (stateById.TryGetValue(key, out var foundState))
+                    ApplyState(entry, foundState);
                 if (entry["hidden"]?.GetValue<bool>() != true) result.Add(entry);
             }
-            foreach (var original in Tools(catalog).OfType<JsonObject>())
+            foreach (var node in catalogTools)
             {
+                if (node is not JsonObject original) continue;
                 var entry = (JsonObject)original.DeepClone();
-                ApplyState(entry, states.FirstOrDefault(s => Equal(s["id"], entry["id"]?.GetValue<string>())));
+                var id = entry["id"]?.GetValue<string>();
+                if (!string.IsNullOrEmpty(id) && stateById.TryGetValue(id, out var foundState))
+                    ApplyState(entry, foundState);
                 if (entry["hidden"]?.GetValue<bool>() != true) result.Add(entry);
             }
             return result;
@@ -93,7 +107,7 @@ internal static class UserToolLibrary
     private static void ApplyState(JsonObject entry, JsonObject? state)
     {
         if (state is null) return;
-        foreach (var key in new[] { "order", "version", "hidden" })
+        foreach (var key in StateFields)
             if (state.ContainsKey(key)) entry[key] = state[key]?.DeepClone();
     }
 

@@ -7,6 +7,7 @@ namespace TubaWinUi3.Tests;
 /// <summary>
 /// UUP dump JSON API（api.uupdump.net）响应解析测试。
 /// </summary>
+[Collection("GlobalConfigTests")]
 public class UupDumpApiTests
 {
     private static JsonElement Parse(string json) => JsonDocument.Parse(json).RootElement;
@@ -318,10 +319,23 @@ public class UupDumpApiTests
     [Fact]
     public void GetPackageDirs_BuildsSanitizedLayout()
     {
-        var (packageDir, uupsDir) = UupDumpService.GetPackageDirs("26100.9278", "zh-cn", "professional");
+        const string setting = "WindowsImageDownloadDir";
+        var previous = AppSettings.Get(setting);
+        var testRoot = Directory.CreateTempSubdirectory("TubaUupLayout-");
+        try
+        {
+            AppSettings.Set(setting, testRoot.FullName);
+            var (packageDir, uupsDir) = UupDumpService.GetPackageDirs("26100.9278", "zh-cn", "professional");
 
-        Assert.EndsWith("26100.9278_zh-cn_professional", packageDir);
-        Assert.Equal(Path.Combine(packageDir, "UUPs"), uupsDir);
+            Assert.Equal(Path.Combine(testRoot.FullName, "UUPDump", "26100.9278_zh-cn_professional"), packageDir);
+            Assert.Equal(Path.Combine(packageDir, "UUPs"), uupsDir);
+        }
+        finally
+        {
+            if (previous is null) AppSettings.Remove(setting);
+            else AppSettings.Set(setting, previous);
+            testRoot.Delete(recursive: true);
+        }
     }
 
     [Fact]

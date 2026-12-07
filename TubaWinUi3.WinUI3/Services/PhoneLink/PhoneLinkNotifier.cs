@@ -24,8 +24,9 @@ public static class PhoneLinkNotifier
     [DllImport("shell32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
     private static extern int SetCurrentProcessExplicitAppUserModelID(string appId);
 
-    private static bool _registered;
+    private static int _registrationStarted;
     private static bool _initialized;
+    private static readonly Lazy<Task> Registration = new(() => Task.Run(RegisterComServer));
 
     /// <summary>
     /// 进程级通知身份 + 注册（幂等）。必须早于任何 Toast（App 构造函数调用）：
@@ -33,8 +34,7 @@ public static class PhoneLinkNotifier
     /// </summary>
     public static void EnsureRegistered()
     {
-        if (_registered) return;
-        _registered = true;
+        if (SingleInstanceService.HasScopedInstance || Interlocked.Exchange(ref _registrationStarted, 1) != 0) return;
         try
         {
             if (!RuntimeHelper.IsMsixPackaged) SetCurrentProcessExplicitAppUserModelID(AppUserModelId);
@@ -43,13 +43,13 @@ public static class PhoneLinkNotifier
         {
             Debug.WriteLine($"[PhoneLink] 设置进程通知身份失败：{ex.Message}");
         }
-        RegisterComServer();
+        _ = Registration.Value;
     }
 
     /// <summary>主实例启动时调用一次：确保注册 + 订阅消息/任务事件。</summary>
     public static void Initialize()
     {
-        if (_initialized) return;
+        if (_initialized || SingleInstanceService.HasScopedInstance) return;
         _initialized = true;
         EnsureRegistered();
         PhoneLinkService.MessageAdded += OnMessageAdded;
@@ -64,6 +64,7 @@ public static class PhoneLinkNotifier
     {
         try
         {
+            if (SingleInstanceService.HasScopedInstance) return;
             var exePath = Environment.ProcessPath ?? "";
             if (string.IsNullOrWhiteSpace(exePath) || !File.Exists(exePath)) return;
 
@@ -212,10 +213,11 @@ public static class PhoneLinkNotifier
 
     private static string JobTag(string jobId) => $"job-{jobId}";
 
-    private static void ShowToast(string title, string body, string target, string? jobId, string tag, bool strong = false)
+    private static async void ShowToast(string title, string body, string target, string? jobId, string tag, bool strong = false)
     {
         try
         {
+            await Registration.Value.ConfigureAwait(false);
             var builder = new ToastContentBuilder()
                 .AddText(title)
                 .AddText(body)

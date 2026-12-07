@@ -26,7 +26,7 @@ public static class GameMonitorAutoService
     /// <summary>设置项标记为已询问（无论用户选择开启还是暂不）。</summary>
     public static void MarkPrompted() => AppSettings.Set(PromptedSettingKey, "1");
 
-    /// <summary>开启/关闭功能：写设置 → 启停覆盖层轮询 → 同步进程内检测器。</summary>
+    /// <summary>开启/关闭功能：写设置 → 启停覆盖层监听 → 同步进程内检测器。</summary>
     public static void SetEnabled(bool enabled)
     {
         AppSettings.Set(EnabledSettingKey, enabled);

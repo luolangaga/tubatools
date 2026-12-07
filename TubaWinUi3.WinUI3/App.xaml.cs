@@ -69,10 +69,6 @@ public partial class App : Application
         AppSettings.Load();
         Services.StartupTiming.Mark("ctor: AppSettings.Load done");
 
-        // 匿名遥测（在线用户统计 + 错误日志）：默认开启，可在设置中关闭。
-        // 初始化只构建对象、不做网络等待，上传全在后台进行，失败静默落盘续传。
-        TelemetryService.Initialize();
-
         // 界面语言必须在任何打了 Uid 的控件创建前就绪（MainWindow 在 OnLaunched 里创建）。
         LocalizationService.Initialize();
         Services.StartupTiming.Mark("ctor: Localization done");
@@ -81,10 +77,15 @@ public partial class App : Application
         AiProviderStore.SaveFailed += QueueProviderNotice;
         AiProviderStore.LoadWarning += QueueProviderNotice;
 
-        // 通知身份（图吧工具箱）与点击回跳注册必须早于任何 Toast；工具包通知激活通道一并订阅。
+        // 通知身份（图吧工具箱）必须在任何 Toast 前设置；HKCU COM 注册放到后台线程池，不阻塞构造函数。
         PhoneLinkNotifier.EnsureRegistered();
         Services.StartupTiming.Mark("ctor: PhoneLink registered");
-        try { Microsoft.Toolkit.Uwp.Notifications.ToastNotificationManagerCompat.OnActivated += OnToolkitToastActivated; } catch { }
+        var isToastActivated = Environment.GetCommandLineArgs()
+            .Any(a => string.Equals(a, "-ToastActivated", StringComparison.OrdinalIgnoreCase));
+        if (isToastActivated && !SingleInstanceService.HasScopedInstance)
+        {
+            try { Microsoft.Toolkit.Uwp.Notifications.ToastNotificationManagerCompat.OnActivated += OnToolkitToastActivated; } catch { }
+        }
 
         // 「关闭主窗口 → 最小化到系统托盘」：注销/关机时必须放行关闭，否则会拖住系统注销
         CloseToTrayService.AttachSessionEndingWatch();
@@ -461,11 +462,6 @@ public partial class App : Application
             return;
         }
 
-        // ETW 会话不随进程强杀回收：上次崩溃/被杀遗留的采样会话会占住内核采样通道，
-        // 让本次核心分析以 0x800705AA 失败并被误报成权限问题。启动时清一次（只动本程序死进程）。
-        try { Services.ResourceMonitor.CpuCoreAttributionService.CleanStaleCoreProfileSessions(); } catch { }
-        try { Services.ResourceMonitor.WorkingSetTrimmer.AttachIdleWatch(); } catch { }
-
         // 插件安全模式：命令行/上次选择一次性判定，并记下「本次尚未干净退出」。
         // 必须早于任何插件加载；恢复提示弹窗要等主窗口出来（没有 XamlRoot 弹不了），
         // 因此真正的加载在下面创建窗口、问过用户之后才开始。
@@ -527,12 +523,23 @@ public partial class App : Application
         // 托盘图标、游戏自动监控、环境变量监听都不影响首帧，降到低优先级队列让窗口先画出来。
         // 单实例/手机监听启动时会先消费积压文件，延后一帧不会丢激活请求。
         var startupWindow = _window;
+        var scopedInstance = SingleInstanceService.HasScopedInstance;
         startupWindow.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
             if (IsExiting) return;
-            Services.AgentCli.AgentQueryBroker.StartForMainInstance();
-            Services.AiAgent.ComputerControlService.Attach(startupWindow);
-            Services.AiAgent.AiBrowserHostService.Start(startupWindow);
+            try { Services.ResourceMonitor.WorkingSetTrimmer.AttachIdleWatch(); } catch { }
+            // 匿名遥测（在线用户统计 + 错误日志）与非 Toast 启动的 Toolkit 通知通道延后到首帧之后挂接。
+            TelemetryService.Initialize();
+            if (!scopedInstance && !Environment.GetCommandLineArgs().Any(a => string.Equals(a, "-ToastActivated", StringComparison.OrdinalIgnoreCase)))
+            {
+                try { Microsoft.Toolkit.Uwp.Notifications.ToastNotificationManagerCompat.OnActivated += OnToolkitToastActivated; } catch { }
+            }
+            if (!scopedInstance)
+            {
+                Services.AgentCli.AgentQueryBroker.StartForMainInstance();
+                Services.AiAgent.ComputerControlService.Attach(startupWindow);
+                Services.AiAgent.AiBrowserHostService.Start(startupWindow);
+            }
 
             // 「关闭时最小化到系统托盘」已开启的用户，启动即注册托盘图标（不等第一次关闭窗口）
             CloseToTrayService.EnsureTrayIconForEnabledSetting();
@@ -544,7 +551,7 @@ public partial class App : Application
             SingleInstanceService.StartWatcher(req => startupWindow.DispatcherQueue.TryEnqueue(() => ActivateExisting(req)));
             if (PhoneLinkActivation.HasPending)
                 startupWindow.DispatcherQueue.TryEnqueue(() => OpenPhoneLinkActivation(null));
-            // 游戏自动监控已内置到主程序：只要开关开启，主程序启动后就常驻轮询信号文件。
+            // 游戏自动监控与覆盖层在同一进程，通过内存信号更新状态。
             if (Services.ActiveIntercept.GameMonitorAutoService.IsEnabled)
                 Services.GameOverlayAutoService.Instance.Start();
 
@@ -940,6 +947,16 @@ public partial class App : Application
 
     private static async Task RunStartupSequenceAsync()
     {
+        var scopedInstance = SingleInstanceService.HasScopedInstance;
+        // 遗留 ETW 会话在空闲期清理；用户提前打开每核心采样时，采样服务会为该次启动先做清理。
+        if (!scopedInstance)
+        {
+            _ = StartupMaintenance.ScheduleAsync("遗留采样会话清理", TimeSpan.FromSeconds(15), () =>
+            {
+                Services.ResourceMonitor.CpuCoreAttributionService.CleanStaleCoreProfileSessions();
+                return Task.CompletedTask;
+            });
+        }
         // MSIX 下包身份解析失败会回滚到共享 %LocalAppData%（非打包路径）：
         // 工具根/数据目录将指向旧安装版位置，可能启动非打包路径的程序，输出诊断日志
         if (RuntimeHelper.IsPackagedContext && RuntimeHelper.LocalAppDataRootUsedFallback)
@@ -948,7 +965,7 @@ public partial class App : Application
         }
 
         // Steam 加速恢复要读 Hosts / 证书、必要时刷新 DNS：放后台，不占启动首帧。
-        _ = Task.Run(() =>
+        if (!scopedInstance) _ = Task.Run(() =>
         {
             try { SteamAccelerationService.RecoverOnStartup(); }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[Steam] 加速恢复失败：" + ex.Message); }
@@ -1032,11 +1049,11 @@ public partial class App : Application
 
         // 主动拦截 / 游戏自动监控的进程内运行时统一入口（不再拉起独立后端进程）。
         // 升级后先清理旧版后端计划任务与残留进程，再按设置装配本进程内的运行时。
-        if (!RuntimeHelper.IsPackagedContext) ActiveInterceptRuntime.CleanupLegacyBackend();
+        if (!RuntimeHelper.IsPackagedContext && !scopedInstance) ActiveInterceptRuntime.CleanupLegacyBackend();
         ActiveInterceptService.SyncBackend();
 
         // 开机自启对账（后台）：迁移旧插件设置、修复指向旧路径/旧版参数的计划任务。
-        _ = AutoStartService.ReconcileOnStartupAsync();
+        if (!scopedInstance) _ = AutoStartService.ReconcileOnStartupAsync();
 
         var wizardShown = false;
         try
@@ -1122,11 +1139,11 @@ public partial class App : Application
         }
 
         // 若用户已启用 Windows 搜索索引注册，启动时刷新快捷方式
-        if (ToolVisibilityService.HasSearchSelection)
+        if (!scopedInstance && ToolVisibilityService.HasSearchSelection)
         {
             _ = DelayThenRunAsync(TimeSpan.FromSeconds(15), () => WindowsSearchIndexService.RegisterAllToolsAsync());
         }
-        ToolCatalog.ToolsChanged += () =>
+        if (!scopedInstance) ToolCatalog.ToolsChanged += () =>
         {
             if (ToolVisibilityService.HasSearchSelection)
                 _ = WindowsSearchIndexService.RefreshAsync();

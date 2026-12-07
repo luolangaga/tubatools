@@ -18,28 +18,29 @@ public static class ToolCatalog
         ".vbs"
     ];
 
-    public static bool IsCacheReady => _cachedAllTools is not null;
+    public static bool IsCacheReady => PeekSnapshot() is not null;
 
-    public static string AppDirectory
+    private static readonly string _appDirectory = ResolveAppDirectory();
+
+    public static string AppDirectory => _appDirectory;
+
+    private static string ResolveAppDirectory()
     {
-        get
+        try
         {
-            try
+            var path = Environment.ProcessPath;
+            if (!string.IsNullOrEmpty(path))
             {
-                var path = Environment.ProcessPath;
-                if (!string.IsNullOrEmpty(path))
-                {
-                    var dir = Path.GetDirectoryName(path);
-                    if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
-                        return dir;
-                }
+                var dir = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
+                    return dir;
             }
-            catch { }
-            return AppContext.BaseDirectory;
         }
+        catch { }
+        return AppContext.BaseDirectory;
     }
 
-    private static string? _cachedToolsRoot;
+    private static volatile string? _cachedToolsRoot;
 
     /// <summary>Tools 根是否处于「构建工具缓存 / 测试」覆盖模式（与正常解析缓存的根区分）。</summary>
     private static bool _toolsRootOverridden;
@@ -60,10 +61,9 @@ public static class ToolCatalog
     {
         get
         {
-            if (_cachedToolsRoot is not null)
-                return _cachedToolsRoot;
-            _cachedToolsRoot = FindToolsRoot();
-            return _cachedToolsRoot;
+            var cached = _cachedToolsRoot;
+            if (cached is not null) return cached;
+            lock (_cacheLock) return _cachedToolsRoot ??= FindToolsRoot();
         }
     }
 
@@ -182,14 +182,16 @@ public static class ToolCatalog
     public static IReadOnlyList<string> GetVisibleCategories()
     {
         var categories = GetCategories();
-
-        // 与首页共享 single-flight 全量扫描：各分类并行扫盘并进缓存，下面的 GetTools
-        // 全部命中缓存。避免冷启动时逐分类串行扫描（侧栏首帧前的主要延迟），
-        // 也避免与首页的 GetAllToolsAsync 并发时同一分类被重复扫两遍。
-        // 扫描失败不阻断：退回逐分类查询，单个分类异常不影响其余分类。
-        try { GetAllToolsCached(); }
+        // 目录和侧栏共用一次扫描。外部增删目录或排序设置变化时，使用实时的分类顺序。
+        try
+        {
+            var snapshot = GetSnapshotCached();
+            if (snapshot.Categories.SequenceEqual(categories))
+                return snapshot.VisibleCategories;
+        }
         catch { }
 
+        // 名单变化或整轮扫描失败时，按当前分类逐个查询。
         var visible = new List<string>();
         foreach (var category in categories)
         {
@@ -207,19 +209,27 @@ public static class ToolCatalog
     }
 
     public static IReadOnlyList<ToolItem> GetTools(string? category)
+        => GetTools(category, favoriteSnapshot: null);
+
+    private static IReadOnlyList<ToolItem> GetTools(string? category, IReadOnlySet<string>? favoriteSnapshot)
     {
         if (string.IsNullOrWhiteSpace(category))
         {
             return [];
         }
 
+        string rootPath;
+        int version;
         lock (_cacheLock)
         {
-            if (_toolsCache.TryGetValue(category, out var cached) && RootsMatch(cached.Root, ToolsRoot))
+            rootPath = ToolsRoot;
+            version = _cacheVersion;
+            if (_toolsCache.TryGetValue(category, out var cached) && RootsMatch(cached.Root, rootPath))
                 return cached.Items;
         }
 
-        var categoryRoot = Path.Combine(ToolsRoot, category);
+        var categoryRoot = Path.Combine(rootPath, category);
+        var favorites = favoriteSnapshot ?? FavoritesService.GetFavoriteSnapshot();
         var items = new ConcurrentBag<ToolItem>();
         var userEntries = ToolMetadataService.GetUserTools(category);
         var userDirectories = userEntries.Select(t => UserToolLibrary.ResolveDirectory(t.Directory!))
@@ -255,10 +265,10 @@ public static class ToolCatalog
                 // 新简洁 schema 快速路径：条目声明了 dir+launch 时，直接对声明路径做 File.Exists
                 // 定点探测，跳过递归枚举、后缀猜架构与 FileVersionInfo（启动期主要 I/O 开销）。
                 // 解析失败（目录与声明不符等）时回退下面的传统扫描，保证不丢工具。
-                var indexed = ToolMetadataService.GetLaunchIndexedByDir(category, toolDir);
-                if (EnableLaunchIndexFastPath && indexed is not null)
+                if (EnableLaunchIndexFastPath &&
+                    ToolMetadataService.GetLaunchIndexedByDir(category, toolDir) is { } indexed)
                 {
-                    var indexedItem = CreateIndexedToolItem(category, categoryRoot, indexed, toolDir);
+                    var indexedItem = CreateIndexedToolItem(category, categoryRoot, indexed, toolDir, favorites);
                     if (indexedItem is not null)
                     {
                         items.Add(indexedItem);
@@ -277,7 +287,8 @@ public static class ToolCatalog
                 if (launchable is not null && !IsCataloguedToolDir(toolDir, launchables))
                     return;
 
-                items.Add(CreateToolItemWithVariants(category, categoryRoot, launchable ?? CreatePlaceholderPath(toolDir), toolDir, launchables, group.Siblings));
+                items.Add(CreateToolItemWithVariants(category, categoryRoot, launchable ?? CreatePlaceholderPath(toolDir),
+                    toolDir, favorites, launchables, group.Siblings));
             });
         }
 
@@ -289,7 +300,7 @@ public static class ToolCatalog
             var launchables = EnumerateLaunchables(directory);
             var launchable = FindPrimaryLaunchable(directory, launchables);
             if (launchable is null) continue;
-            items.Add(CreateToolItemWithVariants(category, Path.GetDirectoryName(directory)!, launchable, directory, launchables));
+            items.Add(CreateToolItemWithVariants(category, Path.GetDirectoryName(directory)!, launchable, directory, favorites, launchables));
         }
 
         // tools.json 多分类副本与内置挂载：由 category+categories / builtin 字段声明（无 link.json）
@@ -297,21 +308,21 @@ public static class ToolCatalog
         {
             if (!string.IsNullOrWhiteSpace(placement.BuiltinId))
             {
-                var builtinItem = CreateBuiltinPlacedItem(placement, category);
+                var builtinItem = CreateBuiltinPlacedItem(placement, category, favorites);
                 if (builtinItem is not null)
                     items.Add(builtinItem);
             }
             else if (!string.IsNullOrWhiteSpace(placement.PrimaryCategory) &&
                      !placement.PrimaryCategory.Equals(category, StringComparison.OrdinalIgnoreCase))
             {
-                var copyItem = CreateCategoryCopyItem(placement, category);
+                var copyItem = CreateCategoryCopyItem(placement, category, favorites);
                 if (copyItem is not null)
                     items.Add(copyItem);
             }
         }
 
         foreach (var plugin in BuiltinToolRegistry.GetByCategory(category).Where(t => t.Id.StartsWith("plugin:", StringComparison.Ordinal)))
-            items.Add(CreateBuiltinItemCore(plugin, category, PluginDirectoryName(plugin.Id), null));
+            items.Add(CreateBuiltinItemCore(plugin, category, PluginDirectoryName(plugin.Id), null, favorites));
 
         // 排序：tools.json 的 order 字段为主序（收录工具按编辑顺序）；
         // 未收录的自定义工具退回 AppSettings ToolOrder_（旧数据兼容）→ 名称字典序
@@ -345,7 +356,11 @@ public static class ToolCatalog
         IReadOnlyList<ToolItem> result = orderedItems.Concat(unorderedItems)
             .DistinctBy(item => item.Path, StringComparer.OrdinalIgnoreCase).ToList();
 
-        lock (_cacheLock) { _toolsCache[category] = new CategoryCacheEntry(ToolsRoot, result); }
+        lock (_cacheLock)
+        {
+            if (version == _cacheVersion && RootsMatch(rootPath, ToolsRoot))
+                _toolsCache[category] = new CategoryCacheEntry(rootPath, result);
+        }
         return result;
     }
 
@@ -353,24 +368,42 @@ public static class ToolCatalog
     /// 顺序表里同名出现多次（历史配置残留）时不重复返回同一工具。</summary>
     internal static IReadOnlyList<ToolItem> ReorderByName(IReadOnlyList<ToolItem> items, IReadOnlyList<string> orderedNames)
     {
+        if (items.Count <= 1) return items;
+
+        var buckets = new Dictionary<string, Queue<ToolItem>>(items.Count, StringComparer.CurrentCultureIgnoreCase);
+        foreach (var item in items)
+        {
+            if (!buckets.TryGetValue(item.Name, out var queue))
+            {
+                queue = new Queue<ToolItem>(1);
+                buckets[item.Name] = queue;
+            }
+            queue.Enqueue(item);
+        }
+
         var emitted = new HashSet<ToolItem>(ReferenceEqualityComparer.Instance);
-        var ordered = new List<ToolItem>();
+        var ordered = new List<ToolItem>(items.Count);
 
         foreach (var name in orderedNames)
         {
-            var match = items.FirstOrDefault(it =>
-                !emitted.Contains(it) && it.Name.Equals(name, StringComparison.CurrentCultureIgnoreCase));
-            if (match is not null)
+            if (name is not null && buckets.TryGetValue(name, out var queue))
             {
-                emitted.Add(match);
-                ordered.Add(match);
+                while (queue.Count > 0)
+                {
+                    var candidate = queue.Dequeue();
+                    if (emitted.Add(candidate))
+                    {
+                        ordered.Add(candidate);
+                        break;
+                    }
+                }
             }
         }
 
-        foreach (var item in items.OrderBy(it => it.Name, StringComparer.CurrentCultureIgnoreCase))
+        if (ordered.Count < items.Count)
         {
-            if (!emitted.Contains(item))
-                ordered.Add(item);
+            ordered.AddRange(items.Where(item => !emitted.Contains(item))
+                .OrderBy(item => item.Name, StringComparer.CurrentCultureIgnoreCase));
         }
         return ordered;
     }
@@ -379,32 +412,30 @@ public static class ToolCatalog
 
     private static List<ArchGroup> MergeArchGroups(List<string> toolDirs)
     {
-        var dirNames = toolDirs.Select(d => Path.GetFileName(d)!).ToList();
-        var consumed = new bool[toolDirs.Count];
         var result = new List<ArchGroup>(toolDirs.Count);
+        var groupsByBase = new Dictionary<string, (int ResultIndex, List<string>? Siblings)>(
+            toolDirs.Count, StringComparer.OrdinalIgnoreCase);
 
         for (var i = 0; i < toolDirs.Count; i++)
         {
-            if (consumed[i])
-                continue;
-
-            var strippedI = StripArchSuffix(dirNames[i]);
-            List<string>? siblings = null;
-
-            for (var j = i + 1; j < toolDirs.Count; j++)
+            var dir = toolDirs[i];
+            var baseName = StripArchSuffix(Path.GetFileName(dir)!);
+            if (!groupsByBase.TryGetValue(baseName, out var entry))
             {
-                if (consumed[j])
-                    continue;
-
-                if (strippedI.Equals(StripArchSuffix(dirNames[j]), StringComparison.OrdinalIgnoreCase))
-                {
-                    consumed[j] = true;
-                    if (siblings is null) siblings = [];
-                    siblings.Add(toolDirs[j]);
-                }
+                groupsByBase[baseName] = (result.Count, null);
+                result.Add(new ArchGroup(dir, []));
             }
-
-            result.Add(new ArchGroup(toolDirs[i], siblings ?? []));
+            else
+            {
+                var siblings = entry.Siblings;
+                if (siblings is null)
+                {
+                    siblings = [];
+                    result[entry.ResultIndex] = result[entry.ResultIndex] with { Siblings = siblings };
+                    groupsByBase[baseName] = (entry.ResultIndex, siblings);
+                }
+                siblings.Add(dir);
+            }
         }
 
         return result;
@@ -434,28 +465,27 @@ public static class ToolCatalog
     }
 
     private static IReadOnlyList<string>? _cachedTags;
-    private static volatile IReadOnlyList<ToolItem>? _cachedAllTools;
+    internal sealed record CatalogSnapshot(
+        IReadOnlyList<ToolItem> Items,
+        IReadOnlyList<ToolItem> Placements,
+        IReadOnlyList<string> Categories,
+        IReadOnlyList<string> VisibleCategories);
+
+    private static CatalogSnapshot? _cachedSnapshot;
+    private static Task<CatalogSnapshot>? _pendingScan;
 
     /// <summary>「全部工具」缓存对应的 Tools 根（根切换后旧缓存视为未命中）。</summary>
     private static string? _cachedAllToolsRoot;
 
     /// <summary>根一致时才返回已缓存的全部工具一览，否则返回 null（强制重扫）。</summary>
-    private static IReadOnlyList<ToolItem>? PeekAllToolsCache()
+    private static CatalogSnapshot? PeekSnapshot()
     {
         lock (_cacheLock)
         {
-            return _cachedAllToolsRoot == ToolsRoot ? _cachedAllTools : null;
+            return RootsMatch(_cachedAllToolsRoot, ToolsRoot) ? _cachedSnapshot : null;
         }
     }
 
-    private static void SetAllToolsCache(IReadOnlyList<ToolItem> tools)
-    {
-        lock (_cacheLock)
-        {
-            _cachedAllTools = tools;
-            _cachedAllToolsRoot = ToolsRoot;
-        }
-    }
     private static readonly object _cacheLock = new();
     private static readonly object _scanLock = new();
 
@@ -470,7 +500,7 @@ public static class ToolCatalog
         => string.Equals(a, b, StringComparison.OrdinalIgnoreCase);
     private static int _cacheVersion = 7; // v7: tools.json 支持 name 覆盖（社区/自定义工具写入）与社区安装记录；v6: 多分类副本/内置挂载来自 tools.json
 
-    public static int CacheVersion => _cacheVersion;
+    public static int CacheVersion => Volatile.Read(ref _cacheVersion);
 
     public static event Action? ToolsChanged;
 
@@ -479,30 +509,58 @@ public static class ToolCatalog
     /// 共享同一次扫描，避免冷启动时 3~4 路重复全量扫描。
     /// </summary>
     public static IReadOnlyList<ToolItem> GetAllToolsCached()
+        => GetSnapshotCached().Items;
+
+    private static CatalogSnapshot GetSnapshotCached()
     {
-        var cached = PeekAllToolsCache();
+        var cached = PeekSnapshot();
         if (cached is not null)
             return cached;
 
         lock (_scanLock)
         {
-            cached = PeekAllToolsCache();
-            if (cached is not null)
-                return cached;
+            while (true)
+            {
+                string root;
+                int version;
+                lock (_cacheLock)
+                {
+                    root = ToolsRoot;
+                    if (_cachedSnapshot is not null && RootsMatch(_cachedAllToolsRoot, root))
+                        return _cachedSnapshot;
+                    version = _cacheVersion;
+                }
 
-            var tools = ScanAllTools();
-            SetAllToolsCache(tools);
-            return tools;
+                var snapshot = ScanAllTools();
+                lock (_cacheLock)
+                {
+                    // 插件、语言或路径可能在扫描时切换，旧版本结果不能回填到新缓存。
+                    if (version != _cacheVersion || !RootsMatch(root, ToolsRoot)) continue;
+                    _cachedSnapshot = snapshot;
+                    _cachedAllToolsRoot = root;
+                    return snapshot;
+                }
+            }
         }
     }
 
     /// <summary>真实扫描整个 Tools 树（各分类并行），供 single-flight 使用。</summary>
-    private static IReadOnlyList<ToolItem> ScanAllTools()
+    private static CatalogSnapshot ScanAllTools()
     {
+        var favorites = FavoritesService.GetFavoriteSnapshot();
         var categories = GetCategories();
-        var perCategory = new List<ToolItem>[categories.Count];
-        Parallel.For(0, categories.Count, i => perCategory[i] = GetTools(categories[i]).ToList());
-        return DeduplicateAllTools([.. perCategory.SelectMany(c => c)]);
+        var perCategory = new IReadOnlyList<ToolItem>[categories.Count];
+        Parallel.For(0, categories.Count, i => perCategory[i] = GetTools(categories[i], favorites));
+        var visible = new List<string>(categories.Count);
+        var placements = new List<ToolItem>();
+        for (var i = 0; i < categories.Count; i++)
+        {
+            var tools = perCategory[i];
+            if (tools.Count == 0) continue;
+            visible.Add(categories[i]);
+            placements.AddRange(tools);
+        }
+        return new CatalogSnapshot(DeduplicateAllTools(placements), placements, categories, visible);
     }
 
     /// <summary>
@@ -540,7 +598,6 @@ public static class ToolCatalog
             }
         }
 
-        SetAllToolsCache(deduped);
         return deduped;
     }
 
@@ -548,61 +605,92 @@ public static class ToolCatalog
     /// 直读 tools.json + 并行全量扫描（single-flight 合并并发调用，结果进内存缓存）。
     /// 无磁盘缓存层：tools.json 是唯一元数据事实来源，扫描本身并行化保证启动速度。
     /// </summary>
-    public static Task<IReadOnlyList<ToolItem>> GetAllToolsAsync()
+    public static async Task<IReadOnlyList<ToolItem>> GetAllToolsAsync()
+        => (await GetSnapshotAsync().ConfigureAwait(false)).Items;
+
+    internal static Task<CatalogSnapshot> GetSnapshotAsync()
     {
-        return Task.Run(GetAllToolsCached);
+        lock (_cacheLock)
+        {
+            var cached = PeekSnapshot();
+            if (cached is not null)
+                return Task.FromResult(cached);
+            if (_pendingScan is { IsCompleted: false })
+                return _pendingScan;
+            return _pendingScan = Task.Run(GetSnapshotCached);
+        }
     }
 
     /// <summary>仅供测试/工具模式使用，覆盖 Tools 根路径。传 null 恢复自动查找。</summary>
     public static void SetToolsRootForBuild(string? toolsRoot)
     {
-        _cachedToolsRoot = toolsRoot;
-        _toolsRootOverridden = toolsRoot is not null;
+        lock (_cacheLock)
+        {
+            _toolsRootOverridden = toolsRoot is not null;
+            _cachedToolsRoot = toolsRoot;
+            OnToolsChanged();
+        }
     }
 
     public static IReadOnlyList<string> GetAllTags()
     {
-        if (_cachedTags is not null)
-            return _cachedTags;
+        int version;
+        lock (_cacheLock)
+        {
+            if (_cachedTags is not null) return _cachedTags;
+            version = _cacheVersion;
+        }
 
         var allTools = GetAllToolsCached();
-        _cachedTags = allTools
+        var tags = allTools
             .SelectMany(t => t.Tags)
             .Where(t => !string.IsNullOrWhiteSpace(t))
             .DistinctBy(t => t, StringComparer.CurrentCultureIgnoreCase)
             .OrderBy(t => t, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
-        return _cachedTags;
+        lock (_cacheLock)
+        {
+            if (version == _cacheVersion) _cachedTags = tags;
+        }
+        return tags;
     }
 
     /// <summary>工具集变化（增删/排序）后调用：清空内存缓存，下次访问按需重扫。不主动重扫。</summary>
     public static void OnToolsChanged()
     {
-        lock (_cacheLock) { _toolsCache.Clear(); _cachedAllTools = null; _cachedAllToolsRoot = null; }
-        Interlocked.Increment(ref _cacheVersion);
+        lock (_cacheLock)
+        {
+            _toolsCache.Clear();
+            _cachedSnapshot = null;
+            _cachedAllToolsRoot = null;
+            _cachedTags = null;
+            _pendingScan = null;
+            Interlocked.Increment(ref _cacheVersion);
+        }
     }
 
     public static void InvalidateTagsCache()
     {
-        _cachedTags = null;
         OnToolsChanged();
     }
 
     public static void RefreshToolsRoot()
     {
-        _cachedToolsRoot = null;
-        _toolsRootOverridden = false;
-        InvalidateTagsCache();
+        SetToolsRootForBuild(null);
         ToolsChanged?.Invoke();
     }
 
     public static IReadOnlyList<ToolItem> Search(string query, string? tag = null)
     {
+        return SearchWithScores(new ToolSearchMatcher.Query(query), tag).Select(hit => hit.Item).ToList();
+    }
+
+    internal static IReadOnlyList<(ToolItem Item, double Score)> SearchWithScores(ToolSearchMatcher.Query query, string? tag = null)
+    {
         if (!Directory.Exists(ToolsRoot))
             return [];
 
-        var normalizedQuery = query.Trim();
-        if (normalizedQuery.Length == 0 && string.IsNullOrEmpty(tag))
+        if (query.IsEmpty && string.IsNullOrEmpty(tag))
             return [];
 
         var allTools = GetAllToolsCached();
@@ -610,15 +698,14 @@ public static class ToolCatalog
         return allTools
             .Where(item => string.IsNullOrEmpty(tag) ||
                 (item.Tags?.Any(t => t.Equals(tag, StringComparison.CurrentCultureIgnoreCase)) ?? false))
-            .Select(item => (Item: item, Score: ToolSearchMatcher.Score(normalizedQuery, item.Name,
-                new[] { item.Description, item.RelativePath }.Concat(item.Tags ?? []))))
-            .Where(hit => normalizedQuery.Length == 0 || hit.Score > 0)
+            .Select(item => (Item: item, Score: query.Score(item.Name, item.Description, item.RelativePath, details: item.Tags)))
+            .Where(hit => query.IsEmpty || hit.Score > 0)
             .OrderByDescending(hit => hit.Score)
-            .Select(hit => hit.Item).ToList();
+            .ToList();
     }
 
     private static ToolItem CreateToolItemWithVariants(string category, string categoryRoot, string path, string toolDir,
-        IReadOnlyList<string>? launchables = null, IReadOnlyList<string>? siblingDirs = null)
+        IReadOnlySet<string> favorites, IReadOnlyList<string>? launchables = null, IReadOnlyList<string>? siblingDirs = null)
     {
         var extension = Path.GetExtension(path);
         var rawFileName = GetDisplayName(path);
@@ -733,7 +820,7 @@ public static class ToolCatalog
             RemoteUrl = remoteUrl,
             TutorialUrl = metadata.TutorialUrl,
             Tags = metadata.Tags ?? [],
-            IsFavorite = isPlaceholder ? false : FavoritesService.IsFavorite(path),
+            IsFavorite = !isPlaceholder && favorites.Contains(path),
             PrimaryArch = archDisplay.Length > 0 ? archDisplay : null,
             AlternateVersions = alternates,
             SortOrder = metadata.Order,
@@ -750,7 +837,7 @@ public static class ToolCatalog
     /// 声明与磁盘不符（本目录无主程序且无下载源）时返回 null，由调用方回退传统扫描。
     /// </summary>
     private static ToolItem? CreateIndexedToolItem(string category, string categoryRoot,
-        ToolMetadataService.JsonToolMetadata entry, string toolDir)
+        ToolMetadataService.JsonToolMetadata entry, string toolDir, IReadOnlySet<string> favorites)
     {
         var launch = entry.Launch;
         if (launch is null || launch.Count == 0) return null;
@@ -824,7 +911,7 @@ public static class ToolCatalog
             RemoteUrl = DetectRemoteUrl(primaryPath),
             TutorialUrl = entry.TutorialUrl,
             Tags = entry.Tags ?? [],
-            IsFavorite = isPlaceholder ? false : FavoritesService.IsFavorite(primaryPath),
+            IsFavorite = !isPlaceholder && favorites.Contains(primaryPath),
             PrimaryArch = string.IsNullOrEmpty(primaryArch) ? null : primaryArch,
             AlternateVersions = alternates,
             SortOrder = entry.Order,
@@ -1319,13 +1406,14 @@ public static class ToolCatalog
     /// 内置工具挂载（tools.json builtin 字段）：Path 用虚拟目录 ToolsRoot/分类/目录名，
     /// 与旧 link.json 目录键完全一致，收藏与拖拽排序的持久化键不受迁移影响。
     /// </summary>
-    private static ToolItem? CreateBuiltinPlacedItem(ToolMetadataService.CategoryPlacement placement, string category)
+    private static ToolItem? CreateBuiltinPlacedItem(ToolMetadataService.CategoryPlacement placement, string category,
+        IReadOnlySet<string> favorites)
     {
         var builtinTool = BuiltinToolRegistry.GetById(placement.BuiltinId!);
         if (builtinTool is null) return null;
 
         var dirName = !string.IsNullOrWhiteSpace(placement.Match) ? placement.Match : builtinTool.Name;
-        return CreateBuiltinItemCore(builtinTool, category, dirName, placement.Order);
+        return CreateBuiltinItemCore(builtinTool, category, dirName, placement.Order, favorites);
     }
 
     /// <summary>
@@ -1347,9 +1435,34 @@ public static class ToolCatalog
         return string.Empty;
     }
 
+    internal static Dictionary<string, string> GetBuiltinFavoriteKeyMap()
+    {
+        var map = new Dictionary<string, string>(BuiltinToolRegistry.Tools.Count, StringComparer.Ordinal);
+        try
+        {
+            foreach (var t in GetAllToolsCached())
+            {
+                if (t.IsBuiltinLink && !string.IsNullOrEmpty(t.BuiltinToolId))
+                    map.TryAdd(t.BuiltinToolId, t.Path);
+            }
+        }
+        catch { }
+
+        var toolsRoot = ToolsRoot;
+        foreach (var tool in BuiltinToolRegistry.Tools)
+        {
+            if (tool.Id.StartsWith("plugin:", StringComparison.Ordinal))
+                map[tool.Id] = Path.Combine(toolsRoot, tool.Category, PluginDirectoryName(tool.Id));
+            else
+                map.TryAdd(tool.Id, string.Empty);
+        }
+        return map;
+    }
+
     private static string PluginDirectoryName(string id) => "plugin-" + Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(id))).ToLowerInvariant();
 
-    private static ToolItem CreateBuiltinItemCore(IBuiltinTool builtinTool, string category, string dirName, int? order)
+    private static ToolItem CreateBuiltinItemCore(IBuiltinTool builtinTool, string category, string dirName, int? order,
+        IReadOnlySet<string> favorites)
     {
         var builtinDir = Path.Combine(ToolsRoot, category, dirName);
         var kindText = builtinTool.Kind switch
@@ -1371,7 +1484,7 @@ public static class ToolCatalog
             // 有彩色矢量图标的工具把字形置空，卡片就只会显示 SVG 那一层（字形保留为回退）。
             IconGlyph = builtinTool.Glyph,
             Description = builtinTool.Description,
-            IsFavorite = FavoritesService.IsFavorite(builtinDir),
+            IsFavorite = favorites.Contains(builtinDir),
             IsBuiltinLink = true,
             BuiltinToolId = builtinTool.Id,
             BuiltinKindText = kindText,
@@ -1384,7 +1497,8 @@ public static class ToolCatalog
     /// 跨分类副本（tools.json category+categories 字段）：以主分类的物理目录生成完整工具项，
     /// 标记 IsLinked 并组成多分类（替代旧 link.json 的 target 链接）。
     /// </summary>
-    private static ToolItem? CreateCategoryCopyItem(ToolMetadataService.CategoryPlacement placement, string category)
+    private static ToolItem? CreateCategoryCopyItem(ToolMetadataService.CategoryPlacement placement, string category,
+        IReadOnlySet<string> favorites)
     {
         if (string.IsNullOrWhiteSpace(placement.Match)) return null;
         var primaryCategory = placement.PrimaryCategory!;
@@ -1431,6 +1545,7 @@ public static class ToolCatalog
             categoryRoot,
             launchable ?? CreatePlaceholderPath(toolDir),
             toolDir,
+            favorites,
             launchables);
 
         var categories = placement.Categories

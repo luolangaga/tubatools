@@ -86,6 +86,24 @@ public class ToolCategoryCopyTests : IDisposable
     }
 
     [Fact]
+    public async Task CatalogSnapshot_PublishesAllToolsAndFavoritePlacementsFromOneScan()
+    {
+        // 全量目录沿用现有的分类发现规则，由物理目录或用户工具提供分类入口。
+        Directory.CreateDirectory(Path.Combine(_tools, "显卡工具"));
+        Directory.CreateDirectory(Path.Combine(_tools, "空分类"));
+        var snapshot = await ToolCatalog.GetSnapshotAsync();
+        var path = Path.Combine(_tools, "综合检测", "AIDA64", "AIDA64.exe");
+
+        Assert.Same(snapshot.Items, await ToolCatalog.GetAllToolsAsync());
+        Assert.Single(snapshot.Items.Where(item => item.Path == path));
+        Assert.Contains(snapshot.Placements, item => item.Path == path && item.Category == "显卡工具");
+        Assert.Contains(snapshot.Placements, item => item.Path == path && item.Category == "综合检测");
+        Assert.Same(snapshot.VisibleCategories, ToolCatalog.GetVisibleCategories());
+        Assert.Contains("空分类", snapshot.Categories);
+        Assert.DoesNotContain("空分类", snapshot.VisibleCategories);
+    }
+
+    [Fact]
     public void Copy_PrefixOverlapDirs_ResolveExactMatch()
     {
         var items = ToolCatalog.GetTools("烤鸡工具");

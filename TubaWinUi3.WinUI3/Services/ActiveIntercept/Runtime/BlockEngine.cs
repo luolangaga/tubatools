@@ -25,6 +25,9 @@ public sealed class BlockEngine
 
     /// <summary>当前是否处于被屏蔽状态。</summary>
     public bool IsBlocked(ContextMenuItem item)
+        => ReadBlocked(item);
+
+    private static bool ReadBlocked(ContextMenuItem item)
     {
         if (!item.Writable) return false;
 
@@ -41,6 +44,70 @@ public sealed class BlockEngine
         }
     }
 
+    /// <summary>
+    /// 单轮扫描期的屏蔽状态快照：把 Shell Extensions\Blocked 的值集合按 (Hive, View)
+    /// 一次性读入内存，避免对 300+ 条目逐个打开/枚举 Blocked 注册表键。
+    /// </summary>
+    internal sealed class BlockStateSnapshot
+    {
+        private readonly Dictionary<(RegHive Hive, RegView View), HashSet<string>?> _blockedClsids = new();
+        private readonly Func<RegHive, RegView, HashSet<string>?> _readBlockedNames;
+        private bool _legacyDisableChanged;
+
+        internal BlockStateSnapshot(Func<RegHive, RegView, HashSet<string>?> readBlockedNames)
+        {
+            _readBlockedNames = readBlockedNames;
+        }
+
+        public bool IsBlocked(ContextMenuItem item)
+        {
+            if (!item.Writable) return false;
+            if (item.Kind == ContextMenuKind.ShellExtension)
+            {
+                if (string.IsNullOrWhiteSpace(item.Clsid)) return false;
+                var scope = (item.Hive, item.View);
+                if (!_blockedClsids.TryGetValue(scope, out var names))
+                {
+                    names = _readBlockedNames(item.Hive, item.View);
+                    _blockedClsids.Add(scope, names);
+                }
+                return names?.Contains(item.Clsid) ?? ReadBlocked(item);
+            }
+            if (!_legacyDisableChanged && item.HasLegacyDisable is bool disabled) return disabled;
+            return ReadBlocked(item);
+        }
+
+        public void InvalidateAfterWrite(ContextMenuItem item)
+        {
+            if (item.Kind != ContextMenuKind.ShellExtension)
+            {
+                _legacyDisableChanged = true;
+                return;
+            }
+
+            // 默认视图与显式视图可能指向同一个物理键。写入后让同一 hive 的条目重新读取。
+            _blockedClsids.Remove((item.Hive, RegView.Default));
+            _blockedClsids.Remove((item.Hive, RegView.Registry64));
+            _blockedClsids.Remove((item.Hive, RegView.Registry32));
+        }
+    }
+
+    internal static BlockStateSnapshot CreateSnapshot() => new(ReadBlockedNames);
+
+    private static HashSet<string>? ReadBlockedNames(RegHive hive, RegView view)
+    {
+        try
+        {
+            using var root = RegistryAccess.OpenBase(hive, view, writable: false);
+            using var key = root.OpenSubKey(BlockedRoot, writable: false);
+            return new HashSet<string>(key?.GetValueNames() ?? [], StringComparer.OrdinalIgnoreCase);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     /// <summary>屏蔽条目。返回是否发生了实际写入。</summary>
     public bool Block(ContextMenuItem item, out string note)
     {
@@ -51,10 +118,13 @@ public sealed class BlockEngine
         {
             if (string.IsNullOrWhiteSpace(item.Clsid)) return false;
             var target = new ActionTarget(item.Hive, item.View, BlockedRoot, item.Clsid);
-            if (RegistryAccess.HasValue(RegistryAccess.OpenSubKey(item.Hive, item.View, BlockedRoot, writable: false), item.Clsid))
+            using (var existingKey = RegistryAccess.OpenSubKey(item.Hive, item.View, BlockedRoot, writable: false))
             {
-                note = "已屏蔽（Blocked 列表已存在）";
-                return false;
+                if (RegistryAccess.HasValue(existingKey, item.Clsid))
+                {
+                    note = "已屏蔽（Blocked 列表已存在）";
+                    return false;
+                }
             }
             WriteValue(target, DisableNote, RegistryValueKind.String);
             note = $"写入 Shell Extensions\\Blocked（{item.Clsid}）";
@@ -63,10 +133,13 @@ public sealed class BlockEngine
         else
         {
             var target = new ActionTarget(item.Hive, item.View, item.SubKey, "LegacyDisable");
-            if (RegistryAccess.HasValue(RegistryAccess.OpenSubKey(item.Hive, item.View, item.SubKey, writable: false), "LegacyDisable"))
+            using (var existingKey = RegistryAccess.OpenSubKey(item.Hive, item.View, item.SubKey, writable: false))
             {
-                note = "已屏蔽（LegacyDisable 已存在）";
-                return false;
+                if (RegistryAccess.HasValue(existingKey, "LegacyDisable"))
+                {
+                    note = "已屏蔽（LegacyDisable 已存在）";
+                    return false;
+                }
             }
             WriteValue(target, "", RegistryValueKind.String);
             note = "写入 LegacyDisable";
@@ -84,10 +157,13 @@ public sealed class BlockEngine
         {
             if (string.IsNullOrWhiteSpace(item.Clsid)) return false;
             var target = new ActionTarget(item.Hive, item.View, BlockedRoot, item.Clsid);
-            if (!RegistryAccess.HasValue(RegistryAccess.OpenSubKey(item.Hive, item.View, BlockedRoot, writable: false), item.Clsid))
+            using (var existingKey = RegistryAccess.OpenSubKey(item.Hive, item.View, BlockedRoot, writable: false))
             {
-                note = "已解除（Blocked 列表不存在该 CLSID）";
-                return false;
+                if (!RegistryAccess.HasValue(existingKey, item.Clsid))
+                {
+                    note = "已解除（Blocked 列表不存在该 CLSID）";
+                    return false;
+                }
             }
             DeleteValue(target);
             note = $"删除 Shell Extensions\\Blocked\\{item.Clsid}";
@@ -96,10 +172,13 @@ public sealed class BlockEngine
         else
         {
             var target = new ActionTarget(item.Hive, item.View, item.SubKey, "LegacyDisable");
-            if (!RegistryAccess.HasValue(RegistryAccess.OpenSubKey(item.Hive, item.View, item.SubKey, writable: false), "LegacyDisable"))
+            using (var existingKey = RegistryAccess.OpenSubKey(item.Hive, item.View, item.SubKey, writable: false))
             {
-                note = "已解除（LegacyDisable 不存在）";
-                return false;
+                if (!RegistryAccess.HasValue(existingKey, "LegacyDisable"))
+                {
+                    note = "已解除（LegacyDisable 不存在）";
+                    return false;
+                }
             }
             DeleteValue(target);
             note = "删除 LegacyDisable";

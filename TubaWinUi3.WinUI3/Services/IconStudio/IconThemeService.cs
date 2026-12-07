@@ -20,6 +20,8 @@ internal static class IconThemeService
     private static readonly object Gate = new();
     private static Dictionary<string, string>? _overrides;
     private static PluginIconPreset _preset = PluginIconPreset.Default;
+    private static int _version;
+    internal static int Version => Volatile.Read(ref _version);
 
     /// <summary>预设或某个位置的图片发生变化。宿主用它刷新导航与已打开的页面。</summary>
     public static event Action? Changed;
@@ -299,6 +301,7 @@ internal static class IconThemeService
 
     private static void RaiseChanged()
     {
+        Interlocked.Increment(ref _version);
         var handler = Changed;
         if (handler is null) return;
         if (App.MainWindow?.DispatcherQueue is { } dispatcher && !dispatcher.HasThreadAccess)

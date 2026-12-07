@@ -1,13 +1,12 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using System.Text;
 
 namespace TubaWinUi3.Services.ActiveIntercept.Runtime.GameMonitor;
 
 /// <summary>
 /// 游戏后台自动监控编排（进程内版）：
 /// 1. 检测线程每 2 秒轮询前台窗口，判定「这是全屏游戏」；
-/// 2. 判定成立（连续 2 次命中）→ 经 FrontendOverlayBridge 写信号文件，
+/// 2. 判定成立（连续 2 次命中）→ 经 FrontendOverlayBridge 发布信号，
 ///    由同进程的 GameOverlayAutoService 用现成的 GameOverlayWindow 显示悬浮窗并绑定游戏窗口；
 ///    判定失效（连续 3 次脱靶或窗口销毁）→ 写 inactive 信号，覆盖层服务关闭悬浮窗。
 ///
@@ -30,12 +29,15 @@ internal sealed class GameMonitorService : IDisposable
     private readonly string _dataDir;
     private FrontendOverlayBridge? _bridge;
     private Thread? _pollThread;
+    private readonly object _lifecycleGate = new();
+    private readonly ManualResetEventSlim _stopEvent = new(false);
     private volatile bool _stop;
 
     // 状态机（仅检测线程访问）
     private int _hits;
     private int _misses;
     private int _untickCount;
+    private (IntPtr Hwnd, uint Pid) _candidate;
     private IntPtr _activeGameHwnd;
     private uint _activeGamePid;
 
@@ -46,31 +48,41 @@ internal sealed class GameMonitorService : IDisposable
 
     public void Start()
     {
-        _bridge = new FrontendOverlayBridge(_dataDir);
-
-        _pollThread = new Thread(PollLoop)
+        lock (_lifecycleGate)
         {
-            IsBackground = true,
-            Name = "ActiveIntercept-GameDetector",
-        };
-        _pollThread.Start();
+            if (_stop || _pollThread is not null) return;
+            _bridge = new FrontendOverlayBridge(_dataDir);
+            var thread = new Thread(PollLoop)
+            {
+                IsBackground = true,
+                Name = "ActiveIntercept-GameDetector",
+            };
+            thread.Start();
+            _pollThread = thread;
+        }
         BackEndLog.Info("游戏监控：检测线程已启动");
     }
 
     private void PollLoop()
     {
-        while (!_stop)
+        try
         {
-            try
+            while (!_stop)
             {
-                Tick();
+                try
+                {
+                    Tick();
+                }
+                catch (Exception ex)
+                {
+                    BackEndLog.Warn($"游戏监控：检测轮询异常 {ex.Message}");
+                }
+                _stopEvent.Wait(PollIntervalMs);
             }
-            catch (Exception ex)
-            {
-                BackEndLog.Warn($"游戏监控：检测轮询异常 {ex.Message}");
-            }
-
-            Thread.Sleep(PollIntervalMs);
+        }
+        finally
+        {
+            lock (_lifecycleGate) _stopEvent.Dispose();
         }
     }
 
@@ -82,12 +94,17 @@ internal sealed class GameMonitorService : IDisposable
         {
             _untickCount = 0;
             var (hwnd, pid, proc) = candidate.Value;
-            _hits++;
+            if (_candidate != (hwnd, pid))
+            {
+                _candidate = (hwnd, pid);
+                _hits = 0;
+            }
+            if (_hits < ConfirmHits) _hits++;
             _misses = 0;
 
             if (_hits >= ConfirmHits)
             {
-                if (_activeGameHwnd != hwnd)
+                if (_activeGameHwnd != hwnd || _activeGamePid != pid)
                 {
                     // 切换到新游戏窗口
                     _activeGameHwnd = hwnd;
@@ -157,8 +174,7 @@ internal sealed class GameMonitorService : IDisposable
             if (!WinApi.GetWindowThreadProcessId(hwnd, out uint pid) || pid == 0) return $"hwnd={hwnd} 无PID";
             if (pid == (uint)Environment.ProcessId) return "前台=工具箱自身";
 
-            string proc = "?";
-            try { proc = Process.GetProcessById((int)pid).ProcessName; } catch { }
+            var proc = GetProcessName((int)pid) ?? "?";
 
             bool visible = WinApi.IsWindowVisible(hwnd);
             bool iconic = WinApi.IsIconic(hwnd);
@@ -186,21 +202,15 @@ internal sealed class GameMonitorService : IDisposable
         if (!WinApi.GetWindowThreadProcessId(hwnd, out uint pid) || pid == 0) return null;
         if (pid == (uint)Environment.ProcessId) return null;
 
-        // 窗口不可见 / 最小化 / 被遮蔽（cloak）→ 不是游戏画面
-        if (!WinApi.IsWindowVisible(hwnd) || WinApi.IsIconic(hwnd) || IsWindowCloaked(hwnd)) return null;
-
-        // 系统外壳的浮层（开始菜单/搜索/任务切换/任务栏）在 Win11 上也是
-        // 无边框满屏窗口，仅靠进程名排除容易漏（ShellHost 就是典型）。
-        if (IsShellWindowClass(hwnd)) return null;
+        // 先做最便宜的窗口几何与可见性过滤（大多数日常应用带 WS_CAPTION，可直接淘汰，
+        // 避免无谓的 OpenProcess + Process.GetProcessById 与 DWM 属性查询）。
+        if (!WinApi.IsWindowVisible(hwnd) || WinApi.IsIconic(hwnd)) return null;
+        if (!IsForegroundFullScreen(hwnd, out _, out _)) return null;
+        if (IsWindowCloaked(hwnd) || IsShellWindowClass(hwnd)) return null;
 
         string? proc = GetProcessName((int)pid);
         if (string.IsNullOrEmpty(proc) || GameProcessFilter.IsExcluded(proc)) return null;
 
-        // 全屏判定：窗口矩形 vs 显示器矩形 / 工作区
-        if (!IsForegroundFullScreen(hwnd, out double monitorCover, out double workCover)) return null;
-
-        _ = monitorCover;
-        _ = workCover;
         return (hwnd, pid, proc);
     }
 
@@ -255,9 +265,17 @@ internal sealed class GameMonitorService : IDisposable
     /// </summary>
     private static bool IsShellWindowClass(IntPtr hwnd)
     {
-        var buffer = new StringBuilder(256);
-        if (WinApi.GetClassNameW(hwnd, buffer, buffer.Capacity) <= 0) return false;
-        return GameProcessFilter.IsExcludedWindowClass(buffer.ToString());
+        var buffer = System.Buffers.ArrayPool<char>.Shared.Rent(256);
+        try
+        {
+            int len = WinApi.GetClassNameW(hwnd, buffer, buffer.Length);
+            if (len <= 0) return false;
+            return GameProcessFilter.IsExcludedWindowClass(new string(buffer, 0, len));
+        }
+        finally
+        {
+            System.Buffers.ArrayPool<char>.Shared.Return(buffer);
+        }
     }
 
     private static bool IsWindowCloaked(IntPtr hwnd)
@@ -286,8 +304,14 @@ internal sealed class GameMonitorService : IDisposable
 
     public void Dispose()
     {
-        _stop = true;
-        try { _bridge?.NotifyExit(); } catch { }
+        lock (_lifecycleGate)
+        {
+            if (_stop) return;
+            _stop = true;
+            if (_pollThread is null) _stopEvent.Dispose();
+            else _stopEvent.Set();
+        }
+        _bridge?.Stop();
     }
 }
 
@@ -393,7 +417,7 @@ internal static class WinApi
     public static extern bool IsIconic(IntPtr hWnd);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
-    public static extern int GetClassNameW(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);
+    public static extern int GetClassNameW(IntPtr hWnd, char[] lpClassName, int nMaxCount);
 
     [DllImport("user32.dll")]
     public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);

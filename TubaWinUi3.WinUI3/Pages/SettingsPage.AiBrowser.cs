@@ -15,12 +15,6 @@ public sealed partial class SettingsPage
         ApplyAiBrowserResult(AiBrowserSetupService.GetStatus());
     }
 
-    private Task RefreshAiBrowserStatusAsync()
-    {
-        InitAiBrowserSettings();
-        return Task.CompletedTask;
-    }
-
     private async Task OpenAiBrowserAsync()
     {
         _aiBrowserCts?.Cancel();

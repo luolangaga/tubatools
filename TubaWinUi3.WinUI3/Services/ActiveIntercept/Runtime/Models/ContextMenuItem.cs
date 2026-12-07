@@ -67,5 +67,9 @@ public sealed class ContextMenuItem
     /// <summary>是否为受控可编辑（shellex 无 CLSID 时只读不动作）。</summary>
     [JsonIgnore]
     public bool Writable { get; set; }
+
+    /// <summary>扫描顺带读出的 LegacyDisable 状态，避免 BlockStateSnapshot 重复打开子键。</summary>
+    [JsonIgnore]
+    internal bool? HasLegacyDisable { get; set; }
 }
 

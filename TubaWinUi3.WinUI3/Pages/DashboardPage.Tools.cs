@@ -70,36 +70,45 @@ public sealed partial class DashboardPage
         int selectionStart = ToolSearchBox.SelectionStart;
         int selectionLength = ToolSearchBox.SelectionLength;
         _filterDebounce.Stop();
-        EnsureBaseToolLists();
-        IEnumerable<ToolItem> result = _favorites ? _favoriteTools : _sortedTools;
+        if (_catalog is not null) EnsureBaseToolLists();
+        IEnumerable<ToolItem> result = _catalog is null ? [] : _favorites ? _favoriteTools : _sortedTools;
+        var disabled = ToolVisibilityService.Parse(AppSettings.Get(ToolVisibilityService.DisabledBuiltinsKey));
+        var packaged = RuntimeHelper.IsPackagedContext;
         result = result.Where(t => !t.IsBuiltinLink ||
-            (ToolVisibilityService.IsBuiltinEnabled(t.BuiltinToolId!) && HomeDashboardContent.IsVisible(new() { Target = "builtin:" + t.BuiltinToolId }, RuntimeHelper.IsPackagedContext)));
+            (!disabled.Contains(t.BuiltinToolId!) &&
+             (!packaged || HomeDashboardContent.IsVisible(new() { Target = "builtin:" + t.BuiltinToolId }, packaged))));
         string query = ToolSearchBox.Text.Trim();
-        if (query.Length > 0) result = result
-            .Select(t => (Tool: t, Score: ToolSearchMatcher.Score(query, t.Name,
-                new[] { t.Description, t.RelativePath, t.CategoryDisplay }.Concat(t.Tags ?? []))))
-            .Where(hit => hit.Score > 0).OrderByDescending(hit => hit.Score).Select(hit => hit.Tool);
+        if (query.Length > 0)
+        {
+            var prepared = new ToolSearchMatcher.Query(query);
+            result = result.Select(t => (Tool: t, Score: prepared.Score(t.Name, t.Description, t.RelativePath,
+                    t.CategoryDisplay, t.Tags)))
+                .Where(hit => hit.Score > 0).OrderByDescending(hit => hit.Score).Select(hit => hit.Tool);
+        }
         // 搜索框位于 GridView.Header；Clear 发出的 Reset 会重置虚拟化面板，
         // 导致正在编辑的 Header 搜索框失焦。保留集合，按差异更新可见项。
         var visibleTools = result.ToList();
         _updatingToolItems = true;
         try
         {
-            // Remove filtered-out items first: narrowing a search now takes a linear pass,
-            // rather than moving every surviving row across all removed rows.
-            var wanted = visibleTools.ToHashSet();
-            for (int i = _tools.Count - 1; i >= 0; i--)
-                if (!wanted.Contains(_tools[i])) _tools.RemoveAt(i);
-            var existing = _tools.ToHashSet();
-            for (int index = 0; index < visibleTools.Count; index++)
+            if (_tools.Count == 0 && visibleTools.Count > 0 && !searchWasFocused)
+                _tools.AddRange(visibleTools);
+            else
             {
-                var tool = visibleTools[index];
-                if (index < _tools.Count && ReferenceEquals(_tools[index], tool)) continue;
-                int oldIndex = existing.Contains(tool) ? _tools.IndexOf(tool) : -1;
-                if (oldIndex >= 0) _tools.Move(oldIndex, index);
-                else _tools.Insert(index, tool);
+                var wanted = visibleTools.ToHashSet();
+                for (int i = _tools.Count - 1; i >= 0; i--)
+                    if (!wanted.Contains(_tools[i])) _tools.RemoveAt(i);
+                var existing = _tools.ToHashSet();
+                for (int index = 0; index < visibleTools.Count; index++)
+                {
+                    var tool = visibleTools[index];
+                    if (index < _tools.Count && ReferenceEquals(_tools[index], tool)) continue;
+                    int oldIndex = existing.Contains(tool) ? _tools.IndexOf(tool) : -1;
+                    if (oldIndex >= 0) _tools.Move(oldIndex, index);
+                    else _tools.Insert(index, tool);
+                }
+                while (_tools.Count > visibleTools.Count) _tools.RemoveAt(_tools.Count - 1);
             }
-            while (_tools.Count > visibleTools.Count) _tools.RemoveAt(_tools.Count - 1);
         }
         finally { _updatingToolItems = false; }
         ToolsGrid.CanDragItems = ToolsGrid.CanReorderItems = ToolsGrid.AllowDrop = _favorites && query.Length == 0;
@@ -108,7 +117,7 @@ public sealed partial class DashboardPage
         EmptyText.Visibility = !_loading && _tools.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = query.Length > 0 ? S("NoMatchingTools", "没有找到匹配的工具") : _favorites
             ? S("FavoritesEmpty", "还没有收藏的工具。在工具卡片上点击星标即可收藏。") : S("CatalogEmpty", "工具目录中暂无工具。");
-        UpdateCardLayout();
+        UpdateCardLayoutIfPanelChanged();
         // WinUI 也可能在移除最后一个已实现项时重新分配 Header 焦点。
         // 仅保留刷新前正在编辑的搜索框，不抢回用户已主动移走的焦点。
         if (searchWasFocused && ToolSearchBox.FocusState == FocusState.Unfocused)

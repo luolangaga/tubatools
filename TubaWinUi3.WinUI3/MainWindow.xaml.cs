@@ -1,4 +1,3 @@
-using System.Collections.ObjectModel;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Input;
 using Microsoft.UI.Windowing;
@@ -27,7 +26,10 @@ public sealed partial class MainWindow : Window
     private bool _searchDismissed;
     private string? _searchResultsQuery;
     private bool _searchSubmitting;
-    private readonly ObservableCollection<SearchResult> _searchResults = [];
+    private IReadOnlyList<SearchResult> _searchResults = [];
+    private int _searchVersion;
+    private int _runningSearchVersion = -1;
+    private Task? _runningSearch;
     private readonly DispatcherQueueTimer _searchDebounceTimer;
     private Flyout? _downloadFlyout;
     private int _lastBadgeCount;
@@ -134,9 +136,7 @@ public sealed partial class MainWindow : Window
         _toolUpdateToastTimer.Start();
     }
 
-#pragma warning disable CS0414
     private bool _initialized;
-#pragma warning restore CS0414
 
     public MainWindow()
     {
@@ -152,8 +152,7 @@ public sealed partial class MainWindow : Window
         FavoritesService.SaveFailed += OnPersistenceFailed;
         AppSettings.SaveFailed += OnPersistenceFailed;
 
-        ApplyNavigationIcons();
-        Services.StartupTiming.Mark("MW: NavIcons done");
+        // 导航图标延后到 NavView_Loaded 再统一加载一次（此时 SettingsItem 已就绪），避免启动期连做两次全量图标绑定。
         Services.IconThemeService.Changed += ApplyNavigationIcons;
         NavView.ActualThemeChanged += NavigationThemeChanged;
         NavView.Loaded += PluginNavigationLoaded;
@@ -164,7 +163,7 @@ public sealed partial class MainWindow : Window
         SearchBox.AddHandler(UIElement.KeyDownEvent, new KeyEventHandler(SearchBox_KeyDown), handledEventsToo: true);
 
         _searchDebounceTimer = DispatcherQueue.CreateTimer();
-        _searchDebounceTimer.Interval = TimeSpan.FromMilliseconds(100);
+        _searchDebounceTimer.Interval = TimeSpan.FromMilliseconds(65);
         _searchDebounceTimer.Tick += OnSearchDebounceTick;
 
         // 标题栏定制一律走 SafeTitleBar：部分 Windows 10 版本 AppWindow.TitleBar 为 null，
@@ -226,9 +225,8 @@ public sealed partial class MainWindow : Window
     private void NavView_Loaded(object sender, RoutedEventArgs e)
     {
         NavView.Loaded -= NavView_Loaded;
-        ApplyNavigationIcons();
-        ApplyLocalizedShellText();
-        _ = InitializeAfterSplashAsync();
+        UiGuard.Run("初始化主窗口", InitializeStartupUi);
+        DismissStartupOverlay();
     }
 
     private void OnFestivalChanged()
@@ -307,9 +305,11 @@ public sealed partial class MainWindow : Window
         RefreshNavRail();
     }
 
-    private async Task InitializeAfterSplashAsync()
+    private void InitializeStartupUi()
     {
         _initialized = true;
+        ApplyNavigationIcons();
+        ApplyLocalizedShellText();
 
         // 仅应用本地自定义背景（品牌壁纸彩蛋已移除：不再自动检测主板品牌、下载或加载壁纸）
         ApplyBackground();
@@ -328,53 +328,34 @@ public sealed partial class MainWindow : Window
             NavigateToDefaultPage();
 
         RefreshToolCategories();
-
-        await FadeOutSplashAsync();
-
-        // 首帧耗时落盘（进程启动 → 启动页退场），供 startup.log 对比优化效果。
-        try
-        {
-            using var proc = System.Diagnostics.Process.GetCurrentProcess();
-            LogService.Info(LogService.Startup,
-                $"首帧就绪（进程启动→启动页退场）: {(DateTime.Now - proc.StartTime).TotalMilliseconds:0} ms");
-        }
-        catch { }
     }
 
-    private async Task FadeOutSplashAsync()
+    private void DismissStartupOverlay()
     {
-        var storyboard = new Storyboard();
-        var duration = TimeSpan.FromMilliseconds(350);
-        var easing = new CubicEase { EasingMode = EasingMode.EaseIn };
-
-        storyboard.Children.Add(CreateSplashAnimation("Opacity", 1.0, 0.0, duration, easing));
-        storyboard.Children.Add(CreateSplashAnimation("(UIElement.RenderTransform).(ScaleTransform.ScaleX)", 1.0, 0.95, duration, easing));
-        storyboard.Children.Add(CreateSplashAnimation("(UIElement.RenderTransform).(ScaleTransform.ScaleY)", 1.0, 0.95, duration, easing));
-
-        var tcs = new TaskCompletionSource();
-        storyboard.Completed += (_, _) => tcs.TrySetResult();
-        storyboard.Begin();
-        await tcs.Task;
-
+        SplashOverlay.IsHitTestVisible = false;
         SplashOverlay.Visibility = Visibility.Collapsed;
+        Services.StartupTiming.Mark("MW: splash dismissed");
 
-        // 启动页退场后再构建彩蛋层：此时窗口已布局，首帧不会为粒子多算一帧。
-        FestivalLayer.Initialize();
-        UpdateFestivalEffectCloseButton();
-    }
-
-    private DoubleAnimation CreateSplashAnimation(string targetProperty, double from, double to, TimeSpan duration, EasingFunctionBase easing)
-    {
-        var animation = new DoubleAnimation
+        var dismissedAt = DateTime.UtcNow;
+        _ = Task.Run(() =>
         {
-            From = from,
-            To = to,
-            Duration = duration,
-            EasingFunction = easing
-        };
-        Storyboard.SetTarget(animation, SplashOverlay);
-        Storyboard.SetTargetProperty(animation, targetProperty);
-        return animation;
+            try
+            {
+                using var proc = System.Diagnostics.Process.GetCurrentProcess();
+                LogService.Info(LogService.Startup,
+                    $"首帧就绪（进程启动→启动页退场）: {(dismissedAt - proc.StartTime.ToUniversalTime()).TotalMilliseconds:0} ms");
+            }
+            catch { }
+        });
+        DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        {
+            if (App.IsExiting) return;
+            UiGuard.Run("初始化窗口彩蛋", () =>
+            {
+                FestivalLayer.Initialize();
+                UpdateFestivalEffectCloseButton();
+            });
+        });
     }
 
     private void OnBackgroundSettingChanged(string key)
@@ -667,6 +648,9 @@ public sealed partial class MainWindow : Window
         Activated -= NavigationWindowActivated;
         AppWindow.Changed -= AppWindow_Changed;
         AppWindow.Closing -= MainWindow_Closing;
+        _searchDebounceTimer.Stop();
+        _searchVersion++;
+        _suggestionVersion++;
         try { WindowSizeService.SaveWindowSize(this); } catch { }
         DownloadQueueService.QueueChanged -= OnDownloadQueueChanged;
         AppSettings.SettingChanged -= OnBackgroundSettingChanged;
@@ -1103,7 +1087,7 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            var categories = await Task.Run(() => ToolCatalog.GetVisibleCategories().ToList());
+            var categories = await Task.Run(ToolCatalog.GetVisibleCategories);
 
             if (!DispatcherQueue.TryEnqueue(() =>
             {
@@ -1242,10 +1226,20 @@ public sealed partial class MainWindow : Window
 
     private int _suggestionVersion;
 
+    private bool IsSearchInputFocused()
+    {
+        if (SearchBox.XamlRoot is not { } root) return false;
+        // AutoSuggestBox 的实际输入焦点在模板内的 TextBox 上。
+        var focused = FocusManager.GetFocusedElement(root) as DependencyObject;
+        for (var element = focused; element is not null; element = VisualTreeHelper.GetParent(element))
+            if (ReferenceEquals(element, SearchBox)) return true;
+        return false;
+    }
+
     private void PopulateSearchSuggestions()
     {
         // Fixed actions are immediately available even while the catalog is cold.
-        ApplySearchSuggestions(UnifiedSearchService.GetQuickPanelItems(includeRecent: false));
+        ReplaceSearchResults(string.Empty, UnifiedSearchService.GetQuickPanelItems(includeRecent: false));
         _ = PopulateRecentSuggestionsAsync(++_suggestionVersion);
     }
 
@@ -1255,8 +1249,8 @@ public sealed partial class MainWindow : Window
         {
             var items = await Task.Run(() => UnifiedSearchService.GetQuickPanelItems());
             if (version != _suggestionVersion || _searchDismissed || SearchBox.Text.Trim().Length != 0 ||
-                SearchBox.FocusState == FocusState.Unfocused) return;
-            ApplySearchSuggestions(items);
+                !IsSearchInputFocused()) return;
+            ReplaceSearchResults(string.Empty, items);
             ShowSearchPopup();
         }
         catch (Exception ex)
@@ -1265,11 +1259,11 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void ApplySearchSuggestions(IReadOnlyList<SearchResult> items)
+    private void ReplaceSearchResults(string query, IReadOnlyList<SearchResult> items)
     {
-        _searchResults.Clear();
-        foreach (var item in items) _searchResults.Add(item);
-        _searchResultsQuery = string.Empty;
+        _searchResults = items;
+        _searchResultsQuery = query;
+        SearchListView.ItemsSource = items;
         SearchListView.SelectedIndex = -1;
     }
 
@@ -1296,6 +1290,11 @@ public sealed partial class MainWindow : Window
         var query = SearchBox.Text.Trim();
         if (query.Length == 0)
             PopulateSearchSuggestions();
+        else if (_searchResultsQuery != query)
+        {
+            _searchDebounceTimer.Start();
+            return;
+        }
         ShowSearchPopup();
     }
 
@@ -1303,13 +1302,14 @@ public sealed partial class MainWindow : Window
     {
         DispatcherQueue.TryEnqueue(() =>
         {
-            if (!SearchBox.FocusState.HasFlag(FocusState.Programmatic))
+            if (!IsSearchInputFocused())
                 HideSearchPopup();
         });
     }
 
     private void SearchBox_TextChanged(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args)
     {
+        _searchVersion++;
         if (_suppressSearch) return;
 
         _searchDismissed = false;
@@ -1337,22 +1337,57 @@ public sealed partial class MainWindow : Window
         _ = SearchInBackgroundAsync(query);
     }
 
-    private async Task SearchInBackgroundAsync(string query)
+    private Task SearchInBackgroundAsync(string query)
+    {
+        var version = _searchVersion;
+        if (_runningSearchVersion == version && _runningSearch is { IsCompleted: false } pending)
+            return pending;
+
+        _runningSearchVersion = version;
+        return _runningSearch = RunSearchAsync(query, version);
+    }
+
+    private async Task RunSearchAsync(string query, int version)
     {
         try
         {
             var results = await Task.Run(() => UnifiedSearchService.Search(query));
-            if (_searchDismissed || SearchBox.Text.Trim() != query) return;
-            _searchResults.Clear();
-            foreach (var r in results)
-                _searchResults.Add(r);
-            _searchResultsQuery = query;
-            SearchListView.SelectedIndex = -1;
-            ShowSearchPopup();
+            if (version != _searchVersion || _searchDismissed || SearchBox.Text.Trim() != query) return;
+            ReplaceSearchResults(query, results);
+            if (IsSearchInputFocused())
+            {
+                ShowSearchPopup();
+                DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () => _ = LoadSearchIconsAsync(results, version));
+            }
         }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine($"[Search] {ex}");
+        }
+    }
+
+    private async Task LoadSearchIconsAsync(IReadOnlyList<SearchResult> results, int version)
+    {
+        if (version != _searchVersion || !SearchPopup.IsOpen) return;
+        try
+        {
+            var icons = await Task.Run(() =>
+            {
+                var resolved = new List<(SearchResult Result, string Path)>();
+                foreach (var result in results)
+                {
+                    if (version != Volatile.Read(ref _searchVersion)) break;
+                    if (result.NeedsCachedToolIcon && ToolIconService.GetCachedIconPath(result.MatchKey) is { } path)
+                        resolved.Add((result, path));
+                }
+                return resolved;
+            });
+            if (version != _searchVersion || !SearchPopup.IsOpen) return;
+            foreach (var (result, path) in icons) result.ApplyCachedToolIcon(path);
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Search icons] {ex}");
         }
     }
 
@@ -1373,6 +1408,7 @@ public sealed partial class MainWindow : Window
         {
             _searchDebounceTimer.Stop();
             var query = sender.Text.Trim();
+            var version = _searchVersion;
             if (_searchResultsQuery != query)
             {
                 if (query.Length == 0)
@@ -1380,7 +1416,7 @@ public sealed partial class MainWindow : Window
                 else
                     await SearchInBackgroundAsync(query);
             }
-            if (sender.Text.Trim() != query || _searchResultsQuery != query) return;
+            if (version != _searchVersion || sender.Text.Trim() != query || _searchResultsQuery != query) return;
 
             var result = SearchListView.SelectedItem as SearchResult ?? _searchResults.FirstOrDefault();
             if (result is not null)

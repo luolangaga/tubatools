@@ -71,12 +71,12 @@ public static class ToolIconService
 
     public static string? GetCachedIconPath(string toolPath)
     {
-        if (!File.Exists(toolPath))
-            return null;
-
         var extension = Path.GetExtension(toolPath);
         if (!extension.Equals(".exe", StringComparison.OrdinalIgnoreCase) &&
             !extension.Equals(".lnk", StringComparison.OrdinalIgnoreCase))
+            return null;
+
+        if (!File.Exists(toolPath))
             return null;
 
         var cacheKey = GetCacheKey(toolPath);
@@ -95,7 +95,6 @@ public static class ToolIconService
             return bundledIconPath;
         }
 
-        Directory.CreateDirectory(CacheRoot);
         var iconPath = Path.Combine(CacheRoot, $"{cacheKey}.png");
 
         if (!File.Exists(iconPath))
@@ -214,20 +213,45 @@ public static class ToolIconService
             // （File.Exists / GetLastWriteTimeUtc / CreateDirectory），在 UI 线程
             // 串行执行 142 个 exe 会造成 ~1200 次同步 syscall 卡顿。
             // 仅图标路径的发布回 UI 线程，用低优先级让输入/滚动先得到处理。
-            var needExtract = await Task.Run(() =>
+            var (hits, needExtract) = await Task.Run(() =>
             {
+                var found = new List<(ToolItem Tool, string Path)>();
                 var extract = new List<ToolItem>();
                 foreach (var tool in itemsToLoad)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     var cached = GetCachedIconPath(tool.Path);
                     if (cached is not null)
-                        Publish(tool, cached);
+                        found.Add((tool, cached));
                     else
                         extract.Add(tool);
                 }
-                return extract;
+                return (found, extract);
             }, cancellationToken).ConfigureAwait(false);
+
+            if (hits.Count > 0)
+            {
+                if (dispatcher is not null)
+                {
+                    const int batchSize = 32;
+                    for (var i = 0; i < hits.Count; i += batchSize)
+                    {
+                        var start = i;
+                        var end = Math.Min(start + batchSize, hits.Count);
+                        dispatcher.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+                        {
+                            if (cancellationToken.IsCancellationRequested) return;
+                            for (var j = start; j < end; j++)
+                                hits[j].Tool.IconPath = hits[j].Path;
+                        });
+                    }
+                }
+                else
+                {
+                    foreach (var (tool, path) in hits)
+                        tool.IconPath = path;
+                }
+            }
 
             if (needExtract.Count == 0)
                 return;
@@ -293,7 +317,7 @@ public static class ToolIconService
         if (fullCleanup)
         {
             CleanOrphanedCache();
-            EnforceCacheSizeLimit();
+            EnforceCacheSizeLimit(CacheRoot, MaxCacheSizeBytes, MaxCacheFiles);
         }
     }
 
@@ -382,40 +406,40 @@ public static class ToolIconService
         catch { }
     }
 
-    private static void EnforceCacheSizeLimit()
+    internal static void EnforceCacheSizeLimit(string cacheRoot, long maxSizeBytes, int maxFiles)
     {
-        if (!Directory.Exists(CacheRoot))
+        if (!Directory.Exists(cacheRoot))
             return;
 
         try
         {
             var files = new List<FileInfo>();
-            foreach (var file in Directory.EnumerateFiles(CacheRoot, "*.png"))
+            foreach (var file in Directory.EnumerateFiles(cacheRoot, "*.png"))
             {
                 try { files.Add(new FileInfo(file)); } catch { }
             }
 
             var totalSize = files.Sum(f => f.Length);
-            if (totalSize <= MaxCacheSizeBytes && files.Count <= MaxCacheFiles)
+            if (totalSize <= maxSizeBytes && files.Count <= maxFiles)
                 return;
 
             var sorted = files
                 .OrderBy(f => f.LastWriteTimeUtc)
                 .ToList();
 
+            var remainingCount = sorted.Count;
             foreach (var file in sorted)
             {
-                if (totalSize <= MaxCacheSizeBytes && files.Count <= MaxCacheFiles)
+                if (totalSize <= maxSizeBytes && remainingCount <= maxFiles)
                     break;
-
-                var key = Path.GetFileNameWithoutExtension(file.FullName);
-                _memoryCache.Remove(key);
 
                 try
                 {
-                    totalSize -= file.Length;
-                    files.Remove(file);
+                    var size = file.Length;
                     file.Delete();
+                    _memoryCache.Remove(Path.GetFileNameWithoutExtension(file.FullName));
+                    totalSize -= size;
+                    remainingCount--;
                 }
                 catch { }
             }
@@ -425,8 +449,12 @@ public static class ToolIconService
 
     private static string Hash(string value)
     {
-        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(value));
-        return Convert.ToHexString(bytes)[..16].ToLowerInvariant();
+        var byteCount = Encoding.UTF8.GetByteCount(value);
+        Span<byte> data = byteCount <= 512 ? stackalloc byte[byteCount] : new byte[byteCount];
+        Encoding.UTF8.GetBytes(value, data);
+        Span<byte> hash = stackalloc byte[32];
+        SHA256.HashData(data, hash);
+        return Convert.ToHexStringLower(hash[..8]);
     }
 
     private static string GetCacheKey(string toolPath)

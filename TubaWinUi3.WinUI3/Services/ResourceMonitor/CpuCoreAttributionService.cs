@@ -122,7 +122,7 @@ public sealed class CpuCoreAttributionService
         || ex.Message.Contains("资源不足", StringComparison.OrdinalIgnoreCase)
         || ex.Message.Contains("access", StringComparison.OrdinalIgnoreCase);
 
-    /// <summary>停掉创建进程已不存在的本程序采样会话；活进程的会话一律不动。启动与采样启动时各清一次。</summary>
+    /// <summary>在启动后的空闲期或开始采样前，停止已退出进程遗留的本程序采样会话。</summary>
     internal static void CleanStaleCoreProfileSessions()
     {
         foreach (var name in StaleCoreProfileSessionNames(TraceEventSession.GetActiveSessionNames(), IsProcessAlive))
