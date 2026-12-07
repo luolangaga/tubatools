@@ -1,3 +1,4 @@
+using Microsoft.Win32;
 using TubaWinUi3.Services.ActiveIntercept.Runtime.Models;
 
 namespace TubaWinUi3.Services.ActiveIntercept.Runtime;
@@ -9,50 +10,73 @@ namespace TubaWinUi3.Services.ActiveIntercept.Runtime;
 /// </summary>
 public static class ClsidResolver
 {
+    private const string ClsidRoot = @"Software\Classes\CLSID";
     private static readonly string[] _serverValues = ["InprocServer32", "LocalServer32"];
+
+    // 保持查找优先级不变。每轮只打开一次各视图的 CLSID 根。
+    private static readonly (RegHive Hive, RegView View)[] RegistryScopes = Environment.Is64BitOperatingSystem
+        ? [(RegHive.HKLM, RegView.Registry64), (RegHive.HKLM, RegView.Registry32),
+           (RegHive.HKCU, RegView.Default), (RegHive.HKCU, RegView.Registry32)]
+        : [(RegHive.HKLM, RegView.Default), (RegHive.HKCU, RegView.Default)];
 
     /// <summary>解析 CLSID 到所属文件路径；解析失败返回空串。</summary>
     public static string Resolve(string clsid)
     {
         if (string.IsNullOrWhiteSpace(clsid)) return "";
+        using var scope = new ScanScope();
+        return scope.Resolve(clsid);
+    }
 
-        foreach (var candidate in Candidates(clsid))
+    internal sealed class ScanScope : IDisposable
+    {
+        private readonly Dictionary<string, string> _paths = new(StringComparer.OrdinalIgnoreCase);
+        private readonly List<RegistryKey> _roots = new(RegistryScopes.Length);
+
+        public ScanScope()
         {
-            foreach (var serverValue in _serverValues)
+            foreach (var (hive, view) in RegistryScopes)
             {
-                var path = ReadServerPath(candidate.Hive, candidate.View, candidate.ClsidKey, serverValue);
-                if (!string.IsNullOrWhiteSpace(path)) return path;
+                var root = RegistryAccess.OpenSubKey(hive, view, ClsidRoot, writable: false);
+                if (root is not null) _roots.Add(root);
             }
         }
-        return "";
+
+        public string Resolve(string clsid)
+        {
+            if (_paths.TryGetValue(clsid, out var path)) return path;
+            path = ReadPath(clsid);
+            _paths.Add(clsid, path);
+            return path;
+        }
+
+        private string ReadPath(string clsid)
+        {
+            foreach (var root in _roots)
+            {
+                using var key = RegistryAccess.OpenSubKey(root, clsid);
+                if (key is null) continue;
+                foreach (var serverValue in _serverValues)
+                {
+                    var path = ReadRegisteredServer(key, serverValue);
+                    if (path.Length != 0) return path;
+                }
+            }
+            return "";
+        }
+
+        public void Dispose()
+        {
+            foreach (var root in _roots) root.Dispose();
+        }
     }
 
-    private readonly record struct ClsidCandidate(RegHive Hive, RegView View, string ClsidKey);
-
-    private static IEnumerable<ClsidCandidate> Candidates(string clsid)
+    internal static string ReadRegisteredServer(RegistryKey clsidKey, string serverName)
     {
-        // HKCR\CLSID 是 HKLM\Software\Classes\CLSID 与 HKCU\Software\Classes\CLSID
-        // 的合并视图；这里显式遍历两个真实后备存储，并分别覆盖 64/32 视图。
-        var cls = $@"Software\Classes\CLSID\{clsid}";
-
-        // HKLM（机器级，64/32 视图）
-        yield return new ClsidCandidate(RegHive.HKLM, RegView.Registry64, cls);
-        if (Environment.Is64BitOperatingSystem)
-            yield return new ClsidCandidate(RegHive.HKLM, RegView.Registry32, cls);
-
-        // HKCU（用户级）
-        yield return new ClsidCandidate(RegHive.HKCU, RegView.Default, cls);
-        if (Environment.Is64BitOperatingSystem)
-            yield return new ClsidCandidate(RegHive.HKCU, RegView.Registry32, cls);
-    }
-
-    private static string ReadServerPath(RegHive hive, RegView view, string clsidKey, string serverValue)
-    {
-        using var key = RegistryAccess.OpenSubKey(hive, view, clsidKey, writable: false);
-        if (key is null) return "";
-
-        var raw = RegistryAccess.ReadString(key, serverValue);
-        return NormalizeServerPath(raw);
+        using var server = RegistryAccess.OpenSubKey(clsidKey, serverName);
+        var value = RegistryAccess.ReadString(server, "");
+        if (string.IsNullOrWhiteSpace(value))
+            value = RegistryAccess.ReadString(clsidKey, serverName);
+        return NormalizeServerPath(value);
     }
 
     /// <summary>展开环境变量、去引号、截断到文件边界。</summary>
@@ -60,17 +84,24 @@ public static class ClsidResolver
     {
         if (string.IsNullOrWhiteSpace(raw)) return "";
         var text = raw.Trim();
-        try { text = Environment.ExpandEnvironmentVariables(text); } catch { }
-        text = text.Trim();
+        if (text.Contains('%'))
+        {
+            try { text = Environment.ExpandEnvironmentVariables(text).Trim(); } catch { }
+        }
 
         // "C:\...\foo.dll"
         if (text.StartsWith("\"", StringComparison.Ordinal))
         {
             var end = text.IndexOf('"', 1);
-            if (end > 1) text = text.Substring(1, end - 1);
+            if (end > 1) return text.Substring(1, end - 1);
         }
         else
         {
+            // COM 注册也允许未加引号的含空格路径。先找二进制文件边界。
+            var binary = TruncateToBinaryBoundary(text);
+            if (binary.EndsWith(".dll", StringComparison.OrdinalIgnoreCase) ||
+                binary.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                return binary;
             var space = text.IndexOf(' ');
             if (space > 0) text = text.Substring(0, space);
         }
@@ -82,14 +113,28 @@ public static class ClsidResolver
 
     private static string TruncateToBinaryBoundary(string text)
     {
-        var dll = text.IndexOf(".dll", StringComparison.OrdinalIgnoreCase);
-        var exe = text.IndexOf(".exe", StringComparison.OrdinalIgnoreCase);
+        var dll = FindExtension(text, ".dll");
+        var exe = FindExtension(text, ".exe");
         int idx = -1;
         if (dll >= 0 && exe >= 0) idx = Math.Min(dll, exe);
         else if (dll >= 0) idx = dll;
         else if (exe >= 0) idx = exe;
         if (idx >= 0) text = text.Substring(0, idx + 4);
         return text.Trim();
+    }
+
+    private static int FindExtension(string text, string extension)
+    {
+        var start = 0;
+        while (start < text.Length)
+        {
+            var index = text.IndexOf(extension, start, StringComparison.OrdinalIgnoreCase);
+            if (index < 0) break;
+            start = index + extension.Length;
+            if (start == text.Length || char.IsWhiteSpace(text[start]) || text[start] is ',' or '"')
+                return index;
+        }
+        return -1;
     }
 }
 

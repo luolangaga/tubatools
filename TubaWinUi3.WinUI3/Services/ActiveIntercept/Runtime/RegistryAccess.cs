@@ -1,4 +1,6 @@
+using System.Runtime.InteropServices;
 using Microsoft.Win32;
+using Microsoft.Win32.SafeHandles;
 using TubaWinUi3.Services.ActiveIntercept.Runtime.Models;
 
 namespace TubaWinUi3.Services.ActiveIntercept.Runtime;
@@ -35,6 +37,19 @@ public static class RegistryAccess
         }
     }
 
+    /// <summary>在已打开的基键上打开子键；扫描批量键时免去重复 OpenBaseKey。</summary>
+    public static RegistryKey? OpenSubKey(RegistryKey baseKey, string subKey, bool writable = false)
+    {
+        try
+        {
+            return baseKey.OpenSubKey(subKey, writable);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
     /// <summary>读字符串值（容错）。</summary>
     public static string ReadString(RegistryKey? key, string name)
     {
@@ -42,16 +57,20 @@ public static class RegistryAccess
         try { return Convert.ToString(key.GetValue(name, "")) ?? ""; } catch { return ""; }
     }
 
-    /// <summary>是否存在指定名称的值（大小写不敏感）。</summary>
+    /// <summary>是否存在指定名称的值（大小写不敏感；直接按名查询免去 GetValueNames 数组分配）。</summary>
     public static bool HasValue(RegistryKey? key, string name)
     {
         if (key is null) return false;
         try
         {
-            return key.GetValueNames().Any(n => string.Equals(n, name, StringComparison.OrdinalIgnoreCase));
+            return RegQueryValueExW(key.Handle, name, IntPtr.Zero, IntPtr.Zero, IntPtr.Zero, out _) == 0;
         }
         catch { return false; }
     }
+
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode, ExactSpelling = true)]
+    private static extern int RegQueryValueExW(SafeRegistryHandle key, string valueName,
+        IntPtr reserved, IntPtr type, IntPtr data, out uint size);
 
     /// <summary>列子键名（容错）。</summary>
     public static string[] GetSubKeyNames(RegistryKey? key)

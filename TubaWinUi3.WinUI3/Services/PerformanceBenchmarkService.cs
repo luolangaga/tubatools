@@ -206,7 +206,6 @@ public static class PerformanceBenchmarkService
 				if (File.Exists(benchFile)) File.Delete(benchFile);
 			}
 			catch { }
-			CpuzInfoService.KillCpuzProcesses();
 		}
 	}
 

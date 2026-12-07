@@ -10,7 +10,12 @@ public sealed partial class AiAssistantPage
 {
     private readonly Dictionary<string, TimelineNode> _nodes = [];
     private readonly List<string> _messageOrder = [];
-    private string _lastTranscript = "";
+    private List<TranscriptRow>? _lastTranscript;
+    private string? _lastTranscriptKey;
+    private sealed record CanvasRead(SessionState Session, string? SessionId, List<CanvasDocument> Documents);
+    private CanvasRead? _lastCanvasRead;
+    private readonly record struct TranscriptRow(string Id, string Role, string Text,
+        AgentOperation? Operation = null, AgentQuestionCard? Question = null, CanvasDocument? Canvas = null);
     private sealed record QueuedTurn(AgentModel Model, string Title, string Prompt,
         IReadOnlyList<AgentAttachment> Attachments, bool FromCanvas, bool RestoreDraftOnFailure);
     private sealed class TimelineNode
@@ -19,32 +24,41 @@ public sealed partial class AiAssistantPage
         public AgentOperationView? Operation { get; init; }
         public string? LastText { get; set; }
     }
-    private void ClearVisualTimeline() { Transcript.Children.Clear(); _nodes.Clear(); _messageOrder.Clear(); _lastTranscript = ""; }
-    private void RenderTimeline()
+    private void ClearVisualTimeline()
+    {
+        Transcript.Children.Clear();
+        _nodes.Clear();
+        _messageOrder.Clear();
+        _lastTranscript = null;
+    }
+
+    private void RenderTimeline(bool refreshCanvasDocuments = true)
     {
         if (_closed) return;
         var state = _active;
-        var canvases = CanvasDocuments(state);
-        var rows = new List<(string Id, string Role, string Text, AgentOperation? Operation, AgentQuestionCard? Question)>();
+        if (refreshCanvasDocuments || _lastCanvasRead is null ||
+            !ReferenceEquals(_lastCanvasRead.Session, state) || _lastCanvasRead.SessionId != state.Id)
+            _lastCanvasRead = new(state, state.Id, CanvasDocuments(state));
+        var canvases = _lastCanvasRead.Documents;
+        var rows = new List<TranscriptRow>();
         foreach (var message in state.Messages.TakeLast(state.VisibleMessages))
         {
             // Teaching markers stay in the agent prompt but must not clutter the transcript.
-            if (message.Role == "user") rows.Add((message.Id, "user", AgentCanvasPrompt.Strip(message.Text), null, null));
+            if (message.Role == "user") rows.Add(new(message.Id, "user", AgentCanvasPrompt.Strip(message.Text)));
             else if (message.Content is { Count: > 0 } parts)
-                foreach (var part in parts) rows.Add((part.Id, "assistant", part.Text, part.Operation, null));
-            else if (message.Text.Length > 0) rows.Add((message.Id, "assistant", message.Text, null, null));
-            rows.AddRange(state.Operations.Where(o => o.AfterMessageId == message.Id).Select(o => (o.Id, "assistant", "", (AgentOperation?)o, (AgentQuestionCard?)null)));
-            rows.AddRange(state.Questions.Where(q => q.AfterMessageId == message.Id).Select(q => (q.Id, "assistant", "", (AgentOperation?)null, (AgentQuestionCard?)q.View)));
+                foreach (var part in parts) rows.Add(new(part.Id, "assistant", part.Text, part.Operation));
+            else if (message.Text.Length > 0) rows.Add(new(message.Id, "assistant", message.Text));
+            rows.AddRange(state.Operations.Where(o => o.AfterMessageId == message.Id).Select(o => new TranscriptRow(o.Id, "assistant", "", o)));
+            rows.AddRange(state.Questions.Where(q => q.AfterMessageId == message.Id).Select(q => new TranscriptRow(q.Id, "assistant", "", Question: q.View)));
         }
-        rows.AddRange(state.Operations.Where(o => o.AfterMessageId.Length == 0).Select(o => (o.Id, "assistant", "", (AgentOperation?)o, (AgentQuestionCard?)null)));
-        rows.AddRange(state.Questions.Where(q => q.AfterMessageId.Length == 0).Select(q => (q.Id, "assistant", "", (AgentOperation?)null, (AgentQuestionCard?)q.View)));
+        rows.AddRange(state.Operations.Where(o => o.AfterMessageId.Length == 0).Select(o => new TranscriptRow(o.Id, "assistant", "", o)));
+        rows.AddRange(state.Questions.Where(q => q.AfterMessageId.Length == 0).Select(q => new TranscriptRow(q.Id, "assistant", "", Question: q.View)));
         // Canvas messages are assistant messages: each one sits right after the reply that
         // produced it. Nothing is shown until the assistant actually sends a page.
-        _canvasAnchors.Clear();
         if (canvases.Count > 0)
         {
             var ordered = canvases.OrderBy(c => c.CreatedAt).ToList();
-            var merged = new List<(string Id, string Role, string Text, AgentOperation? Operation, AgentQuestionCard? Question)>(rows.Count + ordered.Count);
+            var merged = new List<TranscriptRow>(rows.Count + ordered.Count);
             var next = 0;
             foreach (var row in rows)
             {
@@ -52,30 +66,27 @@ public sealed partial class AiAssistantPage
                 // Everything up to and including the anchoring message precedes its canvas.
                 while (next < ordered.Count && IsAfterOrAt(row, state, ordered[next]))
                 {
-                    _canvasAnchors.Add(null);
-                    merged.Add((CanvasRowId(ordered[next].Id), "canvas", "", null, null));
-                    next++;
+                    AddCanvasRow(ordered[next++]);
                 }
             }
             while (next < ordered.Count)
             {
-                _canvasAnchors.Add(null);
-                merged.Add((CanvasRowId(ordered[next].Id), "canvas", "", null, null));
-                next++;
+                AddCanvasRow(ordered[next++]);
             }
             rows = merged;
+
+            void AddCanvasRow(CanvasDocument document) =>
+                merged.Add(new(CanvasRowId(document.Id), "canvas", "", Canvas: document));
         }
-        var signature = state.Key + CanvasSignature(canvases) + string.Join("\u001f", rows.Select(r => r.Id + r.Text + r.Operation));
-        if (_lastTranscript == signature) return;
+        if (_lastTranscriptKey == state.Key && _lastTranscript is not null && _lastTranscript.SequenceEqual(rows))
+            return;
         var follow = TranscriptScroll.ScrollableHeight - TranscriptScroll.VerticalOffset < 100;
         if (_messageOrder.Count > rows.Count || !_messageOrder.SequenceEqual(rows.Take(_messageOrder.Count).Select(r => r.Id))) ClearVisualTimeline();
-        var canvasCursor = 0;
         foreach (var row in rows)
         {
-            if (row.Role == "canvas")
+            if (row.Canvas is { } document)
             {
-                if (canvasCursor < canvases.Count) MountCanvasDocument(state, canvases[canvasCursor], canvasCursor);
-                canvasCursor++;
+                MountCanvasDocument(state, document);
                 continue;
             }
             if (!_nodes.TryGetValue(row.Id, out var node))
@@ -105,14 +116,13 @@ public sealed partial class AiAssistantPage
             if (row.Operation is { } value) node.Operation?.Update(value);
             else if (node.LastText != row.Text && node.Markdown is { } body) { body.Markdown = row.Text; node.LastText = row.Text; }
         }
-        _lastTranscript = signature;
-        PruneCanvasBubbles(state);
+        _lastTranscript = rows;
+        _lastTranscriptKey = state.Key;
+        PruneCanvasBubbles(canvases);
         if (follow) JumpToLatest();
         UpdateButtons();
     }
 
-    private static string showCanvasSignature(List<CanvasDocument> documents) =>
-        "|canvas:" + string.Join(",", documents.Select(d => d.Id + d.RelativePath + d.Hash));
     private MenuFlyout MessageMenu(Func<string> text)
     {
         var menu = new MenuFlyout();
@@ -318,7 +328,7 @@ public sealed partial class AiAssistantPage
                 state.Messages = AgentHistory.Merge(state.Messages, messages); state.Loaded = true;
                 if (ReferenceEquals(state, _active))
                 {
-                    RenderTimeline();
+                    RenderTimeline(refreshCanvasDocuments: false);
                     foreach (var bubble in _canvasBubbles.Values) bubble.RefreshIfChanged();
                 }
             }

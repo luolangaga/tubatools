@@ -29,21 +29,76 @@ internal static class ToolSearchMatcher
     ];
 
     internal static double Score(string query, string name, IEnumerable<string?>? details = null)
+        => new Query(query).Score(name, details: details);
+
+    internal readonly struct Query
     {
-        query = query.Trim();
-        if (query.Length == 0) return 0;
-        var texts = new[] { name }.Concat(details ?? []).Where(s => !string.IsNullOrWhiteSpace(s)).Cast<string>().ToArray();
-        double score = name.Equals(query, StringComparison.OrdinalIgnoreCase) ? 100 :
-            name.StartsWith(query, StringComparison.OrdinalIgnoreCase) ? 80 :
-            name.Contains(query, StringComparison.OrdinalIgnoreCase) ? 60 : 0;
-        score += texts.Skip(1).Count(s => s.Contains(query, StringComparison.OrdinalIgnoreCase)) * 20;
-        if (name.Any(c => c > 127) && query.Length >= 2 && query.All(char.IsAsciiLetterOrDigit) &&
-            GetInitials(name).Contains(query, StringComparison.OrdinalIgnoreCase)) score += 30;
-        foreach (var (queries, terms) in Intents)
-            if (queries.Any(q => query.Equals(q, StringComparison.OrdinalIgnoreCase)) &&
-                texts.Any(s => terms.Any(t => s.Contains(t, StringComparison.OrdinalIgnoreCase))))
-                score += 25;
-        return score;
+        private readonly string _text;
+        private readonly bool _checkInitials;
+        private readonly string[]? _intentTerms;
+        public bool IsEmpty => _text.Length == 0;
+
+        public Query(string text)
+        {
+            var normalized = text.Trim();
+            _text = normalized;
+            _checkInitials = normalized.Length >= 2 && normalized.All(char.IsAsciiLetterOrDigit);
+            _intentTerms = null;
+            foreach (var (queries, terms) in Intents)
+            {
+                if (!queries.Contains(normalized, StringComparer.OrdinalIgnoreCase))
+                    continue;
+                _intentTerms = terms;
+                break;
+            }
+        }
+
+        public double Score(string name, string? first = null, string? second = null,
+            string? third = null, IEnumerable<string?>? details = null)
+        {
+            if (IsEmpty) return 0;
+
+            double score = name.Equals(_text, StringComparison.OrdinalIgnoreCase) ? 100 :
+                name.StartsWith(_text, StringComparison.OrdinalIgnoreCase) ? 80 :
+                name.Contains(_text, StringComparison.OrdinalIgnoreCase) ? 60 : 0;
+            if (_checkInitials && name.Any(static c => c > 127) &&
+                GetInitials(name).Contains(_text, StringComparison.OrdinalIgnoreCase))
+                score += 30;
+
+            var intentMatch = MatchesIntent(name, _intentTerms);
+            // 旧评分先过滤空字段，再把首个非空字段视为名称。
+            var skipDetailScore = string.IsNullOrWhiteSpace(name);
+            var text = _text;
+            var terms = _intentTerms;
+            AddDetail(first);
+            AddDetail(second);
+            AddDetail(third);
+            if (details is not null)
+            {
+                foreach (var detail in details)
+                    AddDetail(detail);
+            }
+
+            return intentMatch ? score + 25 : score;
+
+            void AddDetail(string? detail)
+            {
+                if (string.IsNullOrWhiteSpace(detail)) return;
+                if (!skipDetailScore && detail.Contains(text, StringComparison.OrdinalIgnoreCase)) score += 20;
+                skipDetailScore = false;
+                if (!intentMatch) intentMatch = MatchesIntent(detail, terms);
+            }
+        }
+
+        private static bool MatchesIntent(string value, string[]? terms)
+        {
+            if (terms is null) return false;
+            foreach (var term in terms)
+            {
+                if (value.Contains(term, StringComparison.OrdinalIgnoreCase)) return true;
+            }
+            return false;
+        }
     }
 
     private static string GetInitials(string name) => Initials.GetOrAdd(name, text =>

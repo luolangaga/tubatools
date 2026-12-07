@@ -158,7 +158,7 @@ public sealed class InterceptPipeClient : IDisposable
         await _sendLock.WaitAsync(cancellationToken);
         try
         {
-            using var stream = new NamedPipeClientStream(".", InterceptPipeConstants.PipeName,
+            using var stream = new NamedPipeClientStream(".", InterceptPipeConstants.ActivePipeName,
                 PipeDirection.InOut, PipeOptions.Asynchronous, System.Security.Principal.TokenImpersonationLevel.Identification);
             await stream.ConnectAsync(2000, cancellationToken);
             stream.ReadMode = PipeTransmissionMode.Byte;
@@ -243,7 +243,7 @@ public sealed class InterceptPipeClient : IDisposable
         {
             try
             {
-                using var stream = new NamedPipeClientStream(".", InterceptPipeConstants.PipeName,
+                using var stream = new NamedPipeClientStream(".", InterceptPipeConstants.ActivePipeName,
                     PipeDirection.InOut, PipeOptions.Asynchronous, System.Security.Principal.TokenImpersonationLevel.Identification);
                 await stream.ConnectAsync(InterceptPipeConstants.ConnectTimeoutMs, cancellationToken);
                 stream.ReadMode = PipeTransmissionMode.Byte;

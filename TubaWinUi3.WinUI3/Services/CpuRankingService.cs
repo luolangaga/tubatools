@@ -11,6 +11,8 @@ public static class CpuRankingService
     private static DateTime _lastRefreshTime = DateTime.MinValue;
     private static readonly TimeSpan Cooldown = TimeSpan.FromHours(1);
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
+    private static readonly JsonSerializerOptions CamelCaseJsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    private static readonly JsonSerializerOptions CamelCaseIndentedJsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
 
     private static readonly string[] FallbackUrls =
     [
@@ -41,22 +43,20 @@ public static class CpuRankingService
 
         try
         {
-            var json = File.ReadAllText(path);
-            var bundled = JsonSerializer.Deserialize<CpuRankingData>(json, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+            var selected = ReadData(path);
             var cachePath = Path.Combine(GetCacheDir(), "Metadata", "cpu-ranking.json");
             if (File.Exists(cachePath))
             {
                 try
                 {
-                    var cacheJson = File.ReadAllText(cachePath);
-                    var cached = JsonSerializer.Deserialize<CpuRankingData>(cacheJson, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+                    var cached = ReadData(cachePath);
                     if (cached is not null && DateTime.TryParse(cached.LastUpdated, out var cacheDate)
-                        && DateTime.TryParse(bundled?.LastUpdated, out var bundledDate) && cacheDate >= bundledDate)
-                        json = cacheJson;
+                        && DateTime.TryParse(selected?.LastUpdated, out var bundledDate) && cacheDate >= bundledDate)
+                        selected = cached;
                 }
                 catch { /* Ignore an incomplete cache and keep the bundled data. */ }
             }
-            ParseAndSet(json);
+            SetRankings(selected);
         }
         catch
         {
@@ -167,8 +167,7 @@ public static class CpuRankingService
                 };
             }
 
-            var data = JsonSerializer.Deserialize<CpuRankingData>(json,
-                new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+            var data = JsonSerializer.Deserialize<CpuRankingData>(json, CamelCaseJsonOptions);
 
             if (data is null || (data.Desktop.Count == 0 && data.Laptop.Count == 0))
             {
@@ -234,10 +233,14 @@ public static class CpuRankingService
         return filtered.ToList();
     }
 
-    private static void ParseAndSet(string json)
+    private static CpuRankingData? ReadData(string path)
     {
-        var data = JsonSerializer.Deserialize<CpuRankingData>(json,
-            new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+        using var stream = File.OpenRead(path);
+        return JsonSerializer.Deserialize<CpuRankingData>(stream, CamelCaseJsonOptions);
+    }
+
+    private static void SetRankings(CpuRankingData? data)
+    {
         if (data is null)
         {
             _desktop = [];
@@ -269,11 +272,7 @@ public static class CpuRankingService
                 Laptop = _laptop ?? []
             };
 
-            var json = JsonSerializer.Serialize(data, new JsonSerializerOptions
-            {
-                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                WriteIndented = true
-            });
+            var json = JsonSerializer.Serialize(data, CamelCaseIndentedJsonOptions);
 
             File.WriteAllText(path, json);
         }

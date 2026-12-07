@@ -43,7 +43,7 @@ public sealed partial class AiAssistantPage
         document.Title.Length > 0 ? document.Title : L("CanvasTitle", "教学画布");
 
     /// <summary>True once the given row is the message a canvas was attached to (or past it).</summary>
-    private static bool IsAfterOrAt((string Id, string Role, string Text, AgentOperation? Operation, AgentQuestionCard? Question) row,
+    private static bool IsAfterOrAt(TranscriptRow row,
         SessionState state, CanvasDocument document)
     {
         if (document.AfterMessageId.Length == 0) return false;
@@ -54,11 +54,8 @@ public sealed partial class AiAssistantPage
                state.Questions.Any(q => q.Id == row.Id && q.AfterMessageId == document.AfterMessageId);
     }
 
-    private static string CanvasSignature(List<CanvasDocument> documents) =>
-        "|canvas:" + string.Join(",", documents.Select(d => d.Id + d.RelativePath + d.Hash));
-
     /// <summary>Inserts (or reuses) the bubble for one document; order is document order.</summary>
-    private void MountCanvasDocument(SessionState state, CanvasDocument document, int order)
+    private void MountCanvasDocument(SessionState state, CanvasDocument document)
     {
         if (state.Id is null) return;
         var bubble = CanvasBubbleFor(state, document);
@@ -69,31 +66,16 @@ public sealed partial class AiAssistantPage
             _messageOrder.Add(id);
         }
         if (ReferenceEquals(bubble.Parent, Transcript)) return;
-        // Place it after the previously mounted canvas (or at the end for the first one) so
-        // document order is preserved without re-parenting the WebView2 again.
-        var target = Transcript.Children.Count;
-        for (var i = order - 1; i >= 0 && i < _canvasAnchors.Count; i--)
-        {
-            if (_canvasAnchors[i] is { } previous && previous is FrameworkElement element && ReferenceEquals(element.Parent, Transcript))
-            {
-                target = Transcript.Children.IndexOf(previous) + 1;
-                break;
-            }
-        }
-        if (target < Transcript.Children.Count) Transcript.Children.Insert(target, bubble);
-        else Transcript.Children.Add(bubble);
-        if (order >= 0 && order < _canvasAnchors.Count) _canvasAnchors[order] = bubble;
+        Transcript.Children.Add(bubble);
     }
 
     private string CanvasRowId(string documentId) => "canvas:" + documentId;
 
-    /// <summary>Anchors recorded while the timeline is rebuilt (index = document order).</summary>
-    private readonly List<UIElement?> _canvasAnchors = [];
-
     /// <summary>Drops bubbles whose document no longer exists so WebView2 instances do not pile up.</summary>
-    private void PruneCanvasBubbles(SessionState state)
+    private void PruneCanvasBubbles(IReadOnlyList<CanvasDocument> documents)
     {
-        var keep = CanvasDocuments(state).Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
+        if (_canvasBubbles.Count == 0) return;
+        var keep = documents.Select(d => d.Id).ToHashSet(StringComparer.Ordinal);
         foreach (var pair in _canvasBubbles.Where(p => !keep.Contains(p.Key)).ToArray())
         {
             if (pair.Value.Parent is Panel owner) owner.Children.Remove(pair.Value);
@@ -106,8 +88,8 @@ public sealed partial class AiAssistantPage
     {
         foreach (var bubble in _canvasBubbles.Values)
             if (bubble.Parent is Panel owner) owner.Children.Remove(bubble);
-        _canvasAnchors.Clear();
-        _lastTranscript = "";
+        _lastTranscript = null;
+        _lastCanvasRead = null;
     }
 
     /// <summary>Esc handled at page level because the WebView2 eats key events while focused.</summary>

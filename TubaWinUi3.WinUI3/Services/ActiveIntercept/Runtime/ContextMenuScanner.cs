@@ -15,13 +15,21 @@ public static class ContextMenuScanner
     {
         var items = new List<ContextMenuItem>();
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        // 只在本轮共享 CLSID 结果，下轮可以看到第三方修改过的 COM 注册。
+        using var servers = new ClsidResolver.ScanScope();
 
-        // 经典右键菜单
+        // 经典右键菜单：按 (hive, view) 打开基键一次复用
         foreach (var (hive, view) in ContextMenuRoots.HiveViews())
         {
-            foreach (var root in ContextMenuRoots.Roots)
+            RegistryKey? baseKey;
+            try { baseKey = RegistryAccess.OpenBase(hive, view, writable: false); }
+            catch { continue; }
+            using (baseKey)
             {
-                ScanRoot(hive, view, root, items, seen);
+                foreach (var root in ContextMenuRoots.Roots)
+                {
+                    ScanRoot(baseKey, hive, view, root, items, seen, servers);
+                }
             }
         }
 
@@ -43,16 +51,16 @@ public static class ContextMenuScanner
     }
 
     private static void ScanRoot(
-        RegHive hive, RegView view, ContextMenuRoots.RootDef root,
-        List<ContextMenuItem> items, HashSet<string> seen)
+        RegistryKey baseKey, RegHive hive, RegView view, ContextMenuRoots.RootDef root,
+        List<ContextMenuItem> items, HashSet<string> seen, ClsidResolver.ScanScope servers)
     {
-        using var key = RegistryAccess.OpenSubKey(hive, view, root.Path, writable: false);
+        using var key = RegistryAccess.OpenSubKey(baseKey, root.Path);
         if (key is null) return;
 
         foreach (var childName in RegistryAccess.GetSubKeyNames(key))
         {
             var subKey = root.Path + "\\" + childName;
-            using var child = RegistryAccess.OpenSubKey(hive, view, subKey, writable: false);
+            using var child = RegistryAccess.OpenSubKey(key, childName);
             if (child is null) continue;
 
             var id = $"{hive}|{view}|{subKey}";
@@ -72,24 +80,20 @@ public static class ContextMenuScanner
                 item.Clsid = RegistryAccess.ReadString(child, "");
                 item.Name = BuildName(child, childName, "");
                 item.Writable = !string.IsNullOrWhiteSpace(item.Clsid);
-                item.ExePath = ClsidResolver.Resolve(item.Clsid);
+                if (item.Writable) item.ExePath = servers.Resolve(item.Clsid);
             }
             else
             {
-                item.Command = ReadCommandDefault(hive, view, subKey);
+                using var commandKey = RegistryAccess.OpenSubKey(child, "command");
+                item.Command = RegistryAccess.ReadString(commandKey, "");
                 item.Name = BuildName(child, childName, item.Command);
                 item.Writable = true;
+                item.HasLegacyDisable = RegistryAccess.HasValue(child, "LegacyDisable");
                 item.ExePath = ExtractExecutableFromCommand(item.Command);
             }
 
             items.Add(item);
         }
-    }
-
-    private static string ReadCommandDefault(RegHive hive, RegView view, string verbSubKey)
-    {
-        using var commandKey = RegistryAccess.OpenSubKey(hive, view, verbSubKey + "\\command", writable: false);
-        return RegistryAccess.ReadString(commandKey, "");
     }
 
     /// <summary>构建显示名称：MUIVerb &gt; 子键默认值 &gt; 子键名。</summary>
@@ -118,8 +122,10 @@ public static class ContextMenuScanner
     {
         if (string.IsNullOrWhiteSpace(command)) return "";
         var text = command.Trim();
-        try { text = Environment.ExpandEnvironmentVariables(text); } catch { }
-        text = text.Trim();
+        if (text.Contains('%'))
+        {
+            try { text = Environment.ExpandEnvironmentVariables(text).Trim(); } catch { }
+        }
 
         if (text.StartsWith("\"", StringComparison.Ordinal))
         {

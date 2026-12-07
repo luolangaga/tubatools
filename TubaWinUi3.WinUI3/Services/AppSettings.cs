@@ -25,6 +25,7 @@ public static class AppSettings
         new(_ => Save(), null, System.Threading.Timeout.Infinite, System.Threading.Timeout.Infinite);
 
     private const int PersistDebounceMs = 500;
+    private static bool _backupSecretsVerified;
 
     public static Dictionary<string, string> Load()
     {
@@ -41,8 +42,10 @@ public static class AppSettings
                 if (File.Exists(SettingsPath) || File.Exists(SettingsPath + ".bak"))
                 {
                     using var lease = AtomicFile.Lock(SettingsPath);
-                    var json = AtomicFile.ReadText(SettingsPath, text => _ = JsonSerializer.Deserialize<Dictionary<string, string>>(text) ?? throw new JsonException("设置格式无效。"));
-                    _cache = JsonSerializer.Deserialize<Dictionary<string, string>>(json!) ?? [];
+                    Dictionary<string, string>? parsed = null;
+                    _ = AtomicFile.ReadText(SettingsPath, text =>
+                        parsed = JsonSerializer.Deserialize<Dictionary<string, string>>(text) ?? throw new JsonException("设置格式无效。"));
+                    _cache = parsed ?? [];
                     if (_cache.Any(p => IsSecretKey(p.Key) && !string.IsNullOrEmpty(p.Value)
                         && !p.Value.StartsWith("dpapi:v1:", StringComparison.Ordinal)))
                     { _dirty = true; Save(); }
@@ -105,12 +108,21 @@ public static class AppSettings
     /// </summary>
     private static void RefreshBackupSecrets()
     {
+        if (_backupSecretsVerified) return;
         try
         {
             var backupPath = SettingsPath + ".bak";
-            if (!File.Exists(backupPath)) return;
+            if (!File.Exists(backupPath))
+            {
+                _backupSecretsVerified = true;
+                return;
+            }
             var previous = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(backupPath));
-            if (previous is null) return;
+            if (previous is null)
+            {
+                _backupSecretsVerified = true;
+                return;
+            }
             var changed = false;
             foreach (var key in previous.Keys.Where(IsSecretKey).ToArray())
                 if (previous[key]?.StartsWith("dpapi:v1:", StringComparison.Ordinal) != true)
@@ -119,6 +131,7 @@ public static class AppSettings
                     changed = true;
                 }
             if (changed) AtomicFile.WriteText(backupPath, JsonSerializer.Serialize(previous), backup: false);
+            _backupSecretsVerified = true;
         }
         catch (Exception ex)
         {
@@ -155,7 +168,9 @@ public static class AppSettings
         lock (_gate)
         {
             var s = LoadLocked();
-            s[key] = IsSecretKey(key) ? ProtectedApiKeyConverter.Encode(value) : value;
+            var isSecret = IsSecretKey(key);
+            if (isSecret) _backupSecretsVerified = false;
+            s[key] = isSecret ? ProtectedApiKeyConverter.Encode(value) : value;
             _dirty = true;
             SchedulePersist();
         }
@@ -171,6 +186,7 @@ public static class AppSettings
         lock (_gate)
         {
             var s = LoadLocked();
+            if (IsSecretKey(key)) _backupSecretsVerified = false;
             s.Remove(key);
             _dirty = true;
             SchedulePersist();
@@ -233,6 +249,7 @@ public static class AppSettings
             _cache = null;
             _dirty = false;
             _reportedSaveFailure = false;
+            _backupSecretsVerified = false;
         }
     }
 }

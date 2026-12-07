@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using TubaWinUi3.Services.ActiveIntercept.Runtime.Models;
 
@@ -16,7 +17,11 @@ public sealed class StateStore
     private readonly string _backupPath;
     private readonly string _quarantineDir;
     private readonly object _gate = new();
+    // 同一运行时的轮询和管道命令必须将注册表与状态文件作为一组更新。
+    internal SemaphoreSlim OperationGate { get; } = new(1, 1);
     private InterceptStateFile _state;
+    private Dictionary<string, InterceptStateEntry> _byId;
+    private bool _entriesDirty;
 
     public StateStore(string dataDir)
     {
@@ -26,31 +31,67 @@ public sealed class StateStore
         _backupPath = _path + ".bak";
         _quarantineDir = Path.Combine(dataDir, "quarantine");
         _state = LoadOrCreate();
+        _byId = BuildIndex(_state.Entries);
+        _entriesDirty = _byId.Count != _state.Entries.Count;
     }
 
-    public InterceptStateFile State => _state;
+    private static Dictionary<string, InterceptStateEntry> BuildIndex(List<InterceptStateEntry> entries)
+    {
+        var map = new Dictionary<string, InterceptStateEntry>(entries.Count, StringComparer.OrdinalIgnoreCase);
+        foreach (var e in entries)
+        {
+            if (!string.IsNullOrWhiteSpace(e.Id)) map[e.Id] = e;
+        }
+        return map;
+    }
+
+    private void SyncEntriesLocked()
+    {
+        if (!_entriesDirty) return;
+        _state.Entries = _byId.Values.OrderBy(e => e.Id, StringComparer.OrdinalIgnoreCase).ToList();
+        _entriesDirty = false;
+    }
+
+    public InterceptStateFile State
+    {
+        get
+        {
+            lock (_gate)
+            {
+                SyncEntriesLocked();
+                return _state;
+            }
+        }
+    }
 
     /// <summary>当前所有期望状态条目（按 Id 索引，大小写不敏感）。</summary>
     public Dictionary<string, InterceptStateEntry> ById()
     {
         lock (_gate)
-        {
-            var map = new Dictionary<string, InterceptStateEntry>(StringComparer.OrdinalIgnoreCase);
-            foreach (var e in _state.Entries)
-            {
-                if (!string.IsNullOrWhiteSpace(e.Id)) map[e.Id] = e;
-            }
-            return map;
-        }
+            return new Dictionary<string, InterceptStateEntry>(_byId, StringComparer.OrdinalIgnoreCase);
+    }
+
+    public bool TryGet(string id, [NotNullWhen(true)] out InterceptStateEntry? entry)
+    {
+        lock (_gate) return _byId.TryGetValue(id, out entry);
     }
 
     public void Upsert(InterceptStateEntry entry)
     {
         lock (_gate)
         {
-            var map = ById();
-            map[entry.Id] = entry;
-            _state.Entries = map.Values.OrderBy(e => e.Id, StringComparer.OrdinalIgnoreCase).ToList();
+            _byId[entry.Id] = entry;
+            _entriesDirty = true;
+        }
+    }
+
+    public void UpsertRange(IEnumerable<InterceptStateEntry> entries)
+    {
+        lock (_gate)
+        {
+            foreach (var entry in entries)
+                _byId[entry.Id] = entry;
+            _entriesDirty = true;
         }
     }
 
@@ -58,7 +99,8 @@ public sealed class StateStore
     {
         lock (_gate)
         {
-            _state.Entries.RemoveAll(e => string.Equals(e.Id, id, StringComparison.OrdinalIgnoreCase));
+            if (_byId.Remove(id))
+                _entriesDirty = true;
         }
     }
 
@@ -67,7 +109,18 @@ public sealed class StateStore
     {
         lock (_gate)
         {
-            _state.Entries.RemoveAll(e => idPredicate(e.Id));
+            List<string>? toRemove = null;
+            foreach (var id in _byId.Keys)
+            {
+                if (idPredicate(id))
+                {
+                    toRemove ??= [];
+                    toRemove.Add(id);
+                }
+            }
+            if (toRemove is null) return;
+            foreach (var id in toRemove) _byId.Remove(id);
+            _entriesDirty = true;
         }
     }
 
@@ -84,7 +137,7 @@ public sealed class StateStore
     /// <summary>条目总数（含已删除/已忽略标记的）。</summary>
     public int Count
     {
-        get { lock (_gate) return _state.Entries.Count; }
+        get { lock (_gate) return _byId.Count; }
     }
 
     /// <summary>消化 SuppressNextDetection 标记（命中返回 true 并清除）。</summary>
@@ -92,8 +145,7 @@ public sealed class StateStore
     {
         lock (_gate)
         {
-            var entry = _state.Entries.FirstOrDefault(e => string.Equals(e.Id, id, StringComparison.OrdinalIgnoreCase));
-            if (entry is null || !entry.SuppressNextDetection) return false;
+            if (!_byId.TryGetValue(id, out var entry) || !entry.SuppressNextDetection) return false;
             entry.SuppressNextDetection = false;
             return true;
         }
@@ -105,6 +157,7 @@ public sealed class StateStore
         InterceptStateFile snapshot;
         lock (_gate)
         {
+            SyncEntriesLocked();
             _state.SchemaVersion = 1;
             _state.SavedAtUtc = DateTime.UtcNow.ToString("o");
             // 深拷贝，避免序列化过程中被并发修改

@@ -14,6 +14,18 @@ public static class InterceptPipeConstants
     /// <summary>后端管道名（主程序与后端之间的唯一权威通道）。</summary>
     public const string PipeName = "TubaWinUi3.Intercept.Backend";
 
+    internal static string ActivePipeName
+    {
+        get
+        {
+            var scope = Environment.GetEnvironmentVariable("TUBA_INSTANCE_SCOPE")?.Trim();
+            if (string.IsNullOrEmpty(scope) || scope.Length > 48) return PipeName;
+            foreach (var ch in scope)
+                if (!(char.IsAsciiLetterOrDigit(ch) || ch is '-' or '_')) return PipeName;
+            return $"{PipeName}.{scope}";
+        }
+    }
+
     /// <summary>连接超时（毫秒）。</summary>
     public const int ConnectTimeoutMs = 2000;
 

@@ -300,6 +300,14 @@ public static class HardwareInfoService
     private static Task<IReadOnlyList<HardwareInfoSection>> LoadAsync(
         bool forceRefresh, Action<IReadOnlyList<HardwareInfoSection>>? onPartial)
     {
+        if (!forceRefresh)
+        {
+            lock (_lock)
+            {
+                if (_cache is not null)
+                    return Task.FromResult(_cache);
+            }
+        }
         return Task.Run(() => BuildSections(forceRefresh, onPartial));
     }
 
@@ -307,31 +315,23 @@ public static class HardwareInfoService
         bool forceRefresh = false, Action<IReadOnlyList<HardwareInfoSection>>? onPartial = null)
     {
         var sections = await LoadAsync(forceRefresh, onPartial).ConfigureAwait(false);
-        var cpuz = await LoadConfiguredCpuzAsync().ConfigureAwait(false);
+        var cpuz = await LoadConfiguredCpuzAsync(forceRefresh).ConfigureAwait(false);
         return cpuz is null ? sections : ApplyCpuzOverride(sections, cpuz);
     }
 
-    private static readonly SemaphoreSlim _cpuzGate = new(1, 1);
-
-    internal static async Task<CpuzInfo?> LoadConfiguredCpuzAsync()
+    internal static async Task<CpuzInfo?> LoadConfiguredCpuzAsync(bool forceRefresh = false)
     {
         if (!AppSettings.GetBool("UseCpuzDataSource", false)) return null;
 
-        await _cpuzGate.WaitAsync().ConfigureAwait(false);
         try
         {
-            if (!AppSettings.GetBool("UseCpuzDataSource", false)) return null;
-            var cpuz = CpuzInfoService.CachedInfo ?? await CpuzInfoService.FetchAsync().ConfigureAwait(false);
+            var cpuz = await CpuzInfoService.FetchAsync(forceRefresh: forceRefresh).ConfigureAwait(false);
             return AppSettings.GetBool("UseCpuzDataSource", false) ? cpuz : null;
         }
         catch (Exception ex)
         {
             Debug.WriteLine($"[HardwareInfo] CPU-Z 采集失败: {ex.Message}");
             return null;
-        }
-        finally
-        {
-            _cpuzGate.Release();
         }
     }
 
@@ -387,16 +387,22 @@ public static class HardwareInfoService
 
             // 型号 / 系统只查少量 WMI 类，通常几十毫秒内完成：先把它和详情占位行交给界面，
             // 之后的慢项（接口 / 硬盘温度 / 电池…）逐项补齐。
-            Task.WaitAll(summaryTask, systemTask);
-            IReadOnlyList<HardwareInfoItem> firstRows;
-            lock (rowsGate)
+            try
             {
-                fastSectionsReady = true;
-                firstRows = latestRows;
+                Task.WaitAll(summaryTask, systemTask);
+                IReadOnlyList<HardwareInfoItem> firstRows;
+                lock (rowsGate)
+                {
+                    fastSectionsReady = true;
+                    firstRows = latestRows;
+                }
+                onPartial?.Invoke(ComposeSnapshot(sections, firstRows));
             }
-            onPartial?.Invoke(ComposeSnapshot(sections, firstRows));
-
-            Task.WaitAll(detailsTask);
+            finally
+            {
+                // 即使快项或进度回调失败，也要等详情结束再释放共用的 WMI 对象。
+                detailsTask.GetAwaiter().GetResult();
+            }
 
             lock (_lock)
             {
@@ -1441,8 +1447,11 @@ public static class HardwareInfoService
     private static List<DisplayInfo> GetActiveDisplayInfos()
     {
         var results = new List<DisplayInfo>();
-        var wmiLabels = GetWmiMonitorLabelsByPnpCode();
-        var wmiSizes = GetWmiMonitorSizesByPnpCode();
+        Dictionary<string, string> wmiLabels = new(StringComparer.OrdinalIgnoreCase);
+        Dictionary<string, (double WidthCm, double HeightCm)> wmiSizes = new(StringComparer.OrdinalIgnoreCase);
+        var labelsTask = Task.Run(() => wmiLabels = GetWmiMonitorLabelsByPnpCode());
+        var sizesTask = Task.Run(() => wmiSizes = GetWmiMonitorSizesByPnpCode());
+        Task.WaitAll(labelsTask, sizesTask);
 
         try
         {
@@ -1548,8 +1557,7 @@ public static class HardwareInfoService
 
         try
         {
-            using var searcher = new ManagementObjectSearcher("root\\WMI", "SELECT * FROM WmiMonitorID");
-            foreach (ManagementBaseObject item in searcher.Get())
+            foreach (var item in QueryScoped(@"root\WMI", "SELECT * FROM WmiMonitorID", 3))
             {
                 var pnpCode = ExtractMonitorPnpCode(Get(item, "InstanceName"));
                 if (string.IsNullOrWhiteSpace(pnpCode) || labels.ContainsKey(pnpCode)) continue;
@@ -1572,8 +1580,7 @@ public static class HardwareInfoService
 
         try
         {
-            using var searcher = new ManagementObjectSearcher("root\\WMI", "SELECT * FROM WmiMonitorBasicDisplayParams");
-            foreach (ManagementBaseObject item in searcher.Get())
+            foreach (var item in QueryScoped(@"root\WMI", "SELECT * FROM WmiMonitorBasicDisplayParams", 3))
             {
                 var pnpCode = ExtractMonitorPnpCode(Get(item, "InstanceName"));
                 if (string.IsNullOrWhiteSpace(pnpCode) || sizes.ContainsKey(pnpCode)) continue;
@@ -1597,8 +1604,7 @@ public static class HardwareInfoService
 
         try
         {
-            using var searcher = new ManagementObjectSearcher("root\\WMI", "SELECT * FROM WmiMonitorID");
-            foreach (ManagementBaseObject item in searcher.Get())
+            foreach (var item in QueryScoped(@"root\WMI", "SELECT * FROM WmiMonitorID", 3))
             {
                 var pnpCode = ExtractMonitorPnpCode(Get(item, "InstanceName"));
                 if (string.IsNullOrWhiteSpace(pnpCode) || dates.ContainsKey(pnpCode)) continue;
@@ -1990,10 +1996,27 @@ public static class HardwareInfoService
 
     private static IEnumerable<ManagementBaseObject> QueryUncached(string className)
     {
-        using var searcher = new ManagementObjectSearcher($"SELECT * FROM {className}");
-        foreach (ManagementBaseObject item in searcher.Get())
+        var options = new System.Management.EnumerationOptions
         {
-            yield return item;
+            Rewindable = false,
+            ReturnImmediately = true
+        };
+        using var searcher = new ManagementObjectSearcher(null, $"SELECT * FROM {className}", options);
+        ManagementObjectCollection? results;
+        try
+        {
+            results = searcher.Get();
+        }
+        catch (Exception ex) when (ex is ManagementException or UnauthorizedAccessException or COMException)
+        {
+            Debug.WriteLine($"[HardwareInfo] WMI 查询 {className} 不可用: {ex.Message}");
+            results = null;
+        }
+        if (results is null) yield break;
+        using (results)
+        {
+            foreach (ManagementBaseObject item in results)
+                yield return item;
         }
     }
 
@@ -2047,6 +2070,14 @@ public static class HardwareInfoService
 
     public static Task<HardwareDetailData> LoadDetailAsync(bool forceRefresh = false)
     {
+        if (!forceRefresh)
+        {
+            lock (_lock)
+            {
+                if (_detailCache is not null)
+                    return Task.FromResult(_detailCache);
+            }
+        }
         return Task.Run(() =>
         {
             lock (_detailBuildLock)
@@ -3141,15 +3172,22 @@ public static class HardwareInfoService
 
     internal static BatteryInventory? ReadBattery()
     {
-        var battery = Safe(() => First("Win32_Battery"), null);
-        var staticData = QueryScoped(@"root\WMI", "SELECT * FROM BatteryStaticData", 3).FirstOrDefault();
+        using var queryScope = _queryScope.Value is null ? BeginQueryScope() : null;
+        ManagementBaseObject? battery = null;
+        ManagementBaseObject? staticData = null;
+        var batteryTask = Task.Run(() => battery = Safe(() => First("Win32_Battery"), null));
+        var staticTask = Task.Run(() => staticData = QueryScoped(@"root\WMI", "SELECT * FROM BatteryStaticData", 3).FirstOrDefault());
+        Task.WaitAll(batteryTask, staticTask);
         if (battery is null && staticData is null) return null;
 
         var instance = Get(staticData, "InstanceName");
-        var fullData = QueryScoped(@"root\WMI", "SELECT * FROM BatteryFullChargedCapacity", 3)
-            .FirstOrDefault(item => instance is null || string.Equals(instance, Get(item, "InstanceName"), StringComparison.OrdinalIgnoreCase));
-        var cycleData = QueryScoped(@"root\WMI", "SELECT * FROM BatteryCycleCount", 3)
-            .FirstOrDefault(item => instance is null || string.Equals(instance, Get(item, "InstanceName"), StringComparison.OrdinalIgnoreCase));
+        ManagementBaseObject? fullData = null;
+        ManagementBaseObject? cycleData = null;
+        var fullTask = Task.Run(() => fullData = QueryScoped(@"root\WMI", "SELECT * FROM BatteryFullChargedCapacity", 3)
+            .FirstOrDefault(item => instance is null || string.Equals(instance, Get(item, "InstanceName"), StringComparison.OrdinalIgnoreCase)));
+        var cycleTask = Task.Run(() => cycleData = QueryScoped(@"root\WMI", "SELECT * FROM BatteryCycleCount", 3)
+            .FirstOrDefault(item => instance is null || string.Equals(instance, Get(item, "InstanceName"), StringComparison.OrdinalIgnoreCase)));
+        Task.WaitAll(fullTask, cycleTask);
 
         var designed = ToLong(Get(staticData, "DesignedCapacity"));
         if (designed <= 0) designed = ToLong(Get(battery, "DesignCapacity"));
@@ -3445,16 +3483,32 @@ public static class HardwareInfoService
 
     private static int? ToIntOrNull(string? value) => int.TryParse(value, out var number) ? number : null;
 
-    /// <summary>指定命名空间/超时的 WMI 查询（慢提供程序用；失败或超时返回空列表）。</summary>
-    private static List<ManagementBaseObject> QueryScoped(string scopePath, string query, int timeoutSeconds)
+    /// <summary>指定命名空间/超时的 WMI 查询（慢提供程序用；失败或超时返回空列表）。在同一 QueryScope 内复用并由作用域统一 Dispose。</summary>
+    private static IReadOnlyList<ManagementBaseObject> QueryScoped(string scopePath, string query, int timeoutSeconds)
+    {
+        var scope = _queryScope.Value;
+        if (scope is null)
+            return QueryScopedUncached(scopePath, query, timeoutSeconds);
+        var cacheKey = scopePath + "|" + query;
+        return scope.GetOrAdd(cacheKey,
+            _ => new Lazy<IReadOnlyList<ManagementBaseObject>>(() => QueryScopedUncached(scopePath, query, timeoutSeconds))).Value;
+    }
+
+    private static List<ManagementBaseObject> QueryScopedUncached(string scopePath, string query, int timeoutSeconds)
     {
         var items = new List<ManagementBaseObject>();
 
         try
         {
-            var options = new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
+            var options = new System.Management.EnumerationOptions
+            {
+                Timeout = TimeSpan.FromSeconds(timeoutSeconds),
+                Rewindable = false,
+                ReturnImmediately = true
+            };
             using var searcher = new ManagementObjectSearcher(new ManagementScope(scopePath), new ObjectQuery(query), options);
-            foreach (ManagementBaseObject item in searcher.Get())
+            using var results = searcher.Get();
+            foreach (ManagementBaseObject item in results)
                 items.Add(item);
         }
         catch (Exception ex)

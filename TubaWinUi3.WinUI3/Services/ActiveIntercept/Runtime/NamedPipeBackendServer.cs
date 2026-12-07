@@ -152,7 +152,7 @@ public sealed class NamedPipeBackendServer
     {
 
         return NamedPipeServerStreamAcl.Create(
-            InterceptPipeConstants.PipeName,
+            InterceptPipeConstants.ActivePipeName,
             PipeDirection.InOut,
             NamedPipeServerStream.MaxAllowedServerInstances,
             PipeTransmissionMode.Byte,

@@ -20,7 +20,7 @@ public sealed class InterceptRequestHandler
     private readonly TrustPolicyStore _policies;
     private readonly IgnoreStore _ignore;
     private readonly NotifyStateStore _notifications;
-    private readonly SemaphoreSlim _opGate = new(1, 1);
+    private readonly SemaphoreSlim _opGate;
 
     /// <summary>请求拦截服务退出（进程内运行时据此停机）。</summary>
     public event EventHandler? ShutdownRequested;
@@ -39,6 +39,7 @@ public sealed class InterceptRequestHandler
     {
         _activeInterceptDir = activeInterceptDir;
         _state = state;
+        _opGate = state.OperationGate;
         _events = events;
         _blockEngine = blockEngine;
         _policies = policies;
@@ -102,19 +103,34 @@ public sealed class InterceptRequestHandler
 
     // ================= 查询 =================
 
-    private Task<InterceptPipeResponse> GetSnapshotAsync(CancellationToken cancellationToken)
+    private async Task<InterceptPipeResponse> GetSnapshotAsync(CancellationToken cancellationToken)
+    {
+        await _opGate.WaitAsync(cancellationToken);
+        try
+        {
+            return BuildSnapshot();
+        }
+        finally
+        {
+            _opGate.Release();
+        }
+    }
+
+    private InterceptPipeResponse BuildSnapshot()
     {
         var scan = ContextMenuScanner.Scan();
         var scanById = scan.ToDictionary(i => i.Id, StringComparer.OrdinalIgnoreCase);
         var states = _state.ById();
+        var blockSnapshot = BlockEngine.CreateSnapshot();
+        var ignoredEntries = _ignore.GetAll();
 
-        var items = new List<InterceptItemDto>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var entry in states.Values.OrderBy(e => e.Name, StringComparer.OrdinalIgnoreCase))
+        var items = new List<InterceptItemDto>(Math.Max(states.Count, scan.Count) + ignoredEntries.Count);
+        var seen = new HashSet<string>(items.Capacity, StringComparer.OrdinalIgnoreCase);
+        foreach (var entry in states.Values)
         {
             if (!seen.Add(entry.Id)) continue;
             scanById.TryGetValue(entry.Id, out var scanItem);
-            items.Add(BuildItemDto(entry, scanItem));
+            items.Add(BuildItemDto(entry, scanItem, blockSnapshot));
         }
 
         // 扫描到但无状态（基线后理论上不会出现；防御性补齐，避免列表缺项）
@@ -122,13 +138,13 @@ public sealed class InterceptRequestHandler
         {
             if (seen.Add(item.Id) && !_ignore.Contains(item.Id))
             {
-                items.Add(BuildItemDto(StateFromScan(item), item));
+                items.Add(BuildItemDto(StateFromScan(item), item, blockSnapshot));
             }
         }
 
         // 「停止追踪」的条目：state 中已移除，但必须仍出现在快照里（IsIgnored），
         // 否则「已停止追踪」筛选/计数/恢复追踪全部不可见
-        foreach (var ignoredEntry in _ignore.GetAll())
+        foreach (var ignoredEntry in ignoredEntries)
         {
             if (!seen.Add(ignoredEntry.Id)) continue;
             scanById.TryGetValue(ignoredEntry.Id, out var scanItem);
@@ -183,7 +199,7 @@ public sealed class InterceptRequestHandler
             })
             .ToList();
 
-        var ignored = _ignore.GetAll().Select(i => new InterceptIgnoredDto
+        var ignored = ignoredEntries.Select(i => new InterceptIgnoredDto
         {
             Id = i.Id,
             Name = i.Name,
@@ -203,7 +219,7 @@ public sealed class InterceptRequestHandler
         int blocked = items.Count(i => !i.IsPendingApproval && !i.IsDeleted && i.DesiredState == "blocked");
         int allowed = items.Count(i => !i.IsDeleted && i.DesiredState == "allowed");
 
-        return Task.FromResult(new InterceptPipeResponse
+        return new InterceptPipeResponse
         {
             Success = true,
             Message = "快照已生成",
@@ -219,10 +235,11 @@ public sealed class InterceptRequestHandler
                 StateFingerprint = _state.State.SavedAtUtc,
                 ConfigNotice = "",
             },
-        });
+        };
     }
 
-    private InterceptItemDto BuildItemDto(InterceptStateEntry entry, ContextMenuItem? scanItem)
+    private InterceptItemDto BuildItemDto(InterceptStateEntry entry, ContextMenuItem? scanItem,
+        BlockEngine.BlockStateSnapshot? blocked = null)
     {
         var desired = entry.DesiredState switch
         {
@@ -231,15 +248,12 @@ public sealed class InterceptRequestHandler
             _ => "none",
         };
 
-        var isBlocked = scanItem is not null && scanItem.Writable
-            ? _blockEngine.IsBlocked(scanItem) || entry.ObservedBlocked
-            : entry.ObservedBlocked;
-
         var isIgnored = _ignore.Contains(entry.Id);
         var hasBackup = !string.IsNullOrWhiteSpace(entry.BackupFilePath)
                         && File.Exists(Path.Combine(_backupDir, entry.BackupFilePath));
 
-        var isBlockedLive = scanItem is not null && scanItem.Writable && _blockEngine.IsBlocked(scanItem);
+        var isBlockedLive = scanItem is not null && scanItem.Writable &&
+                            (blocked?.IsBlocked(scanItem) ?? _blockEngine.IsBlocked(scanItem));
         var consistencyIssue = scanItem is not null && scanItem.Writable
             ? ChangeClassifier.GetConsistencyIssue(scanItem, isBlockedLive, entry)
             : null;
@@ -257,7 +271,7 @@ public sealed class InterceptRequestHandler
             ExePath = entry.ExePath,
             IsModernMenu = entry.IsModernMenu,
             DesiredState = desired,
-            IsBlocked = isBlocked,
+            IsBlocked = isBlockedLive || entry.ObservedBlocked,
             IsPendingApproval = entry.IsPendingApproval,
             PendingChangeKind = entry.PendingChangeKind,
             IsDeleted = entry.IsDeleted,
@@ -274,8 +288,7 @@ public sealed class InterceptRequestHandler
     /// <summary>变更后条目 DTO（状态变更命令的响应 &amp; 广播载荷）。</summary>
     private InterceptItemDto? BuildChangedItem(string itemId)
     {
-        var byId = _state.ById();
-        if (!byId.TryGetValue(itemId, out var entry)) return null;
+        if (!_state.TryGet(itemId, out var entry)) return null;
         var scan = ContextMenuScanner.Scan().FirstOrDefault(i =>
             string.Equals(i.Id, itemId, StringComparison.OrdinalIgnoreCase));
         return BuildItemDto(entry, scan);

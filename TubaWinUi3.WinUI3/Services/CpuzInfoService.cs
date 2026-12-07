@@ -50,6 +50,11 @@ public sealed class CpuzMemDevice
 public static class CpuzInfoService
 {
     private static CpuzInfo? _cachedInfo;
+    private static Task<CpuzInfo?>? _pendingFetch;
+    private static int _cacheGeneration;
+    private static int _fetchGeneration;
+    private static long? _retryAfter;
+    private const long FailedCooldownMs = 60_000;
     private static readonly object _lock = new();
 
     public static CpuzInfo? CachedInfo
@@ -59,7 +64,12 @@ public static class CpuzInfoService
 
     public static void InvalidateCache()
     {
-        lock (_lock) { _cachedInfo = null; }
+        lock (_lock)
+        {
+            _cachedInfo = null;
+            _retryAfter = null;
+            _cacheGeneration++;
+        }
     }
 
     public static string? FindCpuzExe()
@@ -96,19 +106,71 @@ public static class CpuzInfoService
         return null;
     }
 
-    public static async Task<CpuzInfo?> FetchAsync(int timeoutMs = 30000)
+    public static Task<CpuzInfo?> FetchAsync(int timeoutMs = 30000)
+        => FetchAsync(forceRefresh: false, timeoutMs);
+
+    internal static Task<CpuzInfo?> FetchAsync(bool forceRefresh, int timeoutMs = 30000)
+    {
+        lock (_lock)
+        {
+            if (!forceRefresh)
+            {
+                if (_cachedInfo is not null) return Task.FromResult<CpuzInfo?>(_cachedInfo);
+                if (_retryAfter is long retryAfter && Environment.TickCount64 < retryAfter)
+                    return Task.FromResult<CpuzInfo?>(null);
+            }
+
+            var previous = _pendingFetch is { IsCompleted: false } ? _pendingFetch : null;
+            if (previous is not null && _fetchGeneration == _cacheGeneration)
+                return previous;
+
+            var generation = _fetchGeneration = _cacheGeneration;
+            return _pendingFetch = Task.Run(() => FetchAndCacheAsync(previous, timeoutMs, generation));
+        }
+    }
+
+    private static async Task<CpuzInfo?> FetchAndCacheAsync(Task<CpuzInfo?>? previous, int timeoutMs, int generation)
+    {
+        if (previous is not null)
+        {
+            try { await previous.ConfigureAwait(false); }
+            catch { } // 前一次尝试失败不影响这次重新采集。
+        }
+
+        lock (_lock)
+        {
+            if (generation != _cacheGeneration) return null;
+        }
+
+        CpuzInfo? info = null;
+        try
+        {
+            info = await ReadReportAsync(timeoutMs).ConfigureAwait(false);
+            return info;
+        }
+        finally
+        {
+            lock (_lock)
+            {
+                if (generation == _cacheGeneration)
+                {
+                    _cachedInfo = info;
+                    _retryAfter = info is null ? Environment.TickCount64 + FailedCooldownMs : null;
+                }
+            }
+        }
+    }
+
+    private static async Task<CpuzInfo?> ReadReportAsync(int timeoutMs)
     {
         var exePath = FindCpuzExe();
         if (exePath is null) return null;
-
-        var reportName = "cpuz_report_" + Environment.TickCount64;
+        var reportName = "cpuz_report_" + Guid.NewGuid().ToString("N");
         var exeDir = Path.GetDirectoryName(exePath)!;
         var reportPath = Path.Combine(exeDir, reportName + ".txt");
 
         try
         {
-            CleanOldReports(exeDir);
-
             var psi = new ProcessStartInfo
             {
                 FileName = exePath,
@@ -122,7 +184,7 @@ public static class CpuzInfoService
             using var proc = Process.Start(psi);
             if (proc is null) return null;
 
-            var cts = new CancellationTokenSource(timeoutMs);
+            using var cts = new CancellationTokenSource(timeoutMs);
             try
             {
                 await proc.WaitForExitAsync(cts.Token);
@@ -155,38 +217,12 @@ public static class CpuzInfoService
                 return null;
             }
 
-            var info = ParseReport(content);
-            lock (_lock) { _cachedInfo = info; }
-            return info;
+            return ParseReport(content);
         }
         finally
         {
-            try { if (File.Exists(reportPath)) File.Delete(reportPath); } catch { }
-            KillCpuzProcesses();
+            try { File.Delete(reportPath); } catch { }
         }
-    }
-
-    private static void CleanOldReports(string dir)
-    {
-        try
-        {
-            foreach (var f in Directory.GetFiles(dir, "cpuz_report_*.txt"))
-            {
-                try { File.Delete(f); } catch { }
-            }
-        }
-        catch { }
-    }
-
-    public static void KillCpuzProcesses()
-    {
-        try
-        {
-            foreach (var n in new[] { "cpuz_x64", "cpuz_x32", "cpuz_arm64", "cpuz" })
-                foreach (var p in Process.GetProcessesByName(n))
-                    try { p.Kill(); } catch { }
-        }
-        catch { }
     }
 
     internal static CpuzInfo ParseReport(string content)

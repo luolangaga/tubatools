@@ -59,21 +59,23 @@ public sealed class InterceptMonitor
     {
         BackEndLog.Info($"主动拦截运行时启动：数据目录 {_config.DataDir}，轮询间隔 {_config.PollIntervalSeconds}s");
 
-        EnsureBaselineIfFresh();
-
         bool isBaselineEstablishment = true;
         while (!_cts.IsCancellationRequested)
         {
             try
             {
-                RunCycleCore(isBaselineEstablishment);
+                RunCycle(isBaselineEstablishment);
+                isBaselineEstablishment = false;
+            }
+            catch (OperationCanceledException) when (_cts.IsCancellationRequested)
+            {
+                break;
             }
             catch (Exception ex)
             {
                 BackEndLog.Error($"轮询循环异常：{ex}");
             }
 
-            isBaselineEstablishment = false;
             _cycleCount++;
             if (_cycleCount % 60 == 0)
             {
@@ -99,10 +101,21 @@ public sealed class InterceptMonitor
     }
 
     /// <summary>单轮执行（--once 诊断模式；按启动期语义：只高亮不拦截）。</summary>
-    public void RunOnce()
+    public void RunOnce() => RunCycle(isBaselineEstablishment: true);
+
+    private void RunCycle(bool isBaselineEstablishment)
     {
-        EnsureBaselineIfFresh();
-        RunCycleCore(isBaselineEstablishment: true);
+        var gate = _state.OperationGate;
+        gate.Wait(_cts.Token);
+        try
+        {
+            EnsureBaselineIfFresh();
+            RunCycleCore(isBaselineEstablishment);
+        }
+        finally
+        {
+            gate.Release();
+        }
     }
 
     public void Stop() => _cts.Cancel();
@@ -115,10 +128,12 @@ public sealed class InterceptMonitor
 
         BackEndLog.Info("首次运行：以当前机器状态建立基线白名单（不拦截存量右键项）");
         var current = ContextMenuScanner.Scan();
+        var nowUtc = DateTime.UtcNow.ToString("o");
+        var entries = new List<InterceptStateEntry>(current.Count);
         foreach (var item in current)
         {
             if (!item.Writable) continue;
-            _state.Upsert(new InterceptStateEntry
+            entries.Add(new InterceptStateEntry
             {
                 Id = item.Id,
                 Hive = item.Hive,
@@ -131,11 +146,12 @@ public sealed class InterceptMonitor
                 ExePath = item.ExePath,
                 IsModernMenu = item.IsModernMenu,
                 DesiredState = DesiredState.Allowed,
-                FirstSeenUtc = DateTime.UtcNow.ToString("o"),
-                UpdatedAtUtc = DateTime.UtcNow.ToString("o"),
+                FirstSeenUtc = nowUtc,
+                UpdatedAtUtc = nowUtc,
                 Source = "baseline",
             });
         }
+        _state.UpsertRange(entries);
         _state.SetBaselineEstablished(true);
         _state.Save();
         BackEndLog.Info($"基线已建立：{current.Count} 个存量右键项标记为放行");
@@ -150,17 +166,13 @@ public sealed class InterceptMonitor
         // 纯心跳，每轮 10 秒一次；只在控制台可见，不落盘（否则 backend.log 一天几千行）
         BackEndLog.Debug($"扫描完成：{snapshot.Count} 项");
 
-        var reconciledAny = ReconcileDisabledDrift(snapshot);
-        if (reconciledAny)
-        {
-            // 纠偏可能改了注册表，重扫一轮避免把自身写入当外部变更
-            snapshot = ContextMenuScanner.Scan();
-        }
+        var byId = _state.ById();
+        var blockSnapshot = BlockEngine.CreateSnapshot();
+        ReconcileDisabledDrift(snapshot, byId, blockSnapshot);
 
         // 2) 分类 pass：新增/重现 → 拦截（运行期）或高亮（启动期）
-        var byId = _state.ById();
         var touched = false;
-        var presentIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var presentIds = new HashSet<string>(snapshot.Count, StringComparer.OrdinalIgnoreCase);
 
         foreach (var item in snapshot)
         {
@@ -168,7 +180,7 @@ public sealed class InterceptMonitor
             presentIds.Add(item.Id);
 
             var state = byId.GetValueOrDefault(item.Id);
-            var isBlocked = item.Writable && _blockEngine.IsBlocked(item);
+            var isBlocked = item.Writable && blockSnapshot.IsBlocked(item);
             var action = ChangeClassifier.ClassifyItemMonitorAction(
                 item, isBlocked, state, hasBaseline: true, isBaselineEstablishment);
 
@@ -177,34 +189,33 @@ public sealed class InterceptMonitor
                 case ItemMonitorAction.None:
                 case ItemMonitorAction.ReconcileDisabledState:
                     // 吸收进基线（纠偏已在 pass 1 完成）
-                    if (state is not null) touched |= RefreshObserved(state, item);
+                    if (state is not null) touched |= RefreshObserved(state, item, isBlocked);
                     break;
 
                 case ItemMonitorAction.OfflineAddedHighlight:
-                    touched |= MarkPending(state, item, "added", offline: true);
+                    touched |= MarkPending(state, item, "added", offline: true, isBlocked);
                     break;
 
                 case ItemMonitorAction.OfflineReappearedHighlight:
-                    touched |= MarkPending(state, item, "reappeared", offline: true);
+                    touched |= MarkPending(state, item, "reappeared", offline: true, isBlocked);
                     break;
 
                 case ItemMonitorAction.QuarantineAdded:
-                    touched |= Quarantine(state, item, "added");
+                    touched |= Quarantine(state, item, "added", isBlocked, blockSnapshot);
                     break;
 
                 case ItemMonitorAction.QuarantineReappeared:
-                    touched |= Quarantine(state, item, "reappeared");
+                    touched |= Quarantine(state, item, "reappeared", isBlocked, blockSnapshot);
                     break;
 
                 case ItemMonitorAction.MetadataModifiedHighlight:
-                    if (state is not null) touched |= RefreshObserved(state, item);
+                    if (state is not null) touched |= RefreshObserved(state, item, isBlocked);
                     break;
             }
         }
 
         // 3) 缺失项处理：已放行项消失一段时间后清理状态；待审核/已删除/保持拦截保留
-        var scanById = snapshot.ToDictionary(i => i.Id, StringComparer.OrdinalIgnoreCase);
-        foreach (var entry in byId.Values.ToList())
+        foreach (var entry in byId.Values)
         {
             if (_ignore.Contains(entry.Id)) continue;
             if (presentIds.Contains(entry.Id)) continue;
@@ -233,19 +244,22 @@ public sealed class InterceptMonitor
 
     // ---------- 纠偏 ----------
 
-    private bool ReconcileDisabledDrift(List<ContextMenuItem> snapshot)
+    private void ReconcileDisabledDrift(
+        List<ContextMenuItem> snapshot,
+        Dictionary<string, InterceptStateEntry> byId,
+        BlockEngine.BlockStateSnapshot blockSnapshot)
     {
-        var byId = _state.ById();
         var touched = false;
         foreach (var item in snapshot)
         {
             if (_ignore.Contains(item.Id)) continue;
             var state = byId.GetValueOrDefault(item.Id);
-            var isBlocked = item.Writable && _blockEngine.IsBlocked(item);
+            var isBlocked = item.Writable && blockSnapshot.IsBlocked(item);
             if (!ChangeClassifier.ShouldReconcileBlockedState(item, isBlocked, state)) continue;
 
             BackEndLog.Info($"纠偏：{item.Name} 被第三方改回启用，自动重新拦截");
             _blockEngine.Block(item, out var note);
+            blockSnapshot.InvalidateAfterWrite(item);
             state!.ObservedBlocked = true;
             state.SuppressNextDetection = true;
             state.Note = "自动纠偏：" + (string.IsNullOrWhiteSpace(note) ? "重新拦截" : note);
@@ -259,13 +273,13 @@ public sealed class InterceptMonitor
         {
             _state.Save();
         }
-        return touched;
     }
 
     // ---------- 隔离 / 高亮 ----------
 
     /// <summary>运行期新增/重现：拦截 + 待审核 + 通知。信任策略为权威时直接放行/拦截。</summary>
-    private bool Quarantine(InterceptStateEntry? state, ContextMenuItem item, string changeKind)
+    private bool Quarantine(InterceptStateEntry? state, ContextMenuItem item, string changeKind,
+        bool isBlocked, BlockEngine.BlockStateSnapshot blockSnapshot)
     {
         BackEndLog.Info($"检测到{changeKind}：{item.Name}（{item.SubKey}）");
 
@@ -278,6 +292,7 @@ public sealed class InterceptMonitor
         entry.IsDeleted = false;          // 重现时清除删除标记
         entry.DeletedAtUtc = "";
         entry.SuppressNextDetection = true;
+        entry.ObservedBlocked = isBlocked;
 
         // 信任策略为权威（用户显式配置优先于系统默认放行）
         var policy = string.IsNullOrWhiteSpace(entry.ExePath)
@@ -298,9 +313,10 @@ public sealed class InterceptMonitor
 
         if (policy == TrustPolicyKind.Block)
         {
-            if (item.Writable && !_blockEngine.IsBlocked(item))
+            if (item.Writable && !isBlocked)
             {
                 _blockEngine.Block(item, out _);
+                blockSnapshot.InvalidateAfterWrite(item);
                 entry.ObservedBlocked = true;
             }
             entry.DesiredState = DesiredState.Blocked;
@@ -329,9 +345,10 @@ public sealed class InterceptMonitor
 
         // 默认：先拦截后审核
         var blockNote = "";
-        if (item.Writable && !_blockEngine.IsBlocked(item))
+        if (item.Writable && !isBlocked)
         {
             _blockEngine.Block(item, out blockNote);
+            blockSnapshot.InvalidateAfterWrite(item);
             entry.ObservedBlocked = true;
         }
         entry.DesiredState = DesiredState.Blocked;
@@ -357,7 +374,7 @@ public sealed class InterceptMonitor
     }
 
     /// <summary>启动期新增/重现：仅进入待审核（不拦截、不通知）。系统程序直接默认放行。</summary>
-    private bool MarkPending(InterceptStateEntry? state, ContextMenuItem item, string changeKind, bool offline)
+    private bool MarkPending(InterceptStateEntry? state, ContextMenuItem item, string changeKind, bool offline, bool isBlocked)
     {
         var entry = state ?? StateFromScan(item);
         if (state is null)
@@ -367,6 +384,7 @@ public sealed class InterceptMonitor
         }
         entry.IsDeleted = false;
         entry.DeletedAtUtc = "";
+        entry.ObservedBlocked = isBlocked;
         entry.DesiredState = DesiredState.Blocked;
         entry.IsPendingApproval = true;
         entry.PendingChangeKind = changeKind;
@@ -395,7 +413,7 @@ public sealed class InterceptMonitor
     }
 
     /// <summary>刷新观测元数据（保持 DTO 新鲜；仅在确实变化时标脏）。</summary>
-    private bool RefreshObserved(InterceptStateEntry state, ContextMenuItem item)
+    private static bool RefreshObserved(InterceptStateEntry state, ContextMenuItem item, bool isBlocked)
     {
         var changed = false;
         if (!string.Equals(state.Name, item.Name, StringComparison.Ordinal)) { state.Name = item.Name; changed = true; }
@@ -404,10 +422,9 @@ public sealed class InterceptMonitor
         if (!string.Equals(state.ExePath, item.ExePath, StringComparison.OrdinalIgnoreCase)) { state.ExePath = item.ExePath; changed = true; }
         if (state.Kind != item.Kind) { state.Kind = item.Kind; changed = true; }
         if (state.IsModernMenu != item.IsModernMenu) { state.IsModernMenu = item.IsModernMenu; changed = true; }
-        var observed = item.Writable && _blockEngine.IsBlocked(item);
-        if (state.ObservedBlocked != observed)
+        if (state.ObservedBlocked != isBlocked)
         {
-            state.ObservedBlocked = observed;
+            state.ObservedBlocked = isBlocked;
             changed = true;
         }
         if (changed)

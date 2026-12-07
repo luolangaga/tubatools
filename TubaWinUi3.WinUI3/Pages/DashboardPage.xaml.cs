@@ -14,12 +14,15 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
 {
     private List<HomeDashboardCard> _cards = [];
     private List<HomeDashboardCard> _features = [];
-    private readonly System.Collections.ObjectModel.ObservableCollection<ToolItem> _tools = [];
+    private readonly BulkObservableCollection<ToolItem> _tools = [];
     private IReadOnlyList<ToolItem>? _catalog;
     private IReadOnlyList<ToolItem> _favoriteCatalog = [];
     private readonly Dictionary<string, ImageSource> _logos = [];
     private CancellationTokenSource? _iconCts;
+    private readonly VisibleToolIconLoader _toolIcons;
     private bool _ready, _updatingFilter, _favorites, _loading, _dialogOpen;
+    private bool _navigated, _cardRenderQueued;
+    private ElementTheme? _renderedTheme;
     private int _requestVersion;
     private sealed record ToolChoice(string Target, string Name, string Description, string Glyph);
     private static string S(string key, string fallback) => LocalizationService.L("Dashboard_" + key, fallback);
@@ -28,6 +31,7 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
     {
         InitializeComponent();
         ToolsGrid.ItemsSource = _tools;
+        _toolIcons = new VisibleToolIconLoader(ToolsGrid);
         _filterDebounce.Tick += (_, _) => ApplyToolFilter();
         _ = new CustomToolDropHandler(this, LoadCatalogAsync, ShowStatus);
         ToolsGrid.Loaded += (_, _) => UpdateCardLayout();
@@ -38,13 +42,18 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
         ToolsGrid.LayoutUpdated += (_, _) => UpdateCardLayoutIfPanelChanged();
         _ready = true;
         ApplyHeroVisibility();
-        ActualThemeChanged += (_, _) => DispatcherQueue.TryEnqueue(RenderCards);
+        ActualThemeChanged += (_, _) =>
+        {
+            if (_renderedTheme != ActualTheme) QueueRenderCards();
+        };
         StatusBar.Closed += (_, _) => StatusBar.Visibility = Visibility.Collapsed;
     }
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        _navigated = true;
+        _toolIcons.Start();
         LaunchHistoryService.HistoryChanged += OnLaunchHistoryChanged;
         FestivalService.Changed += OnFestivalChanged;
         _baseCatalog = null;
@@ -55,7 +64,7 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
             AppSettings.Set(HomeDashboardContent.SettingsKey, System.Text.Json.JsonSerializer.Serialize(_cards));
         _requestVersion++;
         _favorites = HomeDashboardContent.ResolveTab(e.Parameter as string, AppSettings.Get(HomeDashboardContent.SelectedTabSettingsKey)) == "favorites";
-        _loading = false;
+        _loading = _catalog is null;
         AppSettings.Set(HomeDashboardContent.SelectedTabSettingsKey, _favorites ? "favorites" : "all");
         _updatingFilter = true; FilterBar.SelectedItem = _favorites ? FavoritesFilter : AllToolsFilter; _updatingFilter = false;
         ApplyHeroVisibility();
@@ -67,9 +76,13 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
     {
         LaunchHistoryService.HistoryChanged -= OnLaunchHistoryChanged;
         FestivalService.Changed -= OnFestivalChanged;
+        _navigated = false;
         StopFestivalTimer();
         _filterDebounce.Stop();
-        _requestVersion++; _iconCts?.Cancel(); base.OnNavigatedFrom(e);
+        _requestVersion++;
+        _iconCts?.Cancel();
+        _toolIcons.Stop();
+        base.OnNavigatedFrom(e);
     }
 
     public void ApplyLocalization()
@@ -80,7 +93,7 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
         CompactManageText.Text = S("EditFeatured", "编辑大卡片");
         ToolSearchBox.PlaceholderText = S("SearchCatalog", "搜索工具");
         ApplyFestival();
-        RenderCards();
+        QueueRenderCards();
         ApplyToolFilter();
     }
 
@@ -223,9 +236,20 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
     private bool Available(HomeDashboardCard card) => HomeDashboardContent.IsVisible(card, RuntimeHelper.IsPackagedContext) &&
         (!card.Target.StartsWith("builtin:") || ToolVisibilityService.IsBuiltinEnabled(card.Target[8..]));
 
+    private void QueueRenderCards()
+    {
+        if (_cardRenderQueued) return;
+        _cardRenderQueued = DispatcherQueue.TryEnqueue(DispatcherQueuePriority.Low, () =>
+        {
+            _cardRenderQueued = false;
+            if (_navigated) RenderCards();
+        });
+    }
+
     private void RenderCards()
     {
         if (!_ready) return;
+        _renderedTheme = ActualTheme;
         _iconCts?.Cancel(); _iconCts?.Dispose(); _iconCts = new();
         FeaturesPanel.Children.Clear();
         var visible = _cards.Where(Available).ToList();
@@ -266,15 +290,23 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
         int version = ++_requestVersion;
         try
         {
-            _loading = true; ApplyToolFilter();
-            var catalog = await ToolCatalog.GetAllToolsAsync();
-            var favoriteCatalog = await Task.Run(() => ToolCatalog.GetCategories().SelectMany(ToolCatalog.GetTools).ToList());
+            _loading = true;
+            if (_catalog is not null) ApplyToolFilter();
+            var catalog = await ToolCatalog.GetSnapshotAsync();
             if (version != _requestVersion) return;
-            _catalog = catalog; _favoriteCatalog = favoriteCatalog; _loading = false; ApplyToolFilter();
-            _ = ToolIconService.LoadIconsAsync(_catalog.ToList(), DispatcherQueue, _iconCts!.Token);
+            _catalog = catalog.Items;
+            _favoriteCatalog = catalog.Placements;
+            _loading = false;
+            ApplyToolFilter();
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { _loading = false; ApplyToolFilter(); ShowStatus(S("LoadFailed", "工具加载失败"), ex.Message, InfoBarSeverity.Error); }
+        catch (Exception ex)
+        {
+            if (version != _requestVersion) return;
+            _loading = false;
+            ApplyToolFilter();
+            ShowStatus(S("LoadFailed", "工具加载失败"), ex.Message, InfoBarSeverity.Error);
+        }
     }
 
     private async Task OpenCardAsync(HomeDashboardCard card)

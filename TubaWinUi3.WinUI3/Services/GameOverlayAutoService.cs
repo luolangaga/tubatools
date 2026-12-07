@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Text.Json;
 using TubaWinUi3.Services.ActiveIntercept;
+using TubaWinUi3.Services.ActiveIntercept.Runtime.GameMonitor;
 using Windows.System;
 
 namespace TubaWinUi3.Services;
@@ -8,7 +9,7 @@ namespace TubaWinUi3.Services;
 /// <summary>
 /// 游戏自动覆盖层（进程内版）：
 /// 主程序内的游戏检测器（ActiveInterceptRuntime/GameMonitorService）检测到全屏游戏后，
-/// 把信号写入数据目录下的 game_overlay_signal.json；本服务随主程序启动后常驻轮询该文件（1 秒），
+/// 直接向本服务发送信号，
 /// 命中时用现成的 Pages.GameOverlayWindow 显示悬浮窗并绑定游戏窗口，
 /// 游戏退出前台（或信号过期 —— 检测线程意外停止）后自动关闭。
 ///
@@ -20,17 +21,16 @@ public sealed class GameOverlayAutoService
 {
     public static GameOverlayAutoService Instance { get; } = new();
 
-    private const string SignalFileName = "game_overlay_signal.json";
     private const string SettingsPrefix = "GameOverlay_";
     /// <summary>信号超过该时长未刷新视为检测线程已停止/失效（检测器每 ≤6s 刷新一次时间戳）。</summary>
     private static readonly TimeSpan SignalStaleAfter = TimeSpan.FromSeconds(60);
 
-    private DispatcherQueueTimer? _pollTimer;
+    private DispatcherQueueTimer? _activeSignalTimer;
+    private Action<OverlaySignal>? _signalHandler;
     private DispatcherQueueTimer? _sampleTimer;
     private bool _autoManaged;          // 当前覆盖层实例是否由本服务启动
     private bool _samplingInFlight;     // 采样防重入
     private long _lastHwnd;
-    private bool _started;
     private bool _lastLoggedActive;     // 日志防抖：只在状态变化时记录
     private GameMonitorRecordSession? _session;  // 自动数据记录（默认开启，游戏退出自动落盘+打开查看窗口）
 
@@ -52,7 +52,7 @@ public sealed class GameOverlayAutoService
     /// <summary>主程序启动时调用（幂等）。必须在 UI 线程。</summary>
     public void Start()
     {
-        if (_started) return;
+        if (_activeSignalTimer is not null) return;
 
         // 取不到 DispatcherQueue 时（极少数启动竞态）直接放弃轮询：
         // 这里运行在 App.OnLaunched 内，空引用会让整个进程以
@@ -60,57 +60,48 @@ public sealed class GameOverlayAutoService
         var queue = DispatcherQueue.GetForCurrentThread();
         if (queue is null)
         {
-            Log("当前线程没有 DispatcherQueue，自动覆盖层轮询未启动");
+            Log("当前线程没有 DispatcherQueue，自动覆盖层未启动");
             return;
         }
 
-        _started = true;
-        _pollTimer = queue.CreateTimer();
-        _pollTimer.Interval = TimeSpan.FromSeconds(1);
-        _pollTimer.Tick += (_, _) => PollSignal();
-        _pollTimer.Start();
-        Log("轮询已启动");
+        var timer = _activeSignalTimer = queue.CreateTimer();
+        timer.Interval = TimeSpan.FromSeconds(1);
+        timer.Tick += (_, _) =>
+        {
+            if (FrontendOverlayBridge.CurrentSignal is { } signal)
+                ApplySignal(timer, signal);
+        };
+        _signalHandler = signal => queue.TryEnqueue(() =>
+        {
+            if (ReferenceEquals(FrontendOverlayBridge.CurrentSignal, signal))
+                ApplySignal(timer, signal);
+        });
+        FrontendOverlayBridge.SignalChanged += _signalHandler;
+        if (FrontendOverlayBridge.CurrentSignal is { } current)
+            _signalHandler(current);
+        Log("自动覆盖层信号监听已启动");
     }
 
     public void Stop()
     {
-        if (_pollTimer is not null)
+        if (_signalHandler is not null)
         {
-            _pollTimer.Stop();
-            _pollTimer = null;
+            FrontendOverlayBridge.SignalChanged -= _signalHandler;
+            _signalHandler = null;
         }
+        _activeSignalTimer?.Stop();
+        _activeSignalTimer = null;
+        _lastLoggedActive = false;
         CloseAutoOverlay();
-        _started = false;
     }
 
-    private void PollSignal()
+    private void ApplySignal(DispatcherQueueTimer timer, OverlaySignal signal)
     {
-        // 「游戏自动监控」未开启时不会写信号文件，跳过每秒一次的磁盘探测。
-        if (!GameMonitorAutoService.IsEnabled) return;
-
-        var path = Path.Combine(ConfigManager.GetDataDir(), SignalFileName);
-        if (!File.Exists(path)) return;
-
-        SignalData? signal;
-        try
-        {
-            signal = JsonSerializer.Deserialize<SignalData>(File.ReadAllText(path));
-        }
-        catch (Exception ex)
-        {
-            Log($"读取/解析信号失败（原子写间隙或坏 JSON，下个 tick 重试）: {ex.Message}");
-            return;
-        }
-        if (signal is null) return;
-
-        bool active = signal.Active;
-        bool stale = false;
-        if (active && DateTime.TryParse(signal.Utc, out var utc) &&
-            DateTimeOffset.UtcNow - utc > SignalStaleAfter)
-        {
-            active = false; // 检测线程意外停止 → 信号过期，当作 inactive 处理
-            stale = true;
-        }
+        if (!ReferenceEquals(_activeSignalTimer, timer)) return;
+        bool stale = signal.Active && DateTimeOffset.UtcNow - signal.Utc > SignalStaleAfter;
+        bool active = signal.Active && !stale && GameMonitorAutoService.IsEnabled;
+        if (!active) timer.Stop();
+        else if (!timer.IsRunning) timer.Start();
 
         if (active != _lastLoggedActive)
         {
@@ -408,24 +399,4 @@ public sealed class GameOverlayAutoService
         _ => Pages.GameOverlayWindow.OverlayPosition.TopLeft,
     };
 
-    private sealed class SignalData
-    {
-        // 键名必须与 FrontendOverlayBridge.OverlaySignal 的 JsonPropertyName 一致；
-        // System.Text.Json 默认区分大小写，漏了这里的 attribute 会导致 Active 恒为 false
-        //（信号永远"读不到"，悬浮窗永远不显示 —— 2026-09-11 实测踩坑）。
-        [System.Text.Json.Serialization.JsonPropertyName("active")]
-        public bool Active { get; set; }
-
-        [System.Text.Json.Serialization.JsonPropertyName("process")]
-        public string Process { get; set; } = "";
-
-        [System.Text.Json.Serialization.JsonPropertyName("pid")]
-        public uint Pid { get; set; }
-
-        [System.Text.Json.Serialization.JsonPropertyName("hwnd")]
-        public long Hwnd { get; set; }
-
-        [System.Text.Json.Serialization.JsonPropertyName("utc")]
-        public string Utc { get; set; } = "";
-    }
 }

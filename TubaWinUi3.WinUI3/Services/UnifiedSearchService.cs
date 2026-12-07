@@ -37,16 +37,16 @@ public static class UnifiedSearchService
 
     public static IReadOnlyList<SearchResult> Search(string query)
     {
-        var normalized = query.Trim();
-        if (normalized.Length == 0)
+        var prepared = new ToolSearchMatcher.Query(query);
+        if (prepared.IsEmpty)
             return [];
 
         var results = new List<SearchResult>();
 
-        SearchExternalTools(normalized, results);
-        SearchBuiltinTools(normalized, results);
-        SearchCommunityTools(normalized, results);
-        SearchSettings(normalized, results);
+        SearchExternalTools(prepared, results);
+        SearchBuiltinTools(prepared, results);
+        SearchCommunityTools(prepared, results);
+        SearchSettings(prepared, results);
 
         DeduplicateResults(results);
 
@@ -101,16 +101,14 @@ public static class UnifiedSearchService
         return items;
     }
 
-    private static void SearchExternalTools(string query, List<SearchResult> results)
+    private static void SearchExternalTools(ToolSearchMatcher.Query query, List<SearchResult> results)
     {
         try
         {
-            var tools = ToolCatalog.Search(query);
-            foreach (var tool in tools)
+            var tools = ToolCatalog.SearchWithScores(query);
+            foreach (var (tool, score) in tools)
             {
                 var isCustom = tool.DatabaseSource?.Equals("custom", StringComparison.OrdinalIgnoreCase) == true;
-                var score = ToolSearchMatcher.Score(query, tool.Name, new[] { tool.Description, tool.RelativePath }.Concat(tool.Tags ?? []));
-                var iconPath = tool.IconPath ?? ToolIconService.GetCachedIconPath(tool.Path);
                 results.Add(new SearchResult
                 {
                     Title = tool.Name,
@@ -120,7 +118,7 @@ public static class UnifiedSearchService
                     Glyph = tool.IconGlyph ?? "\uE8B7",
                     Kind = isCustom ? SearchItemKind.CustomTool : SearchItemKind.ExternalTool,
                     MatchKey = tool.Path,
-                    IconPath = iconPath,
+                    IconPath = tool.IconPath,
                     BuiltinToolId = tool.IsBuiltinLink ? tool.BuiltinToolId : null,
                     Category = tool.Category,
                     Score = isCustom ? score + 1 : score
@@ -131,14 +129,13 @@ public static class UnifiedSearchService
     }
 
     /// <summary>社区工具（插件页「社区工具」列表）：用已加载的缓存，不额外发请求。</summary>
-    private static void SearchCommunityTools(string query, List<SearchResult> results)
+    private static void SearchCommunityTools(ToolSearchMatcher.Query query, List<SearchResult> results)
     {
         try
         {
             foreach (var tool in CommunityToolService.GetCachedTools())
             {
-                var score = ToolSearchMatcher.Score(query, tool.Name,
-                    new[] { tool.Description ?? "", tool.Category, tool.Publisher ?? "" }.Concat(tool.Tags));
+                var score = query.Score(tool.Name, tool.Description, tool.Category, tool.Publisher, tool.Tags);
                 if (score <= 0) continue;
 
                 results.Add(new SearchResult
@@ -159,13 +156,13 @@ public static class UnifiedSearchService
         catch { }
     }
 
-    private static void SearchBuiltinTools(string query, List<SearchResult> results)
+    private static void SearchBuiltinTools(ToolSearchMatcher.Query query, List<SearchResult> results)
     {
         try
         {
             foreach (var tool in BuiltinToolRegistry.Tools)
             {
-                var score = CalcScore(query, tool.Name, [tool.Description, tool.Category]);
+                var score = query.Score(tool.Name, tool.Description, tool.Category);
                 if (score > 0)
                 {
                     results.Add(new SearchResult
@@ -185,13 +182,13 @@ public static class UnifiedSearchService
         catch { }
     }
 
-    private static void SearchSettings(string query, List<SearchResult> results)
+    private static void SearchSettings(ToolSearchMatcher.Query query, List<SearchResult> results)
     {
         foreach (var s in SettingsEntries)
         {
             var title = LocalizationService.L(s.TitleKey, s.Title);
             var subtitle = LocalizationService.L(s.SubtitleKey, s.Subtitle);
-            var score = CalcScore(query, title, [subtitle]);
+            var score = query.Score(title, subtitle);
             if (score > 0)
             {
                 results.Add(new SearchResult
@@ -212,13 +209,8 @@ public static class UnifiedSearchService
         var builtinIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var r in results)
         {
-            if (r.Kind == SearchItemKind.ExternalTool)
-            {
-                var tool = ToolCatalog.GetAllToolsCached()
-                    .FirstOrDefault(t => t.Path.Equals(r.MatchKey, StringComparison.OrdinalIgnoreCase));
-                if (tool?.IsBuiltinLink == true && !string.IsNullOrWhiteSpace(tool.BuiltinToolId))
-                    builtinIds.Add(tool.BuiltinToolId);
-            }
+            if (r.Kind == SearchItemKind.ExternalTool && !string.IsNullOrWhiteSpace(r.BuiltinToolId))
+                builtinIds.Add(r.BuiltinToolId);
         }
 
         var seen = new HashSet<(SearchItemKind, string)>();

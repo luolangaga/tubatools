@@ -132,8 +132,13 @@ public static class FavoritesService
     /// <summary>路径是否在收藏里。只查内存快照，文件状态由 GetFavorites 一次 stat 校验。</summary>
     public static bool IsFavorite(string path)
     {
+        return GetFavoriteSnapshot().Contains(path);
+    }
+
+    internal static IReadOnlySet<string> GetFavoriteSnapshot()
+    {
         GetFavorites();
-        lock (_snapshotGate) return _snapshotSet.Contains(path);
+        lock (_snapshotGate) return _snapshotSet;
     }
     private static bool Matches(string stored, string path) => string.Equals(PathResolver.MakeAbsolute(stored), path, StringComparison.OrdinalIgnoreCase);
 

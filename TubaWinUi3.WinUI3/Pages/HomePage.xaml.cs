@@ -18,10 +18,13 @@ namespace TubaWinUi3.Pages;
 public sealed partial class HomePage : Page, ILocalizablePage
 {
     private readonly BulkObservableCollection<ToolItem> _tools = new();
+    private readonly VisibleToolIconLoader _cardIcons;
+    private readonly VisibleToolIconLoader _compactIcons;
     private string? _category;
     private string? _selectedTag;
     private CancellationTokenSource? _loadCts;
     private CancellationTokenSource? _highlightCts;
+    private CancellationTokenSource? _wingetStatusCts;
     private bool _compactMode;
     private string? _highlightToolPath;
     private string _searchQuery = string.Empty;
@@ -29,6 +32,7 @@ public sealed partial class HomePage : Page, ILocalizablePage
     private string? _lastLoadedTag;
     private string _lastLoadedQuery = string.Empty;
     private int _lastCacheVersion = -1;
+    private int _navigationVersion;
     private bool _hasLoadedTools;
     private int _tagBarCacheVersion = -1;
 
@@ -46,6 +50,8 @@ public sealed partial class HomePage : Page, ILocalizablePage
         InitializeComponent();
         ToolsGrid.ItemsSource = _tools;
         CompactGrid.ItemsSource = _tools;
+        _cardIcons = new VisibleToolIconLoader(ToolsGrid);
+        _compactIcons = new VisibleToolIconLoader(CompactGrid);
 
         _compactMode = CompactModeService.IsCompactModeEnabled();
         ApplyCompactMode();
@@ -77,12 +83,16 @@ public sealed partial class HomePage : Page, ILocalizablePage
     {
         _compactMode = enabled;
         ApplyCompactMode();
+        _cardIcons.RefreshVisible();
+        _compactIcons.RefreshVisible();
     }
 
     private void OnToolsChanged()
     {
+        var navigationVersion = _navigationVersion;
         DispatcherQueue.TryEnqueue(() =>
         {
+            if (navigationVersion != _navigationVersion) return;
             ToolCatalog.InvalidateTagsCache();
             _ = LoadToolsAsync();
         });
@@ -180,6 +190,7 @@ public sealed partial class HomePage : Page, ILocalizablePage
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        var navigationVersion = ++_navigationVersion;
         SubscribeStaticEvents();
 
         // 离开页面期间（如在设置页切换简洁模式）事件收不到，回到页面时重新同步，
@@ -191,16 +202,21 @@ public sealed partial class HomePage : Page, ILocalizablePage
             ApplyCompactMode();
         }
 
-        if (e.Parameter is SearchNavigationTarget target && target.HighlightToolPath is not null)
+        _cardIcons.Start();
+        _compactIcons.Start();
+
+        if (e.Parameter is SearchNavigationTarget { HighlightToolPath: { } path })
         {
-            _highlightToolPath = target.HighlightToolPath;
+            ToolItem? tool = null;
             try
             {
-                var tool = (await ToolCatalog.GetAllToolsAsync())
-                    .FirstOrDefault(t => t.Path.Equals(_highlightToolPath, StringComparison.OrdinalIgnoreCase));
-                _category = tool?.Category;
+                tool = (await ToolCatalog.GetAllToolsAsync())
+                    .FirstOrDefault(t => t.Path.Equals(path, StringComparison.OrdinalIgnoreCase));
             }
             catch { }
+            if (navigationVersion != _navigationVersion) return;
+            _highlightToolPath = path;
+            _category = tool?.Category;
         }
         else if (e.Parameter is string category)
         {
@@ -231,9 +247,7 @@ public sealed partial class HomePage : Page, ILocalizablePage
             // 缓存命中不重载数据时，卡片文本仍可能过期（切换界面语言后回来）——
             // 绑定值不变不会自动重求值，需主动通知（分类显示名、启动按钮文案）。
             RefreshToolCardTexts();
-            _loadCts?.Cancel();
-            _loadCts = new CancellationTokenSource();
-            StartIconLoading(_tools.ToList());
+            StartWingetStatusCheck(_tools);
             if (_highlightToolPath is not null)
             {
                 StartHighlight(_highlightToolPath);
@@ -257,10 +271,16 @@ public sealed partial class HomePage : Page, ILocalizablePage
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        _navigationVersion++;
         ExitEditMode(); // 离开页面时退出编辑排序并兜底落盘
         UnsubscribeStaticEvents();
+        _cardIcons.Stop();
+        _compactIcons.Stop();
         _loadCts?.Cancel();
         _highlightCts?.Cancel();
+        _wingetStatusCts?.Cancel();
+        _wingetStatusCts?.Dispose();
+        _wingetStatusCts = null;
     }
 
     /// <summary>语言切换后刷新自绘文本（打了 Uid 的控件由 WinUI3Localizer 自动更新）。</summary>
@@ -406,14 +426,17 @@ public sealed partial class HomePage : Page, ILocalizablePage
             ExitEditMode(); // 数据源变化（工具增删/切换分类）前先退出排序编辑，避免与旧列表错位
 
         _loadCts?.Cancel();
-        var cts = new CancellationTokenSource();
+        _wingetStatusCts?.Cancel();
+        using var cts = new CancellationTokenSource();
         _loadCts = cts;
+        var token = cts.Token;
 
         _hasLoadedTools = false;
 
         var query = _searchQuery;
         var category = _category;
         var selectedTag = _selectedTag;
+        var catalogVersion = ToolCatalog.CacheVersion;
 
         try
         {
@@ -425,10 +448,10 @@ public sealed partial class HomePage : Page, ILocalizablePage
                 if (category is not null)
                     return ToolCatalog.GetTools(category);
                 return ToolCatalog.GetAllToolsCached();
-            }, cts.Token);
+            }, token);
 
             Services.StartupTiming.Mark($"tool scan done ({tools.Count} tools)");
-            cts.Token.ThrowIfCancellationRequested();
+            token.ThrowIfCancellationRequested();
 
             // 「全部工具」视图渐进填充：先渲染首页一批卡片即可呈现，其余分批后台补入，
             // 内置工具增多时首屏不再等全量 AddRange。分类/搜索/标签视图仍一次性加载（有界，
@@ -446,8 +469,7 @@ public sealed partial class HomePage : Page, ILocalizablePage
             _lastLoadedCategory = category;
             _lastLoadedTag = selectedTag;
             _lastLoadedQuery = query;
-            _lastCacheVersion = ToolCatalog.CacheVersion;
-            _hasLoadedTools = true;
+            _lastCacheVersion = catalogVersion;
 
             UpdateDragReorderState();
 
@@ -475,22 +497,12 @@ public sealed partial class HomePage : Page, ILocalizablePage
                     ? Visibility.Visible
                     : Visibility.Collapsed;
 
-            // 懒加载：列表已先用字形占位完成首屏渲染，磁盘缓存图标与后台提取延后到首帧之后，
-            // 不再让 GetCachedIconsAsync 的逐工具文件系统调用阻塞首次呈现。
-            var cachedIcons = await ToolIconService.GetCachedIconsAsync(firstBatch, cts.Token);
-            cts.Token.ThrowIfCancellationRequested();
-            foreach (var (tool, path) in cachedIcons) tool.IconPath = path;
-
-            StartIconLoading(firstBatch);
-
             if (remaining.Count > 0)
-            {
-                // 高亮目标可能在后续批次，等填充完成再定位
-                var highlightPath = _highlightToolPath;
-                _highlightToolPath = null;
-                _ = FillRemainingToolsAsync(remaining, highlightPath, cts.Token);
-            }
-            else if (_highlightToolPath is not null)
+                await FillRemainingToolsAsync(remaining, token);
+
+            _hasLoadedTools = true;
+            StartWingetStatusCheck(tools);
+            if (_highlightToolPath is not null)
             {
                 StartHighlight(_highlightToolPath);
                 _highlightToolPath = null;
@@ -499,36 +511,27 @@ public sealed partial class HomePage : Page, ILocalizablePage
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            if (cts.IsCancellationRequested) return;
+            if (token.IsCancellationRequested) return;
             LogService.Warn(LogService.App, $"Tool list load failed: {ex.GetType().Name}");
             ShowStatus("工具列表加载失败", "请检查工具目录是否可访问，然后切换分类重试。原有列表已保留。", InfoBarSeverity.Error);
         }
+        finally
+        {
+            if (ReferenceEquals(_loadCts, cts)) _loadCts = null;
+        }
     }
 
-    /// <summary>「全部工具」视图首屏之后的分批补入：每批让出 UI 线程保持滚动/输入响应，
-    /// 视图切换（cts 取消）时立即停止，已入队的批次也在 UI 线程复核取消标记，避免向新视图追加旧数据。</summary>
-    private async Task FillRemainingToolsAsync(List<ToolItem> remaining, string? highlightPath, CancellationToken ct)
+    /// <summary>分批补齐列表，视图切换时停止向旧列表追加。</summary>
+    private async Task FillRemainingToolsAsync(List<ToolItem> remaining, CancellationToken ct)
     {
         const int chunkSize = 60;
-        try
+        for (var i = 0; i < remaining.Count; i += chunkSize)
         {
-            for (var i = 0; i < remaining.Count; i += chunkSize)
-            {
-                ct.ThrowIfCancellationRequested();
-                var chunk = remaining.Skip(i).Take(chunkSize).ToList();
-                await Task.Delay(16, ct);
-                ct.ThrowIfCancellationRequested();
-                DispatcherQueue.TryEnqueue(() =>
-                {
-                    if (ct.IsCancellationRequested) return;
-                    _tools.AddRange(chunk);
-                    StartIconLoading(chunk);
-                });
-            }
-            if (highlightPath is not null)
-                DispatcherQueue.TryEnqueue(() => { if (!ct.IsCancellationRequested) StartHighlight(highlightPath); });
+            await Task.Delay(16, ct);
+            ct.ThrowIfCancellationRequested();
+            var chunk = remaining.GetRange(i, Math.Min(chunkSize, remaining.Count - i));
+            _tools.AddRange(chunk);
         }
-        catch (OperationCanceledException) { }
     }
 
     /// <summary>
@@ -1126,45 +1129,43 @@ public sealed partial class HomePage : Page, ILocalizablePage
         }
     }
 
-    private void StartIconLoading(IReadOnlyList<ToolItem> tools)
+    private void StartWingetStatusCheck(IReadOnlyList<ToolItem> tools)
     {
-        if (tools.Count == 0) return;
-        var ct = _loadCts?.Token ?? CancellationToken.None;
-        _ = ToolIconService.LoadIconsAsync(tools, DispatcherQueue, ct);
-        _ = CheckWingetInstallStatusAsync(tools, ct);
+        _wingetStatusCts?.Cancel();
+        _wingetStatusCts?.Dispose();
+        _wingetStatusCts = new CancellationTokenSource();
+        _ = CheckWingetInstallStatusAsync(tools, _wingetStatusCts.Token);
     }
 
     private async Task CheckWingetInstallStatusAsync(IReadOnlyList<ToolItem> tools, CancellationToken ct)
     {
-        var wingetTools = tools.Where(t => !string.IsNullOrWhiteSpace(t.WingetId) && !t.IsWingetInstalled).ToList();
+        var wingetTools = tools.Where(t => !string.IsNullOrWhiteSpace(t.WingetId) && !t.IsWingetInstalled)
+            .ToLookup(t => t.WingetId!, StringComparer.OrdinalIgnoreCase);
         if (wingetTools.Count == 0) return;
 
-        // winget 进程逐个启动很重（首次运行还可能下载源），延后 3s 开始并限制最多 2 个并发
+        // 同一软件在多张卡片中出现时只向 winget 查询一次，并让页面先完成布局。
         try { await Task.Delay(3000, ct); } catch (OperationCanceledException) { return; }
 
-        using var gate = new SemaphoreSlim(2);
-        foreach (var tool in wingetTools)
+        foreach (var group in wingetTools)
         {
-            ct.ThrowIfCancellationRequested();
-            await gate.WaitAsync(ct);
+            if (ct.IsCancellationRequested) return;
             try
             {
-                var installed = await WingetService.IsInstalledAsync(tool.WingetId!, ct);
-                if (installed)
+                if (await WingetService.IsInstalledAsync(group.Key, ct))
                 {
                     DispatcherQueue.TryEnqueue(() =>
                     {
-                        tool.IsWingetInstalled = true;
-                        tool.IsWingetInstalling = false;
+                        if (ct.IsCancellationRequested) return;
+                        foreach (var tool in group)
+                        {
+                            tool.IsWingetInstalled = true;
+                            tool.IsWingetInstalling = false;
+                        }
                     });
                 }
             }
             catch (OperationCanceledException) { break; }
             catch { }
-            finally
-            {
-                gate.Release();
-            }
         }
     }
 

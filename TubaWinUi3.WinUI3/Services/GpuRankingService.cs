@@ -12,6 +12,8 @@ public static class GpuRankingService
     private static DateTime _lastRefreshTime = DateTime.MinValue;
     private static readonly TimeSpan Cooldown = TimeSpan.FromHours(1);
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
+    private static readonly JsonSerializerOptions CamelCaseJsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+    private static readonly JsonSerializerOptions CamelCaseIndentedJsonOptions = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase, WriteIndented = true };
 
     private static readonly string[] FallbackUrls =
     [
@@ -43,22 +45,20 @@ public static class GpuRankingService
 
         try
         {
-            var json = File.ReadAllText(path);
-            var bundled = JsonSerializer.Deserialize<GpuRankingData>(json, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+            var selected = ReadData(path);
             var cachePath = Path.Combine(GetCacheDir(), "Metadata", "gpu-ranking.json");
             if (File.Exists(cachePath))
             {
                 try
                 {
-                    var cacheJson = File.ReadAllText(cachePath);
-                    var cached = JsonSerializer.Deserialize<GpuRankingData>(cacheJson, new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+                    var cached = ReadData(cachePath);
                     if (cached is not null && cached.SchemaVersion >= 2 && IsCompleteRanking(cached.All, cached.Desktop, cached.Laptop) && cached.Source.Contains("3dmark-time-spy", StringComparison.OrdinalIgnoreCase) && DateTime.TryParse(cached.LastUpdated, out var cacheDate)
-                        && DateTime.TryParse(bundled?.LastUpdated, out var bundledDate) && cacheDate >= bundledDate)
-                        json = cacheJson;
+                        && DateTime.TryParse(selected?.LastUpdated, out var bundledDate) && cacheDate >= bundledDate)
+                        selected = cached;
                 }
                 catch { /* Ignore an incomplete cache and keep the bundled data. */ }
             }
-            ParseAndSet(json);
+            SetRankings(selected);
         }
         catch
         {
@@ -155,8 +155,7 @@ public static class GpuRankingService
                 };
             }
 
-            var data = JsonSerializer.Deserialize<GpuRankingData>(json,
-                new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+            var data = JsonSerializer.Deserialize<GpuRankingData>(json, CamelCaseJsonOptions);
 
             if (data is null || data.SchemaVersion < 2 || !IsCompleteRanking(data.All, data.Desktop, data.Laptop) || !data.Source.Contains("3dmark-time-spy", StringComparison.OrdinalIgnoreCase) || (data.Desktop.Count == 0 || data.Laptop.Count == 0))
             {
@@ -232,10 +231,14 @@ public static class GpuRankingService
             && desktop.Concat(laptop).All(e => names.Contains(e.Name));
     }
 
-    private static void ParseAndSet(string json)
+    private static GpuRankingData? ReadData(string path)
     {
-        var data = JsonSerializer.Deserialize<GpuRankingData>(json,
-            new JsonSerializerOptions { PropertyNamingPolicy = JsonNamingPolicy.CamelCase });
+        using var stream = File.OpenRead(path);
+        return JsonSerializer.Deserialize<GpuRankingData>(stream, CamelCaseJsonOptions);
+    }
+
+    private static void SetRankings(GpuRankingData? data)
+    {
         if (data is null)
         {
             _desktop = [];
@@ -270,11 +273,7 @@ public static class GpuRankingService
                 Laptop = _laptop ?? []
             };
 
-            var json = JsonSerializer.Serialize(data, new JsonSerializerOptions
-            {
-                PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-                WriteIndented = true
-            });
+            var json = JsonSerializer.Serialize(data, CamelCaseIndentedJsonOptions);
 
             File.WriteAllText(path, json);
         }

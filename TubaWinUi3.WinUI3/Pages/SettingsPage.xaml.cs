@@ -213,21 +213,16 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         InitFastModeToggle();
         InitUpdateSection();
         InitBackdropSettings();
-        LoadBackgroundSettings();
         InitBrandLogoToggle();
         InitWatermarkSettings();
         InitHardwareFitScreenToggle();
-        InitHardwareStyle();
         InitHardwareMultiDeviceNewLineToggle();
         InitCpuzDataSourceStatus();
         InitProxySettings();
         InitGitHubLoginStatus();
         InitBuiltinToolOpenModeComboBox();
-        InitAiBrowserSettings();
         InitHttpDownloadSettings();
-        InitActiveInterceptToggle();
         InitActiveInterceptNotifyModeComboBox();
-        InitAutoStartToggles();
         InitTelemetryToggle();
         Loaded += (_, _) => AppSettings.SettingChanged += OnInterceptSettingChanged;
         Unloaded += (_, _) => AppSettings.SettingChanged -= OnInterceptSettingChanged;
@@ -244,7 +239,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         {
             UpdateBackdropOptionSelection(BackdropService.GetBackdropType());
             UpdateTintColorSelection(_currentTintColor);
-            PopulateBgList();
+            if (BgHistoryExpander.IsExpanded) PopulateBgList();
             UpdateActiveInterceptStatus();
         };
     }
@@ -259,7 +254,6 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         InitAutoStartToggles();
         RefreshLogDirCard();
         InitAiBrowserSettings();
-        _ = RefreshAiBrowserStatusAsync();
         // OnNavigatedFrom 释放了背景预览与缩略图位图，这里按当前设置重建（折叠状态不建位图）。
         LoadBackgroundSettings();
 
@@ -1728,7 +1722,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
 
         try
         {
-            var cpuzInfo = await CpuzInfoService.FetchAsync(timeoutMs: 30000);
+            var cpuzInfo = await CpuzInfoService.FetchAsync(timeoutMs: 30000, forceRefresh: true);
 
             if (cpuzInfo != null)
             {
@@ -1737,7 +1731,6 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
             }
             else
             {
-                CpuzInfoService.KillCpuzProcesses();
                 await ShowMessageAsync(
                     LocalizationService.L("Settings_CpuzFetchFailedTitle", "获取失败"),
                     LocalizationService.L("Settings_CpuzFetchFailedMessage", "CPU-Z 未能成功获取硬件信息。\n\n可能原因：\n• CPU-Z 运行超时\n• CPU-Z 被安全软件拦截\n• 当前架构不支持此版本 CPU-Z"));
@@ -1746,7 +1739,6 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         }
         catch (Exception ex)
         {
-            CpuzInfoService.KillCpuzProcesses();
             await ShowMessageAsync(
                 LocalizationService.L("Settings_CpuzFetchFailedTitle", "获取失败"),
                 string.Format(LocalizationService.L("Settings_CpuzFetchError", "CPU-Z 获取过程中出现错误：\n{0}"), ex.Message));
@@ -2199,14 +2191,31 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
 
     // ===== 日志目录（issue #165：崩溃/启动日志可自定义位置 + 一键打开）=====
 
+    private int _logDirRefreshGen;
+
     private void RefreshLogDirCard()
     {
+        var gen = System.Threading.Interlocked.Increment(ref _logDirRefreshGen);
         var custom = AppSettings.Get(LogService.LogDirSettingKey);
-        var usingCustom = !string.IsNullOrWhiteSpace(custom) && Directory.Exists(custom);
-        LogDirPathText.Text = usingCustom
-            ? custom
-            : LogService.DefaultLogDirectory + LocalizationService.L("Settings_LogDir_DefaultSuffix", "（默认）");
-        ResetLogDirButton.Visibility = usingCustom ? Visibility.Visible : Visibility.Collapsed;
+        if (string.IsNullOrWhiteSpace(custom))
+        {
+            LogDirPathText.Text = LogService.DefaultLogDirectory + LocalizationService.L("Settings_LogDir_DefaultSuffix", "（默认）");
+            ResetLogDirButton.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        _ = Task.Run(() => Directory.Exists(custom)).ContinueWith(t =>
+        {
+            var exists = t.Status == TaskStatus.RanToCompletion && t.Result;
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (gen != Volatile.Read(ref _logDirRefreshGen)) return;
+                LogDirPathText.Text = exists
+                    ? custom
+                    : LogService.DefaultLogDirectory + LocalizationService.L("Settings_LogDir_DefaultSuffix", "（默认）");
+                ResetLogDirButton.Visibility = exists ? Visibility.Visible : Visibility.Collapsed;
+            });
+        }, TaskScheduler.Default);
     }
 
     private async void ChangeLogDirButton_Click(object sender, RoutedEventArgs e)

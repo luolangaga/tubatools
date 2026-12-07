@@ -16,6 +16,10 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
     private string? _pendingHighlightId;
     private bool _builtinToolOpenModeInitializing;
     private bool _compactMode;
+    private int _builtCatalogVersion = -1;
+    private bool? _builtCompactMode;
+    private int _builtIconVersion = -1;
+    private int _navigationVersion;
     private readonly Dictionary<string, GridView> _gridsByCategory = new(StringComparer.CurrentCultureIgnoreCase);
 
     public BuiltinToolsPage()
@@ -28,19 +32,20 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
     protected override async void OnNavigatedTo(NavigationEventArgs e)
     {
         base.OnNavigatedTo(e);
+        var navigation = ++_navigationVersion;
         CompactModeService.CompactModeChanged += OnCompactModeChanged;
         IconThemeService.Changed += OnIconThemeChanged;
         // 全量扫描挪到线程池：首次进入内置工具页不再阻塞消息泵
         // （GetBuiltinFavoriteKey 依赖这份缓存，先预热再建卡片）。
-        await ToolCatalog.GetAllToolsAsync();
-        RebuildPivot();
+        try { await ToolCatalog.GetAllToolsAsync(); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[BuiltinToolsPage] 预热工具目录失败：{ex.Message}"); }
+        if (navigation != _navigationVersion) return;
 
-        // 离开页面期间（如设置页切换简洁模式）事件收不到，回到页面时重新同步，
-        // 否则缓存页面会一直停留在构造时的旧模式，必须重启才生效
-        var compactMode = CompactModeService.IsCompactModeEnabled();
-        if (compactMode != _compactMode)
+        // 离开页面期间（如设置页切换简洁模式）事件收不到，回到页面时先同步模式再决定是否需要重建。
+        _compactMode = CompactModeService.IsCompactModeEnabled();
+        if (_builtCatalogVersion != ToolCatalog.CacheVersion || _builtCompactMode != _compactMode ||
+            _builtIconVersion != IconThemeService.Version || BuiltinPivot.Items.Count == 0)
         {
-            _compactMode = compactMode;
             RebuildPivot();
         }
 
@@ -78,6 +83,8 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        _navigationVersion++;
+        _highlightCts?.Cancel();
         CompactModeService.CompactModeChanged -= OnCompactModeChanged;
         IconThemeService.Changed -= OnIconThemeChanged;
     }
@@ -95,7 +102,12 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
     {
         // 重建分类页以应用对应的模板与容器样式（与首页一致：普通卡片 / 简洁列表）
         var selectedIndex = BuiltinPivot.SelectedIndex;
+        var catalogVersion = ToolCatalog.CacheVersion;
+        var iconVersion = IconThemeService.Version;
         LoadTools();
+        _builtCatalogVersion = catalogVersion;
+        _builtIconVersion = iconVersion;
+        _builtCompactMode = _compactMode;
         if (selectedIndex >= 0 && selectedIndex < BuiltinPivot.Items.Count)
             BuiltinPivot.SelectedIndex = selectedIndex;
     }
@@ -235,8 +247,8 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
 
         // 收藏键：优先用 tools.json 挂载产生的卡片路径（与分类页星标互通），
         // 未挂载的内置工具用规范虚拟目录键（收藏页按同规则兜底解析）
-        var favoriteKeys = BuiltinToolRegistry.Tools.ToDictionary(
-            t => t.Id, ToolCatalog.GetBuiltinFavoriteKey, StringComparer.Ordinal);
+        var favoriteKeys = ToolCatalog.GetBuiltinFavoriteKeyMap();
+        var favorites = FavoritesService.GetFavoriteSnapshot();
 
         var grouped = BuiltinToolRegistry.Tools
             .GroupBy(t => t.Category)
@@ -245,7 +257,7 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
 
         foreach (var group in grouped)
         {
-            BuiltinPivot.Items.Add(CreatePivotItem(group.Key, group.ToList(), favoriteKeys));
+            BuiltinPivot.Items.Add(CreatePivotItem(group.Key, group, favoriteKeys, favorites));
         }
 
         ToolCountText.Text = string.Format(
@@ -260,10 +272,14 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
         InitBuiltinToolOpenModeComboBox();
     }
 
-    private PivotItem CreatePivotItem(string category, List<IBuiltinTool> tools,
-        IReadOnlyDictionary<string, string> favoriteKeys)
+    private PivotItem CreatePivotItem(string category, IEnumerable<IBuiltinTool> tools,
+        IReadOnlyDictionary<string, string> favoriteKeys, IReadOnlySet<string> favorites)
     {
-        var viewModels = tools.Select(t => new BuiltinToolViewModel(t, favoriteKeys[t.Id])).ToList();
+        var viewModels = tools.Select(t =>
+        {
+            var key = favoriteKeys.GetValueOrDefault(t.Id, "");
+            return new BuiltinToolViewModel(t, key, favorites.Contains(key));
+        }).ToList();
 
         var grid = new GridView
         {
@@ -370,10 +386,11 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
     /// <summary>重进页面时按收藏键同步各卡片星标（收藏可能在其他页面被改动）。</summary>
     private void RefreshFavoriteStates()
     {
+        var favorites = FavoritesService.GetFavoriteSnapshot();
         foreach (var grid in _gridsByCategory.Values)
         {
             foreach (var vm in grid.Items.OfType<BuiltinToolViewModel>())
-                vm.IsFavorite = FavoritesService.IsFavorite(vm.FavoriteKey);
+                vm.IsFavorite = favorites.Contains(vm.FavoriteKey);
         }
     }
 
@@ -504,10 +521,15 @@ public sealed class BuiltinToolViewModel : INotifyPropertyChanged
     public string FavoriteKey { get; }
 
     public BuiltinToolViewModel(IBuiltinTool tool, string favoriteKey)
+        : this(tool, favoriteKey, FavoritesService.IsFavorite(favoriteKey))
+    {
+    }
+
+    internal BuiltinToolViewModel(IBuiltinTool tool, string favoriteKey, bool isFavorite)
     {
         Tool = tool;
         FavoriteKey = favoriteKey;
-        _isFavorite = FavoritesService.IsFavorite(favoriteKey);
+        _isFavorite = isFavorite;
     }
 
     public string Id => Tool.Id;

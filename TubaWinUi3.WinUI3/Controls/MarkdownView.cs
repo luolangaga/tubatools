@@ -11,39 +11,70 @@ namespace TubaWinUi3.Controls;
 public sealed class MarkdownView : UserControl
 {
     private readonly StackPanel _body = new() { Spacing = 12 };
+    private string? _lastMarkdown;
+    private readonly List<(bool IsCode, string Language, string Text, int ChildCount)> _renderedBlocks = [];
+
     public MarkdownView() { Content = _body; }
     public string Markdown
     {
         set
         {
-            _body.Children.Clear();
-            foreach (var block in MarkdownBlocks.Parse(value ?? ""))
+            var next = value ?? "";
+            if (string.Equals(_lastMarkdown, next, StringComparison.Ordinal))
+                return;
+            var blocks = MarkdownBlocks.Parse(next);
+            var prefix = 0;
+            var prefixChildren = 0;
+            while (prefix < _renderedBlocks.Count && prefix < blocks.Count)
             {
+                var prev = _renderedBlocks[prefix];
+                var cur = blocks[prefix];
+                if (prev.IsCode != cur.IsCode ||
+                    !string.Equals(prev.Language, cur.Language, StringComparison.Ordinal) ||
+                    !string.Equals(prev.Text, cur.Text, StringComparison.Ordinal))
+                    break;
+                prefixChildren += prev.ChildCount;
+                prefix++;
+            }
+
+            while (_body.Children.Count > prefixChildren)
+                _body.Children.RemoveAt(_body.Children.Count - 1);
+            if (_renderedBlocks.Count > prefix)
+                _renderedBlocks.RemoveRange(prefix, _renderedBlocks.Count - prefix);
+
+            for (var i = prefix; i < blocks.Count; i++)
+            {
+                var block = blocks[i];
+                var beforeCount = _body.Children.Count;
                 if (!block.IsCode)
                 {
                     RenderBlock(block.Text);
-                    continue;
                 }
-                var panel = new StackPanel { Spacing = 8 };
-                var header = new Grid();
-                header.ColumnDefinitions.Add(new ColumnDefinition());
-                header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-                header.Children.Add(new TextBlock { Text = block.Language, VerticalAlignment = VerticalAlignment.Center });
-                var copy = new Button { Content = LocalizationService.L("Markdown_Copy", "复制代码"), Padding = new Thickness(8, 4, 8, 4) };
-                Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(copy, "MarkdownCopyCode");
-                copy.Click += (_, _) => ClipboardService.TrySetText(block.Text);
-                Grid.SetColumn(copy, 1); header.Children.Add(copy); panel.Children.Add(header);
-                panel.Children.Add(new ScrollViewer
+                else
                 {
-                    HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
-                    Content = new TextBlock { Text = block.Text, FontFamily = new FontFamily("Cascadia Code, Consolas"), IsTextSelectionEnabled = true }
-                });
-                _body.Children.Add(new Border
-                {
-                    Child = panel, Padding = new Thickness(12), CornerRadius = new CornerRadius(8),
-                    Background = (Brush)Application.Current.Resources["ControlFillColorSecondaryBrush"]
-                });
+                    var panel = new StackPanel { Spacing = 8 };
+                    var header = new Grid();
+                    header.ColumnDefinitions.Add(new ColumnDefinition());
+                    header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                    header.Children.Add(new TextBlock { Text = block.Language, VerticalAlignment = VerticalAlignment.Center });
+                    var copy = new Button { Content = LocalizationService.L("Markdown_Copy", "复制代码"), Padding = new Thickness(8, 4, 8, 4) };
+                    Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(copy, "MarkdownCopyCode");
+                    copy.Click += (_, _) => ClipboardService.TrySetText(block.Text);
+                    Grid.SetColumn(copy, 1); header.Children.Add(copy); panel.Children.Add(header);
+                    panel.Children.Add(new ScrollViewer
+                    {
+                        HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                        Content = new TextBlock { Text = block.Text, FontFamily = new FontFamily("Cascadia Code, Consolas"), IsTextSelectionEnabled = true }
+                    });
+                    _body.Children.Add(new Border
+                    {
+                        Child = panel, Padding = new Thickness(12), CornerRadius = new CornerRadius(8),
+                        Background = (Brush)Application.Current.Resources["ControlFillColorSecondaryBrush"]
+                    });
+                }
+                _renderedBlocks.Add((block.IsCode, block.Language, block.Text, _body.Children.Count - beforeCount));
             }
+            _lastMarkdown = next;
         }
     }
 
