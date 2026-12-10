@@ -9,11 +9,15 @@ using Microsoft.Win32.SafeHandles;
 namespace TubaWinUi3.Services;
 
 /// <summary>
-/// FurMark 的旧路径接口不能可靠处理非 ASCII 路径。只为它建立持久目录联接，
+/// FurMark 的旧路径接口不能可靠处理非 ASCII 路径，GeeXLab 引擎还会用固定 MAX_PATH
+/// 栈缓冲区拼日志路径（超长直接 0xC0000409 崩溃）。这里只建立持久目录联接，
 /// 不搬动工具，不复制配置，不改变目录/收藏的身份。快捷方式也使用同一联接。
 /// </summary>
 internal static class FurMarkLaunchPath
 {
+    // SHA-256 十六进制目录名长度，参与短路径上限计算。
+    private const int AliasNameLength = 64;
+
     internal static bool IsFurMark(string path) => Path.GetFileName(path).ToLowerInvariant()
         is "furmark_gui.exe" or "furmark.exe" or "_fm2-gui.exe";
 
@@ -24,7 +28,11 @@ internal static class FurMarkLaunchPath
         if (!File.Exists(exePath)) throw new FileNotFoundException("找不到 FurMark。", exePath);
         workingDirectory = string.IsNullOrEmpty(workingDirectory)
             ? Path.GetDirectoryName(exePath)! : Path.GetFullPath(workingDirectory);
-        if (IsAscii(exePath) && IsAscii(workingDirectory)) return (exePath, workingDirectory);
+        // ASCII 且最长文件名（跑分日志）也放得进引擎的固定缓冲区时才可直接启动；
+        // 长 ASCII 安装目录同样要换成短联接，否则引擎仍会在拼日志路径时栈溢出。
+        if (IsAscii(exePath) && IsAscii(workingDirectory) &&
+            FitsLegacyPath(Path.GetDirectoryName(exePath)!) && FitsLegacyPath(workingDirectory))
+            return (exePath, workingDirectory);
 
         try
         {
@@ -44,7 +52,7 @@ internal static class FurMarkLaunchPath
 #if TUBA_WINUI
             LogService.Error(LogService.App, $"FurMark 路径准备失败：{exePath}", ex);
 #endif
-            throw new IOException("无法为 FurMark 建立英文路径兼容入口。请检查目录权限及磁盘是否支持目录联接，或将 FurMark 整个文件夹移至纯英文路径后运行。", ex);
+            throw new IOException("无法为 FurMark 建立英文路径兼容入口。请检查目录权限及磁盘是否支持目录联接，或将 FurMark 整个文件夹移至纯英文且较短的路径后运行。", ex);
         }
     }
 
@@ -57,7 +65,7 @@ internal static class FurMarkLaunchPath
     {
         var user = WindowsIdentity.GetCurrent().User
             ?? throw new IOException("无法识别当前用户。");
-        // 通常使用用户私有目录；中文用户名时转到 ProgramData 下按 SID 隔离的目录。
+        // 通常使用用户私有目录；中文用户名或该目录自身过长时，转到 ProgramData 下按 SID 隔离的目录。
         // MSIX 用明确的 LocalState，不在可能被虚拟化的通用 AppData 视图下创建启动入口。
 #if TUBA_WINUI
         var root = Path.Combine(localData ?? RuntimeHelper.GetLocalAppDataRoot(), "TubaWinUi3.FurMark");
@@ -97,8 +105,14 @@ internal static class FurMarkLaunchPath
         return physicalRoot;
     }
 
+    private static bool FitsLegacyPath(string directory) =>
+        FurMarkBenchmarkLog.FitsLegacyPath(directory, FurMarkBenchmarkLog.LongestLogFileNameLength);
+
+    // 联接根目录本身也要按「根 + 哈希目录 + 最长日志名」核算，否则会得到一个
+    // exe 放得下、日志名放不下的入口，跑分仍然崩。
     private static bool FitsLegacyLaunchPath(string root) =>
-        root.Length + 1 + 64 + 1 + "FurMark_GUI.exe".Length < 260;
+        root.Length + 1 + AliasNameLength + 1 + FurMarkBenchmarkLog.LongestLogFileNameLength
+        <= FurMarkBenchmarkLog.MaxLegacyPathLength;
 
     internal static string AliasDirectory(string target, string root)
     {

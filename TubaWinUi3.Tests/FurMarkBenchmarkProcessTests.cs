@@ -40,6 +40,32 @@ public class FurMarkBenchmarkProcessTests
     }
 
     [Fact]
+    public void CompleteResult_StopsLingeringProcessBeforeTimeout()
+    {
+        using var process = StartWaitingProcess();
+        var elapsed = Stopwatch.StartNew();
+        try
+        {
+            bool forced = FurMarkBenchmarkProcess.WaitForExit(process, TimeSpan.FromSeconds(30),
+                CancellationToken.None, resultReady: () => true, resultGrace: TimeSpan.FromMilliseconds(250));
+            Assert.True(forced);
+            Assert.True(process.HasExited);
+            Assert.True(elapsed.Elapsed < TimeSpan.FromSeconds(3));
+        }
+        finally { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+    }
+
+    [Fact]
+    public void BenchmarkArguments_DisableScoreBoxAndUseShortSuffix()
+    {
+        string arguments = PerformanceBenchmarkService.BuildFurMarkBenchmarkArguments(60, 1, "_b0123ABCD");
+        Assert.Contains("--no-score-box", arguments);
+        Assert.Contains("--duration-ms 60000", arguments);
+        Assert.Contains("--gpu-index 1", arguments);
+        Assert.Contains("--logfile-suffix _b0123ABCD", arguments);
+    }
+
+    [Fact]
     public void Cancellation_Propagates()
     {
         using var process = StartWaitingProcess();

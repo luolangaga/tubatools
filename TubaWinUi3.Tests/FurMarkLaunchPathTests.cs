@@ -7,7 +7,7 @@ public sealed class FurMarkLaunchPathTests
     [Fact]
     public void ChineseUserProfile_FallsBackToPrivateAsciiDirectory()
     {
-        var root = Path.Combine(Path.GetTempPath(), "tuba-ascii-root-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(Path.GetTempPath(), "tuba-ascii-root-" + Guid.NewGuid().ToString("N")[..8]);
         Directory.CreateDirectory(root);
         try
         {
@@ -118,7 +118,9 @@ public sealed class FurMarkLaunchPathTests
     [Fact]
     public void AliasRoot_ReturnsPhysicalPathThroughParentJunction()
     {
-        var root = Path.Combine(Path.GetTempPath(), "tuba-physical-root-" + Guid.NewGuid().ToString("N"));
+        // Keep the randomized segment short: the alias root must also fit the longest benchmark
+        // log file name within the engine's 240-character safety budget.
+        var root = Path.Combine(Path.GetTempPath(), "p-" + Guid.NewGuid().ToString("N")[..8]);
         var physical = Path.Combine(root, "physical");
         Directory.CreateDirectory(physical);
         string? view = null;
@@ -160,7 +162,7 @@ public sealed class FurMarkLaunchPathTests
     [Fact]
     public void AsciiViewOfChineseDirectory_FallsBackToPhysicalAsciiRoot()
     {
-        var root = Path.Combine(Path.GetTempPath(), "tuba-ascii-view-" + Guid.NewGuid().ToString("N"));
+        var root = Path.Combine(Path.GetTempPath(), "tuba-ascii-view-" + Guid.NewGuid().ToString("N")[..8]);
         var physical = Path.Combine(root, "实际目录");
         Directory.CreateDirectory(physical);
         string? view = null;

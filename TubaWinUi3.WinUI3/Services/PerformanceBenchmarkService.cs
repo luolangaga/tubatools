@@ -250,7 +250,9 @@ public static class PerformanceBenchmarkService
 		gpu.GpuName = gpuName ?? "";
 		string furMarkExe = FindFurMarkExe()!;
 		if (furMarkExe == null) throw new InvalidOperationException("未找到 FurMark，请安装完整工具内核后重试。");
-		furMarkExe = FurMarkLaunchPath.Prepare(furMarkExe, Path.GetDirectoryName(furMarkExe)).ExePath;
+		var launch = FurMarkLaunchPath.Prepare(furMarkExe, Path.GetDirectoryName(furMarkExe));
+		furMarkExe = launch.ExePath;
+		string furMarkDir = launch.WorkingDirectory ?? Path.GetDirectoryName(furMarkExe)!;
 		progress?.Report(new BenchmarkProgress
 		{
 			Phase = "GPU",
@@ -258,13 +260,17 @@ public static class PerformanceBenchmarkService
 			Detail = "路径: " + furMarkExe,
 			Progress = 0.55
 		});
-		string furMarkDir = Path.GetDirectoryName(furMarkExe)!;
 		// FurMark queries and stress tests share the default log; isolate this run.
-		string logSuffix = "_tuba_bench_" + Guid.NewGuid().ToString("N");
-		string logFile = Path.Combine(furMarkDir, "_furmark_log" + logSuffix + ".txt");
-		int durationMs = durationSec * 1000;
-		// Keep the score dialog visible; close it 20 seconds after a complete result is available.
-		string arguments = "--demo furmark-vk --width 1920 --height 1080 --benchmark --duration-ms " + durationMs + " --gpu-index " + gpuIndex + " --vsync 0 --hpgfx 1 --print-render-speed --logfile-suffix " + logSuffix;
+		// 后缀必须短：FurMark 2.11 的引擎按固定 MAX_PATH 栈缓冲区拼日志路径，超长会栈溢出崩溃
+		// （0xC0000409，issue #287）。FurMarkLaunchPath.Prepare 同时保证目录本身放得下这个文件名。
+		string logSuffix = FurMarkBenchmarkLog.NewLogSuffix();
+		string logFileName = FurMarkBenchmarkLog.LogFileName(logSuffix);
+		string logFile = Path.Combine(furMarkDir, logFileName);
+		if (!FurMarkBenchmarkLog.FitsLegacyPath(furMarkDir, logFileName.Length))
+			throw new InvalidOperationException($"FurMark 日志路径过长（{logFile.Length} 字符）：{logFile}。请将工具内核安装到更短的路径后重试。");
+		// --no-score-box: FurMark 的分数框会让进程在跑完后继续无限渲染（--duration-ms /
+		// --max-time 都停不掉），加上它后引擎写完 [ Demo Quick Stats ] 就正常退出。
+		string arguments = BuildFurMarkBenchmarkArguments(durationSec, gpuIndex, logSuffix);
 		using var process = Process.Start(new ProcessStartInfo(furMarkExe, arguments)
 		{
 			WorkingDirectory = furMarkDir,
@@ -281,13 +287,17 @@ public static class PerformanceBenchmarkService
 			Progress = 0.57
 		});
 		GpuBenchmarkResult? measured = null;
-		FurMarkBenchmarkProcess.WaitForExit(process, TimeSpan.FromSeconds(durationSec + 90), ct,
+		// 等待自然退出（--no-score-box 正常几秒内就会退）；若引擎仍不退出，日志里出现完整成绩后再
+		// 宽限 3 秒收尾，避免额外干等；超时硬上限仍兜住引擎崩溃/卡死的情况。
+		bool forced = FurMarkBenchmarkProcess.WaitForExit(process, TimeSpan.FromSeconds(durationSec + 45), ct,
 			elapsed => progress?.Report(new BenchmarkProgress
 			{
 				Phase = "GPU", SubPhase = "FurMark",
 				Detail = $"FurMark 已运行 {elapsed.TotalSeconds:F0} 秒，等待成绩写入日志…",
 				Progress = 0.58
-			}));
+			}),
+			() => FurMarkBenchmarkLog.HasCompleteResult(logFile),
+			TimeSpan.FromSeconds(3));
 		ct.ThrowIfCancellationRequested();
 		string? readError = null;
 		for (int i = 0; measured is null && i < 20; i++)
@@ -304,12 +314,20 @@ public static class PerformanceBenchmarkService
 				}
 				readError = "日志中未找到完整的分数和帧率";
 			}
-			catch (IOException ex) { readError = ex.Message; }
-			catch (UnauthorizedAccessException ex) { readError = ex.Message; }
+			catch (IOException) { readError = "日志文件暂时无法读取"; }
+			catch (UnauthorizedAccessException) { readError = "没有权限读取 FurMark 日志"; }
 			if (i < 19) Task.Delay(500, ct).GetAwaiter().GetResult();
 		}
 		if (measured is null)
-			throw new InvalidOperationException($"FurMark 未取得有效成绩（退出码 {process.ExitCode}，运行 {sw.Elapsed.TotalSeconds:F1} 秒）：{readError}。日志：{logFile}");
+		{
+			// 退出码、日志是否存在、是否被超时杀掉分别给不同的可操作提示；不再直接透出
+			// FileNotFoundException 这种对用户无意义的异常文本（issue #287）。
+			string status = forced ? "已超时终止" : "进程已退出";
+			string reason = File.Exists(logFile) ? readError ?? "日志中未找到完整的分数和帧率" : "FurMark 没有写出日志文件";
+			string hint = DescribeFurMarkExit(process.ExitCode);
+			throw new InvalidOperationException(
+				$"FurMark 未取得有效成绩（{hint}，运行 {sw.Elapsed.TotalSeconds:F1} 秒，{status}）：{reason}。{FurMarkFailureAdvice(process.ExitCode)}日志：{logFile}");
+		}
 		gpu.FurMarkScore = measured.FurMarkScore;
 		gpu.MinFps = measured.MinFps;
 		gpu.AvgFps = measured.AvgFps;
@@ -331,6 +349,28 @@ public static class PerformanceBenchmarkService
 		gpu.Duration = sw.Elapsed;
 		return gpu;
 	}
+
+	internal static string BuildFurMarkBenchmarkArguments(int durationSec, int gpuIndex, string logSuffix) =>
+		"--demo furmark-vk --width 1920 --height 1080 --benchmark --duration-ms " + durationSec * 1000 +
+		" --gpu-index " + gpuIndex + " --vsync 0 --hpgfx 1 --print-render-speed --no-score-box --logfile-suffix " + logSuffix;
+
+	private static string DescribeFurMarkExit(int exitCode)
+	{
+		string hex = "0x" + unchecked((uint)exitCode).ToString("X8");
+		return exitCode switch
+		{
+			unchecked((int)0xC0000409) => hex + "（栈溢出，通常是日志路径过长）",
+			unchecked((int)0xC0000005) => hex + "（访问冲突，通常是日志路径过长）",
+			_ => "退出码 " + hex
+		};
+	}
+
+	private static string FurMarkFailureAdvice(int exitCode) => exitCode switch
+	{
+		unchecked((int)0xC0000409) or unchecked((int)0xC0000005) =>
+			"可尝试把工具内核安装到更短路径（如 C:\\Tools）后重试。",
+		_ => "可尝试手动打开 FurMark_GUI.exe 检查该显卡是否可用，或更新显卡驱动后重试。"
+	};
 
 	public static string? FindFurMarkExe()
 	{
