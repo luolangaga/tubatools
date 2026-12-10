@@ -27,7 +27,7 @@
     <CETCompat>false</CETCompat>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.9.3</Version>
+    <Version>1.9.4</Version>
     <SatelliteResourceLanguages>zh-Hans;zh-Hant;en</SatelliteResourceLanguages>
     <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**;artifacts\**;publish*\**;bin-verify\**</DefaultItemExcludes>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -233,6 +233,8 @@
     <PackageReference Include="System.Windows.Extensions" Version="10.0.13" />
     <PackageReference Include="System.Diagnostics.EventLog" Version="10.0.13" />
     <PackageReference Include="System.Management" Version="10.0.14" />
+    <!-- TaskPeek 任务管理器窗口的「服务」页用 ServiceController 读取/控制服务状态。 -->
+    <PackageReference Include="System.ServiceProcess.ServiceController" Version="10.0.13" />
     <PackageReference Include="System.Text.Encoding.CodePages" Version="10.0.0" />
 
     <!-- 内置工具彩色矢量图标（Assets/BuiltinIcons/*.svg）光栅化：界面走 WinUI 原生
