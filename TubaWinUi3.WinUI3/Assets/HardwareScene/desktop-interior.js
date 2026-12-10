@@ -81,10 +81,10 @@ function boardArtwork(){
  let seed=0x3ae03;
  const random=()=>((seed=(Math.imul(1664525,seed)+1013904223)>>>0)/4294967296);
  const base=c.createLinearGradient(0,0,W,H);
- base.addColorStop(0,'#252f36');base.addColorStop(.53,'#243132');base.addColorStop(1,'#263943');
+ base.addColorStop(0,'#eef1f4');base.addColorStop(.53,'#e9eef2');base.addColorStop(1,'#e6ecf1');
  c.fillStyle=base;c.fillRect(0,0,W,H);
  for(let i=0;i<6400;i++){
-  c.fillStyle=i%2?'rgba(151,167,163,.08)':'rgba(6,15,19,.12)';
+  c.fillStyle=i%2?'rgba(255,255,255,.5)':'rgba(120,140,158,.1)';
   c.fillRect(random()*W,random()*H,1+random(),1+random());
  }
  const trace=(coords,color,w=1.5)=>{
@@ -93,8 +93,8 @@ function boardArtwork(){
  };
  const via=(z,y,r=2.8)=>{
   const [x,v]=point(z,y);
-  c.fillStyle='#82785b';c.beginPath();c.arc(x,v,r,0,Math.PI*2);c.fill();
-  c.fillStyle='#222b30';c.beginPath();c.arc(x,v,r*.48,0,Math.PI*2);c.fill();
+  c.fillStyle='#dccb9f';c.beginPath();c.arc(x,v,r,0,Math.PI*2);c.fill();
+  c.fillStyle='#f3f5f7';c.beginPath();c.arc(x,v,r*.48,0,Math.PI*2);c.fill();
  };
  const pad=(z,y,w,h,color)=>{
   const [x,v]=point(z,y);c.fillStyle=color;c.fillRect(x-w/2,v-h/2,w,h);
@@ -102,29 +102,29 @@ function boardArtwork(){
  // Parallel buses fan out between the socket, memory, PCIe slots and chipset.
  for(let i=0;i<32;i++){
   const y=1.452+i*.016,z=-.101+i*.0018,shift=(i%8)*.009;
-  trace([[z,y],[z+.081+shift,y],[z+.119+shift,y-.038],[.301+(i%4)*.045,y-.038]],i%4?'#405052':'#566365',1.25);
+  trace([[z,y],[z+.081+shift,y],[z+.119+shift,y-.038],[.301+(i%4)*.045,y-.038]],i%4?'#c2ccd5':'#b3bfc9',1.25);
   via(.301+(i%4)*.045,y-.038,1.8);
  }
  for(let i=0;i<36;i++){
   const z=-.563+i*.0258,y=1.010+(i%8)*.023;
-  trace([[z,y],[z+.049,y-.049],[z+.049,.905+(i%4)*.011],[z+.093,.861+(i%4)*.011]],i%6?'#39494c':'#526365',1.3);
+  trace([[z,y],[z+.049,y-.049],[z+.049,.905+(i%4)*.011],[z+.093,.861+(i%4)*.011]],i%6?'#bfc9d2':'#b0bcc7',1.3);
   via(z+.093,.861+(i%4)*.011,2);
  }
  for(let i=0;i<18;i++){
   const y=.745+i*.076;
-  trace([[.552,y],[.499,y],[.430,y+.070],[.328-(i%4)*.05,y+.070]],'#4d5b5b',1.4);
+  trace([[.552,y],[.499,y],[.430,y+.070],[.328-(i%4)*.05,y+.070]],'#bcc7d0',1.4);
   via(.328-(i%4)*.05,y+.070,2.5);
  }
  for(let i=0;i<255;i++){
   const z=-.592+random()*1.146,y=.643+random()*1.498;
   if(i%4===0){
-   pad(z,y,5,2.4,'#7d806e');pad(z+.012,y,5,2.4,'#7d806e');pad(z+.006,y,4,2.4,'#1d252a');
+   pad(z,y,5,2.4,'#d9cba6');pad(z+.012,y,5,2.4,'#d9cba6');pad(z+.006,y,4,2.4,'#eef1f4');
   }else via(z,y,1.2+random()*1.1);
  }
- const ink='#818e8c';
+ const ink='#93a0ab';
  for(const [z,y,w,h] of [[-.225,1.732,.428,.455],[.257,1.746,.336,.638],[-.238,1.122,.602,.092],[-.087,.904,.550,.085],
    [.389,.917,.199,.259],[.225,1.342,.500,.089],[-.507,.745,.147,.107],[.463,.700,.150,.071]]){
-  const [x,v]=point(z-w/2,y+h/2);c.strokeStyle='#617374';c.lineWidth=1.4;c.strokeRect(x,v,w/BOARD_W*W,h/BOARD_H*H);
+  const [x,v]=point(z-w/2,y+h/2);c.strokeStyle='#bcc7d1';c.lineWidth=1.4;c.strokeRect(x,v,w/BOARD_W*W,h/BOARD_H*H);
  }
  c.font='11px monospace';c.fillStyle=ink;
  for(const [z,y,label] of [[-.35,1.445,'CPU SOCKET'],[.098,2.084,'DIMM A1   A2   B1   B2'],[-.542,1.271,'PCIe ×16'],[.130,1.285,'M.2  2280'],[-.424,.808,'PCIe ×4'],
@@ -532,12 +532,12 @@ function lowerBayHardware(g,m){
 export function desktopInterior(parent,{edge,trim,dark,aluminum,portBlue,accent,fanBlade},rotors,trails){
  const std=(color,metalness,roughness)=>new THREE.MeshStandardMaterial({color,metalness,roughness});
  const m={
-  edge,trim,dark,blue:portBlue,tin:aluminum,accent,caseBlade:fanBlade,rotors,trails,pcbEdge:std(0x415c52,.28,.59),
-  radiator:std(0x363e47,.40,.53),fin:std(0x8a969f,.64,.48),nickel:std(0x9f816c,.68,.45),
-  diffuser:new THREE.MeshStandardMaterial({color:0x85c6db,emissive:0x36768a,emissiveIntensity:.50,roughness:.43}),
-  fan:std(0x546574,.32,.53),gold:std(0xaa8f61,.56,.49),cableJacket:std(0x3c4c5b,.14,.71),
-  coating:std(0x292f38,.22,.64),stamped:std(0x52606d,.50,.49),satin:std(0x8b969f,.67,.38),
-  spring:std(0xa4adb0,.81,.33),poly:std(0x283440,.13,.53),soft:std(0x1c242f,.04,.77),gasket:std(0x374550,.06,.78),
+  edge,trim,dark,blue:portBlue,tin:aluminum,accent,caseBlade:fanBlade,rotors,trails,pcbEdge:std(0xcfe3d8,.28,.59),
+  radiator:std(0xc6e6d8,.40,.53),fin:std(0xeef2f6,.64,.48),nickel:std(0xf6d8c2,.68,.45),
+  diffuser:new THREE.MeshStandardMaterial({color:0xa9dcef,emissive:0x4a9db6,emissiveIntensity:.42,roughness:.43}),
+  fan:std(0xdfe8f1,.32,.53),gold:std(0xf0d9a6,.56,.49),cableJacket:std(0xf7d3bd,.14,.71),
+  coating:std(0xd9e1ea,.22,.64),stamped:std(0xe2e8ef,.50,.49),satin:std(0xf2f4f7,.67,.38),
+  spring:std(0xe6ecf2,.81,.33),poly:std(0xd8d5ef,.13,.53),soft:std(0xc0cfdf,.04,.77),gasket:std(0xd6dfe9,.06,.78),
  };
  shroud(parent,m);
  motherboard(parent,m);

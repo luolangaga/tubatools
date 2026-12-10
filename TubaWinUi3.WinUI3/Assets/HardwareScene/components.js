@@ -1,11 +1,13 @@
 import * as THREE from 'three';
 import { box as block, cylinder, batchStatic, impeller, panel, plate, roundedRect, roundHole, turned, cable } from './geometry.js';
 import { monitorBack } from './monitor-back.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { toonMaterial } from './toon.js';
+// Every part is authored here in the shared clay style; no downloaded models or textures.
 const cache=new Map();
-const loader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-function material(color,metalness=.15,roughness=.5){return new THREE.MeshStandardMaterial({color,metalness,roughness});}
+function material(color){
+ // Every part shares the scene's cel-shaded ramp; the call signature is kept for the builders.
+ return toonMaterial(color);
+}
 function label(g,text,w,h,x,y,z,color='#d8e8ed'){
  const c=document.createElement('canvas');c.width=256;c.height=96;
  const ctx=c.getContext('2d');ctx.fillStyle=color;ctx.font='600 58px Segoe UI, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
@@ -115,8 +117,8 @@ function flashPart(g,m){
  const top=roundedRect(1.145,.73,.059);roundHole(top,.041,-.454,.243);
  panel(g,top,.004,0,.274,0,material(0x293341,.12,.66),0,12).rotation.x=-Math.PI/2;
  cylinder(g,.030,.003,-.454,.269,-.243,black,24);
- label(g,'SPI FLASH',.878,.202,.042,.279,.012,'#abbac7');
- label(g,'SOIC  •  8',.547,.093,.038,.279,.188,'#8392a1');
+ label(g,'SPI FLASH',.878,.202,.042,.279,.012,'#24503f');
+ label(g,'SOIC  •  8',.547,.093,.038,.279,.188,'#3d6b58');
  smds(g,-1.148,.063,-.246,3,.178,black,metal);smds(g,.720,.063,.316,3,.163,black,metal);
  for(const x of [-.97,.969])for(const z of [-.32,-.16,.02,.18,.34])
   solderVia(g,x,.043,z,.013,metal,black);
@@ -140,8 +142,8 @@ function flashPart(g,m){
   plate(g,.212,.146,.018,.006,x,-.044,0,gold,.001,5);
   for(const z of [-.039,.039])plate(g,.160,.023,.005,.004,x,-.048,z,metal,0,5);
  }
- label(g,'U1',.254,.103,-.785,.046,-.51,'#9aafa3');
- label(g,'TP',.207,.103,.877,.046,.520,'#9aafa3');
+ label(g,'U1',.254,.103,-.785,.046,-.51,'#24503f');
+ label(g,'TP',.207,.103,.877,.046,.520,'#24503f');
 }
 function npuPart(g,m){
  const {pcb,metal,black,gold,traceInk,silk,blue}=m;
@@ -152,7 +154,7 @@ function npuPart(g,m){
  plate(g,1.250,1.094,.047,.040,0,.186,0,blue,.006,12);
  // Flat silicon markings: repeated logic blocks and bus lanes, with no raised tiles on the die.
  surfaceInk(g,1.147,.981,0,.214,0,c=>{
-  c.fillStyle='rgba(186,217,224,.34)';c.strokeStyle='rgba(185,220,232,.44)';c.lineWidth=1.2;
+  c.fillStyle='rgba(20,44,74,.26)';c.strokeStyle='rgba(20,44,74,.40)';c.lineWidth=1.2;
   for(let row=0;row<4;row++)for(let col=0;col<6;col++){
    const x=51+col*60,y=35+row*44;c.strokeRect(x,y,52,36);
    for(let i=0;i<5;i++)for(let j=0;j<3;j++)c.fillRect(x+5+i*8,y+4+j*10,5,6);
@@ -188,7 +190,7 @@ function npuPart(g,m){
   if(Math.max(Math.abs(x),Math.abs(z))>=8&&Math.abs(x)+Math.abs(z)<27)coords.push([x*.079,z*.079]);
  const bumps=new THREE.InstancedMesh(ballGeometry,metal,coords.length),matrix=new THREE.Matrix4();
  coords.forEach(([x,z],i)=>bumps.setMatrixAt(i,matrix.makeTranslation(x,-.076,z)));g.add(bumps);
- label(g,'NPU',.596,.165,0,.217,.030,'#dce6ee');
+ label(g,'NPU',.596,.165,0,.217,.030,'#173250');
 }
 function filletedProfile(points,r){
  const shape=new THREE.Shape();
@@ -272,6 +274,7 @@ function cpuPart(g,brand,m){
   plate(g,1.621,1.863,.158,.052,0,.102,0,metal,.018,14);
   plate(g,1.512,1.756,.144,.104,0,.171,0,metal,.032,14);
   label(g,'PROCESSOR',.867,.163,0,.257,0,'#415467');
+  label(g,'intel',.62,.19,0,.262,-.42,'#314253');
   for(const x of [-.779,.779])for(const z of [-.821,.821])solderVia(g,x,.058,z,.015,traceInk,black);
  }
  const pinOne=new THREE.Shape();pinOne.moveTo(0,0);pinOne.lineTo(.100,0);pinOne.lineTo(0,.100);pinOne.closePath();
@@ -339,8 +342,8 @@ function wirelessPart(g,m){
  for(const z of [.835,.976])smds(g,-.847,.054,z,9,.211,black,metal);
  for(const x of [-1.024,1.024])for(let i=0;i<10;i++)solderVia(g,x,.036,-.658+i*.154,.015,metal,black);
  for(let i=0;i<12;i++)solderVia(g,-.926+i*.163,.036,-.838,.010,gold,black);
- label(g,'MAIN',.278,.103,-.711,.039,-1.201,'#aabcae');
- label(g,'AUX',.243,.103,.711,.039,-1.201,'#aabcae');
+ label(g,'MAIN',.278,.103,-.711,.039,-1.201,'#24503f');
+ label(g,'AUX',.243,.103,.711,.039,-1.201,'#24503f');
  for(const x of [-.685,.685])for(const z of [-.601,.460])
   cylinder(g,.022,.002,x,.171,z,metal,14);
  for(const x of [-.918,.918])for(let i=0;i<5;i++){
@@ -508,10 +511,10 @@ function audioPart(g,m){
  }
  plate(g,.353,.198,.019,.047,1.335,.062,.583,black,.003,6);
  for(let i=0;i<10;i++)if(i!==8)block(g,.026,.084,.026,1.210+(i%5)*.061,.120,.544+Math.floor(i/5)*.078,gold,.0015);
- label(g,'F_AUDIO',.335,.092,1.325,.038,.744,'#a6b6ac');
+ label(g,'F_AUDIO',.335,.092,1.325,.038,.744,'#24503f');
  label(g,'AUDIO CODEC',.689,.16,-.391,.151,-.196,'#b4c1ce');
 }
-function memoryFallback(g,m){
+function memoryPart(g,m){
  const {pcb,metal,black,gold,traceInk}=m;
  outline(g,[[-2,-.535],[2,-.535],[2,.471],[1.93,.471],[1.93,.553],[.392,.553],[.392,.433],[.248,.433],[.248,.553],[-1.93,.553],[-1.93,.471],[-2,.471]],.058,pcb);
  for(const side of [-1,1]){
@@ -535,9 +538,9 @@ function memoryFallback(g,m){
   for(let j=0;j<4;j++)solderVia(g,x+j*.038,.032,-.368,.010,gold,black);
   label(g,'DRAM',.211,.078,x-.083,.103,-.08,'#a2b0b5');
  }
- label(g,'DIMM',.312,.105,.059,.034,-.344,'#a2bcb3');
+ label(g,'DIMM',.312,.105,.059,.034,-.344,'#24503f');
 }
-function storageFallback(g,m){
+function storagePart(g,m){
  const {pcb,metal,black,gold,traceInk,silk}=m;
  const s=new THREE.Shape();
  s.moveTo(-1.95,-.536);s.lineTo(1.95,-.536);s.lineTo(1.95,.263);s.lineTo(1.723,.263);s.lineTo(1.723,.352);
@@ -562,8 +565,8 @@ function storageFallback(g,m){
  for(const [x,s] of [[-1.261,'NAND'],[-.461,'NAND'],[.291,'CACHE']])label(g,s,.346,.090,x,.125,-.021,'#8797a2');
  for(let i=0;i<7;i++)trace(g,[[.47+i*.055,.385],[.515+i*.052,.410],[.82+i*.049,.410]],.035,.008,traceInk);
 }
-function gpuFallback(g,m){
- const {pcb,metal,black,gold,blue}=m,back=material(0x343f4e,.44,.46),accent=material(0x56718a,.55,.36);
+function gpuPart(g,m){
+ const {pcb,metal,black,gold,blue}=m,back=material(0xd3dbe4,.44,.46),accent=material(0x9bc4e6,.55,.36);
  plate(g,3.02,1.52,.069,.061,-.45,.026,0,pcb,.006,10);
  const rear=roundedRect(3.90,1.51,.092);
  for(let i=0;i<8;i++)rear.holes.push(roundedRect(.035,.399,.016,1.209+i*.079,0,new THREE.Path()));
@@ -597,7 +600,7 @@ function gpuFallback(g,m){
  for(let i=0;i<4;i++)for(let j=0;j<2;j++)block(g,.037,.031,.004,.973+i*.087,.108+j*.051,-.873,gold);
  fan.dispose();
 }
-function boardFallback(g,m){
+function boardPart(g,m){
  const {pcb,metal,black,gold,blue,traceInk}=m;
  const base=roundedRect(3.47,3.42,.061);
  for(const x of [-1.56,1.56])for(const z of [-1.53,1.53])roundHole(base,.049,x,z);
@@ -640,90 +643,31 @@ function boardFallback(g,m){
  cylinder(g,.131,.003,.673,.082,.344,black,30);
  label(g,'+',.120,.095,.673,.085,.344,'#bec7c9');
 }
-function original(kind,brand,screenTexture){
- const g=new THREE.Group(),m={pcb:material(0x214440,.18,.62),metal:material(0xa7b5c2,.66,.34),
-  black:material(0x18202a,.13,.62),gold:material(0xc3a364,.60,.39),blue:material(0x365d80,.50,.37),
-  traceInk:material(0x3f6359,.30,.56),silk:material(0x94a6ab,.02,.74)};
+function buildPart(kind,brand,screenTexture){
+ const g=new THREE.Group(),m={pcb:material(0xcfe6da,.18,.62),metal:material(0xe9edf1,.66,.34),
+  black:material(0xbcc7d4,.13,.62),gold:material(0xf0d9a6,.60,.39),blue:material(0xa6c9e8,.50,.37),
+  traceInk:material(0xa6c6ba,.30,.56),silk:material(0x7f8e9c,.02,.74)};
  if(kind==='显示器'||kind==='系统')monitorPart(g,screenTexture,m);
  else if(kind==='BIOS')flashPart(g,m);
  else if(kind==='NPU')npuPart(g,m);
  else if(kind==='处理器')cpuPart(g,brand,m);
- else if(kind==='内存')memoryFallback(g,m);
- else if(kind==='硬盘')storageFallback(g,m);
+ else if(kind==='内存')memoryPart(g,m);
+ else if(kind==='硬盘')storagePart(g,m);
  else if(kind==='电池')batteryPart(g,m);
- else if(kind==='显卡')gpuFallback(g,m);
+ else if(kind==='显卡')gpuPart(g,m);
  else if(kind==='网卡')wirelessPart(g,m);
  else if(kind==='声卡')audioPart(g,m);
- else boardFallback(g,m);
+ else boardPart(g,m);
  batchStatic(g);return g;
 }
 function normalize(root){const bounds=new THREE.Box3().setFromObject(root);const center=bounds.getCenter(new THREE.Vector3());const size=bounds.getSize(new THREE.Vector3());root.position.sub(center);const wrapper=new THREE.Group();wrapper.add(root);wrapper.scale.setScalar(4.1/Math.max(size.x,size.y,size.z));const result=new THREE.Group();result.add(wrapper);return result;}
-function addDimmContacts(result){
- // The supplied DIMM has the connector shape but no plated-finger detail.
- // Project the contacts onto that asset's PCB, leaving its keying notch clear.
- let board;
- result.traverse(o=>{if(o.isMesh&&o.name.includes('Cardea_Diff'))board=o;});
- if(!board)return;
- result.updateMatrixWorld(true);
- const bounds=new THREE.Box3().setFromObject(board),ray=new THREE.Raycaster(),z=bounds.max.z-.044;
- const contact=material(0xc9a65b,.56,.4);
- for(let i=0;i<62;i++)for(const face of [-1,1]){
-  const x=THREE.MathUtils.lerp(bounds.min.x+.11,bounds.max.x-.11,i/61);
-  ray.ray.origin.set(x,face,z);ray.ray.direction.set(0,-face,0);
-  const hit=ray.intersectObject(board,false)[0];
-  if(hit)block(result,.038,.004,.068,x,hit.point.y+face*.003,z,contact);
- }
- batchStatic(result);
-}
 export async function hardwareComponent(kind,brand,screenTexture){
+ // Every part is generated locally in the shared clay style; nothing is downloaded or decoded.
  const key=`${kind}:${brand||''}:${['显示器','系统'].includes(kind)?screenTexture?.uuid||'default':''}`;
  if(!cache.has(key))cache.set(key,(async()=>{
-  const file=kind==='处理器'?(brand==='intel'?'cpu':null):({'内存':'ram','显卡':'gpu','硬盘':'storage','主板':'motherboard'})[kind];
-  let root,source='procedural';
-  if(file){try{
-   root=(await loader.loadAsync(`models/${file}.glb`)).scene;
-   if(kind==='显卡'){
-    root.rotateZ(Math.PI/2);
-    // Both pivot nodes in this GLB have a local Z axis through the hub.
-    for(const [name,rate] of [['fan',-8],['fan_2',8]]){
-     const pivot=root.getObjectByName(name);
-     if(pivot)pivot.userData.focusSpin=rate;
-    }
-   }
-   if(kind==='内存'){
-    root.rotateX(Math.PI/2);root.rotateY(Math.PI/2);
-    // Present the keyed connector edge toward the viewer, with the light bar behind it.
-    root.rotateOnWorldAxis(new THREE.Vector3(0,1,0),Math.PI);
-   }
-   let hasTexture=false;
-   const materials=new Set();
-   root.traverse(node=>{if(node.isMesh)for(const m of Array.isArray(node.material)?node.material:[node.material])materials.add(m);});
-   const minRoughness={cpu:.38,gpu:.43,ram:.38,storage:.54,motherboard:.38}[file];
-   for(const m of materials){
-    if(m.map){hasTexture=true;m.map.anisotropy=4;}
-    m.roughness=Math.max(minRoughness,m.roughness);
-    m.envMapIntensity=file==='storage' ? .45 : .68;
-    if(m.emissive&&!m.emissiveMap)m.emissive.setHex(0);
-    if(file==='ram'&&m.name==='Case'){
-     m.color.setHex(0x343e4b);m.metalness=.25;m.roughness=.62;
-    }
-    if(file==='ram'&&m.name==='Cardea_Diff')m.color.setHex(0x32534c);
-    if(file==='ram'&&m.name==='ASUS_Emissive_WhiteMaterial'){
-     m.color.setHex(0xb5d4e4);m.emissive.setHex(0x33586f);m.emissiveIntensity=.28;
-    }
-   }
-   // The bundled DIMM has material colors, not image textures; it is valid without a map.
-   if(['cpu','gpu','storage'].includes(file)&&!hasTexture)throw new Error('No component textures loaded: '+file);
-   source=file;
-  }catch(error){console.warn('Hardware component fallback',file,error);root=original(kind,brand,screenTexture);}}
-  else root=original(kind,brand,screenTexture);
-  const result=normalize(root);
-  if(source==='ram')addDimmContacts(result);
-  if(source==='cpu'&&brand==='intel'){
-   const bounds=new THREE.Box3().setFromObject(result);
-   label(result,'intel',.87,.27,0,bounds.max.y+.012,-.12,'#314253');
-  }
-  result.userData={source,brand:brand||'generic'};return result;
+  const result=normalize(buildPart(kind,brand,screenTexture));
+  result.userData={source:'procedural',brand:brand||'generic'};
+  return result;
  })());
  return (await cache.get(key)).clone(true);
 }

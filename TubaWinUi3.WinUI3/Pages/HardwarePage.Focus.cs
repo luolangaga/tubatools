@@ -161,26 +161,11 @@ public sealed partial class HardwarePage
             (state.Details.Count == 0 ? state.Summary : string.Join(Environment.NewLine, state.Details.Select(item => $"{item.DisplayLabel}：{item.Value}"))));
         actions.Children.Add(copy);
         Grid.SetColumn(actions, 1); top.Children.Add(actions); root.Children.Add(top);
-        // 补充下来的内容：读取提示、模型出处、详细参数——与标题区分离，整体淡入。
+        // 补充下来的内容：读取提示、详细参数——与标题区分离，整体淡入。
         var supplementary = new StackPanel { Spacing = 14 };
         state.Hint = new TextBlock { Text = LocalizationService.L("Hw_FocusLoading", "正在读取详细参数…"), TextWrapping = TextWrapping.Wrap,
             Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] };
         supplementary.Children.Add(state.Hint);
-        if (HardwareModelCredit(state.Label, state.Summary) is { } credit)
-        {
-            var attribution = new TextBlock { TextWrapping = TextWrapping.Wrap,
-                Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
-                Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] };
-            attribution.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = LocalizationService.L("Hw_ModelCredit", "示意模型：") });
-            var author = new Microsoft.UI.Xaml.Documents.Hyperlink { NavigateUri = new Uri(credit.Source) };
-            author.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = credit.Author });
-            attribution.Inlines.Add(author);
-            attribution.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = " · " });
-            var license = new Microsoft.UI.Xaml.Documents.Hyperlink { NavigateUri = new Uri("https://creativecommons.org/licenses/by/4.0/") };
-            license.Inlines.Add(new Microsoft.UI.Xaml.Documents.Run { Text = "CC BY 4.0" });
-            attribution.Inlines.Add(license);
-            supplementary.Children.Add(attribution);
-        }
         state.Rows = new StackPanel { Spacing = 14 };
         supplementary.Children.Add(state.Rows);
         var scroller = new ScrollViewer { Content = supplementary, VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
@@ -318,16 +303,6 @@ public sealed partial class HardwarePage
     }
 
     private void UpdateFocusHint(string message) => SettingsStyleSource.Text = message;
-
-    private static (string Author, string Source)? HardwareModelCredit(string label, string summary) => label switch
-    {
-        "处理器" when HardwareInfoService.DetectCpuBrand(summary) == "intel" => ("apleesee", "https://sketchfab.com/3d-models/pc-cpu-processor-efb6b95b255c4a37a9661df178ea3bb3"),
-        "显卡" => ("_surovic_", "https://sketchfab.com/3d-models/geforce-rtx-3080-graphics-card-8b947ee1bf7a4e3d8ffa1c24893ac160"),
-        "内存" => ("Nouraiz", "https://sketchfab.com/3d-models/corsairn-vengeance-rgb-pro-9b163c4d5ad34edca58488500b5f4daf"),
-        "硬盘" => ("lime.ball.animations", "https://sketchfab.com/3d-models/m2-nvme-ssd-samsung-990-pro-1tb-3d-model-41b7bfda7eab40f8b13330913fd66fc2"),
-        "主板" => ("MUSHROOM_BUILDS", "https://sketchfab.com/3d-models/asus-strix-b-550-f-gaming-motherboard-realistic-3eba5f45bed74fbeb2647de38047000f"),
-        _ => null
-    };
 
     private void HardwareFocusOutside_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
