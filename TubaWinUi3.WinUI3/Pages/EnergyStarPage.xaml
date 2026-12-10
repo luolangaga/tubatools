@@ -24,7 +24,7 @@
         <controls:ToolPageHeader ToolId="energy-star"
             x:Name="PageHeader"
             Grid.Row="0"
-            Title="后台节流省电神器"
+            Title="省电神器"
             Glyph="&#xE83F;">
             <controls:ToolPageHeader.Actions>
                 <Border x:Name="StatusBadge" Style="{StaticResource StatusPillStyle}" VerticalAlignment="Center">
