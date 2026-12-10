@@ -14,6 +14,9 @@ public static class PluginManager
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
     private static readonly Dictionary<string, PluginLoadContext> Loaded = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>本次会话真正加载进进程的插件版本（按包 Id）。更新只换磁盘文件，不热换程序集，
+    /// 所以它可能落后于安装记录——插件页靠这个差值显示「重启后生效」，而不是误报「打开」。</summary>
+    private static readonly ConcurrentDictionary<string, string> LoadedVersions = new(StringComparer.OrdinalIgnoreCase);
     // 已打开的旧工具可继续使用原上下文；新注册指向新版本，不强制卸载正在执行的代码。
     private static readonly List<PluginLoadContext> Retired = [];
     private static readonly Dictionary<string, StartupRegistration> Startups = new(StringComparer.OrdinalIgnoreCase);
@@ -30,6 +33,9 @@ public static class PluginManager
     private static string StatePath => Path.Combine(Root, "installed.json");
     public static string? GetError(string id) => Errors.GetValueOrDefault(id);
     public static bool IsLoaded(string id) => Loaded.ContainsKey(id);
+
+    /// <summary>本次会话已加载的插件版本；未加载（或加载失败）时为 null。</summary>
+    public static string? GetLoadedVersion(string id) => LoadedVersions.GetValueOrDefault(id);
 
     /// <summary>插件是否注册了「打开」入口（不区分本次是否加载）。</summary>
     internal static bool HasOpenEntry(string id) => Opens.ContainsKey(id);
@@ -306,6 +312,7 @@ public static class PluginManager
             BuiltinIconService.ResetCache();
             if (Loaded.TryGetValue(plugin.Id, out var previous)) Retired.Add(previous);
             Loaded[plugin.Id] = context;
+            LoadedVersions[plugin.Id] = plugin.Version;
             if (entry is IPluginStartup startup) Startups[plugin.Id] = new(startup, manifest, root, plugin.Version);
             else Startups.Remove(plugin.Id);
             Errors.Remove(plugin.Id);

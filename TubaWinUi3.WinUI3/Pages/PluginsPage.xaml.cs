@@ -255,7 +255,7 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
             var action = Describe(package, installed);
             var key = PackageKey(package);
             var button = new Button { Content = ActionLabel(action), IsEnabled = action is not PluginAction.Installed };
-            if (action is PluginAction.Install or PluginAction.Update)
+            if (action is PluginAction.Install or PluginAction.Update or PluginAction.Restart)
                 button.Style = (Style)Resources["PluginInstallButton"];
             else if (action == PluginAction.Open)
             {
@@ -289,24 +289,20 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
         UpdateEmptyState();
     }
 
-    /// <summary>插件卡片右侧按钮的三种形态：安装/更新 = 强调色，打开 = 绿色，已安装 = 灰色不可点。</summary>
-    private enum PluginAction { Install, Update, Open, Installed }
-
     /// <summary>
     /// 插件注册了「打开」入口（SDK 2.2 可选）后按钮变成绿色「打开」；没有注册的旧插件仍显示「已安装」。
     /// 只在本次会话真正加载成功时才算可用，否则点了没反应比不可点更糟。
+    /// 判断顺序（更新优先于打开）由 <see cref="PluginActionPlanner"/> 统一负责，卡片按钮与点击处理必须共用。
     /// </summary>
-    private static PluginAction Describe(PluginPackage package, InstalledPlugin? installed)
-    {
-        if (installed is null) return PluginAction.Install;
-        if (CompareVersions(package.Version, installed.Version) > 0) return PluginAction.Update;
-        return PluginManager.CanOpen(package.Id) ? PluginAction.Open : PluginAction.Installed;
-    }
+    private static PluginAction Describe(PluginPackage package, InstalledPlugin? installed) =>
+        PluginActionPlanner.Decide(package.Version, installed?.Version,
+            PluginManager.CanOpen(package.Id), PluginManager.GetLoadedVersion(package.Id));
 
     private static string ActionLabel(PluginAction action) => action switch
     {
         PluginAction.Install => L("InstallAction", "安装"),
         PluginAction.Update => L("UpdateAction", "更新"),
+        PluginAction.Restart => L("RestartToApply", "重启后生效"),
         PluginAction.Open => L("OpenAction", "打开"),
         _ => L("AlreadyInstalled", "已安装")
     };
@@ -314,6 +310,7 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
     private static string? ActionBadge(PluginAction action) => action switch
     {
         PluginAction.Update => L("UpdateAvailable", "可更新"),
+        PluginAction.Restart => L("PendingRestart", "待重启"),
         PluginAction.Install => null,
         _ => L("AlreadyInstalled", "已安装")
     };
@@ -1091,6 +1088,7 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
         {
             PluginAction.Open => "\uE8E5",
             PluginAction.Installed => "\uE73E",
+            PluginAction.Restart => "\uE72C",
             _ => "\uE896"
         };
         var open = action == PluginAction.Open;
@@ -1317,10 +1315,31 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
     {
         if (_selectedPackage is null || _detailBusy || _busy) return;
         var package = _selectedPackage;
-        // 注册了「打开」入口的插件，这个按钮此时就是「打开」：执行插件代码，不再走安装流程。
-        if (PluginManager.CanOpen(package.Id))
+        // 先按「当前真实安装记录」重新判定，不能用可能过期的 _selectedInstalled：
+        // 有更新时按钮就是「更新」，必须走安装流程；只有按钮确实是「打开」时才执行插件代码。
+        var installed = PluginManager.GetInstalled()
+            .FirstOrDefault(p => p.Id.Equals(package.Id, StringComparison.OrdinalIgnoreCase));
+        var action = Describe(package, installed);
+        if (action == PluginAction.Restart)
         {
+            // 新版本已经在磁盘上，但本次会话跑的还是旧程序集：不重复下载，只提示重启生效。
+            _selectedInstalled = installed;
+            UpdateDetailInstallState(package, installed);
+            DetailStatus.Severity = InfoBarSeverity.Informational;
+            DetailStatus.Message = L("RestartToApplyNotice", "新版本已安装，重启工具箱后生效。");
+            DetailStatus.IsOpen = true;
+            return;
+        }
+        if (action == PluginAction.Open)
+        {
+            _selectedInstalled = installed;
             await OpenPluginAsync(package.Id, DetailStatus);
+            return;
+        }
+        if (action == PluginAction.Installed)
+        {
+            _selectedInstalled = installed;
+            UpdateDetailInstallState(package, installed);
             return;
         }
         SetDetailBusy(true);
@@ -1417,31 +1436,4 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
         return new SolidColorBrush(Microsoft.UI.Colors.Transparent);
     }
 
-    /// <summary>NuGet 版本比较：数字段逐段比较，正式版高于预发布版。</summary>
-    private static int CompareVersions(string left, string right)
-    {
-        var (leftNumbers, leftPrerelease) = SplitVersion(left);
-        var (rightNumbers, rightPrerelease) = SplitVersion(right);
-        int count = Math.Max(leftNumbers.Length, rightNumbers.Length);
-        for (int i = 0; i < count; i++)
-        {
-            int a = i < leftNumbers.Length ? leftNumbers[i] : 0;
-            int b = i < rightNumbers.Length ? rightNumbers[i] : 0;
-            if (a != b) return a.CompareTo(b);
-        }
-        if (leftPrerelease.Length == 0 && rightPrerelease.Length > 0) return 1;
-        if (leftPrerelease.Length > 0 && rightPrerelease.Length == 0) return -1;
-        return string.Compare(leftPrerelease, rightPrerelease, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static (int[] Numbers, string Prerelease) SplitVersion(string version)
-    {
-        var core = version.Split('+')[0];
-        int dash = core.IndexOf('-');
-        var numbers = dash >= 0 ? core[..dash] : core;
-        var prerelease = dash >= 0 ? core[(dash + 1)..] : "";
-        var parts = numbers.Split('.', StringSplitOptions.RemoveEmptyEntries)
-            .Select(p => int.TryParse(p, out var n) ? n : 0).ToArray();
-        return (parts, prerelease);
-    }
 }
