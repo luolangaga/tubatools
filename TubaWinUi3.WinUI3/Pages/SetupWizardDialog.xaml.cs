@@ -113,7 +113,7 @@ public sealed partial class SetupWizardDialog : ContentDialog
             }
             else AppSettings.Set("SetupCompleted", true);
         }
-        finally { UpdateSearchState(); deferral.Complete(); }
+        finally { UpdateSearchState(); ContentDialogDeferral.CompleteSafely(deferral); }
     }
 
     private void OnSecondaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)

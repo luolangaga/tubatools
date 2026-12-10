@@ -49,7 +49,7 @@ public sealed partial class ToolDownloadDialog : ContentDialog
         }
         finally
         {
-            try { deferral.Complete(); } catch { }
+            ContentDialogDeferral.CompleteSafely(deferral);
         }
     }
 
