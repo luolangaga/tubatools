@@ -154,6 +154,8 @@ public sealed partial class MainWindow : Window
 
         ApplyNavigationIcons();
         Services.StartupTiming.Mark("MW: NavIcons done");
+        // 设置页「菜单栏显示 AI 助手」可能已关闭：首帧前就隐藏，避免侧栏闪一下再消失。
+        ApplyAiAssistantNavVisibility();
         Services.IconThemeService.Changed += ApplyNavigationIcons;
         NavView.ActualThemeChanged += NavigationThemeChanged;
         NavView.Loaded += PluginNavigationLoaded;
@@ -384,6 +386,14 @@ public sealed partial class MainWindow : Window
         // 设置页切「多标签页」开关后立即生效，不需要重启
         else if (key == TabsEnabledSettingKey)
             DispatcherQueue.TryEnqueue(() => ApplyTabsEnabled(AppSettings.GetBool(TabsEnabledSettingKey, TabsEnabledDefault)));
+        // 设置页切「菜单栏显示 AI 助手」后立即生效；先重放插件导航定制，
+        // 定制读取失败时再用同一套总开关判据兜底。
+        else if (key == AiAssistantNavHiddenSettingKey)
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                TryApplyPluginNavigationCustomization();
+                ApplyAiAssistantNavVisibility();
+            });
     }
 
     private void ApplyBackground()
@@ -628,6 +638,24 @@ public sealed partial class MainWindow : Window
     {
         _exitRequested = true;
         Close();
+    }
+
+    /// <summary>
+    /// 任务管理器「切换到进程」后按设置最小化自身窗口，避免挡住目标窗口。
+    /// 设置键与 TaskPeek 的「最小化时隐藏」一致（TaskMgr_MinimizeOnUse）。
+    /// </summary>
+    internal void MinimizeForUseIfEnabled()
+    {
+        if (!AppSettings.GetBool("TaskMgr_MinimizeOnUse")) return;
+        try
+        {
+            if (AppWindow.Presenter is Microsoft.UI.Windowing.OverlappedPresenter presenter)
+                presenter.Minimize();
+        }
+        catch
+        {
+            // 窗口正在关闭/全屏切换时 Presenter 可能短暂不可用，忽略。
+        }
     }
 
     private void MainWindow_Closed(object sender, WindowEventArgs args)
@@ -948,6 +976,8 @@ public sealed partial class MainWindow : Window
                 NavFrame.Navigate(typeof(DashboardPage), "favorites");
                 break;
             case "hardware":
+                // 侧栏「硬件信息」仍进工具箱自己的硬件页（页内「详细信息」按钮再开独立窗口），
+                // 避免点侧栏就弹出一个和主界面内容重复的任务管理器窗口。
                 NavFrame.Navigate(typeof(HardwarePage));
                 break;
             case "builtin":

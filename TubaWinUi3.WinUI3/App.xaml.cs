@@ -23,6 +23,12 @@ public partial class App : Application
     /// <summary>本次启动是「登录自启 + 隐藏界面」：不弹向导、不弹引导、不显示主窗口。</summary>
     internal static bool IsHiddenStartup { get; private set; }
 
+    /// <summary>
+    /// 本次启动来自系统任务管理器接管（IFEO 劫持 taskmgr.exe）：
+    /// 不显示工具箱主窗口，直接打开「详细信息」独立窗口。
+    /// </summary>
+    internal static bool IsTaskManagerLaunch { get; private set; }
+
     private static bool _exiting;
 
     /// <summary>是否已进入退出流程（托盘「退出」等明确退出请求）——窗口关闭拦截据此放行，不再隐藏到托盘。</summary>
@@ -242,6 +248,10 @@ public partial class App : Application
         // 流氓软件的克星「安全增强菜单 - 复制完整路径」配方通过 --copy-path <路径>
         // 唤醒本程序复制路径到剪贴板（后台模式，不显示主窗口）。
         var cmdLine = Environment.GetCommandLineArgs();
+
+        // 系统任务管理器接管（IFEO）：Ctrl+Shift+Esc 等入口拉起本程序时，
+        // 不先显示工具箱主窗再跳转，直接打开「详细信息」独立窗口。
+        IsTaskManagerLaunch = Services.TaskManagerReplacementService.IsTaskManagerLaunch(cmdLine);
 
         // 登录自启：便携版由计划任务传 --autostart；商店版由 StartupTask 激活。
         // 只有「自启 + 用户选择隐藏」才隐藏窗口；手动双击永远显示主界面。
@@ -474,11 +484,12 @@ public partial class App : Application
         Services.StartupTiming.Mark("before MainWindow");
         _window = new MainWindow();
         Services.StartupTiming.Mark("MainWindow constructed");
-        if (IsHiddenStartup)
+        if (IsHiddenStartup || IsTaskManagerLaunch)
         {
             // 登录自启 + 隐藏界面 = 原生后台启动：WinUI 窗口在 Activate 之前不会显示，
             // 这里索性不 Activate，直接注册托盘入口。旧写法「先 Activate 再 Hide」会让窗口
             // 在登录时亮一下再收起（闪屏），这里从根上不产生首帧。
+            // 任务管理器接管同理：只呈现「详细信息」独立窗口，工具箱主窗留在托盘。
             _window.StartHidden();
             Services.StartupTiming.Mark("started hidden (window never shown)");
         }
@@ -487,7 +498,7 @@ public partial class App : Application
             _window.Activate();
             Services.StartupTiming.Mark("Activate called");
         }
-        if (Services.StartupTiming.IsEnabled && !IsHiddenStartup && _window.Content is FrameworkElement timingRoot)
+        if (Services.StartupTiming.IsEnabled && !IsHiddenStartup && !IsTaskManagerLaunch && _window.Content is FrameworkElement timingRoot)
         {
             void OnFirstFrameLoaded(object s, RoutedEventArgs e)
             {
@@ -644,6 +655,22 @@ public partial class App : Application
                 if (!string.IsNullOrWhiteSpace(intent.Arg))
                     _window?.NavigateToToolPage(typeof(Pages.FileLockPage), intent.Arg);
                 break;
+
+            case LaunchIntentKind.TaskManagerDetails:
+            {
+                // 系统任务管理器接管：直接打开「详细信息」独立窗口（与 TaskPeek 同一套界面），
+                // 不先显示工具箱主窗再跳转。若本次进程就是被 taskmgr.exe 拉起的，
+                // 关闭该窗口即退出，行为与系统任务管理器一致。
+                var details = TaskManagerWindow.ShowOrActivate();
+                if (details is not null && IsTaskManagerLaunch)
+                {
+                    details.Closed += (_, _) =>
+                    {
+                        if (!IsExiting) RequestExit();
+                    };
+                }
+                break;
+            }
         }
     }
 
@@ -658,6 +685,13 @@ public partial class App : Application
 
         try
         {
+            // 任务管理器接管：只打开/激活「详细信息」窗口，不把工具箱主窗叫到前台。
+            if (intent.Kind == LaunchIntentKind.TaskManagerDetails)
+            {
+                ApplyLaunchIntent(intent);
+                return;
+            }
+
             window.ActivateFromExternal();
             if (intent.Kind != LaunchIntentKind.Normal)
                 ApplyLaunchIntent(intent);
@@ -1042,7 +1076,8 @@ public partial class App : Application
         try
         {
             // 登录自启 + 隐藏界面时绝不弹首次设置向导：窗口不可见，弹窗等于卡住后台。
-            if (!IsHiddenStartup && AppSettings.Get("SetupCompleted") == null)
+            // 任务管理器接管同理：用户要的是任务管理器，不是配置向导。
+            if (!IsHiddenStartup && !IsTaskManagerLaunch && AppSettings.Get("SetupCompleted") == null)
             {
                 // 等待主窗口内容挂载（XamlRoot 就绪）后再显示向导：
                 // Activate() 返回时 XAML 树可能尚未挂载，直接 ShowAsync 会因
@@ -1074,7 +1109,7 @@ public partial class App : Application
 
         if (RuntimeHelper.IsPackagedContext)
         {
-            if (!IsHiddenStartup && !ToolsBundleService.IsToolsBundleReady())
+            if (!IsHiddenStartup && !IsTaskManagerLaunch && !ToolsBundleService.IsToolsBundleReady())
             {
                 await ShowToolsBundleDownloadDialogAsync();
             }

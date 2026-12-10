@@ -192,6 +192,12 @@
   <data name="Settings_Tabs_Desc" xml:space="preserve">
     <value>Show Explorer-style tabs in the title bar so several pages can stay open at once. Turn off to keep a single page.</value>
   </data>
+  <data name="Settings_AiAssistantNav_Title" xml:space="preserve">
+    <value>Show AI assistant in the menu</value>
+  </data>
+  <data name="Settings_AiAssistantNav_Desc" xml:space="preserve">
+    <value>Turn off to hide the AI assistant entry from the navigation menu (sidebar, top bar and icon rail). The AI component stays installed; turn it back on to restore the entry.</value>
+  </data>
   <data name="MainWindow_BuiltinToolFallback" xml:space="preserve">
     <value>Built-in Tool</value>
   </data>
@@ -659,6 +665,20 @@
   </data>
   <data name="UpdateBanner_LaunchFailedReason" xml:space="preserve">
     <value>The update package could not be started.</value>
+  </data>
+  <data name="UpdateBanner_Unverifiable" xml:space="preserve">
+    <value>Cannot verify update: the official release source is unreachable. Check your network and retry.</value>
+  </data>
+  <data name="UpdateBanner_UnverifiableTitle" xml:space="preserve">
+    <value>Cannot Verify Update File</value>
+  </data>
+  <data name="UpdateBanner_UnverifiableMessage" xml:space="preserve">
+    <value>The official release source could not be reached, so the verification information is unavailable and this update cannot be installed.
+
+The file is not corrupted and can be kept; this is usually just a network or proxy problem reaching the release source. Check your connection and retry.</value>
+  </data>
+  <data name="UpdateBanner_UnverifiableRetry" xml:space="preserve">
+    <value>Retry</value>
   </data>
 
   <!-- Category display names (keyed by the physical Tools/ folder name or built-in category name; value is display-only) -->
@@ -2100,7 +2120,7 @@ Permissions
     <value>Throttle background processes via Windows 11 Efficiency Mode (EcoQoS) to save power and reduce heat while keeping foreground apps smooth (Energy Star X core).</value>
   </data>
   <data name="Builtin_energy-star_Name" xml:space="preserve">
-    <value>Background Power Saver</value>
+    <value>Power Saver</value>
   </data>
   <data name="Builtin_file-locksmith_Desc" xml:space="preserve">
     <value>See which process is holding a given file or folder, expand a process to view the exact paths it holds, and end the holding process if needed.</value>
@@ -4609,7 +4629,6 @@ Fields: label class_id score x y w h; Functions: count/contains/startsWith/endsW
   <data name="Hw_FocusLoading" xml:space="preserve"><value>Reading detailed specifications…</value></data>
   <data name="Hw_FocusNoDetails" xml:space="preserve"><value>No additional specifications reported</value></data>
   <data name="Hw_FocusDetailFailed" xml:space="preserve"><value>Could not read detailed specifications. Try again</value></data>
-  <data name="Hw_ModelCredit" xml:space="preserve"><value>Illustrative model: </value></data>
   <data name="Settings_LogDir_Title.Text" xml:space="preserve"><value>Log folder</value></data>
   <data name="Settings_LogDir_Desc.Text" xml:space="preserve"><value>Where crash and startup diagnostics logs are saved. Falls back to the default location if the folder is missing or not writable</value></data>
   <data name="Settings_LogDir_Change.Text" xml:space="preserve"><value>Change folder</value></data>
@@ -5119,6 +5138,9 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Plugins_NuGetPage" xml:space="preserve"><value>NuGet page</value></data>
   <data name="Plugins_InstallAction" xml:space="preserve"><value>Install</value></data>
   <data name="Plugins_UpdateAction" xml:space="preserve"><value>Update</value></data>
+  <data name="Plugins_RestartToApply" xml:space="preserve"><value>Restart to apply</value></data>
+  <data name="Plugins_PendingRestart" xml:space="preserve"><value>Restart pending</value></data>
+  <data name="Plugins_RestartToApplyNotice" xml:space="preserve"><value>The new version is installed. Restart the toolbox to apply it.</value></data>
   <data name="Plugins_OpenAction" xml:space="preserve"><value>Open</value></data>
   <data name="Plugins_UpdateTo" xml:space="preserve"><value>Update to {0}</value></data>
   <data name="Plugins_UpToDate" xml:space="preserve"><value>Installed · up to date</value></data>
@@ -5533,4 +5555,5 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="AdminGate_RequestedMessage" xml:space="preserve"><value>The toolbox will restart as administrator and the old window will close shortly. Reopen this page after the restart to use features that need elevation.</value></data>
   <data name="AdminGate_FailedTitle" xml:space="preserve"><value>Cannot elevate automatically</value></data>
   <data name="AdminGate_FailedMessage" xml:space="preserve"><value>Close the toolbox, then right-click the toolbox shortcut and choose "Run as administrator". Store (MSIX) builds may be blocked by the system from elevating themselves; use the portable build instead.</value></data>
+  <data name="WebsiteAcceleration_AdminGate" xml:space="preserve"><value>Acceleration needs to write the local Hosts file (C:\Windows\System32\drivers\etc\hosts). Store (MSIX) builds do not elevate automatically; click "Restart as administrator" — the toolbox will return to this page after the restart.</value></data>
 </root>

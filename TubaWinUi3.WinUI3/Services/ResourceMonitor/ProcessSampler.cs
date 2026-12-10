@@ -61,7 +61,8 @@ public sealed class ProcessSampler
             int threads = (int)entry.NumberOfThreads, handles = (int)entry.HandleCount;
             totalThreads += threads; totalHandles += handles;
             list.Add(new ProcStat(pid, name, cpu, workingSet, readRate, writeRate, ioRate, 0, 0,
-                threads, handles, appPids.Contains(pid), (int)entry.InheritedFromUniqueProcessId));
+                threads, handles, appPids.Contains(pid), (int)entry.InheritedFromUniqueProcessId,
+                null, (int)entry.SessionId));
         }
 
         _previous.Clear();

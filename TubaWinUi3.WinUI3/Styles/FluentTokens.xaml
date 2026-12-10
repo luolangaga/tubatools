@@ -23,6 +23,8 @@
             <SolidColorBrush x:Key="DataSeries2Brush" Color="{ThemeResource SystemAccentColorDark1}" />
             <SolidColorBrush x:Key="DataSeries3Brush" Color="{ThemeResource SystemFillColorSuccess}" />
             <SolidColorBrush x:Key="DataSeries4Brush" Color="{ThemeResource SystemFillColorCaution}" />
+            <!-- 游戏 Logo 的对比底板：浅色主题下只有「白色字标」需要它（深色卡片上的白色字标才看得见） -->
+            <SolidColorBrush x:Key="GameLogoContrastPlateBrush" Color="#E6111111" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="Dark">
             <SolidColorBrush x:Key="FluentIconForegroundBrush" Color="#79D8FF" />
@@ -30,6 +32,8 @@
             <SolidColorBrush x:Key="DataSeries2Brush" Color="{ThemeResource SystemAccentColor}" />
             <SolidColorBrush x:Key="DataSeries3Brush" Color="{ThemeResource SystemFillColorSuccess}" />
             <SolidColorBrush x:Key="DataSeries4Brush" Color="{ThemeResource SystemFillColorCaution}" />
+            <!-- 深色主题下只有「深色字标」需要它，浅色底板让字标从深色卡片里浮出来 -->
+            <SolidColorBrush x:Key="GameLogoContrastPlateBrush" Color="#F2F7F7F7" />
         </ResourceDictionary>
         <ResourceDictionary x:Key="HighContrast">
             <SolidColorBrush x:Key="FluentIconForegroundBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
@@ -37,6 +41,7 @@
             <SolidColorBrush x:Key="DataSeries2Brush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="DataSeries3Brush" Color="{ThemeResource SystemColorHighlightColor}" />
             <SolidColorBrush x:Key="DataSeries4Brush" Color="{ThemeResource SystemColorHighlightColor}" />
+            <SolidColorBrush x:Key="GameLogoContrastPlateBrush" Color="{ThemeResource SystemColorHighlightColor}" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 

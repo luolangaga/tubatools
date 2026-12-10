@@ -192,6 +192,12 @@
   <data name="Settings_Tabs_Desc" xml:space="preserve">
     <value>像资源管理器那样在标题栏显示标签页，可同时打开多个页面；关闭后只保留单一页面</value>
   </data>
+  <data name="Settings_AiAssistantNav_Title" xml:space="preserve">
+    <value>在菜单栏显示 AI 助手</value>
+  </data>
+  <data name="Settings_AiAssistantNav_Desc" xml:space="preserve">
+    <value>关闭后导航菜单（侧边栏、顶部菜单与图标菜单）不再显示 AI 助手入口；AI 组件本身不受影响，重新打开即可恢复</value>
+  </data>
   <data name="MainWindow_BuiltinToolFallback" xml:space="preserve">
     <value>内置工具</value>
   </data>
@@ -659,6 +665,20 @@
   </data>
   <data name="UpdateBanner_LaunchFailedReason" xml:space="preserve">
     <value>更新包无法启动。</value>
+  </data>
+  <data name="UpdateBanner_Unverifiable" xml:space="preserve">
+    <value>无法校验更新：没有连上官方发布源，请检查网络后重试</value>
+  </data>
+  <data name="UpdateBanner_UnverifiableTitle" xml:space="preserve">
+    <value>无法校验更新文件</value>
+  </data>
+  <data name="UpdateBanner_UnverifiableMessage" xml:space="preserve">
+    <value>没有连上官方发布源，暂时无法取得校验信息，因此这次不能安装。
+
+这不是文件损坏，文件可以保留；通常只是网络或代理连不上发布源。请检查网络后重试。</value>
+  </data>
+  <data name="UpdateBanner_UnverifiableRetry" xml:space="preserve">
+    <value>重试</value>
   </data>
 
   <!-- 分类显示名（键为 Tools/ 物理目录名或内置工具分类名，值仅用于显示） -->
@@ -2116,7 +2136,7 @@
     <value>通过 Windows 11 效率模式 (EcoQoS) 节流后台进程以省电降温, 前台应用保持流畅 (基于 Energy Star X 内核)。</value>
   </data>
   <data name="Builtin_energy-star_Name" xml:space="preserve">
-    <value>后台节流省电神器</value>
+    <value>省电神器</value>
   </data>
   <data name="Builtin_file-locksmith_Desc" xml:space="preserve">
     <value>查看哪个进程正在占用指定的文件或目录，展开可看具体持有的路径，并支持结束占用进程。</value>
@@ -4625,7 +4645,6 @@ else then stroke=#888888 visible=true
   <data name="Hw_FocusLoading" xml:space="preserve"><value>正在读取详细参数…</value></data>
   <data name="Hw_FocusNoDetails" xml:space="preserve"><value>系统未提供更多参数</value></data>
   <data name="Hw_FocusDetailFailed" xml:space="preserve"><value>详细参数读取失败，可重试</value></data>
-  <data name="Hw_ModelCredit" xml:space="preserve"><value>示意模型：</value></data>
   <data name="Settings_LogDir_Title.Text" xml:space="preserve"><value>日志目录</value></data>
   <data name="Settings_LogDir_Desc.Text" xml:space="preserve"><value>崩溃与启动诊断日志的保存位置；目录不存在或不可写时自动回退默认位置</value></data>
   <data name="Settings_LogDir_Change.Text" xml:space="preserve"><value>更改目录</value></data>
@@ -5135,6 +5154,9 @@ else then stroke=#888888 visible=true
   <data name="Plugins_NuGetPage" xml:space="preserve"><value>NuGet 页面</value></data>
   <data name="Plugins_InstallAction" xml:space="preserve"><value>安装</value></data>
   <data name="Plugins_UpdateAction" xml:space="preserve"><value>更新</value></data>
+  <data name="Plugins_RestartToApply" xml:space="preserve"><value>重启后生效</value></data>
+  <data name="Plugins_PendingRestart" xml:space="preserve"><value>待重启</value></data>
+  <data name="Plugins_RestartToApplyNotice" xml:space="preserve"><value>新版本已安装，重启工具箱后生效。</value></data>
   <data name="Plugins_OpenAction" xml:space="preserve"><value>打开</value></data>
   <data name="Plugins_UpdateTo" xml:space="preserve"><value>更新到 {0}</value></data>
   <data name="Plugins_UpToDate" xml:space="preserve"><value>已安装 · 最新</value></data>
@@ -5549,4 +5571,5 @@ else then stroke=#888888 visible=true
   <data name="AdminGate_RequestedMessage" xml:space="preserve"><value>工具箱会以管理员身份重新启动，旧窗口稍后自动关闭。重启后重新打开此页面即可使用需要权限的功能。</value></data>
   <data name="AdminGate_FailedTitle" xml:space="preserve"><value>无法自动提权</value></data>
   <data name="AdminGate_FailedMessage" xml:space="preserve"><value>请关闭工具箱，右键「图吧工具箱」图标选择「以管理员身份运行」。若使用微软商店（MSIX）版，可能受系统限制无法自行提权，可改用便携版。</value></data>
+  <data name="WebsiteAcceleration_AdminGate" xml:space="preserve"><value>开启加速需要写入本机 Hosts 文件（C:\Windows\System32\drivers\etc\hosts）。商店（MSIX）版不会自动提权，请点击「以管理员身份重启」，重启后会自动回到本页。</value></data>
 </root>

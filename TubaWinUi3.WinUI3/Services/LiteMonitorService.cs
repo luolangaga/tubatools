@@ -363,6 +363,14 @@ public sealed class LiteMonitorService : IDisposable
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool GlobalMemoryStatusEx(ref MemoryStatus status);
 
+    internal static float GetTotalPhysicalMemoryGB()
+    {
+        var status = new MemoryStatus { Length = (uint)Marshal.SizeOf<MemoryStatus>() };
+        return GlobalMemoryStatusEx(ref status) && status.TotalPhysical > 0
+            ? status.TotalPhysical / 1073741824f
+            : 0;
+    }
+
     internal static void ReadSystemMemory(MonitorSample sample)
     {
         if (sample.MemTotalGB > 0) return;

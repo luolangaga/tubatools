@@ -40,10 +40,21 @@ public sealed partial class HardwareDetailPage
     private readonly Dictionary<string, TextBlock> _railSubs = [];
     private string _railSignature = "";
     private ResourceSparkline? _powerSpark; // 功耗隐藏缓冲（% 与 W 不同量纲，单独一条曲线）
+    // 性能大图是唯一仍用 Skia 的控件：第一次打开性能页才创建，进程页不加载 Skia/Intel GPU 编译器。
+    private ResourceSparkline? _perfChart;
+    private ResourceSparkline PerfChart => _perfChart ??= CreatePerfChart();
+
+    private ResourceSparkline CreatePerfChart()
+    {
+        var chart = new ResourceSparkline { ShowAxes = true };
+        chart.RightTapped += CpuChart_RightTapped;
+        PerfHost.Children.Add(chart);
+        return chart;
+    }
     private TextBlock? _powerCpuText, _powerGpuText, _powerTotalText;
     // CPU 每核心视图：右键切换总占用/每核心；_cpuCoreFocus >= 0 时只放大某一核心。
-    private bool _cpuCoreMode;
-    private int _cpuCoreFocus = -1;
+    private bool _cpuCoreMode = AppSettings.GetBool("HwDetail_CpuCoreMode", false);
+    private int _cpuCoreFocus = AppSettings.GetInt("HwDetail_CpuCoreFocus", -1);
     private int _coreGridCount = -1;
     private int _coreGridColumns;
     private readonly List<ResourceSparkline> _coreSparks = [];
@@ -73,9 +84,7 @@ public sealed partial class HardwareDetailPage
         GpuDot.Fill = new SolidColorBrush(ThemeColors.AccentRed);
         BatDot.Fill = new SolidColorBrush(ThemeColors.AccentGreen);
 
-        // CPU 图右键：总占用 / 每核心 / 放大单核。
-        PerfChart.RightTapped -= CpuChart_RightTapped;
-        PerfChart.RightTapped += CpuChart_RightTapped;
+        // CPU 图右键：总占用 / 每核心 / 放大单核（PerfChart 首次打开性能页时创建并挂接）。
         CoreGrid.RightTapped -= CpuChart_RightTapped;
         CoreGrid.RightTapped += CpuChart_RightTapped;
         CoreGrid.SizeChanged -= CoreGrid_SizeChanged;
@@ -93,7 +102,7 @@ public sealed partial class HardwareDetailPage
         _powerSpark ??= new ResourceSparkline { FixedMax = 0 };
         _powerSpark.SeriesColor = ThemeColors.AccentPurple;
 
-        ConfigPanel.Visibility = AppSettings.Get("HwDetail_ConfigPanelVisible") == "false" ? Visibility.Collapsed : Visibility.Visible;
+        RefreshRightPanel();
 
         TrafficMonitorService.Tick -= OnTrafficTick;
         TrafficMonitorService.Tick += OnTrafficTick;
@@ -126,6 +135,9 @@ public sealed partial class HardwareDetailPage
     {
         _latestTraffic = sample;
         _latestTrafficTime = DateTime.Now;
+        if (_paused) return;
+        if (_mode == "Network")
+            DispatcherQueue.TryEnqueue(() => UpdateNetworkView(sample));
     }
 
     /// <summary>进程/性能视图的整卡流量来源：选有 Internet 的网卡启动流量监控器（与内嵌网络详情页互斥接管）。</summary>
@@ -208,6 +220,7 @@ public sealed partial class HardwareDetailPage
     private void ApplyMonitorSample(MonitorSample? m, MemorySnapshot? mem, ProcessSampleResult? proc)
     {
         _lastMonitor = m; _lastMemory = mem; _lastProc = proc;
+        UpdatePerfHistories(m);
         if (_cpuCoreMode && m?.CpuCoreLoads is { Length: > 0 } coreLoads)
             PushCoreLoads(coreLoads);
         if (_mode == "CoreAnalysis")
@@ -324,6 +337,8 @@ public sealed partial class HardwareDetailPage
 
         if (_mode == "Processes" && proc is not null)
             UpdateProcessList(proc, trafficFresh ? traffic!.Connections : null);
+        if (_mode == "Users" && proc is not null)
+            UpdateUsersView(proc, trafficFresh ? traffic!.Connections : null);
         if (_mode == "Performance")
             UpdatePerformanceView();
     }
@@ -382,6 +397,8 @@ public sealed partial class HardwareDetailPage
     {
         _cpuCoreMode = cores;
         _cpuCoreFocus = cores ? -1 : focus;
+        AppSettings.Set("HwDetail_CpuCoreMode", _cpuCoreMode);
+        AppSettings.Set("HwDetail_CpuCoreFocus", _cpuCoreFocus);
         if (cores)
         {
             var loads = _lastMonitor?.CpuCoreLoads;
@@ -555,19 +572,20 @@ public sealed partial class HardwareDetailPage
 
     private void SetMode(string mode)
     {
-        if (mode != "Performance")
-        {
-            _cpuCoreMode = false;
-            _cpuCoreFocus = -1;
-        }
         string previous = _mode;
         _mode = mode;
-        ProcessesPanel.Visibility = mode == "Processes" ? Visibility.Visible : Visibility.Collapsed;
-        PerformancePanel.Visibility = mode == "Performance" ? Visibility.Visible : Visibility.Collapsed;
-        CoreAnalysisPanel.Visibility = mode == "CoreAnalysis" ? Visibility.Visible : Visibility.Collapsed;
-        ParamsScroll.Visibility = mode == "Params" ? Visibility.Visible : Visibility.Collapsed;
-        TrafficFrame.Visibility = mode == "Network" ? Visibility.Visible : Visibility.Collapsed;
-        StartupHost.Visibility = mode == "Startup" ? Visibility.Visible : Visibility.Collapsed;
+
+        // ---- 先在旧页面仍可见时准备好新页面，最后一次性切换可见性 ----
+        // 旧实现先把所有面板设为 Collapsed 再构建新页面，中间会露出空白背景，
+        // 表现就是每次切页都闪一下。这里把“准备”和“切换”拆开。
+        if (mode == "Params")
+        {
+            _boardRequested = true;
+            if (_lastDetailData is not null)
+                RenderBoard(_lastDetailData);
+            else if (!_dataLoading)
+                _ = LoadDetailAsync();
+        }
 
         // 核心分析/每核心视图都要内核采样；其他页面立刻释放 ETW 会话。
         int coreCount = mode == "CoreAnalysis"
@@ -589,51 +607,194 @@ public sealed partial class HardwareDetailPage
             CpuCoreAttributionService.Instance.Stop();
         }
 
-        // 网络页 = 连接明细表：仍用流量监控器页面，宿主模式下隐藏概览/趋势/记录，只留下表格。
+        // 网络页：自研表格式连接视图，不再承载整页流量监控器；服务仍在后台采样。
         if (mode == "Network")
         {
-            if (previous is "Processes" or "Performance") TrafficMonitorService.Stop();
-            if (TrafficFrame.Content is not TrafficMonitorPage)
-            {
-                TrafficFrame.Navigate(typeof(TrafficMonitorPage));
-                if (TrafficFrame.Content is TrafficMonitorPage tp) tp.HostedMode = true;
-            }
+            EnsureNetworkView();
+            EnsureNetworkTraffic();
+            if (_latestTraffic is { } snapshot) UpdateNetworkView(snapshot);
         }
         else
         {
-            if (TrafficFrame.Content is TrafficMonitorPage) TrafficFrame.Navigate(typeof(MonitorPlaceholderPage));
             if (mode is "Processes" or "Performance") EnsureTrafficForProcesses();
-            else if (previous is "Processes" or "Performance") TrafficMonitorService.Stop();
+            else if (previous is "Processes" or "Performance" or "Network") TrafficMonitorService.Stop();
         }
 
-        // 启动项管理：代码构建视图直接宿主（不走 Frame.Navigate），离开时取消扫描。
+        // 启动项管理：代码构建视图直接宿主（不走 Frame.Navigate）。
+        // 离开时不要 ShutdownEmbedded：取消扫描会把已加载视图变成空白，
+        // 再回来时因 Children.Count != 0 不会重建，用户看到的就是一张空表。
         if (mode == "Startup")
         {
             if (StartupHost.Children.Count == 0 && BuiltinToolRegistry.GetById("startup-manager") is StartupManagerTool startup)
-                StartupHost.Children.Add(startup.BuildViewCore(new BuiltinToolContext { XamlRoot = XamlRoot }, embedded: true));
-        }
-        else if (previous == "Startup")
-        {
-            if (BuiltinToolRegistry.GetById("startup-manager") is StartupManagerTool startup) startup.ShutdownEmbedded();
-            StartupHost.Children.Clear();
+            {
+                try
+                {
+                    StartupHost.Children.Add(startup.BuildViewCore(new BuiltinToolContext { XamlRoot = XamlRoot }, embedded: true));
+                }
+                catch (Exception ex)
+                {
+                    System.IO.File.WriteAllText(
+                        System.IO.Path.Combine(ConfigManager.GetDataDir(), "startup-view-error.txt"), ex.ToString());
+                    var error = new TextBlock
+                    {
+                        Text = "启动项视图创建失败：" + ex.Message,
+                        Margin = new Thickness(16),
+                        TextWrapping = TextWrapping.Wrap,
+                        Foreground = new SolidColorBrush(ThemeColors.SecondaryText)
+                    };
+                    StartupHost.Children.Add(error);
+                }
+            }
         }
 
+        if (mode == "Users")
+        {
+            EnsureUsersView();
+            if (_lastProc is not null) UpdateUsersView(_lastProc, _latestTraffic?.Connections);
+        }
+        else if (mode == "Services")
+        {
+            EnsureServicesView();
+        }
+        else if (mode == "Settings")
+        {
+            EnsureSettingsView();
+            _settingsView?.ScrollToTop();
+        }
+        else if (mode == "Monitor")
+        {
+            EnsureMonitorView();
+        }
+
+        if (mode == "Processes" && _lastProc is not null)
+            UpdateProcessList(_lastProc, _latestTraffic?.Connections, force: false);
+
+        // 离开参数页：等新页已经准备好、马上就要显示时再拆卡片树，避免旧页先空一下。
+        bool leaveParams = previous == "Params" && mode != "Params";
+        if (leaveParams && Board.Children.Count > 0)
+        {
+            Board.Children.Clear();
+            _renderedBoardData = null;
+        }
+
+        // 一次性切换：先全收起，再点亮目标面板，同一 UI 线程内完成，不产生空白帧。
+        ProcessesPanel.Visibility = Visibility.Collapsed;
+        PerformancePanel.Visibility = Visibility.Collapsed;
+        CoreAnalysisPanel.Visibility = Visibility.Collapsed;
+        ParamsScroll.Visibility = Visibility.Collapsed;
+        TrafficFrame.Visibility = Visibility.Collapsed;
+        NetworkHost.Visibility = Visibility.Collapsed;
+        StartupHost.Visibility = Visibility.Collapsed;
+        UsersHost.Visibility = Visibility.Collapsed;
+        ServicesHost.Visibility = Visibility.Collapsed;
+        SettingsHost.Visibility = Visibility.Collapsed;
+        MonitorHost.Visibility = Visibility.Collapsed;
+        switch (mode)
+        {
+            case "Processes": ProcessesPanel.Visibility = Visibility.Visible; break;
+            case "Performance": PerformancePanel.Visibility = Visibility.Visible; break;
+            case "CoreAnalysis": CoreAnalysisPanel.Visibility = Visibility.Visible; break;
+            case "Params": ParamsScroll.Visibility = Visibility.Visible; break;
+            case "Network": NetworkHost.Visibility = Visibility.Visible; break;
+            case "Startup": StartupHost.Visibility = Visibility.Visible; break;
+            case "Users": UsersHost.Visibility = Visibility.Visible; break;
+            case "Services": ServicesHost.Visibility = Visibility.Visible; break;
+            case "Settings": SettingsHost.Visibility = Visibility.Visible; break;
+            case "Monitor": MonitorHost.Visibility = Visibility.Visible; break;
+        }
+
+        // 游戏监控是整页工具：让页面自己接管四边留白，页头/状态栏也让位
+        RootGrid.Padding = mode == "Monitor" ? new Thickness(0) : new Thickness(24, 10, 24, 12);
+        RootGrid.RowSpacing = mode == "Monitor" ? 0 : 12;
+
+        // 图表必须在面板真正可见后按实际宽高重画；隐藏时 ActualWidth 为 0，
+        // 先画会得到一条挤在右侧的空图。下一帧再补一次，覆盖首次布局。
+        if (mode == "Performance")
+        {
+            UpdatePerformanceView();
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (_pageAlive && _mode == "Performance") UpdatePerformanceView();
+            });
+        }
+
+        ApplyModeChrome(mode);
         UpdateModeButtons();
         UpdateTileSelection();
         if (mode == "Params") UpdateBoardFillHeight();
-        if (mode == "Performance") UpdatePerformanceView();
-        if (mode == "Processes" && _lastProc is not null) UpdateProcessList(_lastProc, _latestTraffic?.Connections, force: true);
+        RefreshRightPanel();
+        if (previous.Length > 0 && !string.Equals(previous, mode, StringComparison.Ordinal))
+            PlayPageTransition();
+    }
+
+    private bool _syncingNavSelection;
+
+    private void ShellNav_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
+    {
+        if (!_pageAlive || _syncingNavSelection) return;
+        if (sender.SelectedItem is NavigationViewItem { Tag: string mode } && mode != _mode)
+        {
+            if (mode == "Params") _boardRequested = true;
+            SetMode(mode);
+        }
+    }
+
+    private void ShellNav_ItemInvoked(NavigationView sender, NavigationViewItemInvokedEventArgs args)
+    {
+        if (!_pageAlive || _syncingNavSelection) return;
+        if (args.InvokedItemContainer is NavigationViewItem { Tag: string mode } && mode != _mode)
+        {
+            if (mode == "Params") _boardRequested = true;
+            SetMode(mode);
+        }
     }
 
     private void UpdateModeButtons()
     {
-        foreach (var button in new[] { ModeProcessesButton, ModePerformanceButton, ModeCoreAnalysisButton, ModeNetworkButton, ModeStartupButton, ModeParamsButton })
+        var target = _mode switch
         {
-            bool active = (string)button.Tag == _mode;
-            button.Background = active ? new SolidColorBrush(ThemeColors.SubtleBg) : new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
-            button.Foreground = new SolidColorBrush(active ? ThemeColors.PrimaryText : ThemeColors.SecondaryText);
-            button.FontWeight = active ? Microsoft.UI.Text.FontWeights.SemiBold : Microsoft.UI.Text.FontWeights.Normal;
+            "Performance" => NavPerformance,
+            "CoreAnalysis" => NavCoreAnalysis,
+            "Network" => NavNetwork,
+            "Startup" => NavStartup,
+            "Users" => NavUsers,
+            "Services" => NavServices,
+            "Settings" => NavSettings,
+            "Params" => NavParams,
+            "Monitor" => NavMonitor,
+            _ => NavProcesses
+        };
+        if (ReferenceEquals(ShellNav.SelectedItem, target)) return;
+        _syncingNavSelection = true;
+        ShellNav.SelectedItem = target;
+        _syncingNavSelection = false;
+    }
+
+    /// <summary>主窗口标题栏汉堡按钮：展开 / 收起左侧导航。</summary>
+    public void ToggleShellPane() => ShellNav.IsPaneOpen = !ShellNav.IsPaneOpen;
+
+    /// <summary>主窗口菜单栏入口：切换内容页。</summary>
+    public void ShowModeFromShell(string mode)
+    {
+        if (!string.IsNullOrWhiteSpace(mode))
+        {
+            if (mode == "Params") _boardRequested = true;
+            SetMode(mode);
         }
+    }
+
+    /// <summary>主窗口菜单栏入口：刷新当前数据。</summary>
+    public void RefreshFromShell()
+    {
+        if (!_pageAlive) return;
+        RefreshButton_Click(this, new RoutedEventArgs());
+    }
+
+    /// <summary>主窗口菜单栏入口：导出硬件报告。</summary>
+    public void ExportFromShell()
+    {
+        if (!_pageAlive) return;
+        ExportButton_Click(this, new RoutedEventArgs());
     }
 
     private void Pause_Click(object sender, RoutedEventArgs e)
@@ -646,6 +807,8 @@ public sealed partial class HardwareDetailPage
         {
             foreach (var spark in new[] { CpuSpark, MemSpark, DiskSpark, NetSpark, GpuSpark, BatSpark }) spark.Refresh();
             if (_lastProc is not null && _mode == "Processes") UpdateProcessList(_lastProc, _latestTraffic?.Connections);
+            if (_lastProc is not null && _mode == "Users") UpdateUsersView(_lastProc, _latestTraffic?.Connections);
+            if (_mode == "Network" && _latestTraffic is { } latestTraffic) UpdateNetworkView(latestTraffic);
             if (_mode == "Performance") UpdatePerformanceView();
         }
     }
@@ -693,6 +856,12 @@ public sealed partial class HardwareDetailPage
 
     private void ConfigToggle_Click(object sender, RoutedEventArgs e)
     {
+        if (_processDetailOpen)
+        {
+            // 详情打开时，眼睛按钮就是“切回本机配置”。
+            ProcessDetailBack_Click(sender, e);
+            return;
+        }
         bool visible = ConfigPanel.Visibility == Visibility.Visible;
         ConfigPanel.Visibility = visible ? Visibility.Collapsed : Visibility.Visible;
         AppSettings.Set("HwDetail_ConfigPanelVisible", (!visible).ToString());
@@ -710,20 +879,24 @@ public sealed partial class HardwareDetailPage
         EnsureRail(data, m);
 
         bool isDiskItem = _perfResource.StartsWith("Disk:", StringComparison.Ordinal);
-        ResourceSparkline source = _perfResource switch
+        bool showSubCharts = _perfResource == "Gpu" || isDiskItem;
+        ISparkSource source = _perfResource switch
         {
             "Memory" => MemSpark,
             "Disk" => DiskSpark,
             "Network" => NetSpark,
             "Gpu" => GpuSpark,
-            "Power" => _powerSpark ?? CpuSpark,
+            "Power" => (ISparkSource?)_powerSpark ?? CpuSpark,
             "Battery" => BatSpark,
             "Cpu" => CpuSpark,
-            _ => _railSparks.GetValueOrDefault(_perfResource) ?? DiskSpark,
+            _ => (ISparkSource?)_railSparks.GetValueOrDefault(_perfResource) ?? DiskSpark,
         };
         bool showCores = _perfResource == "Cpu" && _cpuCoreMode;
         CoreGrid.Visibility = showCores ? Visibility.Visible : Visibility.Collapsed;
+        PerfHost.Visibility = showSubCharts ? Visibility.Collapsed : Visibility.Visible;
+        PerfSubCharts.Visibility = showSubCharts ? Visibility.Visible : Visibility.Collapsed;
         PerfChart.Visibility = showCores ? Visibility.Collapsed : Visibility.Visible;
+        if (showSubCharts) EnsurePerfSubCharts(_perfResource);
         if (showCores)
         {
             int coreCount = m?.CpuCoreLoads.Length ?? 0;
@@ -815,13 +988,14 @@ public sealed partial class HardwareDetailPage
         }
         PerfTitleText.Text = title;
         PerfHardwareText.Text = hardware;
-        PerfLegend.Visibility = showCores ? Visibility.Collapsed : Visibility.Visible;
+        PerfLegend.Visibility = showCores || showSubCharts ? Visibility.Collapsed : Visibility.Visible;
         PerfChart.SeriesColor = source.SeriesColor;
         PerfChart.Series2ColorAlt = source.Series2ColorAlt;
         PerfChart.Series2Color = source.Series2Color;
         PerfChart.CopySeriesFrom(source);
         BuildPerfLegend();
         BuildPerfStats(data, m);
+        if (showSubCharts) UpdatePerfSubCharts(m);
         if (_perfResource == "Memory" && _lastMemory is { } memSnap)
         {
             EnsureMemoryComposition();
@@ -922,8 +1096,6 @@ public sealed partial class HardwareDetailPage
         if (key != "Cpu")
         {
             CpuCoreAttributionService.Instance.Stop();
-            _cpuCoreMode = false;
-            _cpuCoreFocus = -1;
         }
         UpdatePerformanceView();
         UpdateTileSelection();
@@ -1163,6 +1335,17 @@ public sealed partial class HardwareDetailPage
                     if (disk.Temp > 0) Cell($"{disk.Name} · {L("PerfTemperature", "温度")}", $"{disk.Temp:0}°C");
                 }
             }
+            if (!string.IsNullOrEmpty(_perfResource) && _perfResource.StartsWith("Disk:", StringComparison.Ordinal) &&
+                int.TryParse(_perfResource[5..], out var diskIndex))
+            {
+                foreach (var perf in m?.DiskPerf ?? [])
+                {
+                    if (perf.Index != diskIndex) continue;
+                    Cell(L("PerfDiskActivity", "活动时间"), $"{perf.ActivityPercent:0.#}%");
+                    Cell(L("PerfDiskTransfer", "磁盘传输速率"), $"R {perf.ReadMBs:0.0} · W {perf.WriteMBs:0.0} MB/s");
+                    if (perf.ResponseMs > 0) Cell(L("PerfDiskResponse", "平均响应时间"), $"{perf.ResponseMs:0.00} ms");
+                }
+            }
             else if (data?.Disks is { Count: > 0 } disks)
             {
                 foreach (var disk in disks)
@@ -1208,6 +1391,7 @@ public sealed partial class HardwareDetailPage
                 if (m is { GpuPower: > 0 }) Cell(L("PerfPower", "功耗"), $"{m.GpuPower:0.0} W");
                 if (m is { GpuClock: > 0 }) Cell(L("PerfGpuClock", "核心频率"), $"{m.GpuClock:0} MHz");
             }
+            if (m is { GpuSharedUsedGB: >= 0 }) Cell(L("PerfSharedGpu", "共享 GPU 内存"), $"{m.GpuSharedUsedGB:0.0} GB");
             if (data?.Gpus.FirstOrDefault()?.DriverVersion is { Length: > 0 } dv) Cell(L("PerfDriver", "驱动版本"), dv);
         }
         else if (_perfResource == "Power")
@@ -1329,6 +1513,59 @@ public sealed partial class HardwareDetailPage
     #region 本机配置面板
 
     /// <summary>右侧「本机配置」：操作提示 + 实时功耗 + 处理器/内存/存储/网络/显卡摘要 + 查看全部参数入口。</summary>
+    private void RefreshConfigSummary()
+    {
+        ConfigEntries.Children.Clear();
+        _powerCpuText = _powerGpuText = _powerTotalText = null;
+        ConfigEntries.Children.Add(new TextBlock
+        {
+            Text = L("ConfigHint", "单击概览卡片查看该资源的性能大图；右键进程行可打开位置、查看属性或结束任务。"),
+            FontSize = 12,
+            Foreground = new SolidColorBrush(ThemeColors.SecondaryText),
+            TextWrapping = TextWrapping.Wrap
+        });
+        var powerCard = new Border { Style = (Style)Resources["SectionCardStyle"], Padding = new Thickness(12) };
+        var powerPanel = new StackPanel { Spacing = 6 };
+        powerPanel.Children.Add(new TextBlock { Text = L("PowerTitle", "实时功耗"), FontSize = 13, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+        _powerCpuText = PowerRow(powerPanel, L("PowerCpu", "CPU 封装"));
+        _powerGpuText = PowerRow(powerPanel, "GPU");
+        _powerTotalText = PowerRow(powerPanel, L("PowerTotal", "合计（估算）"));
+        powerCard.Child = powerPanel;
+        ConfigEntries.Children.Add(powerCard);
+
+        var cpuName = Microsoft.Win32.Registry.GetValue(
+            @"HKEY_LOCAL_MACHINE\HARDWARE\DESCRIPTION\System\CentralProcessor\0",
+            "ProcessorNameString", null) as string;
+        if (!string.IsNullOrWhiteSpace(cpuName))
+            ConfigEntries.Children.Add(ConfigEntry("cpu", LocalizationService.TranslateHardwareLabel("处理器"), cpuName,
+                $"{Environment.ProcessorCount} {L("PerfLogical", "逻辑处理器")}"));
+        var memTotalGB = LiteMonitorService.GetTotalPhysicalMemoryGB();
+        if (memTotalGB > 0)
+            ConfigEntries.Children.Add(ConfigEntry("memory", LocalizationService.TranslateHardwareLabel("内存"),
+                $"{memTotalGB:0.#} GB", L("ConfigMemoryHint", "容量来自 GlobalMemoryStatusEx")));
+        try
+        {
+            var systemDrive = System.IO.DriveInfo.GetDrives()
+                .Where(d => d.IsReady && d.DriveType == System.IO.DriveType.Fixed)
+                .OrderBy(d => d.Name, StringComparer.OrdinalIgnoreCase)
+                .FirstOrDefault();
+            if (systemDrive is not null)
+                ConfigEntries.Children.Add(ConfigEntry("disk", LocalizationService.TranslateHardwareLabel("硬盘"),
+                    $"{systemDrive.Name.TrimEnd('\\')} · {systemDrive.TotalSize / 1073741824.0:0.#} GB",
+                    $"{systemDrive.AvailableFreeSpace / 1073741824.0:0.#} GB {L("ConfigFree", "可用")}"));
+        }
+        catch { }
+
+        var viewAll = new Button
+        {
+            Content = L("ViewAllParams", "查看全部硬件参数") + " →",
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            HorizontalContentAlignment = HorizontalAlignment.Center
+        };
+        viewAll.Click += (_, _) => SetMode("Params");
+        ConfigEntries.Children.Add(viewAll);
+    }
+
     private void RefreshConfigPanel(HardwareDetailData data)
     {
         ConfigEntries.Children.Clear();

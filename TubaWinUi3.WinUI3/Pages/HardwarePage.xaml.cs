@@ -259,8 +259,10 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
 
     private void DetailButton_Click(object sender, RoutedEventArgs e)
     {
-        // 不做滑动过渡：详情页卡片多、图表持续刷新，滑动动画会与首帧布局叠加（Issue #266）
-        Frame.Navigate(typeof(HardwareDetailPage), null, new SuppressNavigationTransitionInfo());
+        // 「详细信息」= 与 TaskPeek 同一套界面的独立窗口（本进程内创建，
+        // 不是再启动一个 TaskPeek.exe）。窗口里就是 TaskPeek 的导航、概览、
+        // 表格铺满与性能图拉伸，并且这个窗口同样可以被任务管理器接管。
+        HardwareDetailPage.ShowDetachedWindow();
     }
 
     private void TitleText_Tapped(object sender, TappedRoutedEventArgs e)

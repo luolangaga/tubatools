@@ -210,6 +210,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         InitCloseToTrayToggle();
         InitTrafficKeepBackgroundToggle();
         InitTabsToggle();
+        InitAiAssistantNavToggle();
         InitFastModeToggle();
         InitUpdateSection();
         InitBackdropSettings();
@@ -228,6 +229,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         InitActiveInterceptToggle();
         InitActiveInterceptNotifyModeComboBox();
         InitAutoStartToggles();
+        InitTaskMgrReplaceToggle();
         InitTelemetryToggle();
         Loaded += (_, _) => AppSettings.SettingChanged += OnInterceptSettingChanged;
         Unloaded += (_, _) => AppSettings.SettingChanged -= OnInterceptSettingChanged;
@@ -659,6 +661,22 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
     {
         if (_tabsInitializing) return;
         AppSettings.Set(MainWindow.TabsEnabledSettingKey, TabsToggle.IsOn);
+    }
+
+    /// <summary>菜单栏 AI 助手入口开关（默认显示）：关闭后主窗口立即隐藏侧栏/图标菜单里的入口。</summary>
+    private bool _aiAssistantNavInitializing;
+
+    private void InitAiAssistantNavToggle()
+    {
+        _aiAssistantNavInitializing = true;
+        AiAssistantNavToggle.IsOn = !AppSettings.GetBool(MainWindow.AiAssistantNavHiddenSettingKey, false);
+        _aiAssistantNavInitializing = false;
+    }
+
+    private void AiAssistantNavToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_aiAssistantNavInitializing) return;
+        AppSettings.Set(MainWindow.AiAssistantNavHiddenSettingKey, !AiAssistantNavToggle.IsOn);
     }
 
     private void InitFastModeToggle()
@@ -1494,6 +1512,64 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
     {
         if (_autoStartInitializing) return;
         AutoStartService.SetHideUi(AutoStartHideUiToggle.IsOn);
+    }
+
+    private bool _taskMgrReplaceInitializing;
+
+    private void InitTaskMgrReplaceToggle()
+    {
+        _taskMgrReplaceInitializing = true;
+        try
+        {
+            var status = TaskManagerReplacementService.GetStatus();
+            TaskMgrReplaceToggle.IsOn = status.Enabled;
+            // 需要管理员权限才能写 HKLM；非管理员时开关只读，避免点了没反应。
+            TaskMgrReplaceToggle.IsEnabled = status.IsElevated;
+            UpdateTaskMgrReplaceStatus(status);
+        }
+        finally
+        {
+            _taskMgrReplaceInitializing = false;
+        }
+    }
+
+    private void TaskMgrReplaceToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_taskMgrReplaceInitializing) return;
+
+        TaskMgrReplaceToggle.IsEnabled = false;
+        try
+        {
+            if (TaskMgrReplaceToggle.IsOn) TaskManagerReplacementService.Enable();
+            else TaskManagerReplacementService.Disable();
+        }
+        catch (Exception ex)
+        {
+            TaskMgrReplaceStatusText.Text = "操作失败：" + ex.Message;
+            // 回滚到实际状态，避免开关显示与注册表不一致。
+            _taskMgrReplaceInitializing = true;
+            TaskMgrReplaceToggle.IsOn = TaskManagerReplacementService.GetStatus().Enabled;
+            _taskMgrReplaceInitializing = false;
+            return;
+        }
+        finally
+        {
+            TaskMgrReplaceToggle.IsEnabled = TaskManagerReplacementService.IsElevated;
+        }
+
+        UpdateTaskMgrReplaceStatus(TaskManagerReplacementService.GetStatus());
+    }
+
+    private void UpdateTaskMgrReplaceStatus(TaskManagerReplacementStatus status)
+    {
+        if (!status.IsElevated)
+            TaskMgrReplaceStatusText.Text = "需要管理员权限";
+        else if (status.Enabled)
+            TaskMgrReplaceStatusText.Text = "已接管 · 劫持后直达详细信息窗口";
+        else if (status.ReplacedByOther)
+            TaskMgrReplaceStatusText.Text = "当前由其他程序接管";
+        else
+            TaskMgrReplaceStatusText.Text = "未接管";
     }
 
     private void InitTelemetryToggle()

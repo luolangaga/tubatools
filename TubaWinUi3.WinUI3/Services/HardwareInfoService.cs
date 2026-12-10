@@ -1086,8 +1086,7 @@ public static class HardwareInfoService
         if (!solderedMemory && channelCount == 0 && modules.Count == 1) channelCount = 1;
         var (bandwidthRate, moduleWidthBits, totalWidthBits) = ReadMemoryBusInfo(modules);
         var busBits = HardwareDisplayPolicy.ResolveMemoryBusBits(memType, channelCount, moduleWidthBits, totalWidthBits);
-        var channelLabel = HardwareDisplayPolicy.FormatMemoryChannel(channelCount);
-        if (channelLabel != null) parts.Add(channelLabel);
+        // 通道数按插槽命名推测、可靠性不足，不在概览里展示（BusWidth/带宽仍按同一推测值推导）。
         if (busBits > 0) parts.Add($"{busBits}-bit");
         var memoryBandwidth = HardwareDisplayPolicy.ComputeMemoryBandwidthGbs(bandwidthRate, busBits);
         if (memoryBandwidth > 0) parts.Add($"理论带宽 {HardwareDisplayPolicy.FormatMemoryBandwidth(memoryBandwidth)}");

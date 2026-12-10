@@ -225,6 +225,20 @@
                                 <ToggleSwitch x:Name="TabsToggle" VerticalAlignment="Center" Toggled="TabsToggle_Toggled"/>
                             </toolkit:SettingsCard>
                         </Border>
+                        <Border x:Name="SettingsAiAssistantNavCard" Style="{StaticResource SettingsRowSurface}">
+                            <toolkit:SettingsCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" MinHeight="76">
+                                <toolkit:SettingsCard.Header>
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Style="{StaticResource SettingsRowTitle}" Text="在菜单栏显示 AI 助手" l:Uids.Uid="Settings_AiAssistantNav_Title" TextWrapping="Wrap"/>
+                                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Text="关闭后导航菜单（侧边栏、顶部菜单与图标菜单）不再显示 AI 助手入口；AI 组件本身不受影响，重新打开即可恢复" l:Uids.Uid="Settings_AiAssistantNav_Desc"/>
+                                    </StackPanel>
+                                </toolkit:SettingsCard.Header>
+                                <toolkit:SettingsCard.HeaderIcon>
+                                    <FontIcon FontSize="18" Glyph="&#xE99A;" Foreground="{ThemeResource FluentIconForegroundBrush}" />
+                                </toolkit:SettingsCard.HeaderIcon>
+                                <ToggleSwitch x:Name="AiAssistantNavToggle" VerticalAlignment="Center" Toggled="AiAssistantNavToggle_Toggled"/>
+                            </toolkit:SettingsCard>
+                        </Border>
                         <Border x:Name="SettingsRememberWindowCard" Style="{StaticResource SettingsRowSurface}">
                             <toolkit:SettingsCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" MinHeight="76">
                                 <toolkit:SettingsCard.Header>
@@ -843,6 +857,24 @@
                                     <FontIcon FontSize="18" Glyph="&#xE7B3;"/>
                                 </toolkit:SettingsCard.HeaderIcon>
                                 <ToggleSwitch x:Name="AutoStartHideUiToggle" VerticalAlignment="Center" Toggled="AutoStartHideUiToggle_Toggled"/>
+                            </toolkit:SettingsCard>
+                        </Border>
+                        <Border x:Name="SettingsTaskMgrReplaceCard" Style="{StaticResource SettingsRowSurface}">
+                            <toolkit:SettingsCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" MinHeight="76">
+                                <toolkit:SettingsCard.Header>
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Style="{StaticResource SettingsRowTitle}" Text="替换系统任务管理器" TextWrapping="Wrap"/>
+                                            <TextBlock x:Name="TaskMgrReplaceStatusText" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+                                        </StackPanel>
+                                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap"
+                                                   Text="接管 Ctrl+Shift+Esc、Ctrl+Alt+Del、Win+X 与任务栏右键等所有启动 taskmgr.exe 的入口，直接打开「详细信息」任务管理器窗口，不再先显示工具箱。可随时关闭并恢复系统原设置。"/>
+                                    </StackPanel>
+                                </toolkit:SettingsCard.Header>
+                                <toolkit:SettingsCard.HeaderIcon>
+                                    <FontIcon FontSize="18" Glyph="&#xE9D9;"/>
+                                </toolkit:SettingsCard.HeaderIcon>
+                                <ToggleSwitch x:Name="TaskMgrReplaceToggle" VerticalAlignment="Center" Toggled="TaskMgrReplaceToggle_Toggled"/>
                             </toolkit:SettingsCard>
                         </Border>
                         <Border x:Name="SettingsActiveInterceptCard" Style="{StaticResource SettingsRowSurface}">

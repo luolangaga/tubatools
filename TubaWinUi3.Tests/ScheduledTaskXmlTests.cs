@@ -8,7 +8,7 @@ namespace TubaWinUi3.Tests;
 /// <summary>
 /// 开机自启计划任务的 XML 落盘编码。
 ///
-/// 回归场景：用户开「后台节流省电神器 → 开机自启」，界面提示"创建计划任务失败 (UAC 可能被拒绝)"，
+/// 回归场景：用户开「省电神器 → 开机自启」，界面提示"创建计划任务失败 (UAC 可能被拒绝)"，
 /// 但 UAC 开不开都一样失败。真因是编码：<c>schtasks /create /XML</c> 只认真正的 Unicode
 /// （UTF-16）文件，而 XML 声明写着 <c>encoding="UTF-16"</c>、内容却按 UTF-8 落盘
 /// （<c>File.WriteAllText</c> 不带编码参数的默认行为）——MSXML 解析到第一个非 ASCII 节点

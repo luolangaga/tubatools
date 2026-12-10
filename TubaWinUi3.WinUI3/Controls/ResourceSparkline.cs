@@ -13,7 +13,7 @@ namespace TubaWinUi3.Controls;
 /// 无逐帧动画、无 LiveCharts 开销，多个实例同开也远低于 1ms/帧。
 /// 支持双系列（磁盘读写 / 网络收发）；FixedMax &gt; 0 固定量程（百分比类），否则自动量程。
 /// </summary>
-public sealed class ResourceSparkline : UserControl
+public sealed class ResourceSparkline : UserControl, ISparkSource
 {
     public const int Capacity = 120;
 
@@ -149,6 +149,25 @@ public sealed class ResourceSparkline : UserControl
     }
 
     public void Refresh() => _canvas.Invalidate();
+
+    /// <summary>从任意火花源（概览条 / 另一个大图）复制历史。</summary>
+    public void CopySeriesFrom(ISparkSource source) => source.CopyTo(this);
+
+    public void CopyTo(ResourceSparkline target) =>
+        target.ImportSeries(_series1, _series2, _series2States, _count, _head, _hasSeries2);
+
+    internal void ImportSeries(float[] s1, float[] s2, bool[] states, int count, int head, bool has2)
+    {
+        Array.Copy(s1, _series1, Capacity);
+        Array.Copy(s2, _series2, Capacity);
+        Array.Copy(states, _series2States, Capacity);
+        _count = count; _head = head; _hasSeries2 = has2;
+        // 主性能大图每秒从概览缓冲复制一次；不重置推进时间的话 _frac 会一直停在 1，
+        // 曲线每秒整块跳一格，看起来就是“平滑移动没了”。
+        _lastPushMs = Environment.TickCount64;
+        _frac = 0;
+        _canvas.Invalidate();
+    }
 
     private float At(float[] data, int index) => data[(_head - _count + index + Capacity * 2) % Capacity];
     private int BufIndex(int index) => (_head - _count + index + Capacity * 2) % Capacity;
