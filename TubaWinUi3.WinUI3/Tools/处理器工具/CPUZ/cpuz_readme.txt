@@ -2,8 +2,8 @@
 CPU-Z Readme file
 ------------------
 
-Version 3.02
-October 2026
+Version 3.02.1
+December 2026
 Contact : cpuz@cpuid.com
 Web page: https://www.cpuid.com/softwares/cpu-z.html
 Validation page : https://valid.x86.fr/
@@ -80,6 +80,12 @@ F7 : save cvf file in the current directory
 
 History
 -------
+--------------------------------------------------------------------------------------------------
+3.02.1 - December 2026
+- Intel Core Ultra 7 260K (Arrow Lake).
+- AMD Ryzen 7 8695G, 8695F, Ryzen 5 8495G, 8495GE, 8395F, Ryzen 3 8295GE (Zen4, Phoenix).
+- Improved support of Intel Nehalem, Lynnfield and Ivy Bridge and AMD K8 systems on Windows XP 32.
+
 --------------------------------------------------------------------------------------------------
 3.02 - November 2026
 - Intel Razor Lake support.
