@@ -12,5 +12,8 @@
     "vitepress": "^1.6.4",
     "vue": "^3.5.0"
   },
-  "dependencies": {}
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.186.1"
+  }
 }
