@@ -217,7 +217,15 @@ public sealed class UpdateInstallProcessor : IDownloadPostProcessor
             {
                 if (TubaWinUi3.Services.UpdateService.LastLaunchWasCancelled)
                     throw new TubaWinUi3.Services.DownloadIntegrityCancelledException(ct);
-                throw new InvalidDataException("更新包未通过校验或无法启动。请检查网络并重新下载。");
+                // 区分「没验成」与「验不过」：网络问题要说无法校验，而不是让用户重下几百 MB。
+                if (TubaWinUi3.Services.UpdateService.LastLaunchWasUnverifiable)
+                    throw new TubaWinUi3.Services.DownloadVerificationUnavailableException(
+                        TubaWinUi3.Services.UpdateService.LastLaunchError ??
+                        TubaWinUi3.Services.TrustedDownloads.VerificationUnavailableMessage);
+                throw new InvalidDataException(
+                    TubaWinUi3.Services.UpdateService.LastLaunchError is { Length: > 0 } reason
+                        ? reason
+                        : "更新包未通过校验或无法启动。请检查网络并重新下载。");
             }
             TubaWinUi3.Services.UpdateService.PruneDownloadedUpdates(downloadedFilePath);
             // 安装包已经起来了，本进程必须真的退出（否则安装器替换文件时程序还在运行）。

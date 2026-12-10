@@ -4,7 +4,9 @@
  xmlns:lvc="using:LiveChartsCore.SkiaSharpView.WinUI" xmlns:local="using:TubaWinUi3.Pages" xmlns:s="using:TubaWinUi3.Services" xmlns:c="using:TubaWinUi3.Controls">
  <Grid x:Name="PageViewport" SizeChanged="PageViewport_SizeChanged"><Grid x:Name="PageSurface" HorizontalAlignment="Center"><Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
   <c:ToolPageHeader ToolId="website-acceleration" Title="网站加速" Glyph="&#xE774;" HeaderPadding="24,12,24,8" BackRequested="Back_Click"/>
-  <InfoBar x:Name="Notice" Grid.Row="1" Margin="24,0,24,8" IsOpen="False" IsClosable="True"/>
+  <StackPanel x:Name="NoticeHost" Grid.Row="1" Margin="24,0,24,8" Spacing="8">
+   <InfoBar x:Name="Notice" IsOpen="False" IsClosable="True"/>
+  </StackPanel>
   <ScrollViewer x:Name="SitesScroll" Grid.Row="2" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Center" SizeChanged="Body_SizeChanged"><StackPanel x:Name="SitesContent" Padding="24,16,24,32" Spacing="20" HorizontalAlignment="Center">
    <StackPanel x:Name="NetworkConfiguration" Spacing="20">
    <Border Padding="24" CornerRadius="8" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1"><StackPanel Spacing="16">

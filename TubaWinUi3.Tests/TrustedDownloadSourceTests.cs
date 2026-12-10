@@ -123,6 +123,27 @@ public sealed class TrustedDownloadSourceTests
     }
 
     [Fact]
+    public async Task NetworkFailureIsReportedAsUnverifiableNotAsABadFile()
+    {
+        using var handler = new Replies(_ => throw new HttpRequestException("offline"));
+        using var client = new HttpClient(handler);
+        var error = await Assert.ThrowsAsync<DownloadVerificationUnavailableException>(
+            () => TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name));
+        // 文案必须说「无法校验」且明确文件未必损坏，否则用户会误判成杀软/安装包问题。
+        Assert.Contains("无法校验", error.Message);
+        Assert.Contains("未必损坏", error.Message);
+    }
+
+    [Fact]
+    public async Task ManifestTimeoutIsReportedAsUnverifiable()
+    {
+        using var handler = new Replies(_ => throw new TaskCanceledException("timeout", new TimeoutException()));
+        using var client = new HttpClient(handler);
+        await Assert.ThrowsAsync<DownloadVerificationUnavailableException>(
+            () => TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name));
+    }
+
+    [Fact]
     public async Task CancellationDoesNotTriggerOtherProviderRequests()
     {
         using var handler = new Replies(_ => throw new InvalidOperationException("Must not send"));

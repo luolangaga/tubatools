@@ -106,9 +106,19 @@ public sealed partial class UpdateBanner : UserControl
             }
 
             ActionButton.IsEnabled = false;
-            try { if (await UpdateService.LaunchUpdateFromItem()) return; }
+            try
+            {
+                while (true)
+                {
+                    if (await UpdateService.LaunchUpdateFromItem()) return;
+                    if (UpdateService.LastLaunchWasCancelled) return;
+                    if (!UpdateService.LastLaunchWasUnverifiable) break;
+                    // 网络拿不到官方校验信息：必须明说「无法校验」并给重试机会，
+                    // 不能落进下面那句“安装包已被移除或损坏”，把网络问题误导成杀软/磁盘问题。
+                    if (!await ShowVerificationUnavailableDialogAsync()) return;
+                }
+            }
             finally { ActionButton.IsEnabled = true; }
-            if (UpdateService.LastLaunchWasCancelled) return;
 
             // 启动失败：文件已被移除/损坏，给出恢复选项而不是崩溃
             await ShowLaunchFailedDialogAsync();
@@ -165,9 +175,51 @@ public sealed partial class UpdateBanner : UserControl
             return;
         }
 
+        if (UpdateService.LastLaunchWasUnverifiable)
+        {
+            // 拿不到官方校验信息 ≠ 更新包损坏：单独说明并给重试，不弹“手动解压”那条退路。
+            BannerText.Text = LocalizationService.L("UpdateBanner_Unverifiable",
+                "无法校验更新：没有连上官方发布源，请检查网络后重试");
+            if (await ShowVerificationUnavailableDialogAsync()) await InstallPortableUpdateAsync();
+            return;
+        }
+
         BannerText.Text = LocalizationService.L("UpdateBanner_PortableFailed",
             "自动更新未完成，可重试，或退出后手动解压更新包");
         await ShowPortableFallbackDialogAsync(UpdateService.LastLaunchError);
+    }
+
+    /// <summary>
+    /// 「无法校验」对话框：只说明没验成（网络/代理/发布源不可达），不暗示文件损坏。
+    /// 返回 true 表示用户选择重试。
+    /// </summary>
+    private async Task<bool> ShowVerificationUnavailableDialogAsync()
+    {
+        try
+        {
+            var dialog = new FluentContentDialog
+            {
+                Title = LocalizationService.L("UpdateBanner_UnverifiableTitle", "无法校验更新文件"),
+                Content = new TextBlock
+                {
+                    Text = LocalizationService.L("UpdateBanner_UnverifiableMessage",
+                        "没有连上官方发布源，暂时无法取得校验信息，因此这次不能安装。\n\n" +
+                        "这不是文件损坏，文件可以保留；通常只是网络或代理连不上发布源。请检查网络后重试。"),
+                    TextWrapping = TextWrapping.Wrap,
+                    MaxWidth = 420
+                },
+                PrimaryButtonText = LocalizationService.L("UpdateBanner_UnverifiableRetry", "重试"),
+                CloseButtonText = LocalizationService.L("Common_Close", "关闭"),
+                DefaultButton = ContentDialogButton.Primary,
+                XamlRoot = XamlRoot,
+                RequestedTheme = ThemeService.CurrentElementTheme
+            };
+            return await dialog.ShowAsync() == ContentDialogResult.Primary;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private async Task<bool> ConfirmPortableUpdateAsync()

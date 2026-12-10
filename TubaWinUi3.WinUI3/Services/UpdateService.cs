@@ -16,6 +16,8 @@ public static class UpdateService
     private const string GitCodeOwner = "luolangaga";
     private const string GitCodeRepo = "tubatool";
     private const string GitCodeReleaseApiBase = $"https://api.gitcode.com/api/v5/repos/{GitCodeOwner}/{GitCodeRepo}/releases";
+    /// <summary>官网 Worker 代理的发行版列表（匿名可用，与官方 v5 结构兼容）。</summary>
+    private const string WorkerReleasesApi = "https://tubawinui3.cn/api/releases?per_page=100&direction=desc";
 
     private static string? _cachedEtag;
     private static string? _cachedJson;
@@ -102,6 +104,12 @@ public static class UpdateService
         if (gitCodeStableJson is not null && ParseUpdateJson(gitCodeStableJson) is not null)
             return gitCodeStableJson;
 
+        // GitCode 官方 API 被限流（匿名额度打满 429）时，先走官网 Worker 的缓存代理，
+        // 再退到 GitHub；这样国内不依赖 api.github.com 也能拿到更新信息。
+        var workerJson = await FetchWorkerLatestStableJsonAsync(ct);
+        if (workerJson is not null && ParseUpdateJson(workerJson) is not null)
+            return workerJson;
+
         try
         {
             using var httpClient = CreateHttpClient(TimeSpan.FromSeconds(30));
@@ -136,6 +144,25 @@ public static class UpdateService
             // direction=desc：GitCode 列表默认最旧在前，不能依赖数组顺序
             var url = $"{GitCodeReleaseApiBase}?per_page=30&direction=desc";
             var response = await client.GetAsync(url, ct);
+            if (!response.IsSuccessStatusCode) return null;
+
+            return PickNewestStableReleaseJson(await response.Content.ReadAsStringAsync(ct));
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// 从官网 Worker 取发行版列表并挑出最新正式版；GitCode 官方 API 被限流时的第一兜底。
+    /// </summary>
+    private static async Task<string?> FetchWorkerLatestStableJsonAsync(CancellationToken ct)
+    {
+        try
+        {
+            using var client = CreateHttpClient(TimeSpan.FromSeconds(10));
+            var response = await client.GetAsync(WorkerReleasesApi, ct);
             if (!response.IsSuccessStatusCode) return null;
 
             return PickNewestStableReleaseJson(await response.Content.ReadAsStringAsync(ct));
@@ -199,30 +226,70 @@ public static class UpdateService
 
             var url = $"{GitCodeReleaseApiBase}/tags/{Uri.EscapeDataString(tagName)}";
             var response = await client.GetAsync(url, ct);
+            if (response.IsSuccessStatusCode)
+            {
+                var json = await response.Content.ReadAsStringAsync(ct);
+                using var doc = JsonDocument.Parse(json);
+                if (doc.RootElement.TryGetProperty("assets", out var assetsEl))
+                {
+                    var map = ReadAssetMap(assetsEl);
+                    if (map.Count > 0) return map;
+                }
+            }
+        }
+        catch { }
+
+        // GitCode 官方 API 429 时，用官网 Worker 的发行版列表补齐直链（链接仍指向 GitCode 文件 CDN）。
+        return await FetchWorkerAssetsAsync(tagName, ct);
+    }
+
+    private static Dictionary<string, string> ReadAssetMap(JsonElement assetsEl)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        if (assetsEl.ValueKind != JsonValueKind.Array) return result;
+
+        foreach (var asset in assetsEl.EnumerateArray())
+        {
+            var name = asset.TryGetProperty("name", out var nameEl) ? nameEl.GetString() ?? "" : "";
+            var downloadUrl = asset.TryGetProperty("browser_download_url", out var urlEl)
+                ? urlEl.GetString() ?? ""
+                : "";
+            if (!string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(downloadUrl))
+                result[name] = downloadUrl;
+        }
+
+        return result;
+    }
+
+    private static async Task<Dictionary<string, string>?> FetchWorkerAssetsAsync(
+        string tagName, CancellationToken ct)
+    {
+        try
+        {
+            using var client = CreateHttpClient(TimeSpan.FromSeconds(10));
+            var response = await client.GetAsync(WorkerReleasesApi, ct);
             if (!response.IsSuccessStatusCode) return null;
 
-            var json = await response.Content.ReadAsStringAsync(ct);
-            var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
+            if (doc.RootElement.ValueKind != JsonValueKind.Array) return null;
 
-            if (!root.TryGetProperty("assets", out var assetsEl)) return null;
-
-            var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var asset in assetsEl.EnumerateArray())
+            foreach (var release in doc.RootElement.EnumerateArray())
             {
-                var name = asset.GetProperty("name").GetString() ?? "";
-                var downloadUrl = asset.GetProperty("browser_download_url").GetString() ?? "";
-                if (!string.IsNullOrEmpty(name) && !string.IsNullOrEmpty(downloadUrl))
-                    result[name] = downloadUrl;
-            }
+                var tag = release.TryGetProperty("tag_name", out var tagEl) ? tagEl.GetString() ?? "" : "";
+                if (!ReleaseTagMatches(tag, tagName)) continue;
+                if (!release.TryGetProperty("assets", out var assetsEl)) return null;
 
-            return result.Count > 0 ? result : null;
+                var map = ReadAssetMap(assetsEl);
+                return map.Count > 0 ? map : null;
+            }
         }
-        catch
-        {
-            return null;
-        }
+        catch { }
+
+        return null;
     }
+
+    private static bool ReleaseTagMatches(string a, string b) =>
+        string.Equals(a.TrimStart('v', 'V'), b.TrimStart('v', 'V'), StringComparison.OrdinalIgnoreCase);
 
     internal static UpdateInfo? ParseUpdateJson(string json)
     {
@@ -576,6 +643,8 @@ public static class UpdateService
     private static async Task<bool> LaunchScannedUpdateAsync()
     {
         LastLaunchWasCancelled = false;
+        LastLaunchWasUnverifiable = false;
+        LastLaunchError = null;
         var file = FindDownloadedUpdateFile();
         if (file is null) return false;
 
@@ -695,6 +764,7 @@ public static class UpdateService
     public static async Task<bool> LaunchUpdateFromItem()
     {
         LastLaunchWasCancelled = false;
+        LastLaunchWasUnverifiable = false;
         LastLaunchError = null;
         if (_pendingDownloadItem is not null)
         {
@@ -736,6 +806,12 @@ public static class UpdateService
 
     public static bool LastLaunchWasCancelled { get; private set; }
 
+    /// <summary>
+    /// 上次安装失败是否属于「无法校验」：拿不到官方发布清单/摘要（网络、代理、DNS、超时）。
+    /// 与「文件校验不通过」「发布方没给摘要」区分，界面必须说清这不是文件损坏。
+    /// </summary>
+    public static bool LastLaunchWasUnverifiable { get; private set; }
+
     /// <summary>最近一次便携版自动更新准备失败的原因（供更新提示弹窗展示）。</summary>
     public static string? LastLaunchError { get; private set; }
 
@@ -755,6 +831,7 @@ public static class UpdateService
     {
         LastLaunchError = null;
         LastLaunchWasCancelled = false;
+        LastLaunchWasUnverifiable = false;
 
         if (RuntimeHelper.IsMsixPackaged || RuntimeHelper.IsInstalled)
         {
@@ -787,6 +864,7 @@ public static class UpdateService
         }
         catch (Exception ex)
         {
+            LastLaunchWasUnverifiable = ex is DownloadVerificationUnavailableException;
             LastLaunchError = ex.Message;
             Debug.WriteLine("[Update] 便携版自动更新准备失败: " + ex);
             return false;
@@ -869,6 +947,8 @@ public static class UpdateService
     internal static async Task<bool> TryLaunchInstallerAsync(string filePath, CancellationToken ct = default)
     {
         LastLaunchWasCancelled = false;
+        LastLaunchWasUnverifiable = false;
+        LastLaunchError = null;
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
         timeout.CancelAfter(TimeSpan.FromMinutes(5));
         FileStream verified;
@@ -876,6 +956,10 @@ public static class UpdateService
         catch (OperationCanceledException) { LastLaunchWasCancelled = true; return false; }
         catch (Exception ex)
         {
+            // 「无法校验」必须把真实原因留给界面，不能只写调试日志：
+            // 否则横幅只能显示“安装包已损坏”，用户会把网络问题误判成杀软/磁盘问题。
+            LastLaunchWasUnverifiable = ex is DownloadVerificationUnavailableException;
+            LastLaunchError = ex.Message;
             System.Diagnostics.Debug.WriteLine("更新校验失败，已阻止安装：" + ex.Message);
             return false;
         }

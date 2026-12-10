@@ -47,6 +47,8 @@ public static class ToolsBundleService
     private const string GitCodeOwner = "luolangaga";
     private const string GitCodeRepo = "tubatool";
     private const string GitCodeReleaseApiBase = $"https://api.gitcode.com/api/v5/repos/{GitCodeOwner}/{GitCodeRepo}/releases";
+    /// <summary>官网 Worker 代理的发行版列表（GitCode 官方 API 被限流时的第一兜底）。</summary>
+    private const string WorkerReleasesApi = "https://tubawinui3.cn/api/releases";
     private const string ToolsAssetName = "Tools.zip";
     private const string ToolsLiteAssetName = "Tools_Lite.zip";
     private const int ReleasesPerPage = 100;
@@ -156,24 +158,27 @@ public static class ToolsBundleService
         var currentVersion = GetCurrentVersion();
 
         var gitCodeTask = FetchGitCodeLatestAsync(ct);
+        var workerTask = FetchWorkerLatestAsync(ct);
         var githubTask = FetchGitHubLatestAsync(ct);
 
-        ToolsBundleReleaseAssets? gc = null, gh = null;
+        ToolsBundleReleaseAssets? gc = null, wb = null, gh = null;
         try { gc = await gitCodeTask; }
+        catch { }
+        try { wb = await workerTask; }
         catch { }
         try { gh = await githubTask; }
         catch { }
 
-        // 两个源都拿不到信息时无法判断更新
-        if (gc is null && gh is null) return null;
+        // 三个源都拿不到信息时无法判断更新
+        if (gc is null && wb is null && gh is null) return null;
 
-        // 版本取两个源中的较新者：GitCode 列表为升序且镜像可能滞后于 GitHub，
+        // 版本取所有源中的较新者：GitCode 列表为升序且镜像可能滞后于 GitHub，
         // 若仍按「GitCode 优先」定版本，镜像没同步时会把旧版工具包当最新
         // （历史上出现过 1.6.1 已有而界面却解析到 1.4.0 的情况）。
-        var versionStr = NewerVersion(gc?.Version, gh?.Version);
+        var versionStr = NewerVersion(NewerVersion(gc?.Version, wb?.Version), gh?.Version);
         if (versionStr is null) return null;
 
-        // 链接只取「与最新版本同源」的：同版本时 GitCode 优先、GitHub 链接补齐兜底；
+        // 链接只取「与最新版本同源」的：同版本时 GitCode（含官网 Worker 兜底）优先、GitHub 链接补齐兜底；
         // 版本不一致时以较新的那个源为准，避免混入旧版本的资产链接。
         string? gitCodeUrl = null, gitCodeLiteUrl = null;
         string? githubUrl = null, githubLiteUrl = null;
@@ -185,6 +190,19 @@ public static class ToolsBundleService
             gitCodeLiteUrl = gc.LiteUrl;
             size = gc.FullSize;
             liteSize = gc.LiteSize;
+        }
+        if (wb is not null && wb.Version == versionStr)
+        {
+            if (string.IsNullOrEmpty(gitCodeUrl) && !string.IsNullOrEmpty(wb.FullUrl))
+            {
+                gitCodeUrl = wb.FullUrl;
+                size = wb.FullSize;
+            }
+            if (string.IsNullOrEmpty(gitCodeLiteUrl) && !string.IsNullOrEmpty(wb.LiteUrl))
+            {
+                gitCodeLiteUrl = wb.LiteUrl;
+                liteSize = wb.LiteSize;
+            }
         }
         if (gh is not null && gh.Version == versionStr)
         {
@@ -285,6 +303,16 @@ public static class ToolsBundleService
         try
         {
             return await WalkReleasesForToolsAsync(GitHubReleasesApi, ct);
+        }
+        catch { return null; }
+    }
+
+    /// <summary>从官网 Worker 拉发行版列表；GitCode 官方 API 429 时仍能拿到工具包直链。</summary>
+    private static async Task<ToolsBundleReleaseAssets?> FetchWorkerLatestAsync(CancellationToken ct)
+    {
+        try
+        {
+            return await WalkReleasesForToolsAsync(WorkerReleasesApi, ct);
         }
         catch { return null; }
     }

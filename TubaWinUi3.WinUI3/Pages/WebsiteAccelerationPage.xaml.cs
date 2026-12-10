@@ -6,6 +6,7 @@ using LiveChartsCore.SkiaSharpView.Painting;
 using SkiaSharp;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
+using TubaWinUi3.Controls;
 using TubaWinUi3.Services;
 
 namespace TubaWinUi3.Pages;
@@ -20,6 +21,12 @@ public sealed partial class WebsiteAccelerationPage : Page
     public WebsiteAccelerationPage()
     {
         InitializeComponent();
+        // 网站加速要写 Hosts 并信任证书；MSIX 版不会自动提权，这里常驻一条提示并提供提权重启按钮，
+        // 重启后带 --open-builtin 直接回到本页（--takeover 让新实例等旧实例退出后接管）。
+        AdminGateBar.Attach(NoticeHost,
+            LocalizationService.L("WebsiteAcceleration_AdminGate",
+                "开启加速需要写入本机 Hosts 文件（C:\\Windows\\System32\\drivers\\etc\\hosts）。商店（MSIX）版不会自动提权，请点击「以管理员身份重启」，重启后会自动回到本页。"),
+            [LaunchIntent.OpenBuiltinArg, "website-acceleration"]);
         _siteGroups = SteamAccelerationCatalog.Load();
         SiteGroups.ItemsSource = _siteGroups;
         foreach (var rule in _siteGroups.SelectMany(g => g.Rules)) rule.PropertyChanged += (_, _) => UpdateSelectionLabel();
@@ -60,8 +67,22 @@ public sealed partial class WebsiteAccelerationPage : Page
         if (_accelerationBusy) return;
         _accelerationBusy = true; StartAcceleration.IsEnabled = false;
         try { if (SteamAccelerationService.Running) await SteamAccelerationService.StopAsync(); await SteamAccelerationService.StartAsync(_siteGroups.SelectMany(g => g.Rules).Where(r => r.IsSelected && r.Available).ToList()); }
-        catch (Exception ex) { ShowError(new InvalidOperationException("加速启动失败：" + ex.Message + "。请确认拥有管理员权限且 80/443 端口未被其他程序占用。")); }
+        catch (Exception ex) { ShowAccelerationFailure(ex); }
         finally { AccelerationStatus.Text = SteamAccelerationService.Status; _accelerationBusy = false; StartAcceleration.IsEnabled = true; RenderNetworkDashboard(); }
+    }
+
+    /// <summary>启动失败的提示：权限不足时直接指向页面顶部的「以管理员身份重启」，不再让用户自己猜。</summary>
+    private void ShowAccelerationFailure(Exception ex)
+    {
+        if (!SteamAccelerationService.IsPermissionDenied(ex))
+        {
+            ShowError(new InvalidOperationException("加速启动失败：" + ex.Message + "。请确认 80/443 端口未被其他程序占用。"));
+            return;
+        }
+        string message = App.IsRunningAsAdmin()
+            ? "加速启动失败：无法写入 Hosts 文件或安装证书，可能被杀毒软件、系统策略锁定。详情：" + ex.Message
+            : "加速启动失败：当前没有管理员权限，无法写入 Hosts 文件。请点击上方「以管理员身份重启」，重启后会自动回到本页，再开启加速即可。";
+        ShowError(new InvalidOperationException(message));
     }
 
     private async void StopAcceleration_Click(object sender, RoutedEventArgs e)

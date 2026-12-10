@@ -25,6 +25,20 @@ public sealed class SteamToolboxTests
     }
 
     [Fact]
+    public void Accelerator_RecognizesPermissionFailuresOnly()
+    {
+        // 真实失败形态：非管理员写 Hosts 时 File.WriteAllBytes 抛 UnauthorizedAccessException。
+        Assert.True(SteamAccelerationService.IsPermissionDenied(new UnauthorizedAccessException("Access to the path 'C:\\Windows\\System32\\drivers\\etc\\hosts' is denied.")));
+        Assert.True(SteamAccelerationService.IsPermissionDenied(new IOException("拒绝访问。", unchecked((int)0x80070005))));
+        Assert.True(SteamAccelerationService.IsPermissionDenied(new System.ComponentModel.Win32Exception(5)));
+        // 异常链里任何一层是权限错误都算（页面拿到的可能是包装过的异常）。
+        Assert.True(SteamAccelerationService.IsPermissionDenied(new InvalidOperationException("outer", new UnauthorizedAccessException())));
+        // 其余失败（未选服务、端口被占用）不应被误判成权限问题。
+        Assert.False(SteamAccelerationService.IsPermissionDenied(new ArgumentException("请至少选择一项加速服务。")));
+        Assert.False(SteamAccelerationService.IsPermissionDenied(new System.Net.Sockets.SocketException(10048)));
+    }
+
+    [Fact]
     public async Task Accelerator_StartsTlsProxyForwardsAndRestoresHosts()
     {
         var directory = Path.Combine(Path.GetTempPath(), "steam-proxy-test-" + Guid.NewGuid());
