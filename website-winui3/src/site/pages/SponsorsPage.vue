@@ -4,7 +4,7 @@
       <section class="support-stage" aria-labelledby="sponsors-title">
         
         
-        <header class="support-intro">
+        <header class="support-intro" v-reveal>
           <p class="support-label">赞助名单</p>
           <h1 id="sponsors-title">感谢每一位支持者</h1>
           <p class="support-description">谢谢你，让免费、开源的工具箱一路向前。</p>
@@ -15,7 +15,7 @@
         </header>
 
         <section class="wall-section" aria-labelledby="wall-title">
-          <div class="wall-toolbar">
+          <div class="wall-toolbar" v-reveal>
             <h2 id="wall-title">所有赞助</h2>
             <label class="wall-sort">排列
               <select v-model="sortOrder" aria-label="赞助名单排列顺序">
@@ -25,8 +25,8 @@
             </label>
           </div>
           <div class="support-wall">
-            <article v-for="sponsor in sortedSponsors" :key="sponsor.id"
-              class="supporter" >
+            <article v-for="(sponsor, index) in sortedSponsors" :key="sponsor.id"
+              v-reveal="index" class="supporter" >
               <div class="supporter-top"><span class="supporter-mark" aria-hidden="true">{{ sponsor.name.replaceAll('*', '').slice(0, 1) }}</span><span class="supporter-caption">感谢支持</span></div>
               <h3>{{ sponsor.name }}</h3>
               <p class="supporter-amount"><span>¥</span>{{ sponsor.amount.toFixed(2) }}</p>
@@ -38,7 +38,7 @@
         </section>
         <p class="wall-note">每一份心意，同样珍贵。昵称按收款记录展示，部分昵称由支付平台隐去。</p>
       </section>
-      <section class="support-outro" aria-labelledby="support-outro-title">
+      <section class="support-outro" v-reveal aria-labelledby="support-outro-title">
         <div>
           <h2 id="support-outro-title">支持，也可以是一个 Star。</h2>
           <p>使用、分享、反馈与代码贡献，都在帮助工具箱变得更好。</p>

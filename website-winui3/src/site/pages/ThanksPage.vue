@@ -3,11 +3,11 @@
     <div class="thanks-page">
       <div class="thanks-shell">
         <!-- 面包屑：与 dotnet 下载页一致 -->
-        <div class="thanks-crumbs">
+        <div class="thanks-crumbs" v-reveal>
           <WinBreadcrumbBar :ItemsSource="breadcrumbItems" @ItemClicked="onBreadcrumbInvoked" />
         </div>
 
-        <header class="thanks-head">
+        <header class="thanks-head" v-reveal>
           <h1 class="thanks-title">{{ t('thanks.heading') }}</h1>
           <p class="thanks-product">{{ productLine }}</p>
           <p class="thanks-source" v-if="downloadUrl">{{ t('thanks.source-line', { source: sourceLabel }) }}</p>
@@ -31,7 +31,7 @@
 
         <!-- 直接链接 / 校验和 -->
         <section v-if="downloadUrl" class="thanks-links" :aria-label="t('thanks.links-label')">
-          <div class="thanks-link-row">
+          <div class="thanks-link-row" v-reveal>
             <div class="thanks-link-label">{{ t('thanks.direct-link') }}</div>
             <div class="thanks-link-main">
               <span class="thanks-link-url" :title="downloadUrl">{{ downloadUrl }}</span>
@@ -51,7 +51,7 @@
             </div>
           </div>
 
-          <div class="thanks-link-row">
+          <div class="thanks-link-row" v-reveal>
             <div class="thanks-link-label">{{ t('thanks.checksum') }}</div>
             <div class="thanks-link-main">
               <span v-if="checksumState === 'loading'" class="thanks-link-muted thanks-inline-loading">

@@ -55,10 +55,10 @@
           <div
             v-for="(row, i) in rows"
             :key="row.entry.id"
+            v-reveal="i"
             class="rank-row"
             role="button"
             tabindex="0"
-            :style="{ '--row-index': i }"
             @click="openDetail(row.entry)"
             @keydown.enter.prevent="openDetail(row.entry)"
             @keydown.space.prevent="openDetail(row.entry)">
@@ -391,7 +391,7 @@ onMounted(async () => {
   overflow: hidden;
 }
 
-/* 排行条目错峰入场（Fluent ControlFastOutSlowIn） */
+/* 排行条目入场由 v-reveal 统一处理（滚动到视口分批错峰） */
 .rank-row {
   display: flex;
   align-items: center;
@@ -400,15 +400,6 @@ onMounted(async () => {
   cursor: pointer;
   border-bottom: 1px solid var(--stroke-divider);
   transition: background var(--fast-duration, 0.167s) var(--fast-out-slow-in, ease);
-  animation: rank-row-in 0.45s cubic-bezier(0.1, 0.9, 0.2, 1) both;
-  animation-delay: calc(min(var(--row-index), 50) * 0.015s);
-}
-
-@keyframes rank-row-in {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
 }
 
 .rank-row:last-child {
@@ -669,9 +660,5 @@ onMounted(async () => {
     width: 100%;
     justify-content: flex-start;
   }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .rank-row { animation: none; }
 }
 </style>

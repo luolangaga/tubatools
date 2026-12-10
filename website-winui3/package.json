@@ -36,7 +36,8 @@
     "typescript": "~6.0.0",
     "vite": "^8.0.8",
     "vite-plugin-vue-devtools": "^8.1.1",
-    "vue-tsc": "^3.2.6"
+    "vue-tsc": "^3.2.6",
+    "wrangler": "^4.170.0"
   },
   "engines": {
     "node": "^20.19.0 || >=22.12.0"

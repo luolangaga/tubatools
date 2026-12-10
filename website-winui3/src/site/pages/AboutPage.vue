@@ -7,7 +7,7 @@
       </header>
 
       <!-- 关于软件 -->
-      <div class="site-card about-card about-app-card">
+      <div class="site-card about-card about-app-card" v-reveal>
         <img class="about-app-logo" :src="logoUrl" alt="Logo" />
         <div class="about-app-info">
           <h3>图吧工具箱CE</h3>
@@ -25,7 +25,7 @@
       <!-- 外观设置已移到顶栏全局主题切换 -->
 
       <!-- 社区与源码 -->
-      <div class="about-section">
+      <div class="about-section" v-reveal>
         <h2 class="about-section-title">{{ t('about.community') }}</h2>
         <div class="about-links">
           <WinHyperlinkButton
@@ -52,7 +52,7 @@
       </div>
 
       <!-- 开源协议 -->
-      <div class="about-section">
+      <div class="about-section" v-reveal>
         <h2 class="about-section-title">{{ t('about.license') }}</h2>
         <WinInfoBar
           IsOpen
@@ -71,7 +71,7 @@
       </div>
 
       <!-- 特别感谢 -->
-      <div class="about-section">
+      <div class="about-section" v-reveal>
         <h2 class="about-section-title">{{ t('about.thanks') }}</h2>
         <div class="site-card about-card about-thanks-card">
           <p class="about-thanks-desc">{{ t('about.thanks-desc') }}</p>

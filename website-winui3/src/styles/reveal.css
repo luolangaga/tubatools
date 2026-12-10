@@ -1,0 +1,40 @@
+/* reveal.css —— 滚动入场（配合 v-reveal 指令）
+   基础样式绝不隐藏内容：只有 JS 加上的 .rv-pending 才隐藏，
+   动画只用 backwards 且 keyframes 只写 from，结束后把 transform 交还给普通样式，
+   不会锁死卡片 hover 的位移。 */
+
+.rv-pending {
+  opacity: 0;
+}
+
+.rv-in {
+  animation: rv-rise var(--slow-duration, 0.333s) var(--ease-decelerate, cubic-bezier(0.1, 0.9, 0.2, 1)) backwards;
+  animation-delay: calc(var(--rv-base-delay, 80ms) + min(var(--rv-index, 0), 8) * var(--rv-stagger, 40ms));
+}
+
+@keyframes rv-rise {
+  from {
+    opacity: 0;
+    transform: translateY(var(--rv-y, 12px));
+  }
+}
+
+@keyframes rv-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.rv-fade.rv-in {
+  animation-name: rv-fade;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv-pending {
+    opacity: 1;
+  }
+
+  .rv-in {
+    animation: none;
+  }
+}

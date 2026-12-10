@@ -296,7 +296,11 @@
   --faster-duration: 0.083s;
   --fast-duration: 0.167s;
   --normal-duration: 0.200s;
+  --slow-duration: 0.333s;
+  --slower-duration: 0.500s;
   --fast-out-slow-in: cubic-bezier(0, 0, 0, 1);
+  --ease-decelerate: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --ease-accelerate: cubic-bezier(0.7, 0, 1, 0.5);
   --app-bg: #F3F3F3;
   --layer-default: rgba(255, 255, 255, 0.50);
   --dialog-background: #FCFCFC;

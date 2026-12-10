@@ -410,6 +410,7 @@ systemThemeQuery.addEventListener('change', onSystemThemeChange);
 <style>
   @import '../styles/theme.css';
   @import '../styles/animations.css';
+  @import '../styles/reveal.css';
 
   @font-face {
     font-family: 'WinUIOnWebIcons';

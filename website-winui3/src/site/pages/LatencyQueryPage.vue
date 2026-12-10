@@ -41,10 +41,10 @@
           <div
             v-for="(img, i) in filtered"
             :key="img.name"
+            v-reveal="i"
             class="lat-card"
             role="button"
             tabindex="0"
-            :style="{ '--card-index': i }"
             @click="openImage(img)"
             @keydown.enter.prevent="openImage(img)"
             @keydown.space.prevent="openImage(img)">
@@ -249,7 +249,7 @@ onMounted(async () => {
   gap: 12px;
 }
 
-/* 热力图卡片错峰入场（Fluent ControlFastOutSlowIn） */
+/* 热力图卡片入场由 v-reveal 统一处理（滚动到视口分批错峰） */
 .lat-card {
   display: flex;
   flex-direction: column;
@@ -263,15 +263,6 @@ onMounted(async () => {
   transition: border-color var(--fast-duration, 0.167s) var(--fast-out-slow-in, ease),
               box-shadow   var(--fast-duration, 0.167s) var(--fast-out-slow-in, ease);
   color: var(--text-primary);
-  animation: lat-card-in 0.45s cubic-bezier(0.1, 0.9, 0.2, 1) both;
-  animation-delay: calc(min(var(--card-index), 50) * 0.012s);
-}
-
-@keyframes lat-card-in {
-  from {
-    opacity: 0;
-    transform: translateY(10px) scale(0.97);
-  }
 }
 
 .lat-card:hover {
@@ -353,9 +344,5 @@ onMounted(async () => {
   max-width: 100%;
   height: auto;
   margin: 0 auto;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .lat-card { animation: none; }
 }
 </style>

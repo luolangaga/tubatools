@@ -7,7 +7,7 @@
       </header>
 
       <!-- 元信息栏 -->
-      <div class="site-card dl-meta-bar">
+      <div class="site-card dl-meta-bar" v-reveal>
         <div class="dl-meta-item dl-version">
           <span class="dl-meta-label">{{ t('download.version') }}</span>
           <span v-if="version" class="dl-version-num">{{ version }}</span>
@@ -32,8 +32,8 @@
       </div>
 
       <!-- 下载卡片 -->
-      <div class="dl-cards">
-        <div class="site-card dl-card">
+      <div class="dl-cards" v-reveal-group>
+        <div class="site-card dl-card" v-reveal>
           <div class="dl-card-header">
             <span class="icon" aria-hidden="true">&#xE7B8;</span>
             <h3>{{ t('download.setup') }}</h3>
@@ -75,7 +75,7 @@
             </div>
           </div>
         </div>
-        <div class="site-card dl-card">
+        <div class="site-card dl-card" v-reveal>
           <div class="dl-card-header">
             <span class="icon" aria-hidden="true">&#xE8B7;</span>
             <h3>{{ t('download.portable') }}</h3>
@@ -134,7 +134,7 @@
           </div>
         </div>
 
-        <div class="site-card dl-card">
+        <div class="site-card dl-card" v-reveal>
           <div class="dl-card-header">
             <span class="icon" aria-hidden="true">&#xE81E;</span>
             <h3>{{ t('download.lite') }}</h3>
@@ -179,7 +179,7 @@
         </div>
 
 
-        <div class="site-card dl-card">
+        <div class="site-card dl-card" v-reveal>
           <div class="dl-card-header">
             <span class="icon" aria-hidden="true">&#xE9D9;</span>
             <h3>{{ t('download.store') }}</h3>
@@ -196,7 +196,7 @@
           </div>
         </div>
 
-        <div class="site-card dl-card dl-preview-card">
+        <div class="site-card dl-card dl-preview-card" v-reveal>
           <div class="dl-card-header">
             <span class="icon" aria-hidden="true">&#xE945;</span>
             <h3>{{ t('download.preview') }}</h3>
@@ -248,7 +248,7 @@
       </div>
 
       <!-- 命令行安装 -->
-      <div class="site-card dl-cli-card">
+      <div class="site-card dl-cli-card" v-reveal>
         <div class="dl-card-header">
           <span class="icon" aria-hidden="true">&#xE756;</span>
           <h3>{{ t('download.cli') }}</h3>
@@ -399,11 +399,11 @@ const previewTag = release => (release?.tag_name || release?.name || '').replace
 /* 正式版渠道：只用正式版（GitCode 的 /latest 不保证跳过预发布，改从列表挑最新正式版） */
 async function fetchGitCode() {
   let release = pickNewestRelease(
-    await fetchJson(`https://api.gitcode.com/api/v5/repos/${GC_OWNER}/${GC_REPO}/releases?per_page=30&direction=desc`),
+    await fetchJson('/api/releases?per_page=30&direction=desc'),
     { stableOnly: true });
 
   if (!release) {
-    const latest = await fetchJson(`https://api.gitcode.com/api/v5/repos/${GC_OWNER}/${GC_REPO}/releases/latest`);
+    const latest = await fetchJson('/api/releases/latest');
     if (latest && latest.prerelease !== true) release = latest;
   }
 
@@ -437,7 +437,7 @@ async function fetchGitHubPreview() {
 
 async function fetchGitCodePreview() {
   gcPreview.value = pickNewestRelease(
-    await fetchJson(`https://api.gitcode.com/api/v5/repos/${GC_OWNER}/${GC_REPO}/releases?per_page=30&direction=desc`));
+    await fetchJson('/api/releases?per_page=30&direction=desc'));
   gcPreviewLoaded.value = true;
 }
 
@@ -768,6 +768,19 @@ onMounted(() => {
 
 .dl-btns .win-btn {
   width: 100%;
+  animation: dl-btn-in 150ms var(--ease-decelerate) backwards;
+}
+
+@keyframes dl-btn-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dl-btns .win-btn {
+    animation: none;
+  }
 }
 
 .dl-center {
