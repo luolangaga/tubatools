@@ -83,19 +83,47 @@ internal sealed class AgentPluginAutoLoader
     {
         var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         if (!Directory.Exists(root)) return result;
-        // 只拒绝产物目录自身是联接/符号链接：产物必须真实落在工作区内。
-        // 上层目录不参与判断——工作区可由用户选在任意绝对目录，系统盘搬家、用户目录与 AppData
-        // 重定向等工具会把更上层目录做成联接，那是合法环境，不能因此让整轮对话失败。
-        if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) != 0)
-            throw new IOException("插件产物目录不能是链接：" + root);
-        foreach (var path in Directory.GetFiles(root, "*.nupkg"))
+        // 产物目录自身是联接/符号链接属于合法环境，不是错误：MSIX 打包版的数据目录、云同步目录、
+        // 系统盘搬家与 AppData 重定向工具都会把目录做成 reparse point。沿链接解析到真实目录后照常快照；
+        // 解析或枚举失败只跳过本轮自动加载，绝不让一次环境差异把整轮对话判成「AI 组件不可用」。
+        root = ResolveScanRoot(root);
+        try
         {
-            ct.ThrowIfCancellationRequested();
-            var file = new FileInfo(path);
-            if ((file.Attributes & FileAttributes.ReparsePoint) != 0 || file.Length > 100L * 1024 * 1024) continue;
-            await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
-            result[path] = Convert.ToHexString(await SHA256.HashDataAsync(stream, ct));
+            foreach (var path in Directory.GetFiles(root, "*.nupkg"))
+            {
+                ct.ThrowIfCancellationRequested();
+                var file = new FileInfo(path);
+                if ((file.Attributes & FileAttributes.ReparsePoint) != 0 || file.Length > 100L * 1024 * 1024) continue;
+                await using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 81920, true);
+                result[path] = Convert.ToHexString(await SHA256.HashDataAsync(stream, ct));
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[AgentPluginAutoLoader] 产物快照失败，跳过自动加载：{root} {ex.Message}");
+            result.Clear();
         }
         return result;
+    }
+
+    /// <summary>沿联接/符号链接解析到真实目录；不是链接或解析失败时原样返回。</summary>
+    private static string ResolveScanRoot(string root)
+    {
+        try
+        {
+            if ((File.GetAttributes(root) & FileAttributes.ReparsePoint) == 0) return root;
+            var target = new DirectoryInfo(root).ResolveLinkTarget(true);
+            if (target is { Exists: true })
+            {
+                System.Diagnostics.Debug.WriteLine($"[AgentPluginAutoLoader] 产物目录是链接，已解析：{root} → {target.FullName}");
+                return Path.GetFullPath(target.FullName);
+            }
+            System.Diagnostics.Debug.WriteLine($"[AgentPluginAutoLoader] 产物目录是链接但无法解析：{root}");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException)
+        {
+            System.Diagnostics.Debug.WriteLine($"[AgentPluginAutoLoader] 解析产物目录链接失败：{root} {ex.Message}");
+        }
+        return root;
     }
 }
