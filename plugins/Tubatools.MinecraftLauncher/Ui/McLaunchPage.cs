@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using System.Text.Json.Nodes;
 using Microsoft.UI;
 using Microsoft.UI.Dispatching;
 using Microsoft.UI.Text;
@@ -72,6 +73,18 @@ internal sealed class McLaunchPage : IMcPage
     private readonly List<string> _logLines = [];
     private readonly Grid _infoCard;
     private readonly Grid _quickStartCard;
+    private readonly Grid _modsCard;
+    private readonly TextBlock _modsSummary = new()
+    {
+        FontSize = 12.5,
+        TextWrapping = TextWrapping.Wrap
+    };
+    private readonly TextBlock _modsLoaderHint = new()
+    {
+        FontSize = 11.5,
+        TextWrapping = TextWrapping.Wrap,
+        Visibility = Visibility.Collapsed
+    };
     private readonly Grid _heroCard;
     private readonly TextBlock _heroTitle = new();
     private readonly TextBlock _heroSubtitle = new();
@@ -83,6 +96,7 @@ internal sealed class McLaunchPage : IMcPage
     private bool _autoScrollLog = true;
     private bool _showingLauncher;
     private DateTime _launchStarted;
+    private McLaunchRecord? _lastRecord;
 
     public McLaunchPage(McLauncherView shell)
     {
@@ -135,6 +149,7 @@ internal sealed class McLaunchPage : IMcPage
         _infoCard = McUi.Card(_palette, _infoRows, "版本信息", icon: "icon_check.png");
         _quickStartCard = BuildQuickStartCard();
         _quickStartCard.Visibility = Visibility.Collapsed;
+        _modsCard = BuildModsCard();
 
         BuildLayout();
         _shell.StateChanged += Refresh;
@@ -164,8 +179,8 @@ internal sealed class McLaunchPage : IMcPage
             BorderThickness = new Thickness(0, 0, 1, 0)
         };
         var leftGrid = new Grid();
-        var watermark = McArt.BrandIcon(168);
-        watermark.Opacity = 0.055;
+        var watermark = McUi.GlyphIcon("\uE7FC", 168, _palette.Text);
+        watermark.Opacity = 0.05;
         watermark.HorizontalAlignment = HorizontalAlignment.Center;
         watermark.VerticalAlignment = VerticalAlignment.Center;
         leftGrid.Children.Add(watermark);
@@ -274,15 +289,16 @@ internal sealed class McLaunchPage : IMcPage
         _rightScroll.VerticalScrollMode = ScrollMode.Enabled;
         _rightScroll.HorizontalScrollMode = ScrollMode.Disabled;
         _rightScroll.Padding = new Thickness(22, 20, 22, 12);
+        _rightScroll.HorizontalContentAlignment = HorizontalAlignment.Stretch;
 
         var content = new StackPanel
         {
             Spacing = 16,
-            MaxWidth = 1040,
             HorizontalAlignment = HorizontalAlignment.Stretch
         };
         content.Children.Add(_heroCard);
         content.Children.Add(_quickStartCard);
+        content.Children.Add(_modsCard);
 
         var hintRefresh = McUi.PixelIconButton("icon_refresh.png", "换一条", _palette, 26);
         hintRefresh.Click += (_, _) => _hintText.Text = McTips.Random();
@@ -341,23 +357,14 @@ internal sealed class McLaunchPage : IMcPage
 
     private Grid BuildHeroCard()
     {
-        var root = new Grid { Height = 164, CornerRadius = new CornerRadius(4) };
+        var root = new Grid { Height = 164, CornerRadius = new CornerRadius(8) };
         root.Children.Add(new Border
         {
-            Background = McArt.Brush("hero.png"),
-            CornerRadius = new CornerRadius(4),
+            Background = _palette.Panel,
+            CornerRadius = new CornerRadius(8),
             BorderBrush = _palette.CardStroke,
             BorderThickness = new Thickness(1)
         });
-        var shade = new LinearGradientBrush
-        {
-            StartPoint = new Windows.Foundation.Point(0, 0),
-            EndPoint = new Windows.Foundation.Point(1, 0)
-        };
-        shade.GradientStops.Add(new GradientStop { Color = McPalette.Color(0x55, 0x05, 0x07, 0x0A), Offset = 0 });
-        shade.GradientStops.Add(new GradientStop { Color = McPalette.Color(0xC8, 0x05, 0x07, 0x0A), Offset = 0.58 });
-        shade.GradientStops.Add(new GradientStop { Color = McPalette.Color(0xF0, 0x05, 0x07, 0x0A), Offset = 1 });
-        root.Children.Add(new Border { Background = shade, CornerRadius = new CornerRadius(4) });
 
         var content = new Grid { Padding = new Thickness(24, 20, 22, 20), ColumnSpacing = 20 };
         content.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -366,7 +373,7 @@ internal sealed class McLaunchPage : IMcPage
         left.Children.Add(McUi.Text("MINECRAFT · JAVA EDITION", 9.5, FontWeights.SemiBold, _palette.Secondary));
         _heroTitle.FontSize = 27;
         _heroTitle.FontWeight = FontWeights.SemiBold;
-        _heroTitle.Foreground = new SolidColorBrush(Microsoft.UI.Colors.White);
+        _heroTitle.Foreground = _palette.Text;
         _heroTitle.TextTrimming = TextTrimming.CharacterEllipsis;
         left.Children.Add(_heroTitle);
         _heroSubtitle.FontSize = 12.5;
@@ -394,6 +401,86 @@ internal sealed class McLaunchPage : IMcPage
         row.Children.Add(folder);
         content.Children.Add(row);
         return McUi.Card(_palette, content, "快速开始", icon: "icon_grass.png");
+    }
+
+    private Grid BuildModsCard()
+    {
+        _modsSummary.Foreground = _palette.Secondary;
+        _modsLoaderHint.Foreground = _palette.Tertiary;
+
+        var content = new StackPanel { Spacing = 7 };
+        content.Children.Add(_modsSummary);
+        content.Children.Add(_modsLoaderHint);
+
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        var manage = McUi.Button("管理 Mod", _palette, height: 34, glyph: "\uE7B8", fontSize: 12.5);
+        manage.Click += (_, _) => _shell.ShowPage("mods");
+        actions.Children.Add(manage);
+        var diagnose = McUi.Button("诊断", _palette, height: 34, glyph: "\uE9D9", fontSize: 12.5);
+        diagnose.Click += (_, _) => _shell.ShowModDiagnostics("audit");
+        actions.Children.Add(diagnose);
+        return McUi.Card(_palette, content, "模组", actions, icon: "icon_grass.png");
+    }
+
+    private void RefreshModsCard(McVersion? version)
+    {
+        if (version is null)
+        {
+            _modsCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+
+        _modsCard.Visibility = Visibility.Visible;
+        var modsDirectory = Path.Combine(McVersionStore.ResolveGameDirectory(version, _shell.Settings), "mods");
+        var (total, enabled, disabled) = CountMods(modsDirectory);
+        _modsSummary.Text = total == 0
+            ? "当前实例还没有安装 Mod，可以把 Jar 放进 mods 文件夹，或在这里导入。"
+            : $"{total} 个 Mod" +
+              (enabled > 0 ? $" · 启用 {enabled}" : "") +
+              (disabled > 0 ? $" · 禁用 {disabled}" : "");
+
+        var hasLoader = version.HasForge || version.HasNeoForge || version.HasFabric;
+        _modsLoaderHint.Visibility = Visibility.Visible;
+        if (hasLoader)
+        {
+            _modsLoaderHint.Foreground = _palette.Tertiary;
+            _modsLoaderHint.Text = $"加载器：{version.Loaders}";
+        }
+        else
+        {
+            _modsLoaderHint.Foreground = _palette.Warning;
+            _modsLoaderHint.Text = "当前实例没有检测到模组加载器，Mod 不会被游戏加载。";
+        }
+    }
+
+    private static (int Total, int Enabled, int Disabled) CountMods(string directory)
+    {
+        try
+        {
+            if (!Directory.Exists(directory)) return (0, 0, 0);
+            var total = 0;
+            var enabled = 0;
+            var disabled = 0;
+            foreach (var path in Directory.EnumerateFiles(directory))
+            {
+                if (path.EndsWith(".jar.disabled", StringComparison.OrdinalIgnoreCase))
+                {
+                    total++;
+                    disabled++;
+                }
+                else if (path.EndsWith(".jar", StringComparison.OrdinalIgnoreCase))
+                {
+                    total++;
+                    enabled++;
+                }
+            }
+
+            return (total, enabled, disabled);
+        }
+        catch
+        {
+            return (0, 0, 0);
+        }
     }
 
     private UIElement BuildAccountContent()
@@ -467,6 +554,7 @@ internal sealed class McLaunchPage : IMcPage
         _versionLabel.Foreground = version is null ? _palette.Tertiary : _palette.Secondary;
         _versionSettingsButton.IsEnabled = version is not null;
         _quickStartCard.Visibility = _shell.Versions.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        RefreshModsCard(version);
 
         BuildInfoRows(version, account);
     }
@@ -508,11 +596,21 @@ internal sealed class McLaunchPage : IMcPage
             : $"{account.Name}（{account.TypeLabel}）", _palette));
         _infoRows.Children.Add(McUi.KeyValueRow("下载源", McMirror.DisplayName(_shell.Settings.Mirror), _palette));
 
+        var record = _shell.LaunchStats.Get(version.Id);
+        if (record is not null)
+        {
+            var parts = new List<string> { record.StartedAt.ToString("MM-dd HH:mm") };
+            if (record.PrepareSeconds > 0) parts.Add($"准备 {record.PrepareSeconds:F1}s");
+            if (record.GameLoadSeconds is { } load) parts.Add($"游戏加载 {load:F0}s");
+            if (record.RunSeconds is { } run) parts.Add($"运行 {TimeSpan.FromSeconds(run):hh\\:mm\\:ss}");
+            _infoRows.Children.Add(McUi.KeyValueRow("上次启动", string.Join(" · ", parts), _palette));
+        }
+
         if (_shell.VersionProblems.Count > 0)
         {
             var warn = new Border
             {
-                Background = new SolidColorBrush(McPalette.Color(0x18, 0xF3, 0x9C, 0x12)),
+                Background = _palette.Subtle,
                 CornerRadius = new CornerRadius(4),
                 Padding = new Thickness(9, 6, 9, 6),
                 Margin = new Thickness(0, 3, 0, 0),
@@ -534,7 +632,7 @@ internal sealed class McLaunchPage : IMcPage
     {
         if (_shell.SelectedVersion is not { } version) return;
         if (_root.XamlRoot is null) return;
-        await McDialogs.ShowVersionAsync(_root.XamlRoot, _palette, _root.ActualTheme, version);
+        await new McVersionSettingsDialog(_shell, version, _root.XamlRoot).ShowAsync();
     }
 
     public async Task LaunchAsync()
@@ -590,8 +688,9 @@ internal sealed class McLaunchPage : IMcPage
         }
 
         if (_shell.Javas.Count == 0) await _shell.EnsureJavaAsync(true);
+        var settings = _shell.Settings.ForVersion(version);
         var required = McJava.RequiredMajor(version.Json, version.ReleaseTime);
-        var (java, note) = McJava.Select(_shell.Javas, required, _shell.Settings.JavaPath);
+        var (java, note) = McJava.Select(_shell.Javas, required, settings.JavaPath);
         if (java is null)
         {
             _shell.Notify($"没有可用的 Java。需要 Java {required}，请在设置页指定 java.exe。", InfoBarSeverity.Error, "未找到 Java");
@@ -603,6 +702,32 @@ internal sealed class McLaunchPage : IMcPage
         {
             _shell.AppendLog("[提示] " + note);
             _shell.Notify(note, InfoBarSeverity.Warning, "Java 版本提示");
+        }
+
+        // 启动前检查：Java / 内存 / 目录 / 模组状态；没有问题时静默通过。
+        if (settings.PreflightEnabled && _root.XamlRoot is not null)
+        {
+            try
+            {
+                var modsFolder = Path.Combine(McVersionStore.ResolveGameDirectory(version, settings), "mods");
+                var iconCache = Path.Combine(_shell.DataDirectory, "cache", "mod-icons");
+                var scan = await Task.Run(() => McModsService.Scan(modsFolder, iconCache));
+                var report = McPreflight.Check(version, settings, _shell.Javas, scan);
+                if (report.HasBlocking || report.Warnings > 0)
+                {
+                    var proceed = await McHealthDialogs.ConfirmLaunchAsync(_root.XamlRoot, _palette, report);
+                    if (!proceed)
+                    {
+                        _shell.AppendLog("[启动] 已在启动前检查中取消");
+                        return;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                // 检查本身失败不阻断启动。
+                _shell.AppendLog("[启动] 启动前检查失败（已跳过）：" + ex.Message);
+            }
         }
 
         _launchCts = new CancellationTokenSource();
@@ -618,7 +743,7 @@ internal sealed class McLaunchPage : IMcPage
 
         try
         {
-            var plan = await McGameLauncher.PrepareAsync(version, account, java, _shell.Settings,
+            var plan = await McGameLauncher.PrepareAsync(version, account, java, settings,
                 stageProgress, _shell.AppendLog, token);
             token.ThrowIfCancellationRequested();
             _launchStage.Text = "当前步骤：启动游戏进程";
@@ -628,6 +753,17 @@ internal sealed class McLaunchPage : IMcPage
             _process = process;
             _shell.AppendLog($"[启动] 游戏进程已启动，PID {process.Id}");
             _shell.AppendLog($"[启动] 启动脚本：{plan.ScriptPath}");
+            var gameDirectory = McVersionStore.ResolveGameDirectory(version, settings);
+            var modsTotal = CountMods(Path.Combine(gameDirectory, "mods")).Total;
+            _lastRecord = new McLaunchRecord
+            {
+                VersionId = version.Id,
+                StartedAt = _launchStarted,
+                PrepareSeconds = Math.Max(0, (DateTime.Now - _launchStarted).TotalSeconds),
+                Mods = modsTotal
+            };
+            _shell.LaunchStats.Update(_lastRecord);
+            WriteLaunchSession(version, process.Id, gameDirectory, modsTotal);
             _launchRing.IsActive = false;
             _launchProgress.IsIndeterminate = false;
             _launchProgress.Value = 100;
@@ -636,7 +772,7 @@ internal sealed class McLaunchPage : IMcPage
             _shell.Notify($"《{version.Id}》已启动，祝游玩愉快。", InfoBarSeverity.Success, "启动成功");
 
             var started = DateTime.Now;
-            _ = MonitorExitAsync(process, version, started);
+            _ = MonitorExitAsync(process, version, started, gameDirectory);
             _ = CompleteStartupAsync();
         }
         catch (OperationCanceledException)
@@ -663,22 +799,40 @@ internal sealed class McLaunchPage : IMcPage
         Refresh();
     }
 
-    private async Task MonitorExitAsync(Process process, McVersion version, DateTime started)
+    private async Task MonitorExitAsync(Process process, McVersion version, DateTime started, string gameDirectory)
     {
         try
         {
             await process.WaitForExitAsync();
             var code = process.ExitCode;
             var duration = DateTime.Now - started;
-            _shell.AppendLog($"[游戏] 进程已退出，退出代码 {code}，运行时长 {duration.TotalSeconds:F0} 秒");
+
+            McLaunchTiming? timing = null;
+            try { timing = McLaunchTimingReader.Read(gameDirectory); } catch { /* 日志读不到就算了 */ }
+
+            if (_lastRecord is not null)
+            {
+                _lastRecord.ExitCode = code;
+                _lastRecord.RunSeconds = duration.TotalSeconds;
+                _lastRecord.GameLoadSeconds = timing?.TotalSeconds;
+                _shell.LaunchStats.Update(_lastRecord);
+            }
+
+            var timingText = timing is { TotalSeconds: > 0 }
+                ? $"，游戏加载 {timing.TotalSeconds:F0} 秒（到「{timing.EndMarker}」）"
+                : string.Empty;
+            _shell.AppendLog($"[游戏] 进程已退出，退出代码 {code}，运行时长 {duration.TotalSeconds:F0} 秒{timingText}");
+
             if (duration.TotalSeconds < 15 && code != 0)
             {
-                _shell.Notify($"游戏很快退出（代码 {code}）。请查看启动日志或游戏目录的 logs。",
+                _shell.Notify($"游戏很快退出（代码 {code}）。请查看启动日志，或在「模组 → 更多 → 崩溃诊断」里看结论。",
                     InfoBarSeverity.Error, "游戏异常退出");
             }
             else
             {
-                _shell.Notify("游戏已退出。", InfoBarSeverity.Informational);
+                _shell.Notify($"游戏已退出（代码 {code}），本次运行 {duration:hh\\:mm\\:ss}{timingText}。",
+                    code == 0 ? InfoBarSeverity.Success : InfoBarSeverity.Warning,
+                    code == 0 ? "游戏正常退出" : "游戏已退出");
             }
         }
         catch (Exception ex)
@@ -690,6 +844,28 @@ internal sealed class McLaunchPage : IMcPage
             _process = null;
             ResetLaunching();
             _shell.Dispatcher.TryEnqueue(Refresh);
+        }
+    }
+
+    /// <summary>给宿主的游戏卡顿分析工具留一份「最近一次启动」的上下文（PID、实例、日志路径）。</summary>
+    private void WriteLaunchSession(McVersion version, int pid, string gameDirectory, int modsTotal)
+    {
+        try
+        {
+            var json = new JsonObject
+            {
+                ["pid"] = pid,
+                ["instance"] = version.Id,
+                ["startedAt"] = _launchStarted.ToString("O"),
+                ["gameDirectory"] = gameDirectory,
+                ["latestLog"] = Path.Combine(gameDirectory, "logs", "latest.log"),
+                ["mods"] = modsTotal
+            };
+            File.WriteAllText(Path.Combine(gameDirectory, "tuba-last-launch.json"), json.ToJsonString());
+        }
+        catch
+        {
+            // 只给外部工具留上下文，写失败不影响启动。
         }
     }
 

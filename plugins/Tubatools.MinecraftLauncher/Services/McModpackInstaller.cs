@@ -68,9 +68,26 @@ internal static class McModpackInstaller
             parent = index.Minecraft;
 
         var versionsRoot = Path.Combine(gameDirectory, "versions");
-        var versionId = UniqueVersionId(versionsRoot, SanitizeVersionId(slug));
+        Directory.CreateDirectory(versionsRoot);
+
+        // 上次装到一半的实例：沿用同一个版本目录继续装，而不是再新建 -2 / -3 副本。
+        var statePath = Path.Combine(packDirectory, SanitizeVersionId(slug) + ".install.json");
+        string versionId;
+        if (TryReadInstallState(statePath) is { } pending &&
+            Directory.Exists(Path.Combine(versionsRoot, pending)))
+        {
+            versionId = pending;
+            log($"[整合包] 继续未完成的安装：{versionId}");
+        }
+        else
+        {
+            versionId = UniqueVersionId(versionsRoot, SanitizeVersionId(slug));
+        }
+
         var versionDirectory = Path.Combine(versionsRoot, versionId);
         Directory.CreateDirectory(versionDirectory);
+        await File.WriteAllTextAsync(statePath,
+            new JsonObject { ["versionId"] = versionId, ["name"] = index.Name }.ToJsonString(), ct);
 
         var versionJson = new JsonObject
         {
@@ -100,9 +117,26 @@ internal static class McModpackInstaller
 
         var overrides = ExtractOverrides(packPath, versionDirectory, log);
         McGameLauncher.ApplyGameLanguage(versionDirectory, language, log);
+        try { File.Delete(statePath); } catch { }
         log($"[整合包] {index.Name} 安装完成：{versionId}，内容 {files.Count} 个，覆盖 {overrides} 个");
 
         return new McModpackInstallResult(versionId, index.Name, files.Count, overrides);
+    }
+
+    /// <summary>读取上次未完成安装的目标版本目录；没有则为 null。</summary>
+    private static string? TryReadInstallState(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            var json = JsonNode.Parse(File.ReadAllText(path)) as JsonObject;
+            var id = json?["versionId"]?.GetValue<string>();
+            return string.IsNullOrWhiteSpace(id) ? null : id;
+        }
+        catch
+        {
+            return null;
+        }
     }
 
     internal static McModpackIndex ReadIndex(string packPath)

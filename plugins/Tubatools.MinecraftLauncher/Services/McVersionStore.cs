@@ -27,6 +27,13 @@ internal sealed class McVersion
     public bool HasFabric { get; init; }
     public bool HasOptiFine { get; init; }
     public bool HasLiteLoader { get; init; }
+    public string? ForgeVersion { get; init; }
+    public string? NeoForgeVersion { get; init; }
+    public string? FabricVersion { get; init; }
+    public string? QuiltVersion { get; init; }
+
+    /// <summary>实例级独立设置（tuba-instance.json）。</summary>
+    public McInstanceSettings Instance { get; set; } = new();
 
     public string VersionLabel => Loaders.Length > 0 ? $"Minecraft {VanillaName} · {Loaders}" : $"Minecraft {VanillaName}";
     public string TypeLabel => Type switch
@@ -152,7 +159,8 @@ internal static class McVersionStore
             McJson.Merge(merged, chain[i]);
 
         var libraries = merged["libraries"] as JsonArray;
-        var loaders = DetectLoaders(libraries, out var flags);
+        var mainClass = merged["mainClass"]?.ToString() ?? "";
+        var loaders = DetectLoaders(libraries, mainClass, out var flags);
         var vanilla = ResolveVanillaName(id, merged, inheritsFrom, rawById);
         var type = merged["type"]?.ToString() ?? "release";
         var releaseTime = merged.Date("releaseTime", DateTime.MinValue);
@@ -210,7 +218,7 @@ internal static class McVersionStore
             VanillaName = vanilla,
             Type = type,
             ReleaseTime = releaseTime,
-            MainClass = merged["mainClass"]?.ToString() ?? "",
+            MainClass = mainClass,
             ClientJarPath = jarPath,
             HasClientJar = File.Exists(jarPath),
             Loaders = string.Join(" · ", loaders),
@@ -221,7 +229,12 @@ internal static class McVersionStore
             HasNeoForge = flags.HasNeoForge,
             HasFabric = flags.HasFabric,
             HasOptiFine = flags.HasOptiFine,
-            HasLiteLoader = flags.HasLiteLoader
+            HasLiteLoader = flags.HasLiteLoader,
+            ForgeVersion = flags.ForgeVersion,
+            NeoForgeVersion = flags.NeoForgeVersion,
+            FabricVersion = flags.FabricVersion,
+            QuiltVersion = flags.QuiltVersion,
+            Instance = McInstanceSettings.Load(Path.Combine(gameDirectory, "versions", id))
         };
     }
 
@@ -232,9 +245,11 @@ internal static class McVersionStore
         return Path.GetDirectoryName(versionsDirectory) ?? "";
     }
 
-    private sealed record LoaderFlags(bool HasForge, bool HasNeoForge, bool HasFabric, bool HasOptiFine, bool HasLiteLoader);
+    private sealed record LoaderFlags(bool HasForge, bool HasNeoForge, bool HasFabric, bool HasOptiFine,
+        bool HasLiteLoader, string? ForgeVersion = null, string? NeoForgeVersion = null,
+        string? FabricVersion = null, string? QuiltVersion = null);
 
-    private static List<string> DetectLoaders(JsonArray? libraries, out LoaderFlags flags)
+    private static List<string> DetectLoaders(JsonArray? libraries, string mainClass, out LoaderFlags flags)
     {
         bool forge = false, neoForge = false, fabric = false, optiFine = false, liteLoader = false;
         string? forgeVersion = null, neoVersion = null, fabricVersion = null, optiVersion = null, liteVersion = null;
@@ -250,13 +265,19 @@ internal static class McVersionStore
             var groupArtifact = parts[0] + ":" + parts[1];
             switch (groupArtifact)
             {
+                // Forge 1.17+ 不再发布 net.minecraftforge:forge，改用 fmlloader 引导。
                 case "net.minecraftforge:forge":
+                case "net.minecraftforge:fmlloader":
                     forge = true;
-                    forgeVersion ??= parts[2];
+                    forgeVersion ??= LoaderVersion(parts[2]);
                     break;
                 case "net.neoforged:neoforge":
                     neoForge = true;
                     neoVersion ??= parts[2];
+                    break;
+                case "net.neoforged.fancymodloader:loader":
+                    // 仅作为 NeoForge 的加载器组件兜底；fancymodloader 的版本号不是 NeoForge 版本。
+                    neoForge = true;
                     break;
                 case "net.fabricmc:fabric-loader":
                     fabric = true;
@@ -279,15 +300,31 @@ internal static class McVersionStore
             }
         }
 
+        // 少数整合包/启动器会删掉 libraries，只保留启动类；用启动类兜底识别，避免整实例被判成原版。
+        if (!neoForge && mainClass.Contains("net.neoforged", StringComparison.OrdinalIgnoreCase))
+            neoForge = true;
+        if (!forge && !neoForge &&
+            (mainClass.Contains("bootstraplauncher", StringComparison.OrdinalIgnoreCase) ||
+             mainClass.Contains("net.minecraftforge", StringComparison.OrdinalIgnoreCase)))
+            forge = true;
+
         var display = new List<string>();
-        if (forge) display.Add("Forge " + (forgeVersion ?? ""));
-        if (neoForge) display.Add("NeoForge " + (neoVersion ?? ""));
+        if (forge) display.Add("Forge" + (forgeVersion is null ? "" : " " + forgeVersion));
+        if (neoForge) display.Add("NeoForge" + (neoVersion is null ? "" : " " + neoVersion));
         if (quilt) display.Add("Quilt " + (quiltVersion ?? ""));
         else if (fabric) display.Add("Fabric " + (fabricVersion ?? ""));
         if (optiFine) display.Add("OptiFine " + (optiVersion ?? ""));
         if (liteLoader) display.Add("LiteLoader " + (liteVersion ?? ""));
-        flags = new LoaderFlags(forge, neoForge, fabric, optiFine, liteLoader);
+        flags = new LoaderFlags(forge, neoForge, fabric, optiFine, liteLoader,
+            forgeVersion, neoVersion, fabricVersion, quiltVersion);
         return display;
+    }
+
+    /// <summary>Forge/NeoForge 的 Maven 版本常带 Minecraft 前缀（1.20.1-47.4.10），显示时只留加载器版本。</summary>
+    private static string LoaderVersion(string value)
+    {
+        var dash = value.IndexOf('-');
+        return dash >= 0 && dash + 1 < value.Length ? value[(dash + 1)..] : value;
     }
 
     private static string ResolveVanillaName(string id, JsonObject merged, string? inheritsFrom,

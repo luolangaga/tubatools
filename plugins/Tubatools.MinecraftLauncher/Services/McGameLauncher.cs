@@ -36,7 +36,8 @@ internal static class McGameLauncher
         stage?.Report("检查游戏文件");
         if (version.Error is { Length: > 0 })
             throw new InvalidOperationException($"版本无法启动：{version.Error}");
-        if (!File.Exists(version.ClientJarPath))
+        var needsVanillaJar = NeedsVanillaClientJar(version.MainClass);
+        if (needsVanillaJar && !File.Exists(version.ClientJarPath))
             throw new FileNotFoundException($"缺少客户端 JAR：{version.ClientJarPath}\n请先在「下载」页安装该版本。");
         if (string.IsNullOrWhiteSpace(version.MainClass))
             throw new InvalidDataException("版本 JSON 缺少 mainClass。");
@@ -64,7 +65,7 @@ internal static class McGameLauncher
         await Task.Run(() => ExtractNatives(natives, nativesDirectory, log, ct), ct);
 
         stage?.Report("构建启动参数");
-        var classPath = BuildClassPath(libraries, Path.GetFullPath(version.ClientJarPath));
+        var classPath = BuildClassPath(libraries, needsVanillaJar ? Path.GetFullPath(version.ClientJarPath) : null);
         var loggingConfig = version.Json.Obj("logging")?.Obj("client")?.Obj("file")?.Str("id");
         var loggingPath = loggingConfig is null
             ? null
@@ -89,10 +90,17 @@ internal static class McGameLauncher
             settings.WindowHeight,
             loggingPath,
             settings.GameArgs,
-            []);
+            [],
+            settings.ServerIp);
 
         var jvmArguments = McArguments.BuildJvm(version.Json, context, settings.MemoryMb, java.Major);
         var gameArguments = McArguments.BuildGame(version.Json, context, version.ReleaseTime);
+        if (settings.UseAikarFlags)
+        {
+            McArguments.ApplyAikarFlags(jvmArguments);
+            notes.Add("已启用 Aikar 优化 JVM 参数（G1GC 调优）。");
+        }
+
         if (!string.IsNullOrWhiteSpace(settings.JvmArgs))
         {
             var custom = McArguments.SplitCommandLine(settings.JvmArgs);
@@ -202,15 +210,24 @@ internal static class McGameLauncher
         return process;
     }
 
-    public static string BuildClassPath(IReadOnlyList<McLibrary> libraries, string clientJar)
+    public static string BuildClassPath(IReadOnlyList<McLibrary> libraries, string? clientJar)
     {
         var paths = libraries
             .Where(library => !library.IsNatives && File.Exists(library.LocalPath))
             .Select(library => library.LocalPath)
             .ToList();
-        paths.Add(clientJar);
+        if (!string.IsNullOrWhiteSpace(clientJar)) paths.Add(clientJar);
         return string.Join(';', paths);
     }
+
+    /// <summary>
+    /// Forge / NeoForge 1.17+ 用 BootstrapLauncher 自带的 SRG 客户端构建 module layer。
+    /// 再把原版 versions/&lt;mc&gt;/&lt;mc&gt;.jar 塞进 classpath 会多出一个同名包的自动模块，
+    /// 装了 Sinytra Connector 之类会读两个模块的模组时直接触发
+    /// "Modules minecraft and _1._20._1 export package net.minecraft.client.main"。
+    /// </summary>
+    internal static bool NeedsVanillaClientJar(string? mainClass)
+        => !(mainClass?.Contains("bootstraplauncher", StringComparison.OrdinalIgnoreCase) == true);
 
     public static string GetNativesDirectory(McVersion version)
     {

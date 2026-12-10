@@ -1,10 +1,16 @@
 using Microsoft.UI;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Media;
 using Windows.UI;
 
 namespace Tubatools.MinecraftLauncher.Ui;
 
-/// <summary>现代 Minecraft 启动器配色：深色玻璃面板、草绿强调色、柔和金色高亮。</summary>
+/// <summary>
+/// 全量 WinUI3 Fluent Design 配色：所有颜色直接取自 Fluent 主题资源
+/// （TextFillColor / CardBackground / AccentFillColor / SystemFillColor 等），
+/// 随宿主明暗主题解析，不再使用任何自定义 Minecraft 玻璃绿配色。
+/// 保留原有属性名以便各页面零改动接入。
+/// </summary>
 internal sealed class McPalette
 {
     public SolidColorBrush Text { get; } = new();
@@ -20,6 +26,7 @@ internal sealed class McPalette
     public SolidColorBrush Accent { get; } = new();
     public SolidColorBrush AccentDark { get; } = new();
     public SolidColorBrush AccentSoft { get; } = new();
+    public SolidColorBrush AccentStroke { get; } = new();
     public SolidColorBrush OnAccent { get; } = new();
     public SolidColorBrush Danger { get; } = new();
     public SolidColorBrush Success { get; } = new();
@@ -34,41 +41,115 @@ internal sealed class McPalette
     public SolidColorBrush ConsoleBackground { get; } = new();
     public SolidColorBrush ConsoleBorder { get; } = new();
     public SolidColorBrush ConsoleText { get; } = new();
-    public bool Dark => true;
+    public bool Dark { get; private set; } = true;
 
-    public Color AccentColor => Color(0xFF, 0x4F, 0xAE, 0x3F);
+    public Color AccentColor => Accent.Color;
 
-    public McPalette() => Apply(true);
+    public McPalette() => Apply(ElementTheme.Default);
+
+    /// <summary>按实际渲染主题解析配色；Default 时取应用主题。</summary>
+    public void Apply(ElementTheme theme)
+    {
+        var effective = theme;
+        if (effective == ElementTheme.Default)
+        {
+            try
+            {
+                effective = Application.Current?.RequestedTheme == ApplicationTheme.Light
+                    ? ElementTheme.Light
+                    : ElementTheme.Dark;
+            }
+            catch
+            {
+                effective = ElementTheme.Dark;
+            }
+        }
+
+        Apply(effective == ElementTheme.Light ? false : true);
+    }
 
     public void Apply(bool dark)
     {
-        Text.Color = Color(0xFF, 0xF6, 0xF7, 0xF9);
-        Secondary.Color = Color(0xFF, 0xB6, 0xBD, 0xC7);
-        Tertiary.Color = Color(0xFF, 0x7E, 0x87, 0x94);
-        Gold.Color = Color(0xFF, 0xF5, 0xC4, 0x51);
-        Card.Color = Color(0xE0, 0x1B, 0x1D, 0x23);
-        CardHover.Color = Color(0xE6, 0x23, 0x26, 0x2E);
-        CardStroke.Color = Color(0x22, 0xFF, 0xFF, 0xFF);
-        Panel.Color = Color(0xA6, 0x10, 0x12, 0x17);
-        Subtle.Color = Color(0x1A, 0xFF, 0xFF, 0xFF);
-        Slot.Color = Color(0x26, 0x00, 0x00, 0x00);
-        Accent.Color = Color(0xFF, 0x4F, 0xAE, 0x3F);
-        AccentDark.Color = Color(0xFF, 0x35, 0x85, 0x2B);
-        AccentSoft.Color = Color(0x33, 0x4F, 0xAE, 0x3F);
-        OnAccent.Color = Color(0xFF, 0xFF, 0xFF, 0xFF);
-        Danger.Color = Color(0xFF, 0xFF, 0x6B, 0x6B);
-        Success.Color = Color(0xFF, 0x6F, 0xCF, 0x7A);
-        Warning.Color = Color(0xFF, 0xF5, 0xC4, 0x51);
-        Separator.Color = Color(0x14, 0xFF, 0xFF, 0xFF);
-        Input.Color = Color(0xCC, 0x1F, 0x22, 0x29);
-        BevelLight.Color = Color(0x18, 0xFF, 0xFF, 0xFF);
-        BevelDark.Color = Color(0x66, 0x00, 0x00, 0x00);
-        StoneFill.Color = Color(0x1F, 0xFF, 0xFF, 0xFF);
-        StoneHover.Color = Color(0x33, 0xFF, 0xFF, 0xFF);
-        GreenHover.Color = Color(0xFF, 0x66, 0xC2, 0x55);
-        ConsoleBackground.Color = Color(0xCC, 0x0A, 0x0B, 0x0E);
-        ConsoleBorder.Color = Color(0x1A, 0xFF, 0xFF, 0xFF);
-        ConsoleText.Color = Color(0xFF, 0xD9, 0xDE, 0xE7);
+        Dark = dark;
+        Text.Color = Resolve("TextFillColorPrimaryBrush", dark ? Color(0xFF, 0xFF, 0xFF, 0xFF) : Color(0xFF, 0x1A, 0x1A, 0x1A), dark);
+        Secondary.Color = Resolve("TextFillColorSecondaryBrush", dark ? Color(0xFF, 0xC5, 0xC5, 0xC5) : Color(0xFF, 0x5D, 0x5D, 0x5D), dark);
+        Tertiary.Color = Resolve("TextFillColorTertiaryBrush", dark ? Color(0xFF, 0x8A, 0x8A, 0x8A) : Color(0xFF, 0x6E, 0x6E, 0x6E), dark);
+        Gold.Color = Resolve("SystemFillColorCautionBrush", dark ? Color(0xFF, 0xFC, 0xE1, 0x00) : Color(0xFF, 0x9D, 0x5D, 0x00), dark);
+        Card.Color = Resolve("CardBackgroundFillColorDefaultBrush", dark ? Color(0xFF, 0x2B, 0x2B, 0x2B) : Color(0xFF, 0xFF, 0xFF, 0xFF), dark);
+        CardHover.Color = Resolve("CardBackgroundFillColorSecondaryBrush", dark ? Color(0xFF, 0x32, 0x32, 0x32) : Color(0xFF, 0xF6, 0xF6, 0xF6), dark);
+        CardStroke.Color = Resolve("CardStrokeColorDefaultBrush", dark ? Color(0x1F, 0xFF, 0xFF, 0xFF) : Color(0x14, 0x00, 0x00, 0x00), dark);
+        Panel.Color = Resolve("LayerFillColorDefaultBrush", dark ? Color(0xFF, 0x2E, 0x2E, 0x2E) : Color(0xFF, 0xF3, 0xF3, 0xF3), dark);
+        Subtle.Color = Resolve("SubtleFillColorSecondaryBrush", dark ? Color(0x14, 0xFF, 0xFF, 0xFF) : Color(0x12, 0x00, 0x00, 0x00), dark);
+        Slot.Color = Resolve("ControlFillColorDefaultBrush", dark ? Color(0x14, 0xFF, 0xFF, 0xFF) : Color(0x0F, 0x00, 0x00, 0x00), dark);
+        var accent = Resolve("AccentFillColorDefaultBrush", dark ? Color(0xFF, 0x4C, 0xC2, 0xFF) : Color(0xFF, 0x00, 0x5F, 0xB8), dark);
+        Accent.Color = accent;
+        // 强调色的“浅底”必须是半透明染色，不能直接用 Fluent 的实心 Tertiary 填充，
+        // 否则浅色主题下底与字同色，图标/状态胶囊会变成一块纯蓝方块。
+        AccentSoft.Color = Color(0x1F, accent.R, accent.G, accent.B);
+        AccentStroke.Color = Color(0x59, accent.R, accent.G, accent.B);
+        AccentDark.Color = Resolve("AccentFillColorSecondaryBrush", dark ? Color(0xFF, 0x42, 0xA8, 0xDD) : Color(0xFF, 0x00, 0x53, 0xA3), dark);
+        OnAccent.Color = Resolve("TextOnAccentFillColorPrimaryBrush", Color(0xFF, 0xFF, 0xFF, 0xFF), dark);
+        Danger.Color = Resolve("SystemFillColorCriticalBrush", dark ? Color(0xFF, 0xFF, 0x99, 0xA4) : Color(0xFF, 0xC4, 0x2B, 0x1C), dark);
+        Success.Color = Resolve("SystemFillColorSuccessBrush", dark ? Color(0xFF, 0x6C, 0xCB, 0x5F) : Color(0xFF, 0x0F, 0x7B, 0x0F), dark);
+        Warning.Color = Resolve("SystemFillColorCautionBrush", dark ? Color(0xFF, 0xFC, 0xE1, 0x00) : Color(0xFF, 0x9D, 0x5D, 0x00), dark);
+        Separator.Color = Resolve("DividerStrokeColorDefaultBrush", dark ? Color(0x14, 0xFF, 0xFF, 0xFF) : Color(0x14, 0x00, 0x00, 0x00), dark);
+        Input.Color = Resolve("ControlFillColorDefaultBrush", dark ? Color(0x14, 0xFF, 0xFF, 0xFF) : Color(0x0F, 0x00, 0x00, 0x00), dark);
+        BevelLight.Color = Resolve("SubtleFillColorSecondaryBrush", dark ? Color(0x14, 0xFF, 0xFF, 0xFF) : Color(0x12, 0x00, 0x00, 0x00), dark);
+        BevelDark.Color = Resolve("SubtleFillColorTertiaryBrush", dark ? Color(0x0A, 0xFF, 0xFF, 0xFF) : Color(0x08, 0x00, 0x00, 0x00), dark);
+        StoneFill.Color = Resolve("ControlFillColorDefaultBrush", dark ? Color(0x14, 0xFF, 0xFF, 0xFF) : Color(0x0F, 0x00, 0x00, 0x00), dark);
+        StoneHover.Color = Resolve("ControlFillColorSecondaryBrush", dark ? Color(0x1F, 0xFF, 0xFF, 0xFF) : Color(0x14, 0x00, 0x00, 0x00), dark);
+        GreenHover.Color = Resolve("AccentFillColorSecondaryBrush", dark ? Color(0xFF, 0x42, 0xA8, 0xDD) : Color(0xFF, 0x00, 0x53, 0xA3), dark);
+        ConsoleBackground.Color = Resolve("SolidBackgroundFillColorSecondaryBrush", dark ? Color(0xFF, 0x20, 0x20, 0x20) : Color(0xFF, 0xFA, 0xFA, 0xFA), dark);
+        ConsoleBorder.Color = Resolve("CardStrokeColorDefaultBrush", dark ? Color(0x1F, 0xFF, 0xFF, 0xFF) : Color(0x14, 0x00, 0x00, 0x00), dark);
+        ConsoleText.Color = Resolve("TextFillColorPrimaryBrush", dark ? Color(0xFF, 0xFF, 0xFF, 0xFF) : Color(0xFF, 0x1A, 0x1A, 0x1A), dark);
+    }
+
+    /// <summary>
+    /// 从 Fluent 主题字典解析画刷颜色。注意 WinUI 的深色字典键是 "Default"（不是 "Dark"），
+    /// 浅色是 "Light"；键写错会一路回退到硬编码值，浅色主题下就会出现白字白底。
+    /// </summary>
+    private static Color Resolve(string key, Color fallback, bool dark)
+    {
+        try
+        {
+            var app = Application.Current;
+            if (app is not null)
+            {
+                var themeKey = dark ? "Default" : "Light";
+                if (app.Resources.ThemeDictionaries.TryGetValue(themeKey, out var themeObj) &&
+                    themeObj is ResourceDictionary themeDict &&
+                    themeDict.TryGetValue(key, out var themeValue) &&
+                    TryReadColor(themeValue, out var themedColor))
+                    return themedColor;
+                if (app.Resources.TryGetValue(key, out var appValue) &&
+                    TryReadColor(appValue, out var appColor))
+                    return appColor;
+            }
+        }
+        catch
+        {
+            // 主题资源不可用时回退默认值。
+        }
+
+        return fallback;
+    }
+
+    private static bool TryReadColor(object? value, out Color color)
+    {
+        if (value is SolidColorBrush brush)
+        {
+            color = brush.Color;
+            return true;
+        }
+
+        if (value is Color raw)
+        {
+            color = raw;
+            return true;
+        }
+
+        color = default;
+        return false;
     }
 
     public static Color Color(byte a, byte r, byte g, byte b) => ColorHelper.FromArgb(a, r, g, b);
