@@ -1,0 +1,37 @@
+<!--
+    游戏卡片里的 Logo 展示：按真实 Logo 的墨色深浅自动垫一块对比底板。
+    透明底的字标在相反主题里会糊成一片（深色字标在深色卡片上「太暗」、白色字标在浅色卡片上看不见），
+    这里只在这种情况给 Logo 垫一块窄边的对比底板，并贴合 Logo 的宽高比，避免出现大白条 / 大黑条。
+-->
+<UserControl
+    x:Class="TubaWinUi3.Controls.GameLogoView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    IsHitTestVisible="False"
+    IsTabStop="False"
+    mc:Ignorable="d">
+
+    <Grid x:Name="Root">
+        <Border
+            x:Name="Plate"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            Background="{ThemeResource GameLogoContrastPlateBrush}"
+            CornerRadius="4"
+            Visibility="Collapsed" />
+        <Image
+            x:Name="LogoImage"
+            Stretch="Uniform"
+            Visibility="Collapsed" />
+        <FontIcon
+            x:Name="FallbackIcon"
+            HorizontalAlignment="Center"
+            VerticalAlignment="Center"
+            FontFamily="{ThemeResource SymbolThemeFontFamily}"
+            FontSize="16"
+            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
+            Glyph="&#xE7FC;" />
+    </Grid>
+</UserControl>

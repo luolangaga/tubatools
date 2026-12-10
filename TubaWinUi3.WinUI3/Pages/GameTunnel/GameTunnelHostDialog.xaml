@@ -73,19 +73,11 @@
                                     VerticalAlignment="Center"
                                     Background="{ThemeResource SubtleFillColorSecondaryBrush}"
                                     CornerRadius="8">
-                                    <Grid>
-                                        <FontIcon
-                                            FontSize="16"
-                                            Glyph="{x:Bind Glyph}"
-                                            Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                            HorizontalAlignment="Center"
-                                            VerticalAlignment="Center"
-                                            Visibility="{x:Bind GlyphVisibility, Mode=OneWay}" />
-                                        <Image
-                                            Margin="4,4"
-                                            Source="{x:Bind Logo, Mode=OneWay}"
-                                            Stretch="Uniform" />
-                                    </Grid>
+                                    <controls:GameLogoView
+                                        Logo="{x:Bind Logo, Mode=OneWay}"
+                                        Aspect="{x:Bind LogoAspect, Mode=OneWay}"
+                                        Ink="{x:Bind Ink, Mode=OneWay}"
+                                        Glyph="{x:Bind Glyph}" />
                                 </Border>
 
                                 <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">

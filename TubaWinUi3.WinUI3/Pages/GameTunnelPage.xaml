@@ -243,14 +243,11 @@
                                         BorderThickness="1">
                                         <StackPanel Width="122" Padding="12,8" Spacing="8">
                                             <Grid Height="34">
-                                                <FontIcon
-                                                    FontSize="16"
-                                                    Glyph="{x:Bind Glyph}"
-                                                    Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                                                    HorizontalAlignment="Center"
-                                                    VerticalAlignment="Center"
-                                                    Visibility="{x:Bind GlyphVisibility, Mode=OneWay}" />
-                                                <Image Source="{x:Bind Logo, Mode=OneWay}" Stretch="Uniform" />
+                                                <controls:GameLogoView
+                                                    Logo="{x:Bind Logo, Mode=OneWay}"
+                                                    Aspect="{x:Bind LogoAspect, Mode=OneWay}"
+                                                    Ink="{x:Bind Ink, Mode=OneWay}"
+                                                    Glyph="{x:Bind Glyph}" />
                                             </Grid>
                                             <TextBlock
                                                 FontSize="14"
