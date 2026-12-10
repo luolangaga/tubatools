@@ -175,6 +175,76 @@ public class InstallIntegrityCheckTests
         }
     }
 
+    /// <summary>
+    /// Issue #281 现场最常见、也最难查的形态：文件齐全、体积正常、exe 与 dll 版本号还一致，
+    /// 但 TubaWinUi3.pri 还是上一个版本的——只有构建时间能证明它们不是同一次 publish。
+    /// </summary>
+    [Fact]
+    public void Inspect_StaleResourcePack_IsReported()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            WriteCompleteInstall(dir);
+            File.SetLastWriteTimeUtc(Path.Combine(dir, "TubaWinUi3.dll"), DateTime.UtcNow);
+            File.SetLastWriteTimeUtc(Path.Combine(dir, "TubaWinUi3.pri"), DateTime.UtcNow.AddDays(-4));
+
+            var problems = InstallIntegrityCheck.Inspect(dir, SameVersion);
+
+            var pri = Assert.Single(problems);
+            Assert.Equal("TubaWinUi3.pri", pri.Name);
+            Assert.Contains("同一次构建", pri.Reason);
+            Assert.Contains("早于", pri.Reason);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Inspect_ResourcePackNewerThanAssembly_IsAlsoReported()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            WriteCompleteInstall(dir);
+            File.SetLastWriteTimeUtc(Path.Combine(dir, "TubaWinUi3.dll"), DateTime.UtcNow.AddDays(-3));
+            File.SetLastWriteTimeUtc(Path.Combine(dir, "TubaWinUi3.pri"), DateTime.UtcNow);
+
+            var problems = InstallIntegrityCheck.Inspect(dir, SameVersion);
+
+            var pri = Assert.Single(problems);
+            Assert.Equal("TubaWinUi3.pri", pri.Name);
+            Assert.Contains("晚于", pri.Reason);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void Inspect_MissingPri_DoesNotAlsoReportBuildTime()
+    {
+        var dir = NewTempDir();
+        try
+        {
+            WriteCompleteInstall(dir);
+            File.Delete(Path.Combine(dir, "TubaWinUi3.pri"));
+
+            var problems = InstallIntegrityCheck.Inspect(dir, SameVersion);
+
+            var pri = Assert.Single(problems);
+            Assert.Contains("缺失", pri.Reason);
+            Assert.DoesNotContain("同一次构建", pri.Reason);
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
     [Fact]
     public void Inspect_InvalidBaseDirectory_DoesNotThrow()
     {
@@ -204,6 +274,32 @@ public class InstallIntegrityCheckTests
         Assert.Contains("TubaWinUi3.pri", text);
         Assert.Contains("重新运行安装包", text);
         Assert.Contains("彻底退出工具箱", text);
+        Assert.Contains("releases/latest", text);
+    }
+
+    /// <summary>查不出具体文件也必须给出可照做的步骤，否则用户只拿到一句「XAML parsing failed.」。</summary>
+    [Fact]
+    public void DescribeXamlFailure_WithoutEvidence_StillGivesRepairSteps()
+    {
+        var text = InstallIntegrityCheck.DescribeXamlFailure(Array.Empty<InstallIntegrityCheck.MissingFile>());
+
+        Assert.Contains("XAML parsing failed", text);
+        Assert.Contains("彻底退出", text);
+        Assert.Contains("重新下载", text);
+        Assert.Contains("releases/latest", text);
+        Assert.DoesNotContain("文件缺失", text);
+    }
+
+    [Fact]
+    public void DescribeXamlFailure_WithEvidence_NamesTheFile()
+    {
+        var problems = new List<InstallIntegrityCheck.MissingFile> { new("TubaWinUi3.pri", "文件缺失") };
+
+        var text = InstallIntegrityCheck.DescribeXamlFailure(problems);
+
+        Assert.Contains("TubaWinUi3.pri", text);
+        Assert.Contains("重新运行安装包", text);
+        Assert.DoesNotContain("没有检出具体缺失", text);
     }
 
     [Fact]

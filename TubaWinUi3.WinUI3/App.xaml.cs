@@ -1417,7 +1417,9 @@ public partial class App : Application
 
     /// <summary>
     /// 只有 XAML 解析失败才值得做安装完整性检查；其余启动异常与文件无关。
-    /// 返回空串 = 文件看起来完整（或检查本身失败），不打扰用户。
+    /// XAML 失败时一定返回一段可照做的修复说明——查不出具体文件也要给步骤，
+    /// 否则用户只能看到一个「XAML parsing failed.」的堆栈（Issue #281）。
+    /// 检查本身异常时才返回空串。
     /// </summary>
     private static string BuildIntegrityDiagnostic(Exception ex)
     {
@@ -1425,7 +1427,7 @@ public partial class App : Application
         {
             if (!IsXamlParseFailure(ex)) return string.Empty;
             var problems = InstallIntegrityCheck.Inspect(AppContext.BaseDirectory);
-            return InstallIntegrityCheck.Describe(problems);
+            return InstallIntegrityCheck.DescribeXamlFailure(problems);
         }
         catch
         {
