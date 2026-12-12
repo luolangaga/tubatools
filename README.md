@@ -135,6 +135,42 @@
 
 ---
 
+## 合作伙伴
+
+感谢这些伙伴与我们同行，把干净、好用的 Windows 工具带给更多人。
+
+<div align="center">
+
+<table align="center">
+  <tr>
+    <td align="center" width="220">
+      <a href="https://classsoftwarehub.cn" target="_blank" rel="noopener noreferrer">
+        <img src="images/partners/classsoftwarehub.png" width="72" height="72" alt="ClassSoftwareHub" />
+      </a>
+      <br />
+      <a href="https://classsoftwarehub.cn" target="_blank" rel="noopener noreferrer"><b>ClassSoftwareHub</b></a>
+      <br />
+      <sub>classsoftwarehub.cn</sub>
+    </td>
+    <td align="center" width="220">
+      <a href="https://nexbox.top" target="_blank" rel="noopener noreferrer">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="images/partners/nexbox-light.png" />
+          <img src="images/partners/nexbox-dark.png" width="72" height="72" alt="新境盒 NexBox" />
+        </picture>
+      </a>
+      <br />
+      <a href="https://nexbox.top" target="_blank" rel="noopener noreferrer"><b>新境盒 NexBox</b></a>
+      <br />
+      <sub>nexbox.top</sub>
+    </td>
+  </tr>
+</table>
+
+</div>
+
+---
+
 ## Code signing policy
 
 > Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).

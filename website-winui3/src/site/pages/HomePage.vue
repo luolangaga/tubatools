@@ -167,6 +167,58 @@
         </div>
       </section>
 
+      <!-- 合作伙伴 -->
+      <section class="site-section home-partners">
+        <div class="site-section-inner">
+          <div class="home-section-head" v-reveal>
+            <span class="home-eyebrow">{{ t('home.partners.eyebrow') }}</span>
+            <h2 class="site-section-title">{{ t('home.partners.title') }}</h2>
+            <p class="site-section-subtitle">{{ t('home.partners.subtitle') }}</p>
+          </div>
+          <div class="home-partner-grid">
+            <article
+              v-for="(partner, index) in partners"
+              :key="partner.id"
+              v-reveal="index"
+              class="site-card home-partner-card">
+              <a
+                class="home-partner-logo"
+                :href="partner.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                :aria-label="partner.name">
+                <template v-if="partner.logoDark">
+                  <img
+                    class="home-partner-logo-light"
+                    :src="partner.logo"
+                    :alt="partner.name"
+                    loading="lazy"
+                    decoding="async" />
+                  <img
+                    class="home-partner-logo-dark"
+                    :src="partner.logoDark"
+                    :alt="partner.name"
+                    loading="lazy"
+                    decoding="async" />
+                </template>
+                <img
+                  v-else
+                  :src="partner.logo"
+                  :alt="partner.name"
+                  loading="lazy"
+                  decoding="async" />
+              </a>
+              <a
+                class="home-partner-name"
+                :href="partner.url"
+                target="_blank"
+                rel="noopener noreferrer">{{ partner.name }}</a>
+              <span class="home-partner-domain">{{ partner.domain }}</span>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <!-- 最终下载 CTA -->
       <section class="site-section home-cta-wrap">
         <div class="site-section-inner">
@@ -206,6 +258,7 @@ import WinMediaPlayerElement from '../../components/WinMediaPlayerElement.vue';
 import SiteFooter from '../components/SiteFooter.vue';
 import screenshotTools from '../../assets/site/screenshot-tools.webp';
 import { features } from '../services/features';
+import { partners } from '../services/partners';
 import { buildLeaderboard, getLeaderboardData } from '../services/benchmarkData';
 import { useI18n } from '../../components/i18n/index';
 
@@ -1152,6 +1205,105 @@ const openGithub = () => window.open(t('app.repository'), '_blank', 'noopener');
   padding: 18px 20px;
   font-size: 13px;
   color: var(--text-secondary);
+}
+
+/* ---------- 合作伙伴 ---------- */
+
+.home-partners {
+  margin-top: 52px;
+}
+
+.home-partners .home-section-head {
+  max-width: none;
+  text-align: center;
+}
+
+.home-partner-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+.home-partner-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 224px;
+  padding: 24px 20px 20px;
+  text-align: center;
+  transition: transform var(--fast-duration) var(--fast-out-slow-in),
+    box-shadow var(--fast-duration) var(--fast-out-slow-in),
+    border-color var(--fast-duration) var(--fast-out-slow-in);
+}
+
+.home-partner-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent-base) 34%, transparent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.home-partner-logo {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  text-decoration: none;
+}
+
+.home-partner-logo img {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  transition: transform var(--fast-duration) var(--fast-out-slow-in);
+}
+
+.home-partner-card:hover .home-partner-logo img {
+  transform: scale(1.04);
+}
+
+.home-partner-logo-dark {
+  display: none;
+}
+
+html.theme-dark .home-partner-logo-light {
+  display: none;
+}
+
+html.theme-dark .home-partner-logo-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not(.theme-light) .home-partner-logo-light {
+    display: none;
+  }
+
+  html:not(.theme-light) .home-partner-logo-dark {
+    display: block;
+  }
+}
+
+.home-partner-name {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--accent-base);
+  text-decoration: none;
+}
+
+.home-partner-name:hover {
+  text-decoration: underline;
+}
+
+.home-partner-domain {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-tertiary, var(--text-secondary));
 }
 
 .home-cta {

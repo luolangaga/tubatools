@@ -135,6 +135,42 @@ Thanks to everyone who has contributed code, filed issues or improved the docs â
 
 ---
 
+## Partners
+
+Thanks to these partners for helping more people discover clean, useful Windows tools.
+
+<div align="center">
+
+<table align="center">
+  <tr>
+    <td align="center" width="220">
+      <a href="https://classsoftwarehub.cn" target="_blank" rel="noopener noreferrer">
+        <img src="images/partners/classsoftwarehub.png" width="72" height="72" alt="ClassSoftwareHub" />
+      </a>
+      <br />
+      <a href="https://classsoftwarehub.cn" target="_blank" rel="noopener noreferrer"><b>ClassSoftwareHub</b></a>
+      <br />
+      <sub>classsoftwarehub.cn</sub>
+    </td>
+    <td align="center" width="220">
+      <a href="https://nexbox.top" target="_blank" rel="noopener noreferrer">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="images/partners/nexbox-light.png" />
+          <img src="images/partners/nexbox-dark.png" width="72" height="72" alt="NexBox" />
+        </picture>
+      </a>
+      <br />
+      <a href="https://nexbox.top" target="_blank" rel="noopener noreferrer"><b>NexBox</b></a>
+      <br />
+      <sub>nexbox.top</sub>
+    </td>
+  </tr>
+</table>
+
+</div>
+
+---
+
 ## Code signing policy
 
 > Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
