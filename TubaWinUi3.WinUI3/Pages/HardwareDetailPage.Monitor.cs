@@ -570,10 +570,45 @@ public sealed partial class HardwareDetailPage
         SetMode("Performance");
     }
 
+    private double _procScrollOffset;
+    private ScrollViewer? _procScrollViewer;
+
+    /// <summary>离开进程页前记录滚动位置。</summary>
+    private void SaveProcessScrollOffset()
+    {
+        var scroll = ProcessScrollViewer();
+        if (scroll is not null) _procScrollOffset = scroll.VerticalOffset;
+    }
+
+    /// <summary>切回进程页后按像素还原滚动位置，抵消 Collapsed 期间锚点漂移。</summary>
+    private void RestoreProcessScrollOffset()
+    {
+        double offset = _procScrollOffset;
+        if (offset <= 0.5) return;
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (!_pageAlive || _mode != "Processes") return;
+            ProcessScrollViewer()?.ChangeView(null, offset, null, disableAnimation: true);
+        });
+    }
+
+    private ScrollViewer? ProcessScrollViewer()
+    {
+        _procScrollViewer ??= FindDescendantScrollViewer(ProcessList);
+        return _procScrollViewer;
+    }
+
     private void SetMode(string mode)
     {
         string previous = _mode;
         _mode = mode;
+
+        // 离开进程/网络页先记住滚动位置：列表在 Collapsed 状态下高度为 0，
+        // WinUI 的 ItemsStackPanel 会把锚点往前挪几行；切回来时按原 offset 还原。
+        if (previous == "Processes" && mode != "Processes")
+            SaveProcessScrollOffset();
+        if (previous == "Network" && mode != "Network")
+            _networkView?.SaveScrollOffset();
 
         // ---- 先在旧页面仍可见时准备好新页面，最后一次性切换可见性 ----
         // 旧实现先把所有面板设为 Collapsed 再构建新页面，中间会露出空白背景，
@@ -612,7 +647,6 @@ public sealed partial class HardwareDetailPage
         {
             EnsureNetworkView();
             EnsureNetworkTraffic();
-            if (_latestTraffic is { } snapshot) UpdateNetworkView(snapshot);
         }
         else
         {
@@ -666,9 +700,6 @@ public sealed partial class HardwareDetailPage
             EnsureMonitorView();
         }
 
-        if (mode == "Processes" && _lastProc is not null)
-            UpdateProcessList(_lastProc, _latestTraffic?.Connections, force: false);
-
         // 离开参数页：等新页已经准备好、马上就要显示时再拆卡片树，避免旧页先空一下。
         bool leaveParams = previous == "Params" && mode != "Params";
         if (leaveParams && Board.Children.Count > 0)
@@ -701,6 +732,21 @@ public sealed partial class HardwareDetailPage
             case "Services": ServicesHost.Visibility = Visibility.Visible; break;
             case "Settings": SettingsHost.Visibility = Visibility.Visible; break;
             case "Monitor": MonitorHost.Visibility = Visibility.Visible; break;
+        }
+
+        // 进程表在面板真正可见后再刷新：Collapsed 时视口为 0，先更新会让
+        // ItemsStackPanel 把滚动锚点往前挪，切回来顶部几行就被“吃”掉了。
+        if (mode == "Processes")
+        {
+            if (_lastProc is not null)
+                UpdateProcessList(_lastProc, _latestTraffic?.Connections, force: false);
+            RestoreProcessScrollOffset();
+        }
+        else if (mode == "Network")
+        {
+            // 网络表同样在可见后再灌数据，否则 Collapsed 视口会把锚点推到顶部几行之后。
+            if (_latestTraffic is { } snapshot) UpdateNetworkView(snapshot);
+            _networkView?.RestoreScrollOffset();
         }
 
         // 游戏监控是整页工具：让页面自己接管四边留白，页头/状态栏也让位

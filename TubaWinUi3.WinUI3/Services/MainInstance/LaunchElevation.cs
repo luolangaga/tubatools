@@ -87,7 +87,8 @@ internal static class LaunchElevation
 
         try
         {
-            var originalArgs = string.Join(" ", Environment.GetCommandLineArgs().Skip(1).Select(a => a.Contains(' ') ? $"\"{a}\"" : a));
+            // 用 LaunchArgs（已合并计划任务意图参数），保证 runas 回退时 --taskmgr-details 等不丢。
+            var originalArgs = string.Join(" ", LaunchArgs.All.Select(a => a.Contains(' ') ? $"\"{a}\"" : a));
             Process.Start(new ProcessStartInfo(exePath)
             {
                 Arguments = originalArgs,

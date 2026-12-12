@@ -260,6 +260,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         InitHardwareStyle();
         InitAutoStartToggles();
         RefreshLogDirCard();
+        RefreshNoUacCard();
         InitAiBrowserSettings();
         _ = RefreshAiBrowserStatusAsync();
         // OnNavigatedFrom 释放了背景预览与缩略图位图，这里按当前设置重建（折叠状态不建位图）。
@@ -2274,6 +2275,73 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
     }
 
     // ===== 日志目录（issue #165：崩溃/启动日志可自定义位置 + 一键打开）=====
+
+    // ===== 免 UAC 启动（计划任务托管最高权限实例）=====
+
+    private async void RefreshNoUacCard()
+    {
+        // MSIX 包内不提权启动，计划任务方案不适用：整卡隐藏。
+        if (RuntimeHelper.IsPackagedContext)
+        {
+            SettingsNoUacCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+        SettingsNoUacCard.Visibility = Visibility.Visible;
+        try
+        {
+            bool registered = await Task.Run(ScheduledElevation.IsTaskRegistered);
+            NoUacStatusText.Text = registered
+                ? LocalizationService.L("Settings_NoUac_On", "已启用：计划任务 TubaWinUi3_Elevated")
+                : LocalizationService.L("Settings_NoUac_Off", "未启用：每次提权启动都会弹出 UAC");
+            NoUacButton.Content = registered
+                ? LocalizationService.L("Settings_NoUac_Disable", "关闭")
+                : LocalizationService.L("Settings_NoUac_Enable", "启用");
+        }
+        catch
+        {
+        }
+    }
+
+    private async void NoUacButton_Click(object sender, RoutedEventArgs e)
+    {
+        NoUacButton.IsEnabled = false;
+        bool registered = await Task.Run(ScheduledElevation.IsTaskRegistered);
+        if (registered)
+        {
+            if (LaunchElevation.IsRunningAsAdmin())
+            {
+                await Task.Run(ScheduledElevation.Unregister);
+                NoUacButton.IsEnabled = true;
+                RefreshNoUacCard();
+                return;
+            }
+            var (ok, detail) = await Task.Run(() =>
+            {
+                bool success = App.TryRelaunchElevated([ScheduledElevation.UnregisterArg], out var message);
+                return (success, message);
+            });
+            if (ok) { App.RequestExit(); return; }
+            NoUacStatusText.Text = detail;
+            NoUacButton.IsEnabled = true;
+            return;
+        }
+
+        if (LaunchElevation.IsRunningAsAdmin())
+        {
+            await Task.Run(ScheduledElevation.Register);
+            NoUacButton.IsEnabled = true;
+            RefreshNoUacCard();
+            return;
+        }
+        var (ok2, detail2) = await Task.Run(() =>
+        {
+            bool success = App.TryRelaunchElevated([ScheduledElevation.RegisterArg], out var message);
+            return (success, message);
+        });
+        if (ok2) { App.RequestExit(); return; }
+        NoUacStatusText.Text = detail2;
+        NoUacButton.IsEnabled = true;
+    }
 
     private void RefreshLogDirCard()
     {

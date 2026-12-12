@@ -32,6 +32,9 @@ public sealed class ProcessTableItem : INotifyPropertyChanged
     public string NetworkText { get; private set; } = "";
     public string ThreadsText { get; private set; } = "";
 
+    /// <summary>效率模式（任务管理器「状态」列的绿色叶子）。</summary>
+    public bool IsEfficiencyMode { get; private set; }
+
     public Brush CpuHeat { get; private set; } = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
     public Brush MemoryHeat { get; private set; } = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
     public Brush NetworkHeat { get; private set; } = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0));
@@ -87,6 +90,7 @@ public sealed class ProcessTableItem : INotifyPropertyChanged
         DiskWriteText = ProcessMonitorLogic.FormatRate(stat.DiskWriteRate);
         NetworkText = ProcessMonitorLogic.FormatRate(stat.NetRate);
         ThreadsText = stat.Threads.ToString(CultureInfo.InvariantCulture);
+        IsEfficiencyMode = stat.IsEfficiencyMode;
 
         RaiseAll();
     }

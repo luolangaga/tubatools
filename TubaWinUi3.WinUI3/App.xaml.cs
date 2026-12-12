@@ -247,7 +247,8 @@ public partial class App : Application
         Services.StartupTiming.Mark("OnLaunchedCore start");
         // 流氓软件的克星「安全增强菜单 - 复制完整路径」配方通过 --copy-path <路径>
         // 唤醒本程序复制路径到剪贴板（后台模式，不显示主窗口）。
-        var cmdLine = Environment.GetCommandLineArgs();
+        // 用 LaunchArgs：计划任务实例的原始意图参数在 Program.Main 已合并进来。
+        var cmdLine = Services.LaunchArgs.WithExe;
 
         // 系统任务管理器接管（IFEO）：Ctrl+Shift+Esc 等入口拉起本程序时，
         // 不先显示工具箱主窗再跳转，直接打开「详细信息」独立窗口。

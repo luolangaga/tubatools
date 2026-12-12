@@ -62,7 +62,7 @@ public sealed class ProcessSampler
             totalThreads += threads; totalHandles += handles;
             list.Add(new ProcStat(pid, name, cpu, workingSet, readRate, writeRate, ioRate, 0, 0,
                 threads, handles, appPids.Contains(pid), (int)entry.InheritedFromUniqueProcessId,
-                null, (int)entry.SessionId));
+                null, (int)entry.SessionId, ProcessStatusReader.IsEfficiencyMode(pid)));
         }
 
         _previous.Clear();

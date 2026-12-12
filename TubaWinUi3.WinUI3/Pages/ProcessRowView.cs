@@ -20,6 +20,7 @@ public sealed class ProcessRowView : Grid
     private static IReadOnlyList<ProcColumnView> s_columns =
     [
         new("Name", "ColName", "名称", 300, true),
+        new("Status", "ColStatus", "状态", 74, false),
         new("Pid", "ColPid", "PID", 70, false),
         new("Cpu", "ColCpu", "CPU", 78, false),
         new("Memory", "ColMemory", "内存", 100, false),
@@ -96,6 +97,7 @@ public sealed class ProcessRowView : Grid
     private TextBlock? _inlineExe;
     private Border? _badge;
     private TextBlock? _badgeText;
+    private FontIcon? _statusIcon;
     private readonly Dictionary<string, TextBlock> _valueTexts = [];
     private readonly Dictionary<string, Border> _valueBorders = [];
     private string? _structureKey;
@@ -204,6 +206,7 @@ public sealed class ProcessRowView : Grid
         _inlineExe = null;
         _badge = null;
         _badgeText = null;
+        _statusIcon = null;
 
         if (_item is null) return;
 
@@ -276,6 +279,12 @@ public sealed class ProcessRowView : Grid
                 _nameHost = BuildNameHost(_item);
                 Grid.SetColumn(_nameHost, i + 1);
                 Children.Add(_nameHost);
+            }
+            else if (column.Key == "Status")
+            {
+                var cell = BuildStatusCell();
+                Grid.SetColumn(cell, i + 1);
+                Children.Add(cell);
             }
             else
             {
@@ -403,6 +412,29 @@ public sealed class ProcessRowView : Grid
         return host;
     }
 
+    /// <summary>「状态」列：效率模式显示任务管理器同款绿色叶子，其余为空。</summary>
+    private Border BuildStatusCell()
+    {
+        _statusIcon = new FontIcon
+        {
+            Glyph = "\uE8BE",
+            FontSize = 13,
+            Foreground = new SolidColorBrush(Windows.UI.Color.FromArgb(255, 0x4C, 0xAF, 0x50)),
+            HorizontalAlignment = HorizontalAlignment.Center,
+            VerticalAlignment = VerticalAlignment.Center,
+            Visibility = Visibility.Collapsed,
+            IsHitTestVisible = false
+        };
+        return new Border
+        {
+            Padding = new Thickness(0, 0, 8, 0),
+            VerticalAlignment = VerticalAlignment.Stretch,
+            HorizontalAlignment = HorizontalAlignment.Stretch,
+            IsHitTestVisible = false,
+            Child = _statusIcon
+        };
+    }
+
     private Border BuildValueCell(ProcColumnView column)
     {
         var border = new Border
@@ -502,6 +534,11 @@ public sealed class ProcessRowView : Grid
         }
 
         SetValue("Pid", _item.PidText, null);
+        if (_statusIcon is not null)
+        {
+            var visibility = _item.IsEfficiencyMode ? Visibility.Visible : Visibility.Collapsed;
+            if (_statusIcon.Visibility != visibility) _statusIcon.Visibility = visibility;
+        }
         SetValue("Cpu", _item.CpuText, _item.CpuHeat);
         SetValue("Memory", _item.MemoryText, _item.MemoryHeat);
         SetValue("DiskRead", _item.DiskReadText, null);

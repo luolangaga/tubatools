@@ -309,6 +309,23 @@
                                 <ComboBox x:Name="BuiltinToolOpenModeComboBox" MinWidth="120" SelectionChanged="BuiltinToolOpenModeComboBox_SelectionChanged" VerticalAlignment="Center"/>
                             </toolkit:SettingsCard>
                         </Border>
+                        <Border x:Name="SettingsNoUacCard" Style="{StaticResource SettingsRowSurface}">
+                            <toolkit:SettingsCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" MinHeight="76">
+                                <toolkit:SettingsCard.Header>
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Style="{StaticResource SettingsRowTitle}" Text="免 UAC 启动" l:Uids.Uid="Settings_NoUac_Title" TextWrapping="Wrap"/>
+                                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap"
+                                                   Text="用计划任务托管最高权限实例：启用后启动本程序和任务管理器接管入口都不再弹 UAC。任务按需运行、不开机自启，可随时关闭。"
+                                                   l:Uids.Uid="Settings_NoUac_Desc"/>
+                                        <TextBlock x:Name="NoUacStatusText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
+                                    </StackPanel>
+                                </toolkit:SettingsCard.Header>
+                                <toolkit:SettingsCard.HeaderIcon>
+                                    <FontIcon FontSize="18" Glyph="&#xE83D;" Foreground="{ThemeResource FluentIconForegroundBrush}" />
+                                </toolkit:SettingsCard.HeaderIcon>
+                                <Button x:Name="NoUacButton" MinWidth="96" Click="NoUacButton_Click"/>
+                            </toolkit:SettingsCard>
+                        </Border>
                     </StackPanel>
                     <StackPanel Spacing="4" Margin="0,0,0,28" x:Name="AppearanceExpander">
                         <TextBlock Text="外观和布局" FontSize="20" FontWeight="SemiBold" Margin="0,0,0,10" AutomationProperties.HeadingLevel="Level2" l:Uids.Uid="Settings_GroupAppearance" TextWrapping="Wrap"/>

@@ -104,6 +104,7 @@ public sealed partial class TaskPeekSettingsView : UserControl
 
             RebuildChoiceItems();
             ApplyStatus(TaskManagerReplacementService.GetStatus());
+            RefreshNoUacCard();
         }
         finally
         {
@@ -300,6 +301,72 @@ public sealed partial class TaskPeekSettingsView : UserControl
 
     private static void TryApplyWindowPreferences()
         => TaskManagerWindow.Current?.ApplyWindowPreferences();
+
+    /// <summary>刷新「免 UAC 启动」卡片：计划任务是否存在决定按钮文案；MSIX 包内整卡隐藏。</summary>
+    private async void RefreshNoUacCard()
+    {
+        if (RuntimeHelper.IsPackagedContext)
+        {
+            NoUacCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+        NoUacCard.Visibility = Visibility.Visible;
+        try
+        {
+            NoUacTitleText.Text = L("TP_NoUacTitle", "免 UAC 启动");
+            NoUacDescText.Text = L("TP_NoUacDesc",
+                "用计划任务托管最高权限实例。启用后，劫持任务管理器、开始菜单启动都不再弹 UAC；任务只在需要时运行，不开机自启，可随时关闭。");
+            bool registered = await Task.Run(ScheduledElevation.IsTaskRegistered);
+            NoUacStatusText.Text = registered
+                ? L("TP_NoUacOn", "已启用：计划任务 TubaWinUi3_Elevated")
+                : L("TP_NoUacOff", "未启用：每次提权启动都会弹出 UAC");
+            NoUacButton.Content = registered ? L("TP_NoUacDisable", "关闭") : L("TP_NoUacEnable", "启用");
+        }
+        catch
+        {
+        }
+    }
+
+    private async void NoUacButton_Click(object sender, RoutedEventArgs e)
+    {
+        NoUacButton.IsEnabled = false;
+        bool registered = await Task.Run(ScheduledElevation.IsTaskRegistered);
+        if (registered)
+        {
+            if (LaunchElevation.IsRunningAsAdmin())
+            {
+                await Task.Run(ScheduledElevation.Unregister);
+                NoUacButton.IsEnabled = true;
+                RefreshNoUacCard();
+                return;
+            }
+            var (ok, detail) = await Task.Run(() =>
+            {
+                bool success = App.TryRelaunchElevated([ScheduledElevation.UnregisterArg], out var message);
+                return (success, message);
+            });
+            if (ok) { App.RequestExit(); return; }
+            NoUacStatusText.Text = detail;
+            NoUacButton.IsEnabled = true;
+            return;
+        }
+
+        if (LaunchElevation.IsRunningAsAdmin())
+        {
+            await Task.Run(ScheduledElevation.Register);
+            NoUacButton.IsEnabled = true;
+            RefreshNoUacCard();
+            return;
+        }
+        var (ok2, detail2) = await Task.Run(() =>
+        {
+            bool success = App.TryRelaunchElevated([ScheduledElevation.RegisterArg], out var message);
+            return (success, message);
+        });
+        if (ok2) { App.RequestExit(); return; }
+        NoUacStatusText.Text = detail2;
+        NoUacButton.IsEnabled = true;
+    }
 
     private async void AdminRestartButton_Click(object sender, RoutedEventArgs e)
     {

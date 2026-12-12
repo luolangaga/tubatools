@@ -178,6 +178,30 @@
                 </InfoBar.ActionButton>
             </InfoBar>
 
+            <!-- 免 UAC 启动：计划任务托管最高权限实例，按需运行，不开机自启；MSIX 包内不适用 -->
+            <Border x:Name="NoUacCard" Style="{StaticResource SettingsCardStyle}" Padding="0">
+                <Grid Padding="16,16" ColumnSpacing="14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="40" Height="40" CornerRadius="8"
+                            Background="{ThemeResource SubtleFillColorSecondaryBrush}">
+                        <FontIcon Glyph="&#xE83D;" FontSize="19" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Spacing="3" VerticalAlignment="Center">
+                        <TextBlock x:Name="NoUacTitleText" FontSize="14" FontWeight="SemiBold" />
+                        <TextBlock x:Name="NoUacDescText" FontSize="12"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                        <TextBlock x:Name="NoUacStatusText" FontSize="12"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button x:Name="NoUacButton" Grid.Column="2" VerticalAlignment="Center"
+                            Click="NoUacButton_Click" />
+                </Grid>
+            </Border>
+
             <Border Style="{StaticResource SettingsCardStyle}" Padding="0">
                 <StackPanel>
                     <Grid Padding="16,16" ColumnSpacing="14">

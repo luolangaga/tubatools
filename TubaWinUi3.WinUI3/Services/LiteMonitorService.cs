@@ -141,6 +141,8 @@ public sealed class LiteMonitorService : IDisposable
             {
                 sample.SensorError = s_initError;
                 ReadSystemMemory(sample);
+                // 传感器引擎不可用时，GPU 引擎/磁盘细项仍可由 PDH 提供。
+                try { PerformanceCounterSampler.Fill(sample); } catch { }
                 return sample;
             }
             // 单个硬件读失败（传感器驱动/设备异常，烤机高负载时更容易发生）不再拖垮整份采样：
@@ -201,6 +203,8 @@ public sealed class LiteMonitorService : IDisposable
         ReadSystemMemory(sample);
         ReadNetSpeedFromLhm(sample);
 
+        // 任务管理器同款 PDH 细项：GPU 各引擎利用率、GPU 共享显存、磁盘活动时间与读写速率。
+        try { PerformanceCounterSampler.Fill(sample); } catch { }
 
         return sample;
     }

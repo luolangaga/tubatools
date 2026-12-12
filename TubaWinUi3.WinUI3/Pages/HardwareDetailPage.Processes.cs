@@ -168,6 +168,7 @@ public partial class HardwareDetailPage
     private static List<ProcColumn> DefaultColumns() =>
     [
         new("Name", "ColName", "名称", 300, isName: true),
+        new("Status", "ColStatus", "状态", 74),
         new("Pid", "ColPid", "PID", 70),
         new("Cpu", "ColCpu", "CPU", 78),
         new("Memory", "ColMemory", "内存", 100),
@@ -202,7 +203,16 @@ public partial class HardwareDetailPage
                 _procCols.Add(col);
             }
             var order = saved.Select(c => c.Key).ToList();
-            _procCols.Sort((a, b) => order.IndexOf(a.Key).CompareTo(order.IndexOf(b.Key)));
+            // Name 永远第一；旧布局里没有的新列（如新增的「状态」）紧跟 Name，其余按保存顺序。
+            var ordered = _procCols
+                .Select((c, index) => (c, index))
+                .OrderBy(t => t.c.IsName ? 0 : order.Contains(t.c.Key) ? 2 : 1)
+                .ThenBy(t => t.c.IsName ? 0 : (order.IndexOf(t.c.Key) < 0 ? 0 : order.IndexOf(t.c.Key)))
+                .ThenBy(t => t.index)
+                .Select(t => t.c)
+                .ToList();
+            _procCols.Clear();
+            _procCols.AddRange(ordered);
         }
         else _procCols.AddRange(defaults);
 
@@ -1611,8 +1621,8 @@ public partial class HardwareDetailPage
             _expanded.Add(stat.Pid);
             row.SetTree(row.Depth, row.ChildCount, true);
         }
-        // 展开/收起统一走整表重置：增量 Insert/RemoveSubtree 是 E_INVALIDARG 闪退根因。
-        UpdateProcessList(_lastProc, _latestTraffic?.Connections, force: true);
+        // 展开/收起只增删当前节点的子行，不再整表重建；视口对齐父行。
+        ApplyExpansionIncremental(stat.Pid, _expanded.Contains(stat.Pid));
     }
 
     // ------------------------------------------------------------------
@@ -1852,11 +1862,8 @@ public partial class HardwareDetailPage
     private void OnRowExpansionRequested(int pid)
     {
         if (_lastProc is null || _mode != "Processes") return;
-        if (_expanded.Remove(pid))
-        {
-            // 收起：直接移除，不做整表重建/闪屏。
-        }
-        else
+        bool expand = !_expanded.Remove(pid);
+        if (expand)
         {
             _expanded.Add(pid);
             // 只给这次展开后新出现的后代做轻微入场动画，整张表保持稳定。
@@ -1864,7 +1871,54 @@ public partial class HardwareDetailPage
             var reveal = DescendantStats(pid, children).Select(s => s.Pid).ToList();
             if (reveal.Count > 0) ProcessRowView.AnimateEnter(reveal);
         }
-        UpdateProcessList(_lastProc, _latestTraffic?.Connections, force: true);
+        ApplyExpansionIncremental(pid, expand);
+    }
+
+    /// <summary>
+    /// 展开/收起只增删该节点的子行，其余行的顺序和容器完全不动（不整表重建、不闪）；
+    /// 更新后把视口对齐到父行，保证展开后的列表从顶部开始显示，而不是跳到末尾。
+    /// </summary>
+    private void ApplyExpansionIncremental(int pid, bool expand)
+    {
+        if (_lastProc is null || _mode != "Processes") return;
+        if (!_procModels.TryGetValue(pid, out var model)) return;
+        var stat = _lastProc.Processes.FirstOrDefault(s => s.Pid == pid);
+        if (stat is null) return;
+
+        var target = new List<object>(_procItems);
+        int at = target.IndexOf(model);
+        if (at < 0) return;
+
+        if (expand)
+        {
+            var children = BuildChildMap(_lastProc.Processes);
+            if (children.TryGetValue(pid, out var kids) && kids.Count > 0)
+            {
+                var live = new HashSet<int>(_procModels.Keys);
+                var slots = new List<object>();
+                foreach (var child in ProcessMonitorLogic.SortGroup(kids, _sortColumn, _sortDescending))
+                    AppendTreeModel(child, model.Depth + 1, children, slots, live, _lastCpuMax, _lastMemMax, _lastNetMax);
+                target.InsertRange(at + 1, slots);
+            }
+        }
+        else
+        {
+            int end = at + 1;
+            while (end < target.Count && target[end] is ProcessTableItem t && t.Depth > model.Depth) end++;
+            if (end > at + 1) target.RemoveRange(at + 1, end - at - 1);
+        }
+
+        ReplaceItemsVirtual(target);
+
+        // 父行箭头立即切换，不等下一秒采样。
+        model.Update(stat, model.Depth, model.ChildCount, expand, model.CpuHeat, model.MemoryHeat, model.NetworkHeat);
+
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            if (_mode != "Processes") return;
+            var anchor = _procItems.Contains(model) ? (object)model : null;
+            if (anchor is not null) ProcessList.ScrollIntoView(anchor, ScrollIntoViewAlignment.Leading);
+        });
     }
 
     private void OnRowContextMenuRequested(ProcStat stat, FrameworkElement target)

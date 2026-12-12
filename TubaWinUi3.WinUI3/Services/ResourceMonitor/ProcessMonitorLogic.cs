@@ -7,7 +7,8 @@ public sealed record ProcStat(
     int Pid, string Name, double CpuPercent, long WorkingSet,
     long DiskReadRate, long DiskWriteRate, long IoOpsRate,
     long NetInRate, long NetOutRate, int Threads, int Handles, bool IsApp,
-    int ParentPid = 0, string? DisplayName = null, int SessionId = -1)
+    int ParentPid = 0, string? DisplayName = null, int SessionId = -1,
+    bool IsEfficiencyMode = false)
 {
     public long DiskRate => DiskReadRate + DiskWriteRate;
     public long NetRate => NetInRate + NetOutRate;

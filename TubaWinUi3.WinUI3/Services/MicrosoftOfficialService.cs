@@ -10,6 +10,10 @@ public sealed class MicrosoftEdition
     public int[] SkuIds { get; init; } = [];
     public string Product { get; init; } = "";
     public string Arch { get; init; } = "x64";
+    public string Version { get; init; } = "";
+    public string LatestBuild { get; set; } = "";
+
+    public string DisplayName => string.IsNullOrEmpty(LatestBuild) ? Name : $"{Name} · Build {LatestBuild}";
 }
 
 public sealed class MicrosoftLanguage
@@ -37,14 +41,22 @@ public static class MicrosoftOfficialService
     {
         return
         [
-            new() { Name = "Windows 11 24H2 (家庭/专业版)", SkuIds = [3321, 3324], Product = "windows11", Arch = "x64" },
-            new() { Name = "Windows 11 24H2 (家庭/专业版 ARM64)", SkuIds = [3324], Product = "windows11arm64", Arch = "ARM64" },
-            new() { Name = "Windows 11 24H2 家庭中国版", SkuIds = [3322], Product = "windows11", Arch = "x64" },
-            new() { Name = "Windows 11 24H2 专业中国版", SkuIds = [3323], Product = "windows11", Arch = "x64" },
-            new() { Name = "Windows 11 23H2 (家庭/专业版)", SkuIds = [2361, 2379], Product = "windows11", Arch = "x64" },
-            new() { Name = "Windows 10 22H2 (家庭/专业版)", SkuIds = [2618], Product = "Windows10ISO", Arch = "x64" },
-            new() { Name = "Windows 10 22H2 (家庭/专业版 ARM64)", SkuIds = [2619], Product = "Windows10ISO", Arch = "ARM64" },
-            new() { Name = "Windows 10 家庭中国版", SkuIds = [2378], Product = "Windows10ISO", Arch = "x64" },
+            new() { Name = "Windows 11 26H2 (家庭/专业/教育版)", Version = "26H2", SkuIds = [3813], Product = "windows11", Arch = "x64" },
+            new() { Name = "Windows 11 26H2 (家庭/专业/教育版 ARM64)", Version = "26H2", SkuIds = [3816], Product = "windows11", Arch = "ARM64" },
+            new() { Name = "Windows 11 26H2 家庭中国版", Version = "26H2", SkuIds = [3814], Product = "windows11", Arch = "x64" },
+            new() { Name = "Windows 11 26H2 专业中国版", Version = "26H2", SkuIds = [3815], Product = "windows11", Arch = "x64" },
+            new() { Name = "Windows 11 25H2 (家庭/专业/教育版)", Version = "25H2", SkuIds = [3262], Product = "windows11", Arch = "x64" },
+            new() { Name = "Windows 11 25H2 (家庭/专业/教育版 ARM64)", Version = "25H2", SkuIds = [3265], Product = "windows11", Arch = "ARM64" },
+            new() { Name = "Windows 11 25H2 家庭中国版", Version = "25H2", SkuIds = [3263], Product = "windows11", Arch = "x64" },
+            new() { Name = "Windows 11 25H2 专业中国版", Version = "25H2", SkuIds = [3264], Product = "windows11", Arch = "x64" },
+            new() { Name = "Windows 11 24H2 (家庭/专业/教育版)", Version = "24H2", SkuIds = [3321], Product = "windows11", Arch = "x64" },
+            new() { Name = "Windows 11 24H2 (家庭/专业/教育版 ARM64)", Version = "24H2", SkuIds = [3324], Product = "windows11", Arch = "ARM64" },
+            new() { Name = "Windows 11 24H2 家庭中国版", Version = "24H2", SkuIds = [3322], Product = "windows11", Arch = "x64" },
+            new() { Name = "Windows 11 24H2 专业中国版", Version = "24H2", SkuIds = [3323], Product = "windows11", Arch = "x64" },
+            new() { Name = "Windows 11 23H2 (家庭/专业/教育版)", Version = "23H2", SkuIds = [2935], Product = "windows11", Arch = "x64" },
+            new() { Name = "Windows 10 22H2 (家庭/专业版)", Version = "22H2", SkuIds = [2618], Product = "Windows10ISO", Arch = "x64" },
+            new() { Name = "Windows 10 22H2 (家庭/专业版 ARM64)", Version = "22H2", SkuIds = [2619], Product = "Windows10ISO", Arch = "ARM64" },
+            new() { Name = "Windows 10 22H2 家庭中国版", Version = "22H2", SkuIds = [2378], Product = "Windows10ISO", Arch = "x64" },
         ];
     }
 
@@ -142,6 +154,7 @@ public static class MicrosoftOfficialService
         int skuId,
         string sessionId,
         string refererProduct = "windows11",
+        string arch = "x64",
         CancellationToken ct = default)
     {
         var url = $"https://www.microsoft.com/software-download-connector/api/GetProductDownloadLinksBySku" +
@@ -170,29 +183,30 @@ public static class MicrosoftOfficialService
                         "微软服务器拒绝了请求（可能因 IP 区域限制）。\n" +
                         "请尝试使用 VPN 或代理后重试。\n" +
                         "错误代码: 715-123130");
+
+                if (err.TryGetProperty("Value", out var valueEl) && valueEl.ValueKind == JsonValueKind.String)
+                    throw new InvalidOperationException(valueEl.GetString());
             }
         }
 
         if (doc.RootElement.TryGetProperty("ProductDownloadOptions", out var options))
         {
-            string? bestUrl = null;
+            var preferredType = arch.Equals("ARM64", StringComparison.OrdinalIgnoreCase) ? 2
+                : arch.Equals("x86", StringComparison.OrdinalIgnoreCase) ? 0
+                : 1;
+
+            string? fallbackUrl = null;
             foreach (var opt in options.EnumerateArray())
             {
-                if (opt.TryGetProperty("Uri", out var uriEl))
-                {
-                    var uri = uriEl.GetString();
-                    if (!string.IsNullOrEmpty(uri))
-                    {
-                        if (bestUrl is null) bestUrl = uri;
-                        if (opt.TryGetProperty("DownloadType", out var dtEl))
-                        {
-                            var dt = ParseInt32(dtEl);
-                            if (dt == 1) return uri;
-                        }
-                    }
-                }
+                if (!opt.TryGetProperty("Uri", out var uriEl)) continue;
+                var uri = uriEl.GetString();
+                if (string.IsNullOrEmpty(uri)) continue;
+
+                fallbackUrl ??= uri;
+                if (opt.TryGetProperty("DownloadType", out var dtEl) && ParseInt32(dtEl) == preferredType)
+                    return uri;
             }
-            return bestUrl;
+            return fallbackUrl;
         }
 
         return null;
@@ -206,7 +220,7 @@ public static class MicrosoftOfficialService
         var sessionId = await InitSessionAsync(ct);
         var referer = edition.Product;
 
-        var downloadUrl = await GetDownloadLinkAsync(language.SkuId, sessionId, referer, ct);
+        var downloadUrl = await GetDownloadLinkAsync(language.SkuId, sessionId, referer, edition.Arch, ct);
         if (string.IsNullOrEmpty(downloadUrl)) return null;
 
         var fileName = "";
@@ -233,9 +247,18 @@ public static class MicrosoftOfficialService
             SizeDisplay = "ISO",
             Category = "Microsoft 官方",
             Language = language.Name,
-            Arch = edition.Arch,
+            Arch = DetectArchFromFileName(fileName, edition.Arch),
             Source = WindowsImageSource.MicrosoftOfficial
         };
+    }
+
+    private static string DetectArchFromFileName(string fileName, string fallback)
+    {
+        var lower = fileName.ToLowerInvariant();
+        if (lower.Contains("arm64") || lower.Contains("aarch64")) return "ARM64";
+        if (lower.Contains("x86") || lower.Contains("i386")) return "x86";
+        if (lower.Contains("x64") || lower.Contains("amd64")) return "x64";
+        return fallback;
     }
 
     private static int ParseInt32(JsonElement el)

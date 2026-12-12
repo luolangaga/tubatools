@@ -2109,7 +2109,7 @@
     <value>社区工具</value>
   </data>
   <data name="Builtin_context-menu-mgr_Desc" xml:space="preserve">
-    <value>管理 Windows 右键菜单项，支持启用/禁用/编辑/添加/删除、新建/发送到/打开方式及 WinX/现代/IE 菜单（内置）</value>
+    <value>管理 Windows 右键菜单项，支持多选批量启用/禁用、单个编辑/添加/删除、新建/发送到/打开方式及 WinX/现代/IE 菜单（内置）</value>
   </data>
   <data name="Builtin_context-menu-mgr_Name" xml:space="preserve">
     <value>右键菜单管理</value>
@@ -2438,6 +2438,15 @@
   </data>
   <data name="WindowsImage_Refresh.Text" xml:space="preserve">
     <value>刷新</value>
+  </data>
+  <data name="WindowsImage_MsRefreshing" xml:space="preserve">
+    <value>正在刷新版本列表…</value>
+  </data>
+  <data name="WindowsImage_MsRefreshDone" xml:space="preserve">
+    <value>版本列表已刷新，最新构建：{0}</value>
+  </data>
+  <data name="WindowsImage_MsRefreshDoneNoBuild" xml:space="preserve">
+    <value>版本列表已刷新</value>
   </data>
   <data name="WindowsImage_ColEdition.Text" xml:space="preserve">
     <value>版本</value>

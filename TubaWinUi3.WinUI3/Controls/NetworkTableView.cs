@@ -232,6 +232,38 @@ public sealed class NetworkTableView : UserControl
         ApplyTableWidth();
     }
 
+    private double _savedScrollOffset;
+
+    /// <summary>切出网络页面前记录列表滚动位置（页面 Collapsed 后锚点会漂移）。</summary>
+    public void SaveScrollOffset()
+    {
+        var scroll = FindListScrollViewer(_list);
+        if (scroll is not null) _savedScrollOffset = scroll.VerticalOffset;
+    }
+
+    /// <summary>切回网络页面后按像素还原滚动位置。</summary>
+    public void RestoreScrollOffset()
+    {
+        double offset = _savedScrollOffset;
+        if (offset <= 0.5) return;
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+        {
+            FindListScrollViewer(_list)?.ChangeView(null, offset, null, disableAnimation: true);
+        });
+    }
+
+    private static ScrollViewer? FindListScrollViewer(DependencyObject? node)
+    {
+        if (node is null) return null;
+        if (node is ScrollViewer viewer) return viewer;
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(node); i++)
+        {
+            var found = FindListScrollViewer(VisualTreeHelper.GetChild(node, i));
+            if (found is not null) return found;
+        }
+        return null;
+    }
+
     private void ApplyTableWidth()
     {
         double viewport = _scroll is { ViewportWidth: > 0 } ? _scroll.ViewportWidth : _scroll?.ActualWidth ?? 0;

@@ -2093,7 +2093,7 @@ Permissions
     <value>Community Tools</value>
   </data>
   <data name="Builtin_context-menu-mgr_Desc" xml:space="preserve">
-    <value>Manage Windows context menu entries: enable/disable/edit/add/remove, New/Send to/Open with plus WinX/Modern/IE menus (built-in)</value>
+    <value>Manage Windows context menu entries: batch enable/disable with multi-select, edit/add/remove, New/Send to/Open with plus WinX/Modern/IE menus (built-in)</value>
   </data>
   <data name="Builtin_context-menu-mgr_Name" xml:space="preserve">
     <value>Context Menu Manager</value>
@@ -2422,6 +2422,15 @@ Permissions
   </data>
   <data name="WindowsImage_Refresh.Text" xml:space="preserve">
     <value>Refresh</value>
+  </data>
+  <data name="WindowsImage_MsRefreshing" xml:space="preserve">
+    <value>Refreshing version list...</value>
+  </data>
+  <data name="WindowsImage_MsRefreshDone" xml:space="preserve">
+    <value>Version list refreshed. Latest build: {0}</value>
+  </data>
+  <data name="WindowsImage_MsRefreshDoneNoBuild" xml:space="preserve">
+    <value>Version list refreshed</value>
   </data>
   <data name="WindowsImage_ColEdition.Text" xml:space="preserve">
     <value>Edition</value>
