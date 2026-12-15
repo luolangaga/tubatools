@@ -16,13 +16,14 @@ public interface ILocalizablePage
 
 /// <summary>
 /// 界面语言服务：启动时构建 WinUI3Localizer；设置页切换语言后广播 LanguageChanged。
-/// 资源位于 exe 旁 Strings/&lt;lang&gt;/Resources.resw；缺失的键回退调用方提供的原文（渐进式迁移）。
+/// 资源位于 exe 旁 Strings/<lang>/Resources.resw；缺失的键回退调用方提供的原文（渐进式迁移）。
 /// </summary>
 public static class LocalizationService
 {
     public const string LanguageKey = "Language";
     public const string AutoLanguage = "auto";
     public const string ChineseLanguage = "zh-CN";
+    public const string TraditionalChineseLanguage = "zh-TW";
     public const string EnglishLanguage = "en-US";
 
     public static event Action? LanguageChanged;
@@ -30,7 +31,7 @@ public static class LocalizationService
     private static bool _initialized;
     private static string _currentLanguage = ChineseLanguage;
 
-    /// <summary>当前实际生效的语言标签（zh-CN / en-US）。</summary>
+    /// <summary>当前实际生效的语言标签（zh-CN / zh-TW / en-US）。</summary>
     public static string CurrentLanguage => _currentLanguage;
 
     /// <summary>必须在 App 构造阶段调用——早于任何打了 Uid 的控件创建。</summary>
@@ -236,7 +237,7 @@ public static class LocalizationService
         _ => label
     };
 
-    /// <summary>切换语言（"auto" | "zh-CN" | "en-US"）：持久化并立即生效。</summary>
+    /// <summary>切换语言（"auto" | "zh-CN" | "zh-TW" | "en-US"）：持久化并立即生效。</summary>
     public static async Task SetLanguageAsync(string value)
     {
         AppSettings.Set(LanguageKey, value);
@@ -278,16 +279,34 @@ public static class LocalizationService
             : category;
     }
 
-    /// <summary>"auto" 解析为跟随系统：中文系统 → zh-CN，其余 → en-US（当前仅支持这两种）。</summary>
+    /// <summary>"auto" 解析为跟随系统：繁体中文系统 → zh-TW，简体中文系统 → zh-CN，其余 → en-US。</summary>
     public static string ResolveEffectiveLanguage(string value)
     {
         return value switch
         {
             ChineseLanguage => ChineseLanguage,
+            TraditionalChineseLanguage => TraditionalChineseLanguage,
             EnglishLanguage => EnglishLanguage,
-            _ => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName.Equals("zh", StringComparison.OrdinalIgnoreCase)
-                ? ChineseLanguage
-                : EnglishLanguage,
+            _ => ResolveFromSystem()
         };
+
+        static string ResolveFromSystem()
+        {
+            var culture = CultureInfo.CurrentUICulture;
+            if (!culture.TwoLetterISOLanguageName.Equals("zh", StringComparison.OrdinalIgnoreCase))
+                return EnglishLanguage;
+
+            // 繁体常见 culture：zh-TW、zh-HK、zh-MO、zh-Hant
+            var name = culture.Name;
+            if (name.Contains("TW", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("HK", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("MO", StringComparison.OrdinalIgnoreCase) ||
+                name.Contains("Hant", StringComparison.OrdinalIgnoreCase))
+            {
+                return TraditionalChineseLanguage;
+            }
+
+            return ChineseLanguage;
+        }
     }
 }
