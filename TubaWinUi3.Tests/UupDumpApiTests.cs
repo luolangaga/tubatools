@@ -82,6 +82,59 @@ public class UupDumpApiTests
         Assert.Equal(expected, UupDumpService.DeriveChannel(title));
     }
 
+    [Theory]
+    [InlineData("Windows 11, version 26H2 (26300.9974)", "26H2", "26300.9974")]
+    [InlineData("Windows 11, version 25H2 (26200.6584)", "25H2", "26200.6584")]
+    [InlineData("Windows 11, version 23H2 (22631.4890)", "23H2", "22631.4890")]
+    public void TryParseWindows11Version_ExtractsVersionAndBuild(string title, string expectedVersion, string expectedBuild)
+    {
+        Assert.True(UupDumpService.TryParseWindows11Version(title, out var version, out var build));
+        Assert.Equal(expectedVersion, version);
+        Assert.Equal(expectedBuild, build);
+    }
+
+    [Theory]
+    [InlineData("Windows 11 Insider Preview Feature Update (28120.2824)")]
+    [InlineData("Windows Server, version 24H2 (26100.9278)")]
+    [InlineData("Preview Update for Windows 11 (28000.2804)")]
+    public void TryParseWindows11Version_RejectsNonRetailVersionTitles(string title)
+    {
+        Assert.False(UupDumpService.TryParseWindows11Version(title, out _, out _));
+    }
+
+    [Fact]
+    public void GetLatestRetailBuilds_KeepsFirstRetailBuildPerVersion()
+    {
+        var builds = new List<UupBuildInfo>
+        {
+            new() { Title = "Windows 11, version 26H2 (26300.9974)", Build = "26300.9974", Channel = "正式版" },
+            new() { Title = "Windows 11, version 26H2 (26300.9457)", Build = "26300.9457", Channel = "正式版" },
+            new() { Title = "Windows 11, version 25H2 (26200.6584)", Build = "26200.6584", Channel = "正式版" },
+            new() { Title = "Windows 11 Insider Preview Feature Update (28120.2824)", Build = "28120.2824", Channel = "预览体验版" },
+        };
+
+        var latest = UupDumpService.GetLatestRetailBuilds(builds);
+
+        Assert.Equal("26300.9974", latest["26H2"]);
+        Assert.Equal("26200.6584", latest["25H2"]);
+        Assert.Equal(2, latest.Count);
+    }
+
+    [Fact]
+    public void GetLatestRetailBuilds_IgnoresServerBuilds()
+    {
+        var builds = new List<UupBuildInfo>
+        {
+            new() { Title = "Windows Server, version 24H2 (26100.9278)", Build = "26100.9278", Channel = "Server" },
+            new() { Title = "Windows 11, version 24H2 (26100.9278)", Build = "26100.9278", Channel = "正式版" },
+        };
+
+        var latest = UupDumpService.GetLatestRetailBuilds(builds);
+
+        Assert.Single(latest);
+        Assert.Equal("26100.9278", latest["24H2"]);
+    }
+
     // ==================== 语言列表 ====================
 
     [Fact]

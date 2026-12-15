@@ -10,7 +10,7 @@ namespace TubaWinUi3.Pages;
 
 public sealed partial class ErrorWindow : Window
 {
-    private const string RepoIssuesUrl = "https://github.com/luolangaga/tubatool/issues/new";
+    private string _errorType = "应用异常";
     private string _errorDetail = "";
     private string _systemInfo = "";
     private string? _packagedZipPath;
@@ -71,6 +71,7 @@ public sealed partial class ErrorWindow : Window
 
     private void SetError(Exception ex)
     {
+        _errorType = ex.GetType().Name;
         _errorDetail = $"异常类型：{ex.GetType().FullName}\n" +
                        $"消息：{ex.Message}\n" +
                        $"堆栈：\n{ex.StackTrace}";
@@ -155,7 +156,7 @@ public sealed partial class ErrorWindow : Window
             logSection +
             "## 异常信息\n\n```\n" + _errorDetail + "\n```\n\n" +
             "## 系统信息\n\n```\n" + _systemInfo + "\n```\n");
-        var url = $"{RepoIssuesUrl}?title=[Bug]+未处理异常&body={body}";
+        var url = IssueFeedback.Url("Bug", $"[{_errorType}] {reproSteps}", body);
         await Launcher.LaunchUriAsync(new Uri(url));
     }
 

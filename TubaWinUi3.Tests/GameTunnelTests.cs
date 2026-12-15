@@ -1,4 +1,10 @@
 using System.Text;
+using DrawingBitmap = System.Drawing.Bitmap;
+using DrawingColor = System.Drawing.Color;
+using DrawingGraphics = System.Drawing.Graphics;
+using DrawingImageFormat = System.Drawing.Imaging.ImageFormat;
+using DrawingPixelFormat = System.Drawing.Imaging.PixelFormat;
+using DrawingSolidBrush = System.Drawing.SolidBrush;
 using TubaWinUi3.Models;
 using TubaWinUi3.Pages;
 using TubaWinUi3.Services;
@@ -790,5 +796,180 @@ public class GameLogoServiceTests
 
         Assert.Null(card.Logo);
         Assert.Equal(Microsoft.UI.Xaml.Visibility.Visible, card.GlyphVisibility);
+        Assert.Equal(GameLogoInk.Mixed, card.Ink);
+        Assert.Equal(0d, card.LogoAspect);
+    }
+
+    [Fact]
+    public void ViewPathSitsNextToTheRawCacheEntry()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "tubalogo");
+
+        Assert.Equal(
+            Path.Combine(dir, "minecraft-java-view.png"),
+            GameLogoService.ViewPath(GameLogoService.CachePath(
+                dir, "minecraft-java",
+                "https://www.minecraft.net/content/dam/minecraftnet/games/minecraft/logos/logo-minecraft.svg")));
+    }
+}
+
+/// <summary>Logo 加工：透明留白裁切、墨色判定、底板贴合计算（纯逻辑，不碰界面）。</summary>
+public class GameLogoAnalyzerTests : IDisposable
+{
+    private readonly string _tempDir;
+
+    public GameLogoAnalyzerTests()
+    {
+        _tempDir = Path.Combine(Path.GetTempPath(), "TubaLogoAnalyzer_" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(_tempDir);
+    }
+
+    public void Dispose()
+    {
+        try { Directory.Delete(_tempDir, true); } catch { }
+    }
+
+    private static byte[] CreateCanvas(int width, int height) => new byte[width * height * 4];
+
+    private static void FillRect(byte[] canvas, int width, int x, int y, int rectWidth, int rectHeight,
+        byte b, byte g, byte r, byte a, int stride = 0)
+    {
+        stride = stride > 0 ? stride : width * 4;
+        for (var row = y; row < y + rectHeight; row++)
+        {
+            for (var col = x; col < x + rectWidth; col++)
+            {
+                var offset = row * stride + col * 4;
+                canvas[offset] = b;
+                canvas[offset + 1] = g;
+                canvas[offset + 2] = r;
+                canvas[offset + 3] = a;
+            }
+        }
+    }
+
+    [Fact]
+    public void TrimFindsTheVisibleContentInsideTransparentPadding()
+    {
+        var canvas = CreateCanvas(32, 16);
+        FillRect(canvas, 32, 8, 4, 16, 8, 0, 0, 0, 255);
+
+        var bounds = GameLogoAnalyzer.FindContentBounds(canvas, 32, 16, 32 * 4);
+
+        Assert.Equal(new LogoBounds(8, 4, 16, 8), bounds);
+    }
+
+    [Fact]
+    public void TrimIgnoresBarelyVisibleFringe()
+    {
+        var canvas = CreateCanvas(20, 10);
+        FillRect(canvas, 20, 0, 0, 20, 10, 255, 255, 255, 8);   // 几乎透明的光晕
+        FillRect(canvas, 20, 4, 2, 6, 6, 0, 0, 0, 255);
+
+        var bounds = GameLogoAnalyzer.FindContentBounds(canvas, 20, 10, 20 * 4);
+
+        Assert.Equal(new LogoBounds(4, 2, 6, 6), bounds);
+    }
+
+    [Fact]
+    public void TrimReturnsNullWhenNothingIsVisible()
+    {
+        var canvas = CreateCanvas(8, 8);
+
+        Assert.Null(GameLogoAnalyzer.FindContentBounds(canvas, 8, 8, 8 * 4));
+    }
+
+    [Fact]
+    public void DarkWordmarkNeedsALightPlateInDarkTheme()
+    {
+        var canvas = CreateCanvas(20, 10);
+        FillRect(canvas, 20, 0, 0, 20, 10, 40, 12, 20, 255);   // 饥荒那种深酒红字
+
+        Assert.Equal(GameLogoInk.Dark, GameLogoAnalyzer.Classify(canvas, 20, 10, 20 * 4));
+    }
+
+    [Fact]
+    public void WhiteWordmarkNeedsADarkPlateInLightTheme()
+    {
+        var canvas = CreateCanvas(20, 10);
+        FillRect(canvas, 20, 0, 0, 20, 10, 245, 245, 245, 255);
+
+        Assert.Equal(GameLogoInk.Light, GameLogoAnalyzer.Classify(canvas, 20, 10, 20 * 4));
+    }
+
+    [Fact]
+    public void OutlinedWordmarkWithBothTonesStaysMixed()
+    {
+        var canvas = CreateCanvas(20, 10);
+        FillRect(canvas, 20, 0, 0, 10, 10, 0, 0, 0, 255);        // 深色描边
+        FillRect(canvas, 20, 10, 0, 10, 10, 230, 226, 222, 255); // 浅色字芯
+
+        Assert.Equal(GameLogoInk.Mixed, GameLogoAnalyzer.Classify(canvas, 20, 10, 20 * 4));
+    }
+
+    [Fact]
+    public void FaintShadowPixelsDoNotDecideTheInk()
+    {
+        var canvas = CreateCanvas(20, 10);
+        FillRect(canvas, 20, 0, 0, 20, 10, 255, 255, 255, 30);  // 半透明阴影：不参与统计
+        FillRect(canvas, 20, 2, 2, 16, 6, 20, 20, 20, 255);
+
+        Assert.Equal(GameLogoInk.Dark, GameLogoAnalyzer.Classify(canvas, 20, 10, 20 * 4));
+    }
+
+    [Theory]
+    [InlineData(2.0, 100, 100, 100, 50)]
+    [InlineData(0.5, 100, 100, 50, 100)]
+    [InlineData(5.0, 98, 34, 98, 19.6)]
+    public void FitKeepsTheAspectInsideTheBox(double aspect, double boxWidth, double boxHeight,
+        double expectedWidth, double expectedHeight)
+    {
+        var fit = GameLogoLayout.Fit(aspect, boxWidth, boxHeight);
+
+        Assert.Equal(expectedWidth, fit.Width, 3);
+        Assert.Equal(expectedHeight, fit.Height, 3);
+    }
+
+    [Fact]
+    public void FitReturnsNothingWithoutUsableInput()
+    {
+        Assert.Equal((0d, 0d), GameLogoLayout.Fit(0, 100, 100));
+        Assert.Equal((0d, 0d), GameLogoLayout.Fit(2, 0, 100));
+    }
+
+    [Fact]
+    public void BuildViewCropsTransparentPaddingAndWritesTheDisplayAsset()
+    {
+        var raw = Path.Combine(_tempDir, "sample.png");
+        using (var bitmap = new DrawingBitmap(64, 32, DrawingPixelFormat.Format32bppArgb))
+        {
+            using var graphics = DrawingGraphics.FromImage(bitmap);
+            graphics.Clear(DrawingColor.Transparent);
+            using var brush = new DrawingSolidBrush(DrawingColor.FromArgb(255, 24, 24, 24));
+            graphics.FillRectangle(brush, 12, 8, 40, 16);
+            bitmap.Save(raw, DrawingImageFormat.Png);
+        }
+
+        var view = GameLogoService.ViewPath(raw);
+        var built = GameLogoService.BuildView(raw, view);
+
+        Assert.NotNull(built);
+        Assert.Equal(40, built!.Value.Width);
+        Assert.Equal(16, built.Value.Height);
+        Assert.Equal(GameLogoInk.Dark, built.Value.Ink);
+        Assert.True(File.Exists(view));
+
+        using var written = new DrawingBitmap(view);
+        Assert.Equal(40, written.Width);
+        Assert.Equal(16, written.Height);
+    }
+
+    [Fact]
+    public void BuildViewReturnsNullForUnreadableInput()
+    {
+        var raw = Path.Combine(_tempDir, "broken.png");
+        File.WriteAllBytes(raw, [0x89, 0x50, 0x4E, 0x47]);
+
+        Assert.Null(GameLogoService.BuildView(raw, GameLogoService.ViewPath(raw)));
     }
 }

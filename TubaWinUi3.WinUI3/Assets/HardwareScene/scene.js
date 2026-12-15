@@ -1,28 +1,44 @@
 import * as THREE from 'three';
-import { box, batchStatic, cylinder, impeller, roundedRect, roundHole, panel, plate, turned, cable } from './geometry.js';
+import { box, batchStatic, batchDeep, cylinder, impeller, roundedRect, roundHole, panel, plate, turned, cable } from './geometry.js';
 import { desktopInterior } from './desktop-interior.js';
 import { monitorBack } from './monitor-back.js';
 import { desktopMouse } from './desktop-mouse.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { HardwareFocusController } from './focus.js';
 import { HardwareStressEffect } from './stress.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { createKeyboardScene } from '../KeyboardTest/scene-controller.js';
 import { InspectionCompletionEffect } from './completion.js';
+import { toonMaterial, toonify, springVector } from './toon.js';
+import { createSurround } from './surround.js';
+import { createInk } from './outline.js';
 
-// Local procedural models plus licensed component GLBs; see models/README.md. No remote requests.
-const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setClearColor(0,0);
-renderer.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(renderer.domElement);
-renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1;
+// Every model is procedural and the page makes no network requests.
+const renderer=new THREE.WebGLRenderer({antialias:false,alpha:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setClearColor(0,0);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+// Cel shading wants flat, ungraded colour, so no tone mapping is applied anywhere.
+renderer.toneMapping=THREE.NoToneMapping;
+// A soft studio wash behind the transparent canvas; the host page still owns the base colour.
+const backdrop=document.createElement('div');backdrop.setAttribute('aria-hidden','true');
+backdrop.style.cssText='position:absolute;inset:0;pointer-events:none';
+// A three-layer studio backdrop: a warm key pool behind the model, a cool vertical falloff
+// and a soft vignette, so the clay forms read against a lit stage instead of flat white.
+function paintBackdrop(dark){backdrop.style.background=dark ?'radial-gradient(78% 70% at 50% 44%, rgba(86,132,172,.34) 0%, rgba(86,132,172,0) 72%),radial-gradient(125% 105% at 50% 50%, rgba(0,0,0,0) 52%, rgba(0,0,0,.46) 100%),linear-gradient(180deg, rgba(28,36,46,.96) 0%, rgba(15,20,27,.96) 100%)'
+ :'radial-gradient(70% 62% at 50% 46%, rgba(255,255,255,.95) 0%, rgba(255,255,255,0) 72%),linear-gradient(180deg, #d9e9f8 0%, #eaf2fa 46%, #fbf3ea 100%)';}
+// The canvas is static, so the wash must sit below it explicitly.
+backdrop.style.zIndex='0';renderer.domElement.style.position='relative';renderer.domElement.style.zIndex='1';
+document.body.appendChild(backdrop);document.body.appendChild(renderer.domElement);
+// Crisp cast shadows read as drawn shapes; the map is refreshed only on rendered frames.
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
 const scene=new THREE.Scene();
-const environment=new RoomEnvironment();
-const environmentGenerator=new THREE.PMREMGenerator(renderer);
-const environmentMap=environmentGenerator.fromScene(environment,.04);environmentGenerator.dispose();
-scene.environment=environmentMap.texture;environment.dispose();
-scene.add(new THREE.HemisphereLight(0xe8f2ff,0x253343,1.6));
-const studioLight=new THREE.DirectionalLight(0xffffff,3.2);studioLight.position.set(-3,6,5);scene.add(studioLight);
-const fillLight=new THREE.DirectionalLight(0x73c8ed,1.4);fillLight.position.set(4,2,-2);scene.add(fillLight);
+// Cel shading needs no environment map and no tone mapping: one key light, a flat ambient
+// floor and a hard terminator from the shared ramp are the whole lighting model.
+scene.add(new THREE.HemisphereLight(0xffffff,0xc4d0e2,.62));
+const studioLight=new THREE.DirectionalLight(0xffffff,2.2);studioLight.position.set(-3.4,6.2,4.4);scene.add(studioLight);
+studioLight.castShadow=true;studioLight.shadow.mapSize.set(1024,1024);
+studioLight.shadow.camera.left=-4.6;studioLight.shadow.camera.right=4.6;studioLight.shadow.camera.top=4.6;studioLight.shadow.camera.bottom=-4.6;
+studioLight.shadow.camera.near=1;studioLight.shadow.camera.far=20;studioLight.shadow.camera.updateProjectionMatrix();studioLight.shadow.bias=-.0004;studioLight.shadow.normalBias=.04;studioLight.shadow.radius=2;
+const fillLight=new THREE.DirectionalLight(0xffffff,.14);fillLight.position.set(4,2,-2);scene.add(fillLight);
 const camera=new THREE.PerspectiveCamera(34,1,0.1,100);
 const controls=new OrbitControls(camera,renderer.domElement);
 renderer.domElement.tabIndex=0;
@@ -32,7 +48,7 @@ controls.enablePan=false;controls.enableDamping=true;controls.dampingFactor=0.12
 controls.enableZoom=false;controls.minPolarAngle=.15;controls.maxPolarAngle=Math.PI*.75;
 controls.addEventListener('change',requestFrame);
 controls.addEventListener('start',()=>{inspectionMotion=null;autoRotate=false;window.chrome?.webview?.postMessage({type:'autoStopped'});});
-let frame=0,paused=false,openingStart=0,opening=false,lid,autoRotate=false,lastPost=0,config={},reducedMotion=false,lastTick=0,lastAnchors="";
+let shadowDirty=true,lastCalls=0,quality=2,qualityClock=0,qualitySlow=0,frame=0,paused=false,openingStart=0,opening=false,lid,autoRotate=false,lastPost=0,config={},reducedMotion=false,lastTick=0,lastAnchors="";
 let inspectionMotion=null,inspectionOverview=null,inspectionLabel=null;
 let completionActive=false;
 let keyboardScene=null,keyboardActive=false,keyboardBlend=0,keyboardMotion=null,keyboardPreparation=null,keyboardRequest=0,keyboardWarming=false;
@@ -43,6 +59,7 @@ let computerOpacity=1;
 let computerFadeMotion=null;
 const keyboardTransitionMs=1100;
 let lastStressFrame=0;
+let stageOpacity=1;
 const rotors=[];
 const internalRotors=[];
 const fanTrailMaterials=[];
@@ -62,9 +79,19 @@ function updateHud(anchors){
 }
 function tick(now){
  frame=0;if(paused||!model||document.hidden||keyboardWarming)return;
- if(config.inspection&&(stressEffect.active||rotors.length)&&!completionActive&&!inspectionMotion&&!opening&&!keyboardMotion&&!keyboardActive&&now-lastStressFrame<(reducedMotion?250:1000/24)){requestFrame();return;}
- lastStressFrame=now;
- const delta=Math.min(.05,lastTick?(now-lastTick)/1000:1/60);lastTick=now;
+ // Motion is integrated on every frame; only the drawing is throttled, further down, so a
+ // drag or a camera spring never loses a step.
+ // Springs, exponential smoothing and fan angles are all stable for any step, so the clock is
+  // taken from real time: a slow frame must not stretch a one-second settle into five.
+ const elapsed=lastTick?(now-lastTick)/1000:1/60;
+ const delta=Math.min(.25,elapsed);lastTick=now;
+ // Adaptive quality: multisampling and a high pixel ratio are what a slow or software
+ // renderer cannot afford. Two consecutive slow windows drop both, once, for good.
+ if(quality>0&&elapsed<1){
+  qualityClock+=elapsed;
+  if(qualityClock>=1.2){qualitySlow=elapsed>.034?qualitySlow+1:0;qualityClock=0;
+   if(qualitySlow>=2){quality=0;ink.setSamples(0);renderer.setPixelRatio(1);resize();}}
+ }
  const fanTarget=config.inspection?(stressEffect.active?28:4):8;
  fanSpeed+=(fanTarget-fanSpeed)*(1-Math.exp(-delta*2.4));
  if(!completionActive&&(!config.inspection||!reducedMotion)){
@@ -79,11 +106,24 @@ function tick(now){
   if(progress===1){opening=false;setTimeout(()=>{postRender(false);window.chrome?.webview?.postMessage({type:'booted'});},0);}
  }
  if(inspectionMotion){
-  const m=inspectionMotion,t=reducedMotion?1:Math.min(1,(now-m.start)/850),s=t*t*t*(10+t*(-15+6*t));
-  camera.position.lerpVectors(m.from,m.to,s);controls.target.lerpVectors(m.fromTarget,m.target,s);camera.lookAt(controls.target);
-  if(t===1)inspectionMotion=null;
+  // A critically damped spring keeps velocity across retargets, so a move that is interrupted
+  // mid-flight bends into its new direction instead of stopping and restarting.
+  const m=inspectionMotion;
+  springVector(camera.position,m.velocity,m.to,delta,9);
+  springVector(controls.target,m.targetVelocity,m.target,delta,9);
+  camera.lookAt(controls.target);
+  if(m.to.distanceTo(camera.position)<.002&&m.target.distanceTo(controls.target)<.002&&m.velocity.length()<.02&&m.targetVelocity.length()<.02){
+   camera.position.copy(m.to);controls.target.copy(m.target);camera.lookAt(controls.target);inspectionMotion=null;
+  }
  }
  const focusAnimating=componentFocus.update(now,delta);
+ const stageBusy=opening||autoRotate||inspectionMotion||focusAnimating||stressEffect.active||keyboardMotion||computerFadeMotion;
+ if(stageBusy)surround.wake(reducedMotion?0:1);
+ // The stage fades out for the keyboard step and for a component close-up.
+ const stageTarget=componentFocus.active?0:1-keyboardBlend;
+ stageOpacity+=(stageTarget-stageOpacity)*(1-Math.exp(-delta*7));
+ surround.setOpacity(stageOpacity);
+ const surroundMoving=reducedMotion?false:surround.update(now);
  controls.autoRotate=autoRotate&&!opening&&!componentFocus.active;controls.autoRotateSpeed=.5;if(!componentFocus.active)controls.update();
  let keyboardMoving=false;
  if(keyboardScene&&(keyboardActive||keyboardBlend>0))keyboardMoving=keyboardScene.update(now);
@@ -110,12 +150,26 @@ function tick(now){
   displayCamera.lookAt(controls.target.clone().lerp(keyboardScene.targetPoint,keyboardBlend));
   renderCamera=displayCamera;
  }
+ // Spinning fans and the stress loop are slow motion, so when they are the only thing left
+ // moving the picture is redrawn at a capped rate instead of the display rate: 24 fps while
+ // inspecting, 30 fps on the hardware page. Every other kind of motion draws every frame.
+ const idleOnly=(stressEffect.active||rotors.length)&&!completionActive&&!inspectionMotion&&!opening&&!keyboardMotion&&!keyboardActive&&!autoRotate&&!componentFocus.active&&!focusAnimating&&!computerFadeMotion&&!keyboardMoving&&!surroundMoving;
+ if(idleOnly&&now-lastStressFrame<(reducedMotion?250:1000/(config.inspection?24:30))){requestFrame();return;}
+ lastStressFrame=now;
+ // The shadow map is a second pass over every caster, so it is refreshed only when the
+ // geometry moved: a rebuild, the lid, the keyboard pull-back, a fade or a part close-up.
+ // Spinning fans alone do not change the drawn shadows enough to be worth the cost.
+ if(shadowDirty||opening||keyboardMotion||computerFadeMotion||focusAnimating||keyboardMoving){renderer.shadowMap.needsUpdate=true;shadowDirty=false;}
  scene.updateMatrixWorld(true);camera.updateMatrixWorld(true);
- const anchors=keyboardActive?{}:projectedAnchors();stressEffect.update(now,anchors,reducedMotion);renderer.render(scene,renderCamera);updateHud(anchors);
+ const anchors=keyboardActive?{}:projectedAnchors();stressEffect.update(now,anchors,reducedMotion);
+ // The contour belongs to the computer, so it fades with it and stays out of the keyboard step.
+ ink.setStrength(.92*computerOpacity*(1-keyboardBlend));
+ lastCalls=ink.render(scene,renderCamera).calls;
+ updateHud(anchors);
  const signature=JSON.stringify(anchors);
  const celebrating=completionEffect.update(now);
  if(!config.inspection&&now-lastPost>32&&signature!==lastAnchors){lastPost=now;lastAnchors=signature;window.chrome?.webview?.postMessage({type:'anchors',anchors});}
- if(opening||autoRotate||(!completionActive&&!keyboardActive&&rotors.length&&(!config.inspection||!reducedMotion))||focusAnimating||inspectionMotion||stressEffect.active||keyboardMotion||computerFadeMotion||keyboardMoving||celebrating)requestFrame();
+ if(opening||autoRotate||(!completionActive&&!keyboardActive&&rotors.length&&(!config.inspection||!reducedMotion))||focusAnimating||inspectionMotion||stressEffect.active||keyboardMotion||computerFadeMotion||keyboardMoving||celebrating||surroundMoving)requestFrame();
 }
 function setComputerOpacity(value){
  if(!model||value===computerOpacity)return;
@@ -131,7 +185,7 @@ function setComputerOpacity(value){
  }
  if(value===1)computerMaterials.clear();
 }
-function postRender(withImage=false){if(!model)return;renderer.render(scene,camera);const result={type:'rendered',anchors:projectedAnchors()};if(withImage)result.image=renderer.domElement.toDataURL('image/png');window.chrome?.webview?.postMessage(result);window.lastResult=result;return result;}
+function postRender(withImage=false){if(!model)return;ink.setStrength(.92*computerOpacity);ink.render(scene,camera);const result={type:'rendered',anchors:projectedAnchors()};if(withImage)result.image=renderer.domElement.toDataURL('image/png');window.chrome?.webview?.postMessage(result);window.lastResult=result;return result;}
 function resize(){
  const w=innerWidth||720,h=innerHeight||690,locked=performance.now()<bufferLockUntil;
  const bw=locked?Math.max(bufferWidth,w):w,bh=locked?Math.max(bufferHeight,h):h;
@@ -142,17 +196,26 @@ function resize(){
  if(config.inspection&&model&&!componentFocus.active&&!inspectionLabel){if(completionActive)focusCompletionOverview();else fitInspectionOverview();}requestFrame();
 }
 addEventListener('resize',resize);resize();
-const aluminum=new THREE.MeshStandardMaterial({color:0x7c8995,metalness:0.65,roughness:0.38,envMapIntensity:.65});
-const edge=new THREE.MeshStandardMaterial({color:0x202733,metalness:0.08,roughness:0.7});
-const keys=new THREE.MeshStandardMaterial({color:0x10151d,metalness:0.05,roughness:0.8});
-const dark=new THREE.MeshStandardMaterial({color:0x080e17,metalness:0.06,roughness:0.7});
-const accent=new THREE.MeshStandardMaterial({color:0x68d6ff,emissive:0x009dce,emissiveIntensity:1.2,metalness:0.25,roughness:0.25});
-const trim=new THREE.MeshStandardMaterial({color:0x425161,metalness:.45,roughness:.4});
-const trackpad=new THREE.MeshStandardMaterial({color:0x718191,metalness:.42,roughness:.58});
-const lens=new THREE.MeshStandardMaterial({color:0x233d60,metalness:.5,roughness:.13});
-const portBlue=new THREE.MeshStandardMaterial({color:0x286083,roughness:.65});
-const contactGold=new THREE.MeshStandardMaterial({color:0xa68a51,metalness:.52,roughness:.43});
-const fanBlade=new THREE.MeshStandardMaterial({color:0x7790a3,metalness:.35,roughness:.48});
+// One cel-shaded surface language for the whole scene: flat pigment, a hard terminator and an
+// ink contour. A layered light palette keeps the forms apart: warm white for the shell, cool
+// greys for frames and recesses, and soft pastels on the parts that do something.
+const aluminum=toonMaterial(0xfbf7f0);
+const edge=toonMaterial(0xbdd0e8);
+const keys=toonMaterial(0xb4cdf0);
+const dark=toonMaterial(0x8fa6c6);
+const accent=toonMaterial(0x9be0f8,{emissive:0x35b2de,emissiveIntensity:.6});
+const trim=toonMaterial(0xaec3dc);
+const trackpad=toonMaterial(0xd6e4f6);
+const lens=toonMaterial(0x9cc0dd);
+const portBlue=toonMaterial(0xa9cbe4);
+const contactGold=toonMaterial(0xf0d9a6);
+const fanBlade=toonMaterial(0xf8fafc);
+const mint=toonMaterial(0x9fe8cd);
+const peach=toonMaterial(0xfdc9a6);
+const lilac=toonMaterial(0xcbc2f4);
+const surround=createSurround();scene.add(surround.group);
+// The contour is inked from the depth buffer of the same render, so it costs no extra pass.
+const ink=createInk(renderer,{ink:0x2b3445,width:1.35,strength:.92});
 let model,markers={},screenMaterial;
 const componentFocus=new HardwareFocusController({scene,camera,controls,canvas:renderer.domElement,
  getModel:()=>model,getMarker:label=>markers[label]||markers['主板'],getScreenTexture:()=>screenMaterial?.map,reduced:()=>reducedMotion,requestFrame,prepareObject:prepareComponentObject,
@@ -171,7 +234,7 @@ async function prepareComponentObject(object){
  try{
   for(const texture of textures)renderer.initTexture(texture);
   await renderer.compileAsync(object,camera,scene);
-  renderer.render(scene,camera);
+  ink.render(scene,camera);
  }finally{
   scene.remove(holder);holder.remove(object);
   for(const [node,culled] of culling)node.frustumCulled=culled;
@@ -235,7 +298,7 @@ const keyRows=[
 ];
 function keyboardCaps(parent,cx,cz,w,d,top,capHeight,lowProfile=false){
  const atlas=document.createElement('canvas');atlas.width=1024;atlas.height=512;
- const ctx=atlas.getContext('2d');ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#dce8f2';
+ const ctx=atlas.getContext('2d');ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#56616d';
  const map=new THREE.CanvasTexture(atlas);map.colorSpace=THREE.SRGBColorSpace;
  map.anisotropy=Math.min(4,renderer.capabilities.getMaxAnisotropy());
  const ink=new THREE.MeshBasicMaterial({map,transparent:true,toneMapped:false,depthWrite:false});
@@ -254,7 +317,7 @@ function keyboardCaps(parent,cx,cz,w,d,top,capHeight,lowProfile=false){
   const uv=glyph.geometry.attributes.uv;
   for(let j=0;j<uv.count;j++)uv.setXY(j,(tx*64+uv.getX(j)*64)/1024,1-(ty*36+(1-uv.getY(j))*36)/512);
  };
- const switchHousing=new THREE.MeshStandardMaterial({color:0x485766,roughness:.64});
+ const switchHousing=new THREE.MeshStandardMaterial({color:0xcdd3da,roughness:.64});
  const sculpt=(width,depth,x,z,row)=>{
   const tall=lowProfile?1:1+(.028*(2-row));
   const cap=plate(parent,width,depth,lowProfile ? .017 : .016,capHeight-.005,x,top+capHeight/2-.001,z,keys,.0025,4);
@@ -391,9 +454,9 @@ function laptop(){
  for(const side of [-1,1]){
   plate(root,.087,.934,.034,.002,side*1.536,.123,-.38,dark,.0005,7);
   // Sound exits the perforated deck; the cloth and grille cavity sit below it.
-  for(let row=0;row<34;row++)box(root,.066,.0014,.003,side*1.536,.125,-.826+row*.027,keys);
+  for(let row=0;row<34;row++)box(root,.066,.0014,.003,side*1.536,.125,-.826+row*.027,mint);
   for(const [z,y] of [[-.906,.008],[.78,.027]]){
-   plate(root,.46,.066,.033,.018,side*1.025,y,z,keys,.003,8);
+   plate(root,.46,.066,.033,.018,side*1.025,y,z,mint,.003,8);
    plate(root,.43,.048,.023,.003,side*1.025,y-.010,z,edge,.001,6);
    for(let i=0;i<12;i++)box(root,.003,.0015,.030,side*1.025+(i-5.5)*.031,y-.012,z,trim).rotation.y=.25;
   }
@@ -443,13 +506,13 @@ function laptop(){
  marker('硬盘',root,-1.1,.138,.5);marker('电池',root,.92,.138,.66);
  marker('主板',root,0,.149,-.1);marker('BIOS',root,.1,.149,-.4);marker('系统',lid,.7,.5,.04);marker('NPU',root,-.4,.149,-.5);marker('声卡',root,1.65,.087,-.16);marker('网卡',root,1.6,.087,-.35);
  batchStatic(root);batchStatic(lid);
- camera.position.set(4.3,3.15,6.5);controls.target.set(0,.96,0);camera.lookAt(controls.target);return root;
+ camera.position.set(3.55,2.6,5.35);controls.target.set(0,.96,0);camera.lookAt(controls.target);return root;
 }
 function desktop(){
  const root=new THREE.Group(),monitor=new THREE.Group();
  monitor.position.set(-1.32,0,-.08);root.add(monitor);
- plate(monitor,.94,.63,.098,.031,0,.035,.015,edge,.009,11);
- plate(monitor,.81,.49,.078,.014,0,.020,.015,keys,.005,10);
+ plate(monitor,.94,.63,.098,.031,0,.035,.015,trim,.009,11);
+ plate(monitor,.81,.49,.078,.014,0,.020,.015,dark,.005,10);
  const stand=roundedRect(.149,1.355,.041);
  stand.holes.push(roundedRect(.067,.192,.031,0,-.294,new THREE.Path()));
  panel(monitor,stand,.133,0,.747,-.219,aluminum,.006,7);
@@ -488,7 +551,7 @@ function desktop(){
  desktopInterior(tower,{edge,trim,dark,aluminum,portBlue,accent,fanBlade},internalRotors,fanTrailMaterials);
  for(const x of [-.352,.352])for(const z of [-.552,.552]){
   plate(tower,.174,.196,.042,.016,x,.041,z,trim,.004,9);
-  plate(tower,.151,.174,.032,.070,x,-.001,z,keys,.008,8);
+  plate(tower,.151,.174,.032,.070,x,-.001,z,peach,.008,8);
   plate(tower,.137,.157,.025,.006,x,-.039,z,dark,.001,7);
   for(let i=0;i<7;i++)box(tower,.105,.003,.006,x,-.042,z+(i-3)*.019,edge);
  }
@@ -515,7 +578,7 @@ function desktop(){
   const mount=roundedRect(.641,.609,.037);
   roundHole(mount,.280);
   for(const dx of [-.276,.276])for(const dy of [-.260,.260])roundHole(mount,.014,dx,dy);
-  panel(tower,mount,.053,0,y,z-.035,trim,.002,18);
+  panel(tower,mount,.053,0,y,z-.035,mint,.002,18);
   const filter=new THREE.Mesh(new THREE.CircleGeometry(.280,72),screenTint);filter.position.set(0,y,z-.092);tower.add(filter);
   // The motor is carried by thin rear struts. No solid backing behind the blades.
   for(let k=0;k<4;k++){
@@ -545,10 +608,10 @@ function desktop(){
  marker('处理器',tower,.066,1.731,-.190);marker('内存',tower,.201,1.746,.278);
  marker('显卡',tower,-.389,1.152,.15);marker('硬盘',tower,.315,1.331,.154);marker('主板',tower,.370,1.31,-.20);marker('BIOS',tower,.352,.806,.388);marker('系统',monitor,.7,1.15,.02);marker('NPU',tower,.2,1.7,.05);marker('声卡',tower,.25,2.44,.52);marker('网卡',tower,-.5,1.8,-.7);
  marker('散热',tower,0,1.254,.883);
- camera.position.set(-4.7,3.25,6.6);controls.target.set(0,1.1,.15);camera.lookAt(controls.target);return root;
+ camera.position.set(-3.95,2.75,5.55);controls.target.set(0,1.1,.15);camera.lookAt(controls.target);return root;
 }
 async function render(next={}){
- completionActive=false;completionEffect.stop();
+ completionActive=false;completionEffect.stop();stageOpacity=1;surround.setOpacity(1);
  setComputerOpacity(1);
  computerFadeMotion=null;
  ++keyboardRequest;keyboardMotion=null;keyboardActive=false;keyboardBlend=0;controls.enabled=true;
@@ -564,10 +627,40 @@ async function render(next={}){
  screenMaterial?.map?.dispose();screenMaterial?.dispose();markers={};lid=null;
  let texture;
  if(config.wallpaper){try{texture=await new THREE.TextureLoader().loadAsync(config.wallpaper);texture.colorSpace=THREE.SRGBColorSpace;}catch{config.wallpaper=null;}}
- if(!texture){const c=document.createElement('canvas');c.width=512;c.height=320;const c2=c.getContext('2d');const g=c2.createLinearGradient(0,320,512,0);g.addColorStop(0,'#102349');g.addColorStop(1,'#5395c9');c2.fillStyle=g;c2.fillRect(0,0,512,320);texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;}
+ if(!texture){
+  // A calm, light desktop: soft sky wallpaper, one rounded window and a dock.
+  const c=document.createElement('canvas');c.width=768;c.height=480;const c2=c.getContext('2d');
+  const g=c2.createLinearGradient(0,480,768,0);g.addColorStop(0,'#4f9be0');g.addColorStop(.55,'#8cc4ee');g.addColorStop(1,'#f7d9c4');
+  c2.fillStyle=g;c2.fillRect(0,0,768,480);
+  c2.fillStyle='rgba(255,255,255,.2)';
+  c2.beginPath();c2.ellipse(180,480,320,150,0,0,7);c2.fill();
+  c2.beginPath();c2.ellipse(610,490,360,175,0,0,7);c2.fill();
+  c2.fillStyle='#ffffff';c2.beginPath();c2.roundRect(150,92,468,292,18);c2.fill();
+  c2.fillStyle='#3f7fc4';c2.beginPath();c2.roundRect(150,92,468,38,[18,18,0,0]);c2.fill();
+  c2.fillStyle='#ffd166';c2.beginPath();c2.arc(177,111,6,0,7);c2.fill();c2.fillStyle='#ef7d6c';c2.beginPath();c2.arc(199,111,6,0,7);c2.fill();c2.fillStyle='#7fe0b6';c2.beginPath();c2.arc(221,111,6,0,7);c2.fill();
+  c2.fillStyle='#c5d6e8';for(let i=0;i<5;i++){c2.beginPath();c2.roundRect(176,150+i*42,150,26,8);c2.fill();}
+  c2.fillStyle='#e6eff8';c2.beginPath();c2.roundRect(346,150,246,210,12);c2.fill();
+  c2.fillStyle='rgba(255,255,255,.8)';c2.beginPath();c2.roundRect(244,416,280,40,20);c2.fill();
+  c2.fillStyle='#a9c9e4';for(let i=0;i<6;i++){c2.beginPath();c2.roundRect(262+i*42,424,28,24,8);c2.fill();}
+  texture=new THREE.CanvasTexture(c);texture.colorSpace=THREE.SRGBColorSpace;
+ }
  screenMaterial=new THREE.MeshBasicMaterial({map:texture,toneMapped:false,transparent:true,opacity:0});
  wireMaterial.color.set(config.dark===false?0x315776:0x94b9d5);
- model=config.laptop===false?desktop():laptop();scene.add(model);
+ model=config.laptop===false?desktop():laptop();scene.add(model);shadowDirty=true;
+ toonify(model);
+ // Everything that never moves collapses into one mesh per material; rotors, the lid and the
+ // screen keep their own nodes because they are animated or held by reference.
+ batchDeep(model,new Set([...rotors,...internalRotors.map(entry=>entry.rotor),...(lid?[lid]:[])]));
+ model.traverse(object=>{
+  if(!object.isMesh)return;
+  const material=Array.isArray(object.material)?object.material[0]:object.material;
+  if(material?.transparent&&material.opacity<.6)return;
+  object.castShadow=true;object.receiveShadow=true;
+ });
+ const bounds=new THREE.Box3().setFromObject(model);
+ surround.fit(bounds.getCenter(new THREE.Vector3()),bounds.getBoundingSphere(new THREE.Sphere()).radius,bounds.min.y);
+ if(reducedMotion)surround.finish();else surround.restart();
+ paintBackdrop(config.dark===true);
  inspectionLabel=null;inspectionMotion=null;
  if(config.inspection)fitInspectionOverview();
  reducedMotion=!!config.reducedMotion||matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -583,18 +676,26 @@ function inspectionOverviewPose(){
 }
 function fitInspectionOverview(){
  const pose=inspectionOverviewPose();if(!pose)return;
+ inspectionMotion=null;
  controls.target.copy(pose.target);camera.position.copy(pose.position);camera.lookAt(controls.target);
  inspectionOverview=pose;
+}
+function moveCameraTo(to,target){
+ if(reducedMotion){camera.position.copy(to);controls.target.copy(target);camera.lookAt(target);inspectionMotion=null;requestFrame();return;}
+ // Reuse the velocity already on screen when a new destination arrives mid-move.
+ inspectionMotion={to:to.clone(),target:target.clone(),
+  velocity:inspectionMotion?inspectionMotion.velocity:new THREE.Vector3(),
+  targetVelocity:inspectionMotion?inspectionMotion.targetVelocity:new THREE.Vector3()};
+ requestFrame();
 }
 function focusCompletionOverview(){
  const pose=inspectionOverviewPose();if(!pose)return;
  inspectionOverview=pose;
- inspectionMotion={start:performance.now(),from:camera.position.clone(),to:pose.position,fromTarget:controls.target.clone(),target:pose.target};
- requestFrame();
+ moveCameraTo(pose.position,pose.target);
 }
 function inspectionFocus(message){
  // Inspection only moves the camera over the original computer; never load component assets.
- inspectionMotion=null;autoRotate=false;
+ autoRotate=false;
  if(opening){if(lid)lid.rotation.x=-.19;model.rotation.y=0;screenMaterial.opacity=1;opening=false;}
  scene.updateMatrixWorld(true);
  inspectionLabel=message.label;
@@ -619,8 +720,7 @@ function inspectionFocus(message){
   to=target.clone().addScaledVector(direction.normalize(),distance);
  }
  // Retarget from the current pose, including a partially completed previous transition.
- inspectionMotion={start:performance.now(),from:camera.position.clone(),to,fromTarget:controls.target.clone(),target};
- requestFrame();
+ moveCameraTo(to,target);
 }
 async function prepareKeyboard(){
  if(keyboardPreparation)return keyboardPreparation;
@@ -628,7 +728,7 @@ async function prepareKeyboard(){
   // Keep the keyboard's original lighting, but no full-scene colored floor.
   keyboardScene=createKeyboardScene({renderer,invalidate:requestFrame,offset:3.6,scale:.18,floor:false,post:message=>window.chrome?.webview?.postMessage(message)});
   scene.add(keyboardScene.scene);keyboardScene.scene.visible=false;keyboardScene.setActive(false);
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
   const textures=new Set();keyboardScene.scene.traverse(o=>{if(o.isMesh&&o.material.map)textures.add(o.material.map);});
   for(const texture of textures)renderer.initTexture(texture);
   keyboardWarming=true;keyboardScene.scene.visible=true;
@@ -717,12 +817,12 @@ function receive(message){
  if(message.type==='replay'){opening=true;openingStart=performance.now();requestFrame();return;}
  if(message.type==='layout'){config.connectors=message.connectors;config.starts=message.starts||config.starts;requestFrame();return;}
  if(message.type==='snapshot'){postRender(true);return;}
- if(message.type==='theme'){config.dark=message.dark;completionEffect.dark=!!message.dark;keyboardScene?.receive(message);wireMaterial.color.set(message.dark?0x94b9d5:0x315776);requestFrame();return;}
+ if(message.type==='theme'){config.dark=message.dark;completionEffect.dark=!!message.dark;keyboardScene?.receive(message);wireMaterial.color.set(message.dark?0x94b9d5:0x315776);paintBackdrop(!!message.dark);surround.setTheme(!!message.dark);requestFrame();return;}
  render(message).catch(err=>window.chrome?.webview?.postMessage({type:'error',message:err.message}));
 }
 addEventListener('visibilitychange',()=>{if(document.hidden){cancelAnimationFrame(frame);frame=0;}else requestFrame();});
 window.hardwareSnapshot=()=>postRender(true);
-window.hardwareSceneState=()=>({opening,lidAngle:lid?.rotation.x,anchors:projectedAnchors(),camera:camera.position.toArray(),target:controls.target.toArray(),screen:{wallpaper:!!config.wallpaper,width:screenMaterial?.map?.image?.width,height:screenMaterial?.map?.image?.height},completion:completionEffect.state(),render:{frame,calls:renderer.info.render.calls,pixelRatio:renderer.getPixelRatio()},inspection:config.inspection?{label:inspectionLabel,moving:!!inspectionMotion,modelVisible:model?.visible,modelOpacity:computerOpacity,modelPosition:model?.position.toArray(),modelScale:model?.scale.toArray()}:null,keyboard:keyboardScene?{active:keyboardActive,sceneVisible:keyboardScene.scene.visible,blend:keyboardBlend,moving:!!keyboardMotion,...keyboardScene.getState()}:null,stress:stressEffect.state(),autoRotate,paused,fanSpeed,fanTrailOpacity:fanTrailMaterials[0]?.opacity??0,fanAngles:rotors.map(r=>r.rotation.z),interiorFanAngles:Object.fromEntries(internalRotors.map(({id,rotor})=>[id,rotor.rotation.z])),focus:componentFocus.state()});
+window.hardwareSceneState=()=>({opening,lidAngle:lid?.rotation.x,anchors:projectedAnchors(),camera:camera.position.toArray(),target:controls.target.toArray(),screen:{wallpaper:!!config.wallpaper,width:screenMaterial?.map?.image?.width,height:screenMaterial?.map?.image?.height},completion:completionEffect.state(),render:{frame,calls:lastCalls,pixelRatio:renderer.getPixelRatio(),samples:ink.samples},inspection:config.inspection?{label:inspectionLabel,moving:!!inspectionMotion,modelVisible:model?.visible,modelOpacity:computerOpacity,modelPosition:model?.position.toArray(),modelScale:model?.scale.toArray()}:null,keyboard:keyboardScene?{active:keyboardActive,sceneVisible:keyboardScene.scene.visible,blend:keyboardBlend,moving:!!keyboardMotion,...keyboardScene.getState()}:null,stress:stressEffect.state(),surround:surround.state(),autoRotate,paused,fanSpeed,fanTrailOpacity:fanTrailMaterials[0]?.opacity??0,fanAngles:rotors.map(r=>r.rotation.z),interiorFanAngles:Object.fromEntries(internalRotors.map(({id,rotor})=>[id,rotor.rotation.z])),focus:componentFocus.state()});
 window.receiveHardware=receive;
 renderer.domElement.addEventListener('webglcontextlost',e=>{e.preventDefault();window.chrome?.webview?.postMessage({type:'error',message:'WebGL context lost'});});
 addEventListener('pagehide',()=>{++keyboardRequest;clearTimeout(resizeTimer);keyboardScene?.dispose();completionEffect.dispose();});

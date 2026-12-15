@@ -23,7 +23,19 @@
                                 <TextBlock Text="从微软官方服务器获取 ISO 下载链接。需选择版本和语言后获取链接，链接 24 小时内有效。部分地区可能需要 VPN。&#10;注意：LTSC、企业版、教育版、IoT、Server 等版本请使用「UUP Dump」标签页获取。" l:Uids.Uid="WindowsImage_MsNoticeBody" TextWrapping="Wrap"/>
                             </InfoBar>
                             <StackPanel Spacing="12">
-                                <ComboBox x:Name="MsEditionCombo" PlaceholderText="选择 Windows 版本..." l:Uids.Uid="WindowsImage_MsEditionPlaceholder" HorizontalAlignment="Stretch" SelectionChanged="MsEditionCombo_SelectionChanged" Header="Windows 版本"/>
+                                <Grid ColumnSpacing="8">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <ComboBox x:Name="MsEditionCombo" Grid.Column="0" PlaceholderText="选择 Windows 版本..." l:Uids.Uid="WindowsImage_MsEditionPlaceholder" HorizontalAlignment="Stretch" SelectionChanged="MsEditionCombo_SelectionChanged" Header="Windows 版本"/>
+                                    <Button x:Name="MsRefreshBtn" Grid.Column="1" Click="MsRefreshBtn_Click" VerticalAlignment="Bottom" Margin="0,0,0,1">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE72C;" FontSize="12"/>
+                                            <TextBlock Text="刷新" l:Uids.Uid="WindowsImage_Refresh"/>
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
                                 <ComboBox x:Name="MsLangCombo" PlaceholderText="选择语言..." l:Uids.Uid="WindowsImage_MsLangPlaceholder" IsEnabled="False" Header="语言" HorizontalAlignment="Stretch"/>
                             </StackPanel>
                             <Button x:Name="MsFetchBtn" HorizontalAlignment="Left" Click="MsFetchBtn_Click" IsEnabled="False" Style="{StaticResource AccentButtonStyle}">

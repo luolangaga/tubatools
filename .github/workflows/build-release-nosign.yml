@@ -177,18 +177,46 @@ jobs:
             Write-Host "::warning::TubaWinUi3.pri not found at $priFile"
           }
 
-      - name: Publish app (for installer)
+      - name: Restore WinUI XAML runtime from NuGet package
+        shell: pwsh
         run: |
-          dotnet publish TubaWinUi3.WinUI3/TubaWinUi3.csproj `
-            -c Release `
-            -r ${{ matrix.rid }} `
-            --self-contained true `
-            -p:Platform=${{ matrix.arch }} `
-            -p:PublishTrimmed=false `
-            -p:PublishReadyToRun=false `
-            -p:WindowsAppSDKSelfContained=true `
-            -p:WindowsPackageType=None `
-            -o publish_${{ matrix.arch }}_installer
+          # GitHub 上 dotnet publish 偶发不复制 WindowsAppSDK 自包含的 WinUI 运行时
+          # （本机同参数会复制），直接按 csproj 里的版本从 NuGet 缓存补齐，避免安装包装完启动 FileNotFound。
+          $csproj = Get-Content TubaWinUi3.WinUI3/TubaWinUi3.csproj -Raw
+          if ($csproj -match 'Include="Microsoft.WindowsAppSDK"\s+Version="([^"]+)"') {
+            $version = $Matches[1]
+          } else {
+            Write-Host "::error::Cannot determine Microsoft.WindowsAppSDK version from csproj"
+            exit 1
+          }
+          $dest = "publish_${{ matrix.arch }}"
+          $src = Join-Path $env:USERPROFILE ".nuget\packages\microsoft.windowsappsdk.winui\$version\runtimes-framework\win-${{ matrix.arch }}\native"
+          if (-not (Test-Path -LiteralPath $src)) {
+            Write-Host "::error::WinUI runtime package not found: $src"
+            exit 1
+          }
+          Get-ChildItem -LiteralPath $src -Force | ForEach-Object {
+            if ($_.PSIsContainer) {
+              $target = Join-Path $dest $_.Name
+              New-Item -ItemType Directory -Path $target -Force | Out-Null
+              Copy-Item -Path (Join-Path $_.FullName '*') -Destination $target -Recurse -Force
+            } else {
+              Copy-Item -LiteralPath $_.FullName -Destination $dest -Force
+            }
+          }
+          Write-Host "Restored WinUI runtime from $src to $dest"
+
+      - name: Prepare installer payload from portable publish
+        shell: pwsh
+        run: |
+          #  installer 曾单独再跑一次 dotnet publish，增量构建会漏掉
+          #  Microsoft.UI.Xaml 自包含运行时目录，装完启动直接 FileNotFound。
+          #  直接复用已验证的第一份 publish 输出，保证安装包与便携版内容一致。
+          $src = "publish_${{ matrix.arch }}"
+          $dst = "publish_${{ matrix.arch }}_installer"
+          if (Test-Path -LiteralPath $dst) { Remove-Item -LiteralPath $dst -Recurse -Force }
+          Copy-Item -LiteralPath $src -Destination $dst -Recurse -Force
+          Write-Host "Installer payload copied from $src to $dst"
 
       - name: Restore .pri file for installer
         shell: pwsh
@@ -209,6 +237,22 @@ jobs:
         shell: pwsh
         run: |
           ./build-prune-tools.ps1 -Root "publish_${{ matrix.arch }}", "publish_${{ matrix.arch }}_installer" -Arch "${{ matrix.arch }}"
+
+      - name: Verify WinUI XAML runtime in publish outputs
+        shell: pwsh
+        run: |
+          # 自包含 WinUI 的运行时 DLL 在发布根目录，Microsoft.UI.Xaml 子目录保存 Assets；
+          # 缺了任一项启动都会 FileNotFoundException。
+          foreach ($root in @("publish_${{ matrix.arch }}", "publish_${{ matrix.arch }}_installer")) {
+            foreach ($rel in @('Microsoft.ui.xaml.dll', 'Microsoft.UI.Xaml\Assets', 'Microsoft.WindowsAppRuntime.dll', 'TubaWinUi3.pri')) {
+              $path = Join-Path $root $rel
+              if (-not (Test-Path -LiteralPath $path)) {
+                Write-Host "::error::Missing required runtime path: $path"
+                exit 1
+              }
+            }
+            Write-Host "OK: WinUI runtime present in $root"
+          }
 
       - name: Verify remotedefender in publish output
         shell: pwsh

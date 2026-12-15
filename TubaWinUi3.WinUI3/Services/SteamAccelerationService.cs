@@ -202,6 +202,23 @@ public static class SteamAccelerationService
         if (end < input.Length && input[end] == '\n') end++;
         return input.AsSpan(0, start).ToArray().Concat(input.AsSpan(end).ToArray()).ToArray();
     }
+    /// <summary>
+    /// 判断异常链里是否出现了「拒绝访问」类错误（Hosts 文件 ACL、UAC 未提权）。
+    /// UI 据此区分「没有管理员权限」与「80/443 被占用」两类失败，给出不同的处理建议。
+    /// </summary>
+    internal static bool IsPermissionDenied(Exception ex)
+    {
+        for (Exception? current = ex; current is not null; current = current.InnerException)
+        {
+            if (current is UnauthorizedAccessException) return true;
+            if (current is System.ComponentModel.Win32Exception { NativeErrorCode: 5 }) return true;
+            if (current is IOException && current.HResult is unchecked((int)0x80070005) or unchecked((int)0x80070020) or unchecked((int)0x80070021)) return true;
+            if (current.Message.Contains("Access to the path", StringComparison.OrdinalIgnoreCase) ||
+                current.Message.Contains("拒绝访问", StringComparison.Ordinal)) return true;
+        }
+        return false;
+    }
+
     private static void WriteHosts(IEnumerable<string> domains)
     {
         byte[] original = RemoveOwnedBlock(File.ReadAllBytes(HostsPath));

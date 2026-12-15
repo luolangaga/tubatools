@@ -66,4 +66,40 @@ public class FurMarkBenchmarkLogTests
     [InlineData("SCORE : 3900\nduration : 60000 ms\nFPS (min/avg/max) : 59 / 65 / 67")]
     public void MissingSummary_IsRejected(string log)
         => Assert.False(FurMarkBenchmarkLog.TryParse(log, out _));
+
+    [Fact]
+    public void BenchmarkLogSuffix_IsShortAndUnique()
+    {
+        var first = FurMarkBenchmarkLog.NewLogSuffix();
+        var second = FurMarkBenchmarkLog.NewLogSuffix();
+        Assert.Matches("^_b[0-9A-F]{8}$", first);
+        Assert.NotEqual(first, second);
+        Assert.Equal(26, FurMarkBenchmarkLog.LogFileName(first).Length);
+        Assert.Equal(FurMarkBenchmarkLog.LongestLogFileNameLength, FurMarkBenchmarkLog.LogFileName(first).Length);
+    }
+
+    [Theory]
+    [InlineData(213, true)]
+    [InlineData(214, false)]
+    public void BenchmarkLogPath_KeepsHeadroomBelowEngineBuffer(int directoryLength, bool fits)
+    {
+        // 240 = 目录 + 分隔符 + 26 字符日志名；再长就可能触发 FurMark 的 MAX_PATH 栈溢出。
+        Assert.Equal(fits, FurMarkBenchmarkLog.FitsBenchmarkLogPath(
+            new string('a', directoryLength), FurMarkBenchmarkLog.NewLogSuffix()));
+    }
+
+    [Fact]
+    public void HasCompleteResult_ReadsTheLiveLogAndToleratesMissingFiles()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "furmark-log-" + Guid.NewGuid().ToString("N") + ".txt");
+        try
+        {
+            File.WriteAllText(path, Complete);
+            Assert.True(FurMarkBenchmarkLog.HasCompleteResult(path));
+            File.WriteAllText(path, Complete[..Complete.IndexOf("- FPS")]);
+            Assert.False(FurMarkBenchmarkLog.HasCompleteResult(path));
+        }
+        finally { File.Delete(path); }
+        Assert.False(FurMarkBenchmarkLog.HasCompleteResult(path));
+    }
 }

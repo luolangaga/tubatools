@@ -8,6 +8,7 @@ import appIcon180Url from './assets/site/logo.png?url'
 import appIcon192Url from './assets/site/logo.png?url'
 import appIcon512Url from './assets/site/logo.png?url'
 import { createI18n, i18nKey } from './components/i18n/index'
+import { reveal, revealGroup } from './site/directives/reveal'
 import siteEnUS from './site/Strings/en-US/Resources'
 import siteZhCN from './site/Strings/zh-CN/Resources'
 import siteThanksEnUS from './site/Strings/en-US/Thanks'
@@ -58,6 +59,8 @@ manifestLink.href = URL.createObjectURL(new Blob(
 document.head.appendChild(manifestLink)
 
 const app = createApp(App)
+app.directive('reveal', reveal)
+app.directive('reveal-group', revealGroup)
 app.use(router)
 app.provide(i18nKey, i18n)
 app.config.globalProperties.$t = i18n.t

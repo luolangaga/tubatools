@@ -59,14 +59,14 @@
       </header>
 
       <!-- 微软应用商店提示（仅宽屏显示） -->
-      <p class="site-store-tip">
+      <p class="site-store-tip" v-reveal>
         {{ t('home.hero.store-tip') }}
         <a href="https://apps.microsoft.com/detail/9P15095X7MGB" target="_blank" rel="noopener noreferrer">{{ t('home.hero.store-name') }}</a>
         {{ t('home.hero.store-tip-end') }}
       </p>
 
       <!-- 宣传片 -->
-      <section class="site-section home-promo">
+      <section class="site-section home-promo" v-reveal>
         <div class="site-section-inner">
           <WinMediaPlayerElement
             :Source="promoVideo"
@@ -78,13 +78,13 @@
       <!-- 三个核心卖点 -->
       <section class="site-section home-core">
         <div class="site-section-inner">
-          <div class="home-section-head">
+          <div class="home-section-head" v-reveal>
             <span class="home-eyebrow">{{ t('home.core.eyebrow') }}</span>
             <h2 class="site-section-title">{{ t('home.features.title') }}</h2>
             <p class="site-section-subtitle">{{ t('home.features.subtitle') }}</p>
           </div>
           <div class="home-core-grid">
-            <article v-for="card in coreCards" :key="card.titleKey" class="site-card home-core-card">
+            <article v-for="(card, index) in coreCards" :key="card.titleKey" v-reveal="index" class="site-card home-core-card">
               <span class="home-core-icon icon" aria-hidden="true">{{ card.icon }}</span>
               <h3>{{ t(card.titleKey) }}</h3>
               <p>{{ t(card.descKey) }}</p>
@@ -97,7 +97,7 @@
       <!-- 精选实机截图 -->
       <section class="site-section home-shots">
         <div class="site-section-inner">
-          <div class="home-section-head home-section-head-row">
+          <div class="home-section-head home-section-head-row" v-reveal>
             <div>
               <h2 class="site-section-title">{{ t('home.shots.title') }}</h2>
               <p class="site-section-subtitle">{{ t('home.shots.subtitle') }}</p>
@@ -111,8 +111,9 @@
           </div>
           <div class="site-gallery">
             <button
-              v-for="item in galleryItems"
+              v-for="(item, index) in galleryItems"
               :key="item.id"
+              v-reveal="index"
               type="button"
               class="site-gallery-card"
               @click="goFeatures">
@@ -130,7 +131,7 @@
       <!-- 社区跑分排行：保留可见的排行卡片入口 -->
       <section class="site-section home-rank">
         <div class="site-section-inner">
-          <div class="home-section-head home-section-head-row">
+          <div class="home-section-head home-section-head-row" v-reveal>
             <div>
               <h2 class="site-section-title">{{ t('home.rank.title') }}</h2>
               <p class="site-section-subtitle">{{ t('home.rank.subtitle') }}</p>
@@ -146,6 +147,7 @@
             <button
               v-for="(row, i) in rankPreview"
               :key="row.entry.id"
+              v-reveal="i"
               type="button"
               class="site-card home-rank-card"
               @click="goRanking">
@@ -165,10 +167,62 @@
         </div>
       </section>
 
+      <!-- 合作伙伴 -->
+      <section class="site-section home-partners">
+        <div class="site-section-inner">
+          <div class="home-section-head" v-reveal>
+            <span class="home-eyebrow">{{ t('home.partners.eyebrow') }}</span>
+            <h2 class="site-section-title">{{ t('home.partners.title') }}</h2>
+            <p class="site-section-subtitle">{{ t('home.partners.subtitle') }}</p>
+          </div>
+          <div class="home-partner-grid">
+            <article
+              v-for="(partner, index) in partners"
+              :key="partner.id"
+              v-reveal="index"
+              class="site-card home-partner-card">
+              <a
+                class="home-partner-logo"
+                :href="partner.url"
+                target="_blank"
+                rel="noopener noreferrer"
+                :aria-label="partner.name">
+                <template v-if="partner.logoDark">
+                  <img
+                    class="home-partner-logo-light"
+                    :src="partner.logo"
+                    :alt="partner.name"
+                    loading="lazy"
+                    decoding="async" />
+                  <img
+                    class="home-partner-logo-dark"
+                    :src="partner.logoDark"
+                    :alt="partner.name"
+                    loading="lazy"
+                    decoding="async" />
+                </template>
+                <img
+                  v-else
+                  :src="partner.logo"
+                  :alt="partner.name"
+                  loading="lazy"
+                  decoding="async" />
+              </a>
+              <a
+                class="home-partner-name"
+                :href="partner.url"
+                target="_blank"
+                rel="noopener noreferrer">{{ partner.name }}</a>
+              <span class="home-partner-domain">{{ partner.domain }}</span>
+            </article>
+          </div>
+        </div>
+      </section>
+
       <!-- 最终下载 CTA -->
       <section class="site-section home-cta-wrap">
         <div class="site-section-inner">
-          <div class="site-card home-cta">
+          <div class="site-card home-cta" v-reveal>
             <div>
               <h2>{{ t('home.cta.title') }}</h2>
               <p>{{ t('home.cta.desc') }}</p>
@@ -204,6 +258,7 @@ import WinMediaPlayerElement from '../../components/WinMediaPlayerElement.vue';
 import SiteFooter from '../components/SiteFooter.vue';
 import screenshotTools from '../../assets/site/screenshot-tools.webp';
 import { features } from '../services/features';
+import { partners } from '../services/partners';
 import { buildLeaderboard, getLeaderboardData } from '../services/benchmarkData';
 import { useI18n } from '../../components/i18n/index';
 
@@ -570,11 +625,62 @@ const openGithub = () => window.open(t('app.repository'), '_blank', 'noopener');
   border: 1px solid rgba(255, 255, 255, 0.25);
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
   transform: perspective(1200px) rotateY(-6deg) rotateX(2deg);
-  transition: transform 400ms ease;
+  transition: transform var(--fast-duration) var(--fast-out-slow-in);
+  animation: site-hero-shot-in var(--slower-duration) var(--ease-decelerate) 200ms backwards;
 }
 
 .site-hero-screenshot:hover {
   transform: perspective(1200px) rotateY(0deg) rotateX(0deg);
+}
+
+/* ---------- Hero 首屏错峰入场（纯 CSS，基础延迟让路给路由级 Entrance 过渡） ---------- */
+
+@keyframes site-hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes site-hero-shot-in {
+  from {
+    opacity: 0;
+    transform: perspective(1200px) rotateY(-6deg) rotateX(2deg) translateX(16px);
+  }
+}
+
+.site-hero-badge,
+.site-hero-title,
+.site-hero-subtitle,
+.site-hero-actions,
+.site-hero-badges,
+.site-hero-license {
+  animation: site-hero-rise var(--slow-duration) var(--ease-decelerate) backwards;
+}
+
+.site-hero-badge { animation-delay: 120ms; }
+
+.site-hero-title { animation-delay: 180ms; }
+
+.site-hero-subtitle { animation-delay: 240ms; }
+
+.site-hero-actions { animation-delay: 300ms; }
+
+.site-hero-badges { animation-delay: 360ms; }
+
+.site-hero-license { animation-delay: 420ms; }
+
+@media (prefers-reduced-motion: reduce) {
+  .site-hero::before,
+  .site-hero-badge,
+  .site-hero-title,
+  .site-hero-subtitle,
+  .site-hero-actions,
+  .site-hero-badges,
+  .site-hero-license,
+  .site-hero-screenshot {
+    animation: none;
+  }
 }
 
 /* ---------- 通用 section ---------- */
@@ -600,18 +706,10 @@ const openGithub = () => window.open(t('app.repository'), '_blank', 'noopener');
   grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
   gap: 48px;
   align-items: center;
-  opacity: 0;
-  transform: translateY(24px);
-  transition: opacity 500ms ease, transform 500ms ease;
 }
 
 .site-feature-row.reverse .site-feature-img {
   order: 2;
-}
-
-.site-feature-row.site-feature-visible {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 .site-feature-img img {
@@ -668,7 +766,9 @@ const openGithub = () => window.open(t('app.repository'), '_blank', 'noopener');
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+  transition: transform var(--fast-duration) var(--fast-out-slow-in),
+    box-shadow var(--fast-duration) var(--fast-out-slow-in),
+    border-color var(--fast-duration) var(--fast-out-slow-in);
 }
 
 .site-gallery-card:hover {
@@ -684,7 +784,7 @@ const openGithub = () => window.open(t('app.repository'), '_blank', 'noopener');
   height: 100%;
   object-fit: cover;
   object-position: top center;
-  transition: transform 400ms ease;
+  transition: transform var(--fast-duration) var(--fast-out-slow-in);
 }
 
 .site-gallery-card:hover img {
@@ -726,7 +826,9 @@ const openGithub = () => window.open(t('app.repository'), '_blank', 'noopener');
   font-size: 12px;
   line-height: 17px;
   color: rgba(255, 255, 255, 0.82);
-  transition: max-height 240ms ease, opacity 240ms ease, margin-top 240ms ease;
+  transition: max-height var(--fast-duration) var(--fast-out-slow-in),
+    opacity var(--fast-duration) var(--fast-out-slow-in),
+    margin-top var(--fast-duration) var(--fast-out-slow-in);
 }
 
 .site-gallery-card:hover .site-gallery-desc {
@@ -773,14 +875,6 @@ const openGithub = () => window.open(t('app.repository'), '_blank', 'noopener');
   flex-direction: column;
   gap: 16px;
   min-width: 0;
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 400ms ease, transform 400ms ease;
-}
-
-.site-tool-col.site-feature-visible {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 .site-tool-col-card {
@@ -834,14 +928,6 @@ const openGithub = () => window.open(t('app.repository'), '_blank', 'noopener');
 .site-support-card {
   padding: 28px 32px;
   text-align: center;
-  opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 400ms ease, transform 400ms ease;
-}
-
-.site-support-card.site-feature-visible {
-  opacity: 1;
-  transform: translateY(0);
 }
 
 .site-support-card h3 {
@@ -1029,7 +1115,9 @@ const openGithub = () => window.open(t('app.repository'), '_blank', 'noopener');
   color: inherit;
   text-align: left;
   cursor: pointer;
-  transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
+  transition: transform var(--fast-duration) var(--fast-out-slow-in),
+    box-shadow var(--fast-duration) var(--fast-out-slow-in),
+    border-color var(--fast-duration) var(--fast-out-slow-in);
 }
 
 .home-rank-card:hover {
@@ -1117,6 +1205,105 @@ const openGithub = () => window.open(t('app.repository'), '_blank', 'noopener');
   padding: 18px 20px;
   font-size: 13px;
   color: var(--text-secondary);
+}
+
+/* ---------- 合作伙伴 ---------- */
+
+.home-partners {
+  margin-top: 52px;
+}
+
+.home-partners .home-section-head {
+  max-width: none;
+  text-align: center;
+}
+
+.home-partner-grid {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 16px;
+}
+
+.home-partner-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 224px;
+  padding: 24px 20px 20px;
+  text-align: center;
+  transition: transform var(--fast-duration) var(--fast-out-slow-in),
+    box-shadow var(--fast-duration) var(--fast-out-slow-in),
+    border-color var(--fast-duration) var(--fast-out-slow-in);
+}
+
+.home-partner-card:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--accent-base) 34%, transparent);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+}
+
+.home-partner-logo {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  text-decoration: none;
+}
+
+.home-partner-logo img {
+  display: block;
+  width: 64px;
+  height: 64px;
+  object-fit: contain;
+  transition: transform var(--fast-duration) var(--fast-out-slow-in);
+}
+
+.home-partner-card:hover .home-partner-logo img {
+  transform: scale(1.04);
+}
+
+.home-partner-logo-dark {
+  display: none;
+}
+
+html.theme-dark .home-partner-logo-light {
+  display: none;
+}
+
+html.theme-dark .home-partner-logo-dark {
+  display: block;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not(.theme-light) .home-partner-logo-light {
+    display: none;
+  }
+
+  html:not(.theme-light) .home-partner-logo-dark {
+    display: block;
+  }
+}
+
+.home-partner-name {
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  color: var(--accent-base);
+  text-decoration: none;
+}
+
+.home-partner-name:hover {
+  text-decoration: underline;
+}
+
+.home-partner-domain {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-tertiary, var(--text-secondary));
 }
 
 .home-cta {

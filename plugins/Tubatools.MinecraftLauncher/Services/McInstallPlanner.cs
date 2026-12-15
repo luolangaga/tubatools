@@ -112,7 +112,8 @@ internal static class McInstallPlanner
     }
 }
 
-internal sealed record McInstallProgress(string Stage, int Done, int Total);
+internal sealed record McInstallProgress(string Stage, int Done, int Total,
+    long BytesDone = 0, long BytesTotal = 0);
 
 internal sealed record McInstallResult(
     bool Success,
@@ -156,7 +157,8 @@ internal static class McInstaller
 
         progress?.Report(new McInstallProgress("下载依赖与客户端", 0, plan.Files.Count));
         var stageProgress = new Progress<McDownloadProgress>(value =>
-            progress?.Report(new McInstallProgress("下载依赖与客户端", value.Done, value.Total)));
+            progress?.Report(new McInstallProgress("下载依赖与客户端", value.Done, value.Total,
+                value.BytesDone, value.BytesTotal)));
         var result = await McDownloader.DownloadAsync(http, plan.Files, 8, stageProgress, log, ct);
         failures.AddRange(result.Failures);
 
@@ -176,7 +178,8 @@ internal static class McInstaller
             var assets = McInstallPlanner.PlanAssets(assetIndex, gameDirectory, mirror);
             progress?.Report(new McInstallProgress("下载游戏资源", 0, assets.Count));
             var assetProgress = new Progress<McDownloadProgress>(value =>
-                progress?.Report(new McInstallProgress("下载游戏资源", value.Done, value.Total)));
+                progress?.Report(new McInstallProgress("下载游戏资源", value.Done, value.Total,
+                    value.BytesDone, value.BytesTotal)));
             var assetResult = await McDownloader.DownloadAsync(http, assets, 24, assetProgress, log, ct);
             failures.AddRange(assetResult.Failures);
 

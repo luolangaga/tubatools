@@ -523,8 +523,10 @@
                         <!-- 工具栏 -->
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
                             <Button x:Name="CmRefreshBtn" Content="刷新列表" Style="{ThemeResource AccentButtonStyle}" Click="CmRefresh_Click"/>
-                            <Button x:Name="CmEnableBtn" Content="显示选中" Click="CmEnable_Click"/>
-                            <Button x:Name="CmDisableBtn" Content="隐藏选中" Click="CmDisable_Click"/>
+                            <Button x:Name="CmEnableBtn" Content="显示选中" Click="CmEnable_Click"
+                                    ToolTipService.ToolTip="显示当前选中项；支持多选（Ctrl / Shift 点选）批量处理"/>
+                            <Button x:Name="CmDisableBtn" Content="隐藏选中" Click="CmDisable_Click"
+                                    ToolTipService.ToolTip="隐藏当前选中项；支持多选（Ctrl / Shift 点选）批量处理"/>
                             <Button x:Name="CmEditBtn" Content="修改名称" Click="CmEdit_Click"/>
                             <Button x:Name="CmAddBtn" Content="添加菜单" Click="CmAdd_Click"/>
                             <Button x:Name="CmDeleteBtn" Content="删除菜单" Click="CmDelete_Click"/>
@@ -594,6 +596,10 @@
                                         <ColumnDefinition Width="150"/>
                                         <ColumnDefinition Width="110"/>
                                     </Grid.ColumnDefinitions>
+                                    <CheckBox x:Name="CmMasterCheck" Grid.Column="0" MinWidth="0" Padding="0"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              ToolTipService.ToolTip="全选 / 取消全选当前列表中的右键菜单项"
+                                              Click="CmMasterCheck_Click"/>
                                     <TextBlock Grid.Column="2" Text="右键里显示的名称" FontSize="12" FontWeight="SemiBold"
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                                     <TextBlock Grid.Column="3" Text="关联软件" FontSize="12" FontWeight="SemiBold"
@@ -602,6 +608,7 @@
                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                                 </Grid>
                                 <ListView x:Name="CmList" Grid.Row="1" Margin="0,4,0,0"
+                                          SelectionMode="Extended"
                                           ItemTemplateSelector="{StaticResource CmRowSelector}"
                                           ContainerContentChanging="CmList_ContainerContentChanging"
                                           SelectionChanged="CmList_SelectionChanged">
@@ -670,13 +677,16 @@
 
                         <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
                             <Button x:Name="SpecialRefreshBtn" Content="刷新列表" Style="{ThemeResource AccentButtonStyle}" Click="SpecialRefresh_Click"/>
-                            <Button x:Name="SpecialEnableBtn" Content="显示选中" Click="SpecialEnable_Click"/>
-                            <Button x:Name="SpecialDisableBtn" Content="隐藏选中" Click="SpecialDisable_Click"/>
+                            <Button x:Name="SpecialEnableBtn" Content="显示选中" Click="SpecialEnable_Click"
+                                    ToolTipService.ToolTip="显示当前选中项；支持多选（Ctrl / Shift 点选）批量处理"/>
+                            <Button x:Name="SpecialDisableBtn" Content="隐藏选中" Click="SpecialDisable_Click"
+                                    ToolTipService.ToolTip="隐藏当前选中项；支持多选（Ctrl / Shift 点选）批量处理"/>
                             <Button x:Name="SpecialAddBtn" Content="添加项目" Click="SpecialAdd_Click"/>
                             <Button x:Name="SpecialDeleteBtn" Content="删除项目" Click="SpecialDelete_Click"/>
                         </StackPanel>
 
                         <ListView x:Name="SpecialList" Grid.Row="3" Margin="0,8,0,0"
+                                  SelectionMode="Extended"
                                   ItemTemplate="{StaticResource CmSimpleRowTemplate}"
                                   ContainerContentChanging="CmList_ContainerContentChanging"
                                   SelectionChanged="SpecialList_SelectionChanged"/>

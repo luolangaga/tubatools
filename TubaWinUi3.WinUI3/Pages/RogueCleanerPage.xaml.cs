@@ -3031,6 +3031,8 @@ public sealed partial class RogueCleanerPage : Page
                     ? "没有找到已识别的第三方右键菜单。"
                     : "该场景下没有已识别的第三方右键菜单。";
         UpdateCmActions();
+        // 列表源重建后选择已清空，表头全选框也要跟着复位。
+        SyncCmMasterCheck();
         ShowCmDetails();
         UpdateCmFooter();
         UpdateCmSearchHint();
@@ -3136,11 +3138,75 @@ public sealed partial class RogueCleanerPage : Page
         ApplyCmFilter();
     }
 
-    private void CmList_SelectionChanged(object sender, SelectionChangedEventArgs e) => ShowCmDetails();
+    /// <summary>批量操作期间抑制逐项选择变化引发的重复刷新（全选时一次性选中几十项）。</summary>
+    private bool _syncingCmSelection;
+
+    /// <summary>批量写入进行中：阻止行内开关或另一个批量请求并发改写同一批项目。</summary>
+    private bool _cmToggleBusy;
+
+    private void CmList_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_syncingCmSelection) return;
+        SyncCmMasterCheck();
+        ShowCmDetails();
+    }
+
+    /// <summary>当前主列表选中的菜单项（忽略分区标题等非条目对象）。</summary>
+    private List<ContextMenuEntry> SelectedCmEntries()
+    {
+        var list = new List<ContextMenuEntry>();
+        if (CmList.SelectedItems == null) return list;
+        foreach (object item in CmList.SelectedItems)
+        {
+            if (item is ContextMenuEntry entry) list.Add(entry);
+        }
+        return list;
+    }
+
+    /// <summary>表头全选框：全选=勾上，部分选中=不确定态，未选=空。</summary>
+    private void SyncCmMasterCheck()
+    {
+        int total = _visibleCmEntries.Count;
+        int selected = SelectedCmEntries().Count;
+        CmMasterCheck.IsChecked = total == 0 || selected == 0 ? false : selected == total ? true : (bool?)null;
+    }
+
+    private void CmMasterCheck_Click(object sender, RoutedEventArgs e)
+    {
+        bool allSelected = _visibleCmEntries.Count > 0 && SelectedCmEntries().Count == _visibleCmEntries.Count;
+        _syncingCmSelection = true;
+        try
+        {
+            CmList.SelectedItems.Clear();
+            if (!allSelected)
+            {
+                foreach (ContextMenuEntry entry in _visibleCmEntries) CmList.SelectedItems.Add(entry);
+            }
+        }
+        finally
+        {
+            _syncingCmSelection = false;
+        }
+        SyncCmMasterCheck();
+        ShowCmDetails();
+    }
 
     private void ShowCmDetails()
     {
-        ContextMenuEntry? entry = CmList.SelectedItem as ContextMenuEntry;
+        List<ContextMenuEntry> selected = SelectedCmEntries();
+        if (selected.Count > 1)
+        {
+            int enabledCount = selected.Count(e => e.Enabled);
+            int readonlyCount = selected.Count(e => e.ReadOnly);
+            CmDetailsText.Text = "已选择 " + selected.Count + " 项\r\n\r\n已显示 " + enabledCount
+                + " 项，已隐藏 " + (selected.Count - enabledCount) + " 项"
+                + (readonlyCount > 0 ? "\r\n其中 " + readonlyCount + " 项只读，批量操作会自动跳过。" : "")
+                + "\r\n\r\n点「显示选中」或「隐藏选中」可一次处理全部选中项；修改名称、删除等操作请只选中一项。";
+            UpdateCmActions();
+            return;
+        }
+
+        ContextMenuEntry? entry = selected.Count == 1 ? selected[0] : null;
         CmDetailsText.Text = entry == null
             ? "请选择一个项目。"
             : "这是什么\r\n" + entry.Name + (string.IsNullOrWhiteSpace(entry.NameReadStatus) ? string.Empty : "\r\n" + entry.NameReadStatus)
@@ -3157,9 +3223,10 @@ public sealed partial class RogueCleanerPage : Page
 
     private void UpdateCmActions()
     {
-        ContextMenuEntry? entry = CmList.SelectedItem as ContextMenuEntry;
-        CmEnableBtn.IsEnabled = entry != null && !entry.ReadOnly && !entry.Enabled;
-        CmDisableBtn.IsEnabled = entry != null && !entry.ReadOnly && entry.Enabled;
+        List<ContextMenuEntry> selected = SelectedCmEntries();
+        ContextMenuEntry? entry = selected.Count == 1 ? selected[0] : null;
+        CmEnableBtn.IsEnabled = selected.Any(e => !e.ReadOnly && !e.Enabled);
+        CmDisableBtn.IsEnabled = selected.Any(e => !e.ReadOnly && e.Enabled);
         CmEditBtn.IsEnabled = entry != null && !entry.ReadOnly
             && !string.Equals(entry.Type, "Shell 扩展", StringComparison.OrdinalIgnoreCase)
             && !string.Equals(entry.Type, "现代右键扩展", StringComparison.OrdinalIgnoreCase);
@@ -3176,46 +3243,108 @@ public sealed partial class RogueCleanerPage : Page
             await CmToggle(entry, !entry.Enabled);
     }
 
-    private async void CmEnable_Click(object sender, RoutedEventArgs e) => await CmToggle(CmList.SelectedItem as ContextMenuEntry, true);
+    private async void CmEnable_Click(object sender, RoutedEventArgs e) => await CmToggle(SelectedCmEntries(), true);
 
-    private async void CmDisable_Click(object sender, RoutedEventArgs e) => await CmToggle(CmList.SelectedItem as ContextMenuEntry, false);
+    private async void CmDisable_Click(object sender, RoutedEventArgs e) => await CmToggle(SelectedCmEntries(), false);
 
-    private async Task CmToggle(ContextMenuEntry? entry, bool enabled)
+    private Task CmToggle(ContextMenuEntry? entry, bool enabled)
+        => entry == null ? Task.CompletedTask : CmToggle([entry], enabled);
+
+    /// <summary>
+    /// 批量显示/隐藏右键菜单：一次确认后逐项写入（每项仍单独生成恢复记录），
+    /// 只读与缺少管理员权限的项目自动跳过，最后汇总结果。
+    /// </summary>
+    private async Task CmToggle(List<ContextMenuEntry> selection, bool enabled)
     {
-        if (entry == null) return;
-        if (entry.RequiresAdmin && !AdminUtil.IsAdministrator())
+        if (selection.Count == 0 || _cmToggleBusy) return;
+        bool single = selection.Count == 1;
+        bool isAdmin = AdminUtil.IsAdministrator();
+        var targets = new List<ContextMenuEntry>();
+        int readonlySkipped = 0, adminSkipped = 0;
+        foreach (ContextMenuEntry entry in selection)
         {
-            await ShowInfo("需要管理员权限", "该项目属于所有用户范围，需要管理员权限。");
+            if (entry.ReadOnly) { readonlySkipped++; continue; }
+            if (entry.RequiresAdmin && !isAdmin) { adminSkipped++; continue; }
+            if (entry.Enabled == enabled) continue;
+            targets.Add(entry);
+        }
+        if (targets.Count == 0)
+        {
+            if (adminSkipped > 0)
+            {
+                await ShowInfo("需要管理员权限", "选中的项目属于所有用户范围，需要管理员权限。");
+                return;
+            }
+            CmStatusText.Text = readonlySkipped > 0
+                ? "选中的项目为只读，不能显示或隐藏。"
+                : "选中的项目已经是" + (enabled ? "显示" : "隐藏") + "状态。";
             return;
         }
+
+        string action = enabled ? "启用" : "禁用";
+        var skipNotes = new List<string>();
+        if (readonlySkipped > 0) skipNotes.Add(readonlySkipped + " 项只读");
+        if (adminSkipped > 0) skipNotes.Add(adminSkipped + " 项需要管理员权限");
+        string skipText = skipNotes.Count > 0 ? "\n\n将跳过：" + string.Join("、", skipNotes) + "。" : string.Empty;
+
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "确认右键菜单操作",
-            Content = new TextBlock { Text = "将“" + entry.Name + "”" + (enabled ? "启用" : "禁用") + "？\n\n工具会先保存原值，操作后可在恢复中心还原。", TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = "确定",
+            Title = single ? "确认右键菜单操作" : "批量" + action + "右键菜单",
+            Content = new TextBlock
+            {
+                Text = single
+                    ? "将“" + targets[0].Name + "”" + action + "？\n\n工具会先保存原值，操作后可在恢复中心还原。"
+                    : "将批量" + action + " " + targets.Count + " 项右键菜单？" + skipText
+                        + "\n\n工具会为每一项单独保存原值，操作后可在恢复中心逐项还原。",
+                TextWrapping = TextWrapping.Wrap
+            },
+            PrimaryButtonText = single ? "确定" : "全部" + action,
             CloseButtonText = "取消",
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+        _cmToggleBusy = true;
         try
         {
-            new ContextMenuMutationService(_store).SetEnabled(entry, enabled);
-            // 就地更新这一个条目：不重新枚举、不重建列表，滚动位置与图标/软件识别结果都保持原样
+            var service = new ContextMenuMutationService(_store);
+            int done = 0;
+            var failures = new List<string>();
+            for (int i = 0; i < targets.Count; i++)
+            {
+                ContextMenuEntry entry = targets[i];
+                if (targets.Count > 1)
+                    CmStatusText.Text = "正在" + action + " " + (i + 1) + " / " + targets.Count + "：" + entry.Name + "…";
+                try
+                {
+                    await Task.Run(() => service.SetEnabled(entry, enabled));
+                    entry.Enabled = enabled;
+                    entry.Status = enabled ? "已启用" : "已禁用";
+                    RefreshCmRowToggle(entry);
+                    done++;
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error("修改右键菜单失败", ex);
+                    failures.Add(entry.Name + "：" + ex.Message);
+                }
+            }
+
+            // 就地更新：不重新枚举、不重建列表，滚动位置与图标/软件识别结果都保持原样
             // （原先整表刷新会把列表拉回顶部，用户每次都得重新往下翻）。
-            entry.Enabled = enabled;
-            entry.Status = enabled ? "已启用" : "已禁用";
             UpdateCmSummary(!string.IsNullOrWhiteSpace(_cmSearchKeyword));
+            SyncCmMasterCheck();
             ShowCmDetails();
-            UpdateCmActions();
-            RefreshCmRowToggle(entry);
-            CmStatusText.Text = "已" + (enabled ? "启用：" : "禁用：") + entry.Name + "，恢复记录已生成。右键菜单未立即变化时，请点上方「重启资源管理器」。";
+            CmStatusText.Text = "已" + action + " " + done + " 项"
+                + (failures.Count > 0 ? "，" + failures.Count + " 项失败：" + string.Join("；", failures) : "")
+                + "，恢复记录已生成。右键菜单未立即变化时，请点上方「重启资源管理器」。";
+            if (failures.Count > 0 && single) await ShowInfo("修改失败", failures[0]);
         }
-        catch (Exception ex)
+        finally
         {
-            Logger.Error("修改右键菜单失败", ex);
-            await ShowInfo("修改失败", ex.Message);
+            _cmToggleBusy = false;
         }
     }
 
@@ -3452,29 +3581,118 @@ public sealed partial class RogueCleanerPage : Page
 
     private void SpecialList_SelectionChanged(object sender, SelectionChangedEventArgs e) => UpdateSpecialActions();
 
+    /// <summary>「更多位置」批量写入进行中：阻止并发改写。</summary>
+    private bool _specialToggleBusy;
+
+    /// <summary>当前「更多位置」列表选中的项目。</summary>
+    private List<SpecialMenuEntry> SelectedSpecialEntries()
+    {
+        var list = new List<SpecialMenuEntry>();
+        if (SpecialList.SelectedItems == null) return list;
+        foreach (object item in SpecialList.SelectedItems)
+        {
+            if (item is SpecialMenuEntry entry) list.Add(entry);
+        }
+        return list;
+    }
+
     private void UpdateSpecialActions()
     {
-        var entry = SpecialList.SelectedItem as SpecialMenuEntry;
-        SpecialEnableBtn.IsEnabled = entry != null && !entry.ReadOnly && !entry.Enabled;
-        SpecialDisableBtn.IsEnabled = entry != null && !entry.ReadOnly && entry.Enabled;
+        List<SpecialMenuEntry> selected = SelectedSpecialEntries();
+        SpecialMenuEntry? entry = selected.Count == 1 ? selected[0] : null;
+        SpecialEnableBtn.IsEnabled = selected.Any(e => !e.ReadOnly && !e.Enabled);
+        SpecialDisableBtn.IsEnabled = selected.Any(e => !e.ReadOnly && e.Enabled);
         SpecialDeleteBtn.IsEnabled = entry != null && !entry.ReadOnly && entry.Module != "OpenWith 应用程序";
     }
 
-    private async void SpecialEnable_Click(object sender, RoutedEventArgs e) => await SpecialToggle(true);
+    private async void SpecialEnable_Click(object sender, RoutedEventArgs e) => await SpecialToggle(SelectedSpecialEntries(), true);
 
-    private async void SpecialDisable_Click(object sender, RoutedEventArgs e) => await SpecialToggle(false);
+    private async void SpecialDisable_Click(object sender, RoutedEventArgs e) => await SpecialToggle(SelectedSpecialEntries(), false);
 
-    private async Task SpecialToggle(bool enabled)
+    /// <summary>批量显示/隐藏「更多位置」模块项：一次确认后逐项写入并单独生成恢复记录，最后就地刷新列表。</summary>
+    private async Task SpecialToggle(List<SpecialMenuEntry> selection, bool enabled)
     {
-        var entry = SpecialList.SelectedItem as SpecialMenuEntry;
-        if (entry == null) return;
-        if (entry.RequiresAdmin && !AdminUtil.IsAdministrator()) { await ShowInfo("需要管理员权限", "该项目属于所有用户范围，需要管理员权限。"); return; }
+        if (selection.Count == 0 || _specialToggleBusy) return;
+        bool single = selection.Count == 1;
+        bool isAdmin = AdminUtil.IsAdministrator();
+        var targets = new List<SpecialMenuEntry>();
+        int readonlySkipped = 0, adminSkipped = 0;
+        foreach (SpecialMenuEntry entry in selection)
+        {
+            if (entry.ReadOnly) { readonlySkipped++; continue; }
+            if (entry.RequiresAdmin && !isAdmin) { adminSkipped++; continue; }
+            if (entry.Enabled == enabled) continue;
+            targets.Add(entry);
+        }
+        if (targets.Count == 0)
+        {
+            if (adminSkipped > 0) { await ShowInfo("需要管理员权限", "选中的项目属于所有用户范围，需要管理员权限。"); return; }
+            SpecialStatusText.Text = readonlySkipped > 0
+                ? "选中的项目为只读，不能显示或隐藏。"
+                : "选中的项目已经是" + (enabled ? "显示" : "隐藏") + "状态。";
+            return;
+        }
+
+        string action = enabled ? "启用" : "禁用";
+        var skipNotes = new List<string>();
+        if (readonlySkipped > 0) skipNotes.Add(readonlySkipped + " 项只读");
+        if (adminSkipped > 0) skipNotes.Add(adminSkipped + " 项需要管理员权限");
+        string skipText = skipNotes.Count > 0 ? "\n\n将跳过：" + string.Join("、", skipNotes) + "。" : string.Empty;
+        var dialog = new TubaWinUi3.Controls.FluentContentDialog
+        {
+            Title = single ? "确认右键菜单操作" : "批量" + action + "项目",
+            Content = new TextBlock
+            {
+                Text = single
+                    ? "将“" + targets[0].Name + "”" + action + "？\n\n工具会先保存原值，操作后可在恢复中心还原。"
+                    : "将批量" + action + " " + targets.Count + " 个项目？" + skipText
+                        + "\n\n工具会为每一项单独保存原值，操作后可在恢复中心逐项还原。",
+                TextWrapping = TextWrapping.Wrap
+            },
+            PrimaryButtonText = single ? "确定" : "全部" + action,
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Close,
+            XamlRoot = XamlRoot,
+            RequestedTheme = ThemeService.CurrentElementTheme
+        };
+        if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
+
+        _specialToggleBusy = true;
         try
         {
-            new SpecialContextMenuMutationService(_store).SetEnabled(entry, enabled);
-            RefreshSpecial();
+            var service = new SpecialContextMenuMutationService(_store);
+            int done = 0;
+            var failures = new List<string>();
+            for (int i = 0; i < targets.Count; i++)
+            {
+                SpecialMenuEntry entry = targets[i];
+                if (targets.Count > 1)
+                    SpecialStatusText.Text = "正在" + action + " " + (i + 1) + " / " + targets.Count + "：" + entry.Name + "…";
+                try
+                {
+                    await Task.Run(() => service.SetEnabled(entry, enabled));
+                    entry.Enabled = enabled;
+                    entry.Status = enabled ? "已启用" : "已禁用";
+                    done++;
+                }
+                catch (Exception ex)
+                {
+                    Logger.Error("修改专用右键菜单失败", ex);
+                    failures.Add(entry.Name + "：" + ex.Message);
+                }
+            }
+
+            // 就地更新：重建当前模块的列表源刷出新状态，不重新枚举（滚动位置会回到顶部）。
+            ApplySpecialFilter();
+            SpecialStatusText.Text = "已" + action + " " + done + " 项"
+                + (failures.Count > 0 ? "，" + failures.Count + " 项失败：" + string.Join("；", failures) : "")
+                + "，恢复记录已生成。右键菜单未立即变化时，请点主视图上方「重启资源管理器」。";
+            if (failures.Count > 0 && single) await ShowInfo("操作失败", failures[0]);
         }
-        catch (Exception ex) { await ShowInfo("操作失败", ex.Message); }
+        finally
+        {
+            _specialToggleBusy = false;
+        }
     }
 
     private async void SpecialDelete_Click(object sender, RoutedEventArgs e)

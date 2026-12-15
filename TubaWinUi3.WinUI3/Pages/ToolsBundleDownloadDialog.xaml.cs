@@ -217,7 +217,7 @@ public sealed partial class ToolsBundleDownloadDialog : ContentDialog
         }
         finally
         {
-            try { deferral.Complete(); } catch { }
+            ContentDialogDeferral.CompleteSafely(deferral);
         }
     }
 

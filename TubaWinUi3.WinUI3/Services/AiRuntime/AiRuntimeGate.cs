@@ -70,7 +70,7 @@ public static class AiRuntimeGate
 
         var ready = false;
 
-        async Task LoadAsync()
+        async Task LoadAsync(bool closeOnSuccess = true)
         {
             dialog.PrimaryButtonText = "加载中…";
             dialog.IsPrimaryButtonEnabled = false;
@@ -88,7 +88,10 @@ public static class AiRuntimeGate
             bar.Value = 100;
             detail.Text = "运行库已就绪";
             ready = true;
-            dialog.Hide();
+            // 按钮处理器里持有 deferral 时不能在这里 Hide：ContentDialog 会替处理器完成
+            // deferral，处理器再 Complete() 就会抛 “Deferral already completed”（Issue #290）。
+            // 那条路径改为返回后由处理器把 args.Cancel 放回 false，让对话框自然关闭。
+            if (closeOnSuccess) dialog.Hide();
         }
 
         if (installed)
@@ -139,7 +142,11 @@ public static class AiRuntimeGate
                 });
 
                 await AiRuntimeBundleService.EnsureInstalledAsync(progress, CancellationToken.None);
-                await LoadAsync();
+                await LoadAsync(closeOnSuccess: false);
+
+                // 下载 + 加载都成功：不要 Hide（会提前完成 deferral），恢复默认结果让
+                // ContentDialog 在处理器返回、deferral 完成后再自己关闭。
+                if (ready) args.Cancel = false;
             }
             catch (Exception ex)
             {
@@ -151,7 +158,7 @@ public static class AiRuntimeGate
             }
             finally
             {
-                deferral.Complete();
+                ContentDialogDeferral.CompleteSafely(deferral);
             }
         };
 

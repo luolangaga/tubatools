@@ -51,8 +51,7 @@ public sealed class MinecraftLauncherTests : IDisposable
 
     [Fact]
     public void GameLanguage_WritesOptions()
-    {
-        var gameDir = Path.Combine(_root, "language-game");
+    {        var gameDir = Path.Combine(_root, "language-game");
         McGameLauncher.ApplyGameLanguage(gameDir, "zh_cn");
         Assert.Contains("lang:zh_cn", File.ReadAllLines(Path.Combine(gameDir, "options.txt")));
         File.WriteAllLines(Path.Combine(gameDir, "options.txt"), ["fov:70", "lang:en_us"]);
@@ -60,6 +59,16 @@ public sealed class MinecraftLauncherTests : IDisposable
         var lines = File.ReadAllLines(Path.Combine(gameDir, "options.txt"));
         Assert.Contains("fov:70", lines);
         Assert.Contains("lang:zh_cn", lines);
+    }
+
+    [Fact]
+    public void VanillaClientJar_IsSkippedForForgeBootstrapLauncher()
+    {
+        Assert.False(McGameLauncher.NeedsVanillaClientJar("cpw.mods.bootstraplauncher.BootstrapLauncher"));
+        Assert.False(McGameLauncher.NeedsVanillaClientJar("CPW.MODS.BOOTSTRAPLAUNCHER.BootstrapLauncher"));
+        Assert.True(McGameLauncher.NeedsVanillaClientJar("net.fabricmc.loader.impl.launch.knot.KnotClient"));
+        Assert.True(McGameLauncher.NeedsVanillaClientJar("net.minecraft.launchwrapper.Launch"));
+        Assert.True(McGameLauncher.NeedsVanillaClientJar(null));
     }
 
     [Fact]
@@ -477,6 +486,44 @@ public sealed class MinecraftLauncherTests : IDisposable
         Assert.Contains("Quilt", quiltVersion.Loaders);
         Assert.True(quiltVersion.HasFabric);
         Assert.Equal("org.quiltmc.loader.impl.launch.knot.KnotClient", quiltVersion.MainClass);
+    }
+
+    [Fact]
+    public void VersionStore_DetectsModernForgeFromFmlLoaderAndChildInstance()
+    {
+        var versions = Path.Combine(GameDirectory, "versions");
+        var vanilla = Path.Combine(versions, "1.20.1");
+        var forge = Path.Combine(versions, "1.20.1-forge-47.4.10");
+        var instance = Path.Combine(versions, "zombie-invade-100-days");
+        Directory.CreateDirectory(vanilla);
+        Directory.CreateDirectory(forge);
+        Directory.CreateDirectory(instance);
+        File.WriteAllText(Path.Combine(vanilla, "1.20.1.jar"), "fake jar");
+        File.WriteAllText(Path.Combine(vanilla, "1.20.1.json"), """
+            {"id":"1.20.1","type":"release","releaseTime":"2023-06-12T10:00:00+00:00","mainClass":"net.minecraft.client.main.Main",
+             "assets":"5","assetIndex":{"id":"5","url":"https://piston-meta.mojang.com/v1/packages/aa/5.json"},
+             "libraries":[{"name":"org.example:base:1.0"}]}
+            """);
+        File.WriteAllText(Path.Combine(forge, "1.20.1-forge-47.4.10.json"), """
+            {"id":"1.20.1-forge-47.4.10","inheritsFrom":"1.20.1",
+             "mainClass":"cpw.mods.bootstraplauncher.BootstrapLauncher",
+             "libraries":[{"name":"net.minecraftforge:fmlloader:1.20.1-47.4.10"}]}
+            """);
+        File.WriteAllText(Path.Combine(instance, "zombie-invade-100-days.json"), """
+            {"id":"zombie-invade-100-days","inheritsFrom":"1.20.1-forge-47.4.10","type":"release"}
+            """);
+
+        var scan = McVersionStore.Scan(GameDirectory);
+        Assert.Equal(3, scan.Versions.Count);
+
+        var child = scan.Versions.Single(version => version.Id == "zombie-invade-100-days");
+        Assert.Equal("1.20.1", child.VanillaName);
+        Assert.True(child.HasForge);
+        Assert.False(child.HasNeoForge);
+        Assert.Contains("Forge 47.4.10", child.Loaders);
+        Assert.Equal("cpw.mods.bootstraplauncher.BootstrapLauncher", child.MainClass);
+        Assert.True(child.HasClientJar);
+        Assert.Equal("5", child.AssetIndexId);
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace Tubatools.MinecraftLauncher.Services;
@@ -323,7 +324,8 @@ internal static class McLoaderInstaller
             ? $"{gameVersion}-forge-{loaderVersion}"
             : $"neoforge-{loaderVersion}";
         var expectedJson = Path.Combine(gameDirectory, "versions", expectedId, expectedId + ".json");
-        if (File.Exists(expectedJson))
+        if (File.Exists(expectedJson) &&
+            LoaderArtifactsPresent(kind, gameVersion, loaderVersion, gameDirectory))
             return new McInstallResult(true, [], [$"{display} {loaderVersion} 已安装。"], expectedJson);
         var installerDirectory = Path.Combine(Path.GetTempPath(), "TubaWinUi3", "minecraft-installers");
         Directory.CreateDirectory(installerDirectory);
@@ -405,7 +407,12 @@ internal static class McLoaderInstaller
         }
 
         if (File.Exists(expectedJson))
+        {
+            if (!LoaderArtifactsPresent(kind, gameVersion, loaderVersion, gameDirectory))
+                throw new InvalidOperationException(
+                    $"{display} 安装器已结束，但客户端补丁 jar 没有生成（通常是被中断或磁盘写入失败），请重试安装。");
             return new McInstallResult(true, [], [$"{display} {loaderVersion} 已安装。"], expectedJson);
+        }
         var versionsDirectory = Path.Combine(gameDirectory, "versions");
         var candidate = Directory.Exists(versionsDirectory)
             ? Directory.EnumerateDirectories(versionsDirectory)
@@ -424,5 +431,96 @@ internal static class McLoaderInstaller
 
         throw new InvalidOperationException(
             $"{display} 安装器已结束，但没有找到生成的版本配置。请查看日志确认是否安装成功。");
+    }
+
+    private static readonly Regex ForgeIdPattern = new(@"^(?<mc>\d+\.\d+(?:\.\d+)?)-forge-(?<ver>.+)$",
+        RegexOptions.Compiled);
+    private static readonly Regex NeoForgeIdPattern = new(@"^neoforge-(?<ver>.+)$", RegexOptions.Compiled);
+
+    /// <summary>从版本 ID / 继承链还原加载器类型与版本号。</summary>
+    public static (McLoaderKind Kind, string GameVersion, string LoaderVersion)? ResolveLoader(McVersion version)
+    {
+        foreach (var candidate in new[] { version.Id, version.InheritsFrom })
+        {
+            if (string.IsNullOrWhiteSpace(candidate)) continue;
+            var forge = ForgeIdPattern.Match(candidate);
+            if (forge.Success)
+                return (McLoaderKind.Forge, forge.Groups["mc"].Value, forge.Groups["ver"].Value);
+            var neo = NeoForgeIdPattern.Match(candidate);
+            if (neo.Success && version.VanillaName != "未知")
+                return (McLoaderKind.NeoForge, version.VanillaName, neo.Groups["ver"].Value);
+        }
+
+        return null;
+    }
+
+    /// <summary>
+    /// Forge / NeoForge 的关键产物检查：forge-*-client.jar 与 client-*-srg.jar 由安装器 processor 生成，
+    /// 不在版本 JSON 的下载清单里，所以「补全文件」查不到它们，必须单独判定。
+    /// </summary>
+    public static bool LoaderArtifactsPresent(McLoaderKind kind, string gameVersion, string loaderVersion,
+        string gameDirectory)
+    {
+        if (kind is not (McLoaderKind.Forge or McLoaderKind.NeoForge)) return true;
+
+        if (kind == McLoaderKind.Forge)
+        {
+            var clientJar = Path.Combine(gameDirectory, "libraries", "net", "minecraftforge", "forge",
+                $"{gameVersion}-{loaderVersion}", $"forge-{gameVersion}-{loaderVersion}-client.jar");
+            if (!File.Exists(clientJar)) return false;
+        }
+        else
+        {
+            var directory = Path.Combine(gameDirectory, "libraries", "net", "neoforged", "neoforge", loaderVersion);
+            if (!Directory.Exists(directory) ||
+                !Directory.EnumerateFiles(directory, "*-client.jar").Any())
+                return false;
+        }
+
+        // 1.17 起 Forge 使用 SecureJarHandler，client 的 srg / extra 补丁 jar 是必需产物；
+        // 更老的版本只有 binpatched client jar，不要求 srg。
+        return RequiresSrg(gameVersion) ? HasSrgJar(gameDirectory, gameVersion) : true;
+    }
+
+    private static bool RequiresSrg(string gameVersion)
+    {
+        var parts = gameVersion.Split('.');
+        if (parts.Length < 2 || !int.TryParse(parts[0], out var major) || !int.TryParse(parts[1], out var minor))
+            return true;
+        return major > 1 || (major == 1 && minor >= 17);
+    }
+
+    private static bool HasSrgJar(string gameDirectory, string gameVersion)
+    {
+        var root = Path.Combine(gameDirectory, "libraries", "net", "minecraft", "client");
+        if (!Directory.Exists(root)) return false;
+        foreach (var directory in Directory.EnumerateDirectories(root))
+        {
+            var name = Path.GetFileName(directory);
+            if (!name.StartsWith(gameVersion + "-", StringComparison.OrdinalIgnoreCase)) continue;
+            if (Directory.EnumerateFiles(directory, "client-*-srg.jar").Any()) return true;
+        }
+
+        return false;
+    }
+
+    public static bool NeedsLoaderRepair(McVersion version, string gameDirectory)
+    {
+        var loader = ResolveLoader(version);
+        return loader is { } value &&
+               !LoaderArtifactsPresent(value.Kind, value.GameVersion, value.LoaderVersion, gameDirectory);
+    }
+
+    /// <summary>补跑 Forge / NeoForge 安装器，重建被中断时缺失的 client 补丁 jar。</summary>
+    public static async Task RepairLoaderAsync(HttpClient http, McVersion version, string gameDirectory,
+        string cacheDirectory, JavaRuntime? java, IProgress<McInstallProgress>? progress, Action<string>? log,
+        CancellationToken ct)
+    {
+        var loader = ResolveLoader(version)
+                     ?? throw new InvalidOperationException("这个版本没有可修复的 Forge / NeoForge 加载器。");
+        if (LoaderArtifactsPresent(loader.Kind, loader.GameVersion, loader.LoaderVersion, gameDirectory)) return;
+        log?.Invoke($"[修复] {DisplayName(loader.Kind)} 客户端补丁缺失，重新运行安装器。");
+        await InstallWithInstallerAsync(http, loader.Kind, loader.GameVersion, loader.LoaderVersion,
+            gameDirectory, cacheDirectory, java, progress, log, ct);
     }
 }

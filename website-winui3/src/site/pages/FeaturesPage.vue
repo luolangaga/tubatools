@@ -8,7 +8,7 @@
 
       <!-- 概览数字 -->
       <section class="feat-stats">
-        <div v-for="stat in stats" :key="stat.value" class="site-card feat-stat">
+        <div v-for="(stat, index) in stats" :key="stat.value" v-reveal="index" class="site-card feat-stat">
           <span class="feat-stat-icon" aria-hidden="true">{{ stat.icon }}</span>
           <div class="feat-stat-text">
             <div class="feat-stat-num">{{ stat.value }}</div>
@@ -18,7 +18,7 @@
       </section>
 
       <!-- 分类筛选 -->
-      <nav class="feat-filters" :aria-label="t('features.filter-label')">
+      <nav class="feat-filters" v-reveal :aria-label="t('features.filter-label')">
         <button
           v-for="cat in filterCategories"
           :key="cat.id"
@@ -32,11 +32,12 @@
         </button>
       </nav>
 
-      <!-- 截图长廊 -->
-      <section class="feat-grid">
+      <!-- 截图长廊：切换分类时整段重挂，卡片错峰重新入场 -->
+      <section class="feat-grid" :key="activeCat">
         <button
           v-for="(item, index) in visibleFeatures"
           :key="item.id"
+          v-reveal="index"
           type="button"
           class="site-card feat-card"
           @click="openViewer(index)">
@@ -61,36 +62,38 @@
 
     <!-- 大图查看 -->
     <Teleport to="body">
-      <div v-if="viewerIndex >= 0" class="feat-viewer">
-        <div class="feat-viewer-stage" @click.self="closeViewer">
-          <img :src="current.image" :alt="t(`features.${current.id}.title`)" />
-        </div>
-        <div class="feat-viewer-foot">
-          <div class="feat-viewer-meta">
-            <span class="feat-viewer-cat">{{ t(`features.cat.${current.cat}`) }}</span>
-            <span class="feat-viewer-title">{{ t(`features.${current.id}.title`) }}</span>
-            <span class="feat-viewer-desc">{{ t(`features.${current.id}.desc`) }}</span>
-            <span class="feat-viewer-tags">
-              <span v-for="tag in tagsOf(current.id)" :key="tag" class="feat-tag">{{ tag }}</span>
-              <router-link v-if="current.doc" class="feat-viewer-doc" :to="current.doc" @click="closeViewer">
-                {{ t('features.view-doc') }} &rsaquo;
-              </router-link>
-            </span>
+      <Transition name="feat-viewer">
+        <div v-if="viewerIndex >= 0" class="feat-viewer">
+          <div class="feat-viewer-stage" @click.self="closeViewer">
+            <img :src="current.image" :alt="t(`features.${current.id}.title`)" />
           </div>
-          <div class="feat-viewer-actions">
-            <span class="feat-viewer-index">{{ viewerIndex + 1 }} / {{ visibleFeatures.length }}</span>
-            <button type="button" class="feat-viewer-btn" :title="t('features.prev')" @click="step(-1)">
-              <span class="icon" aria-hidden="true">&#xE76B;</span>
-            </button>
-            <button type="button" class="feat-viewer-btn" :title="t('features.next')" @click="step(1)">
-              <span class="icon" aria-hidden="true">&#xE76C;</span>
-            </button>
-            <button type="button" class="feat-viewer-btn" :title="t('features.close')" @click="closeViewer">
-              <span class="icon" aria-hidden="true">&#xE711;</span>
-            </button>
+          <div class="feat-viewer-foot">
+            <div class="feat-viewer-meta">
+              <span class="feat-viewer-cat">{{ t(`features.cat.${current.cat}`) }}</span>
+              <span class="feat-viewer-title">{{ t(`features.${current.id}.title`) }}</span>
+              <span class="feat-viewer-desc">{{ t(`features.${current.id}.desc`) }}</span>
+              <span class="feat-viewer-tags">
+                <span v-for="tag in tagsOf(current.id)" :key="tag" class="feat-tag">{{ tag }}</span>
+                <router-link v-if="current.doc" class="feat-viewer-doc" :to="current.doc" @click="closeViewer">
+                  {{ t('features.view-doc') }} &rsaquo;
+                </router-link>
+              </span>
+            </div>
+            <div class="feat-viewer-actions">
+              <span class="feat-viewer-index">{{ viewerIndex + 1 }} / {{ visibleFeatures.length }}</span>
+              <button type="button" class="feat-viewer-btn" :title="t('features.prev')" @click="step(-1)">
+                <span class="icon" aria-hidden="true">&#xE76B;</span>
+              </button>
+              <button type="button" class="feat-viewer-btn" :title="t('features.next')" @click="step(1)">
+                <span class="icon" aria-hidden="true">&#xE76C;</span>
+              </button>
+              <button type="button" class="feat-viewer-btn" :title="t('features.close')" @click="closeViewer">
+                <span class="icon" aria-hidden="true">&#xE711;</span>
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      </Transition>
     </Teleport>
   </WinScrollViewer>
 </template>
@@ -391,6 +394,39 @@ onUnmounted(() => window.removeEventListener('keydown', onKeydown));
   padding: 20px 24px 18px 24px;
   background: rgba(0, 0, 0, 0.72);
   backdrop-filter: blur(12px);
+}
+
+/* 灯箱开/关：只淡入 opacity（不动画 backdrop-filter，避免每帧重算模糊），图片轻微缩放 */
+.feat-viewer-enter-active {
+  transition: opacity var(--normal-duration) var(--ease-decelerate);
+}
+
+.feat-viewer-leave-active {
+  transition: opacity var(--fast-duration) var(--ease-accelerate);
+}
+
+.feat-viewer-enter-from,
+.feat-viewer-leave-to {
+  opacity: 0;
+}
+
+.feat-viewer-enter-active .feat-viewer-stage img,
+.feat-viewer-leave-active .feat-viewer-stage img {
+  transition: transform var(--slow-duration) var(--ease-decelerate);
+}
+
+.feat-viewer-enter-from .feat-viewer-stage img,
+.feat-viewer-leave-to .feat-viewer-stage img {
+  transform: scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feat-viewer-enter-active,
+  .feat-viewer-leave-active,
+  .feat-viewer-enter-active .feat-viewer-stage img,
+  .feat-viewer-leave-active .feat-viewer-stage img {
+    transition: none;
+  }
 }
 
 .feat-viewer-meta {

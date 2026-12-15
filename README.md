@@ -85,6 +85,8 @@
 
 ## 文档导航
 
+[社区指南](docs/community.md) · [使用求助与讨论](https://github.com/luolangaga/tubatools/discussions) · [提交问题](https://github.com/luolangaga/tubatools/issues/new/choose)
+
 | 文档 | 内容 |
 |:-----|:-----|
 | [功能详解](guide/features.md) | AI 助手、硬件检测与性能、游戏、系统优化、网络、格式转换、实用工具 |
@@ -135,6 +137,42 @@
 
 ---
 
+## 合作伙伴
+
+感谢这些伙伴与我们同行，把干净、好用的 Windows 工具带给更多人。
+
+<div align="center">
+
+<table align="center">
+  <tr>
+    <td align="center" width="220">
+      <a href="https://classsoftwarehub.cn" target="_blank" rel="noopener noreferrer">
+        <img src="images/partners/classsoftwarehub.png" width="72" height="72" alt="ClassSoftwareHub" />
+      </a>
+      <br />
+      <a href="https://classsoftwarehub.cn" target="_blank" rel="noopener noreferrer"><b>ClassSoftwareHub</b></a>
+      <br />
+      <sub>classsoftwarehub.cn</sub>
+    </td>
+    <td align="center" width="220">
+      <a href="https://nexbox.top" target="_blank" rel="noopener noreferrer">
+        <picture>
+          <source media="(prefers-color-scheme: dark)" srcset="images/partners/nexbox-light.png" />
+          <img src="images/partners/nexbox-dark.png" width="72" height="72" alt="新境盒 NexBox" />
+        </picture>
+      </a>
+      <br />
+      <a href="https://nexbox.top" target="_blank" rel="noopener noreferrer"><b>新境盒 NexBox</b></a>
+      <br />
+      <sub>nexbox.top</sub>
+    </td>
+  </tr>
+</table>
+
+</div>
+
+---
+
 ## Code signing policy
 
 > Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
@@ -143,7 +181,7 @@
 
 - **Committers / Reviewers**: [@luolangaga](https://github.com/luolangaga)
 - **Approvers**: [@luolangaga](https://github.com/luolangaga)
-- **隐私政策 / Privacy policy**: [PrivacyPolicy.txt](PrivacyPolicy.txt)
+- **隐私政策 / Privacy policy**: [PrivacyPolicy.txt](PrivacyPolicy.txt)（唯一源文件）· [网页版](docs/privacy-policy.html)
 
 ---
 
@@ -172,6 +210,6 @@
 
 **如果觉得有用，给个 Star 吧！**
 
-<sub>WinUI 3 · .NET 10 · Windows App SDK · GPL-3.0 · [许可证](LICENSE)</sub>
+<sub>WinUI 3 · .NET 10 · Windows App SDK · GPL-3.0 · [许可证](LICENSE) · [使用协议](EULA.txt)</sub>
 
 </div>

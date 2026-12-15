@@ -6,8 +6,19 @@ namespace TubaWinUi3.Services;
 
 internal sealed record TrustedReleaseAsset(string Name, string Url, string Sha256, long Size);
 
+/// <summary>
+/// 无法从官方发布源取得校验信息（DNS、超时、TLS、代理、响应无法解析）。
+/// 与「发布方没给摘要」「摘要不匹配」必须区分：这是没验成，不是验不过，
+/// 文案不能暗示文件已损坏，否则用户会把网络问题误判成杀软或安装包问题。
+/// </summary>
+internal sealed class DownloadVerificationUnavailableException(string message, Exception? inner = null)
+    : Exception(message, inner);
+
 internal static class TrustedDownloads
 {
+    internal const string VerificationUnavailableMessage =
+        "无法联网获取官方校验信息（网络不可用或发布源访问受限），暂时无法校验这个文件；文件本身未必损坏。请检查网络连接或代理后重试。";
+
     internal static string ParseSha256(string? digest)
     {
         if (digest?.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase) == true) digest = digest[7..];
@@ -16,7 +27,37 @@ internal static class TrustedDownloads
         return digest.ToUpperInvariant();
     }
 
+    /// <summary>
+    /// 取官方发布清单里的可信摘要。网络/发布源不可达时抛
+    /// <see cref="DownloadVerificationUnavailableException"/>（“没验成”），
+    /// 清单能读到但缺少或没有合法摘要时才抛 <see cref="InvalidDataException"/>（“验不过”）。
+    /// </summary>
     internal static async Task<IReadOnlyList<TrustedReleaseAsset>> LatestAssetsAsync(string repository, CancellationToken ct,
+        HttpClient? client = null, string? requiredAsset = null)
+    {
+        try
+        {
+            return await FetchLatestAssetsAsync(repository, ct, client, requiredAsset);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            // 调用方主动取消：保持原语义，不能伪装成网络故障。
+            throw;
+        }
+        catch (Exception ex) when (ex is DownloadVerificationUnavailableException or InvalidDataException or ArgumentException)
+        {
+            // 安全拒绝的结论不能被包装成“网络问题”，否则会诱导用户无限重试。
+            throw;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException
+            or JsonException or System.Net.Sockets.SocketException
+            or System.Security.Authentication.AuthenticationException or TimeoutException)
+        {
+            throw new DownloadVerificationUnavailableException(VerificationUnavailableMessage, ex);
+        }
+    }
+
+    private static async Task<IReadOnlyList<TrustedReleaseAsset>> FetchLatestAssetsAsync(string repository, CancellationToken ct,
         HttpClient? client = null, string? requiredAsset = null)
     {
         if (repository is not ("luolangaga/tubatool" or "jellyfin/jellyfin-ffmpeg"))

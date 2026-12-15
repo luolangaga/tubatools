@@ -94,9 +94,9 @@ SetupOutput/
 StoreOutputNoTools/
 StoreOutput/
 
-# VitePress docs (built output)
-docs/
-src/docs/
+# VitePress docs (built output only — docs/ 本身存放仓库文档，需要入库)
+docs/.vitepress/dist/
+src/docs/.vitepress/dist/
 node_modules/
 optimizerDuck-temp/
 *.zip
@@ -154,3 +154,12 @@ _start.png
 navcrop.png
 screen-*.png
 tools.index.generated.json
+
+# Local diagnostics and release previews
+/artifacts/
+/.skin-verify/
+/.scene-build/
+/TubaWinUi3.Tests/.skin-verify/
+/website-winui3/.build-verify/
+/TubaWinUi3_Remote_*.apk
+/TubaWinUi3.WinUI3/Tools/**/_furmark_log_b_*.txt

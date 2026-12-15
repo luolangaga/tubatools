@@ -323,7 +323,7 @@ public static class ErrorReportService
             sb.AppendLine($"- 注意：{warning}");
         sb.AppendLine();
         sb.AppendLine("如何提交：");
-        sb.AppendLine("1. 打开 https://github.com/luolangaga/tubatool/issues/new");
+        sb.AppendLine("1. 打开 https://github.com/luolangaga/tubatools/issues/new");
         sb.AppendLine("2. 描述问题现象与复现步骤");
         sb.AppendLine("3. 把本压缩包直接拖入 Issue 编辑框下方的附件区上传");
         sb.AppendLine();

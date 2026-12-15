@@ -18,7 +18,7 @@ AppCopyright={#MyAppCopyright}
 DefaultDirName={autopf}\TubaWinUi3
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
-LicenseFile=License.txt
+LicenseFile=EULA.txt
 OutputDir=SetupOutput
 OutputBaseFilename=TubaWinUi3_Setup_{#MyAppVersion}_x86
 SetupIconFile=TubaWinUi3.WinUI3\Assets\AppIcon.ico
@@ -104,9 +104,56 @@ end;
 var
   CustomPrevPath: String;
 
+// AppMutex 检查发生在 InitializeSetup 之后：这里先给用户一个「关闭并继续」的机会，
+// 避免只弹一句“请关闭程序”然后把用户丢回任务管理器。
+function TubaCloseRunningApp: Boolean;
+var
+  ResultCode: Integer;
+  Attempt: Integer;
+begin
+  Result := True;
+  if not CheckForMutexes('TubaWinUi3.MainInstance') then
+    Exit;
+
+  if not WizardSilent then
+  begin
+    if MsgBox('检测到「图吧工具箱CE」正在运行。' + #13#10#13#10 +
+              '是否立即关闭它并继续安装？' + #13#10 +
+              '正在运行的工具、监控和未保存的设置会被中断。',
+              mbConfirmation, MB_YESNO) <> IDYES then
+    begin
+      Result := False;
+      Exit;
+    end;
+  end;
+
+  Exec(ExpandConstant('{cmd}'),
+    '/C taskkill /IM TubaWinUi3.exe /F /T >nul 2>&1',
+    '', SW_HIDE, ewWaitUntilTerminated, ResultCode);
+
+  // 托盘常驻进程退出、互斥体释放需要一点时间；最多等 6 秒。
+  for Attempt := 1 to 12 do
+  begin
+    Sleep(500);
+    if not CheckForMutexes('TubaWinUi3.MainInstance') then
+      Exit;
+  end;
+
+  if not WizardSilent then
+    MsgBox('未能自动关闭「图吧工具箱CE」。' + #13#10 +
+           '请在任务管理器结束 TubaWinUi3.exe 后重新运行安装程序。',
+           mbError, MB_OK);
+  Result := False;
+end;
+
 function InitializeSetup: Boolean;
 begin
   Result := True;
+  if not TubaCloseRunningApp then
+  begin
+    Result := False;
+    Exit;
+  end;
   CustomPrevPath := '';
   if not RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{DA3D64F4-winui3-Tuba-x86-2025}_is1',
     'InstallLocation', CustomPrevPath) then
@@ -144,7 +191,9 @@ begin
 end;
 
 // 安装后确认程序本体完整（Issue #281）。与主程序 Services/InstallIntegrityCheck.RequiredFiles
-// 使用同一份清单：缺任何一个，下次启动都会在 MainWindow.InitializeComponent 抛 XamlParseException。
+// 使用同一份清单：缺任何一个，启动时都可能抛 XamlParseException。
+// 当前 WinUI 构建把 MainWindow/App 的 XAML 编译产物并入 TubaWinUi3.pri 与主程序集，
+// publish 目录不再生成独立的 *.xbf；这里只检查真正落盘的文件，避免把正常安装误判成半套文件。
 // 注意 Inno Pascal Script 不支持嵌套函数，逐项检查写成带 var 参数的顶层 procedure。
 procedure TubaRequireFile(const FileName: String; MinBytes: Int64; var Missing: String);
 var
@@ -167,9 +216,7 @@ begin
   Missing := '';
   TubaRequireFile('TubaWinUi3.exe', 0, Missing);
   TubaRequireFile('TubaWinUi3.dll', 262144, Missing);
-  TubaRequireFile('MainWindow.xbf', 1024, Missing);
-  TubaRequireFile('App.xbf', 256, Missing);
-  TubaRequireFile('TubaWinUi3.pri', 65536, Missing);
+  TubaRequireFile('TubaWinUi3.pri', 1048576, Missing);
   TubaRequireFile('Microsoft.ui.xaml.dll', 1048576, Missing);
   TubaRequireFile('Microsoft.WindowsAppRuntime.dll', 262144, Missing);
 

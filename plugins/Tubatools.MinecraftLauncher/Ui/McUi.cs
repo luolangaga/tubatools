@@ -25,7 +25,7 @@ internal static class McUi
         Text(text, size, FontWeights.SemiBold, palette.Text);
 
     public static Grid Card(McPalette palette, UIElement content, string? title = null,
-        FrameworkElement? action = null, Thickness? padding = null, double radius = 4, string? icon = null)
+        FrameworkElement? action = null, Thickness? padding = null, double radius = 8, string? icon = null)
     {
         var panel = new StackPanel { Spacing = title is null ? 0 : 12 };
         if (title is not null)
@@ -73,60 +73,39 @@ internal static class McUi
         };
     }
 
+    /// <summary>
+    /// 原生 Fluent 按钮：强调操作用 AccentButtonStyle，其余用默认 Button 样式，
+    /// 悬停 / 按压 / 禁用反馈全部交给 Fluent 模板，不再自绘 fill 与缩放。
+    /// </summary>
     public static Button CustomButton(UIElement content, McPalette palette, bool accent = false,
-        double height = 44, double minWidth = 0, Thickness? padding = null, double? fillAlpha = null,
+        double height = 32, double minWidth = 0, Thickness? padding = null, double? fillAlpha = null,
         double radius = 4)
     {
-        var fill = new Border
-        {
-            Background = accent ? AccentGradient(palette) : new SolidColorBrush(palette.StoneFill.Color),
-            BorderBrush = accent ? new SolidColorBrush(McPalette.Color(0x1F, 0xFF, 0xFF, 0xFF)) : palette.CardStroke,
-            BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(radius),
-            Padding = padding ?? new Thickness(16, 0, 16, 0),
-            Child = content,
-            VerticalAlignment = VerticalAlignment.Stretch,
-            HorizontalAlignment = HorizontalAlignment.Stretch,
-            Margin = new Thickness(0, 0, 0, 2)
-        };
-        if (fillAlpha is { } alpha) fill.Opacity = alpha;
-        var depth = new Border
-        {
-            Background = new SolidColorBrush(McPalette.Color(0x66, 0x00, 0x00, 0x00)),
-            CornerRadius = new CornerRadius(radius),
-            Margin = new Thickness(0, 3, 0, 0),
-            IsHitTestVisible = false
-        };
-        var surface = new Grid { Children = { depth, fill } };
         var button = new Button
         {
-            Content = surface,
+            Content = content,
             Height = height,
             MinWidth = minWidth,
-            Padding = new Thickness(0),
-            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            BorderThickness = new Thickness(0),
-            CornerRadius = new CornerRadius(radius),
-            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            VerticalContentAlignment = VerticalAlignment.Stretch,
-            UseSystemFocusVisuals = false
+            Padding = padding ?? new Thickness(12, 0, 12, 0),
+            HorizontalContentAlignment = HorizontalAlignment.Center,
+            VerticalContentAlignment = VerticalAlignment.Center
         };
-        button.PointerEntered += (_, _) =>
-        {
-            if (!button.IsEnabled) return;
-            fill.Background = accent ? AccentHoverGradient(palette) : palette.StoneHover;
-        };
-        button.PointerExited += (_, _) =>
-        {
-            fill.Background = accent ? AccentGradient(palette) : new SolidColorBrush(palette.StoneFill.Color);
-        };
-        button.IsEnabledChanged += (_, _) => button.Opacity = button.IsEnabled ? 1 : 0.5;
+        if (accent && Application.Current.Resources.TryGetValue("AccentButtonStyle", out var style) &&
+            style is Style accentStyle)
+            button.Style = accentStyle;
+        if (fillAlpha is { } alpha) button.Opacity = alpha;
         return button;
     }
 
-    public static Button Button(string text, McPalette palette, bool accent = false, string? glyph = null,
-        double height = 40, double minWidth = 0, string? icon = null, double fontSize = 13.5)
+    /// <summary>保留旧调用名；Fluent 按钮的状态反馈由模板负责，此方法为空操作。</summary>
+    public static void ClearButtonChrome(Button button)
     {
+    }
+
+    public static Button Button(string text, McPalette palette, bool accent = false, string? glyph = null,
+        double height = 32, double minWidth = 0, string? icon = null, double fontSize = 13.5)
+    {
+        var foreground = accent ? palette.OnAccent : palette.Text;
         var stack = new StackPanel
         {
             Orientation = Orientation.Horizontal,
@@ -141,60 +120,46 @@ internal static class McUi
             {
                 Glyph = resolvedGlyph,
                 FontSize = iconSize,
-                Foreground = new SolidColorBrush(Microsoft.UI.Colors.White)
+                Foreground = foreground
             });
         stack.Children.Add(new TextBlock
         {
             Text = text,
             FontSize = fontSize,
             FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(Microsoft.UI.Colors.White),
+            Foreground = foreground,
             VerticalAlignment = VerticalAlignment.Center
         });
-        return CustomButton(stack, palette, accent, height, minWidth);
+        var button = CustomButton(stack, palette, accent, height, minWidth);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, text);
+        return button;
     }
 
-    public static Button IconButton(string glyph, string tooltip, McPalette palette, double size = 30)
+    public static Button IconButton(string glyph, string tooltip, McPalette palette, double size = 32)
     {
-        var fill = new Border
-        {
-            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            CornerRadius = new CornerRadius(4)
-        };
         var button = new Button
         {
-            Content = new Grid
+            Content = new FontIcon
             {
-                Children =
-                {
-                    fill,
-                    new FontIcon
-                    {
-                        Glyph = glyph,
-                        FontSize = 14,
-                        Foreground = palette.Secondary,
-                        HorizontalAlignment = HorizontalAlignment.Center,
-                        VerticalAlignment = VerticalAlignment.Center
-                    }
-                }
+                Glyph = glyph,
+                FontSize = 14,
+                Foreground = palette.Secondary,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
             },
             Width = size,
             Height = size,
             Padding = new Thickness(0),
-            Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
-            BorderThickness = new Thickness(0),
-            CornerRadius = new CornerRadius(4),
             HorizontalContentAlignment = HorizontalAlignment.Center,
             VerticalContentAlignment = VerticalAlignment.Center
         };
         ToolTipService.SetToolTip(button, tooltip);
-        button.PointerEntered += (_, _) => fill.Background = palette.Subtle;
-        button.PointerExited += (_, _) => fill.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, tooltip);
         return button;
     }
 
-    /// <summary>保持旧调用名：把像素图标文件映射为现代 Fluent 图标。</summary>
-    public static Button PixelIconButton(string iconFile, string tooltip, McPalette palette, double size = 28) =>
+    /// <summary>保持旧调用名：把像素图标文件映射为 Fluent 图标。</summary>
+    public static Button PixelIconButton(string iconFile, string tooltip, McPalette palette, double size = 32) =>
         IconButton(GlyphFor(iconFile), tooltip, palette, size);
 
     public static Border Chip(string text, McPalette palette, Brush? background = null, Brush? foreground = null) =>
@@ -202,7 +167,7 @@ internal static class McUi
         {
             Background = background ?? palette.Subtle,
             CornerRadius = new CornerRadius(4),
-            Padding = new Thickness(8, 3, 8, 3),
+            Padding = new Thickness(8, 2, 8, 2),
             VerticalAlignment = VerticalAlignment.Center,
             Child = Text(text, 11, FontWeights.SemiBold, foreground ?? palette.Secondary)
         };
@@ -305,40 +270,12 @@ internal static class McUi
         _ => "\uE946"
     };
 
-    private static LinearGradientBrush AccentGradient(McPalette palette)
-    {
-        var brush = new LinearGradientBrush
-        {
-            StartPoint = new Windows.Foundation.Point(0, 0),
-            EndPoint = new Windows.Foundation.Point(1, 1)
-        };
-        brush.GradientStops.Add(new GradientStop { Color = McPalette.Color(0xFF, 0x66, 0xC2, 0x55), Offset = 0 });
-        brush.GradientStops.Add(new GradientStop { Color = palette.AccentDark.Color, Offset = 1 });
-        return brush;
-    }
-
-    private static LinearGradientBrush AccentHoverGradient(McPalette palette)
-    {
-        var brush = new LinearGradientBrush
-        {
-            StartPoint = new Windows.Foundation.Point(0, 0),
-            EndPoint = new Windows.Foundation.Point(1, 1)
-        };
-        brush.GradientStops.Add(new GradientStop { Color = McPalette.Color(0xFF, 0x7A, 0xD4, 0x68), Offset = 0 });
-        brush.GradientStops.Add(new GradientStop { Color = palette.Accent.Color, Offset = 1 });
-        return brush;
-    }
-
-    public static Grid BevelPanel(McPalette palette, Brush fill, Brush frame, UIElement content, double radius = 4) =>
+    /// <summary>Fluent 单层卡片容器（保留旧调用名，去掉 Minecraft 式双层描边）。</summary>
+    public static Grid BevelPanel(McPalette palette, Brush fill, Brush frame, UIElement content, double radius = 8) =>
         new()
         {
             Children =
             {
-                new Border
-                {
-                    Background = frame,
-                    CornerRadius = new CornerRadius(radius)
-                },
                 new Border
                 {
                     Background = fill,

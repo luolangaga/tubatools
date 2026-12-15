@@ -6,7 +6,7 @@ const displayNames = {
   'cert-block': '恶意软件拦截器',
   'cpu-ranking': 'CPU 天梯图',
   'dotnet-completion': '.NET 环境补全',
-  'energy-star': '后台节流省电神器',
+  'energy-star': '省电神器',
   'format-converter': '格式转换',
   'hardware-spoofer': '配置修改器',
   'performance-benchmark': '性能测试',

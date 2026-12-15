@@ -7,11 +7,11 @@
       </header>
 
       <section class="why-table-section">
-        <div class="why-section-intro">
+        <div class="why-section-intro" v-reveal>
           <span class="why-eyebrow">{{ t('why.table.title') }}</span>
           <p>{{ t('why.table.subtitle') }}</p>
         </div>
-        <div class="site-card why-table-card">
+        <div class="site-card why-table-card" v-reveal>
           <table class="why-table">
             <thead>
               <tr>
@@ -32,22 +32,22 @@
       </section>
 
       <section class="why-shots">
-        <div class="why-section-intro">
+        <div class="why-section-intro" v-reveal>
           <h2>{{ t('why.shots.title') }}</h2>
         </div>
         <div class="why-shot-grid">
-          <figure class="site-card why-shot">
+          <figure class="site-card why-shot" v-reveal>
             <img :src="screenshotTools" alt="图吧工具箱CE WinUI 3 界面" loading="lazy" />
             <figcaption>{{ t('why.shots.ce') }}</figcaption>
           </figure>
-          <figure class="site-card why-shot">
+          <figure class="site-card why-shot" v-reveal>
             <img src="/comparison/legacy-ui.png" alt="原版图吧工具箱界面" loading="lazy" />
             <figcaption>{{ t('why.shots.legacy') }}</figcaption>
           </figure>
         </div>
       </section>
 
-      <section class="site-card why-summary">
+      <section class="site-card why-summary" v-reveal>
         <div>
           <h2>{{ t('why.summary.title') }}</h2>
           <p>{{ t('why.summary.text') }}</p>

@@ -73,6 +73,9 @@ chore: 构建/工具链改动
 
 ## Issue 规范
 
+- [社区讨论与分类指南](docs/community.md) 收录了求助、投票、工具推荐和插件分享入口。
+- 标题请写出模块和现象，例如「性能测试启动 FurMark 时提示文件不存在」。同一问题请在原帖补充环境和结果。
+
 - 提交 Bug 前请先搜索是否已存在相同问题
 - Bug 报告请尽量包含：系统版本 / CPU / GPU / 驱动版本 / 图吧工具箱CE版本 / 复现步骤 / 截图或日志（参考 [bug_report 模板](.github/ISSUE_TEMPLATE/bug_report.yml)）
 - 安全漏洞**请勿在 Issue 公开**，按 [SECURITY.md](SECURITY.md) 私密上报

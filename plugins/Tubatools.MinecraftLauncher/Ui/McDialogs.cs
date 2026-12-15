@@ -68,6 +68,84 @@ internal static class McDialogs
         catch (Exception) { return false; }
     }
 
+    /// <summary>单行文本输入（方案名、实例名等）。取消返回 null。</summary>
+    public static async Task<string?> PromptAsync(XamlRoot root, McPalette palette,
+        string title, string message, string initial, string header = "名称", string primary = "保存")
+    {
+        var box = new TextBox { Text = initial, Header = header, MaxLength = 64 };
+        var panel = new StackPanel { Spacing = 10, MinWidth = 400 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = message,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = palette.Secondary,
+            FontSize = 12.5
+        });
+        panel.Children.Add(box);
+        var dialog = new ContentDialog
+        {
+            XamlRoot = root,
+            RequestedTheme = ElementTheme.Default,
+            Title = title,
+            Content = panel,
+            PrimaryButtonText = primary,
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Primary
+        };
+        try
+        {
+            return await dialog.ShowAsync() == ContentDialogResult.Primary ? box.Text.Trim() : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>实例名 + 「同时复制存档」勾选。</summary>
+    public static async Task<(string? Name, bool IncludeSaves)> PromptInstanceAsync(XamlRoot root, McPalette palette,
+        string title, string message, string initial, bool showSaves)
+    {
+        var box = new TextBox { Text = initial, Header = "新实例名", MaxLength = 64 };
+        var copies = new CheckBox
+        {
+            Content = "同时复制存档（saves）",
+            IsChecked = false,
+            Visibility = showSaves ? Visibility.Visible : Visibility.Collapsed
+        };
+        var panel = new StackPanel { Spacing = 10, MinWidth = 420 };
+        panel.Children.Add(new TextBlock
+        {
+            Text = message,
+            TextWrapping = TextWrapping.Wrap,
+            Foreground = palette.Secondary,
+            FontSize = 12.5
+        });
+        panel.Children.Add(box);
+        panel.Children.Add(copies);
+        var dialog = new ContentDialog
+        {
+            XamlRoot = root,
+            RequestedTheme = ElementTheme.Default,
+            Title = title,
+            Content = panel,
+            PrimaryButtonText = "确定",
+            CloseButtonText = "取消",
+            DefaultButton = ContentDialogButton.Primary
+        };
+        try
+        {
+            var result = await dialog.ShowAsync();
+            return result == ContentDialogResult.Primary
+                ? (box.Text.Trim(), copies.IsChecked == true)
+                : (null, false);
+        }
+        catch
+        {
+            return (null, false);
+        }
+    }
+
     public static async Task ShowVersionAsync(XamlRoot root, McPalette palette, ElementTheme theme, McVersion version)
     {
         var panel = new StackPanel { Spacing = 8, MinWidth = 420 };
@@ -95,7 +173,7 @@ internal static class McDialogs
         {
             XamlRoot = root,
             RequestedTheme = theme,
-            Title = "版本设置 · " + version.Id,
+            Title = "版本详情 · " + version.Id,
             Content = new ScrollViewer
             {
                 MaxHeight = 420,

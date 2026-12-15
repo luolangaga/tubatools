@@ -23,7 +23,8 @@ internal static class AdminGateBar
 
     /// <summary>创建一条「部分功能需要管理员权限」提示条（非管理员时可见）。</summary>
     /// <param name="scopeHint">可选的具体说明（如「读取磁盘 SMART 需要管理员权限」）；为空用通用文案。</param>
-    public static InfoBar Create(string? scopeHint = null)
+    /// <param name="extraArgs">可选：提权重启时追加的命令行参数（如 <c>--open-builtin &lt;id&gt;</c> 让新实例回到同一工具页）。</param>
+    public static InfoBar Create(string? scopeHint = null, IReadOnlyList<string>? extraArgs = null)
     {
         var bar = new InfoBar
         {
@@ -34,7 +35,7 @@ internal static class AdminGateBar
             Message = string.IsNullOrWhiteSpace(scopeHint)
                 ? LocalizationService.L("AdminGate_Message", "当前以普通权限运行，涉及系统配置、驱动与硬件的操作会被 Windows 拒绝。")
                 : scopeHint,
-            ActionButton = CreateRestartButton(),
+            ActionButton = CreateRestartButton(extraArgs),
             Visibility = App.IsRunningAsAdmin() ? Visibility.Collapsed : Visibility.Visible,
         };
         bar.Tag = Marker;
@@ -42,36 +43,37 @@ internal static class AdminGateBar
     }
 
     /// <summary>把提示条插到内容容器最上方（非管理员才可见；重复调用不会叠加）。</summary>
-    public static void Attach(Panel? host, string? scopeHint = null)
+    public static void Attach(Panel? host, string? scopeHint = null, IReadOnlyList<string>? extraArgs = null)
     {
         if (host is null) return;
         foreach (var child in host.Children)
         {
             if (child is FrameworkElement { Tag: string tag } && tag == Marker) return;
         }
-        host.Children.Insert(0, Create(scopeHint));
+        host.Children.Insert(0, Create(scopeHint, extraArgs));
     }
 
     /// <summary>给页面已有的「需要管理员」InfoBar 补一个提权重启按钮。</summary>
-    public static Button CreateRestartButton()
+    public static Button CreateRestartButton(IReadOnlyList<string>? extraArgs = null)
     {
         var content = LocalizationService.L("AdminGate_Restart", "以管理员身份重启");
         var button = new Button { Content = content };
         AutomationProperties.SetAutomationId(button, "AdminGateRestartButton");
         AutomationProperties.SetName(button, content);
-        button.Click += OnRestartClick;
+        var args = extraArgs ?? Array.Empty<string>();
+        button.Click += async (sender, e) => await OnRestartClick(button, args);
         return button;
     }
 
-    private static async void OnRestartClick(object sender, RoutedEventArgs e)
+    private static async Task OnRestartClick(Button button, IReadOnlyList<string> extraArgs)
     {
-        if (sender is not Button button || button.XamlRoot is null) return;
+        if (button.XamlRoot is null) return;
 
         button.IsEnabled = false;
         var (success, detail) = await Task.Run(() =>
         {
             // TryRelaunchElevated 同步等 UAC 结果（打包分支最长 90s），必须离开 UI 线程。
-            var ok = App.TryRelaunchElevated(Array.Empty<string>(), out var message);
+            var ok = App.TryRelaunchElevated(extraArgs, out var message);
             return (ok, message);
         });
 

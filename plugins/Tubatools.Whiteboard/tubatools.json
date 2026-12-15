@@ -1,0 +1,12 @@
+{
+  "apiVersion": 2,
+  "fullTrust": false,
+  "permissions": ["files"],
+  "assembly": "plugin/Tubatools.Whiteboard.dll",
+  "entryType": "Tubatools.Whiteboard.WhiteboardPlugin",
+  "name": "白板",
+  "description": "近乎无限的全屏教学画布：五种常用笔刷、触控与压感、多页、缩放平移、可选择缩放笔迹、函数与几何图形直接笔迹、便签、直尺、预设/纯色/图片/黑板背景、双指手势可选、撤销重做和自动保存，Fluent 浅深色界面。",
+  "author": "图吧工具箱",
+  "website": "https://github.com/luolangaga/tubawinui3",
+  "icon": "assets/icon.png"
+}

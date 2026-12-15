@@ -1,5 +1,5 @@
 <template>
-  <footer class="site-footer">
+  <footer class="site-footer" v-reveal="{ fade: true }">
     <div class="site-footer-inner">
       <div class="site-footer-left">
         <img class="site-footer-logo" :src="logoUrl" alt="Logo" />

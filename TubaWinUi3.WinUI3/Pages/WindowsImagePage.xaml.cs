@@ -14,6 +14,8 @@ public sealed partial class WindowsImagePage : Page, ILocalizablePage
     private string _categoryFilter = "全部";
     private string _langFilter = "全部语言";
     private WindowsImageEntry? _msResolvedEntry;
+    private List<MicrosoftEdition>? _msEditions;
+    private bool _msRebinding;
 
     // ===== UUP Dump（JSON API 三步向导） =====
     private List<UupBuildInfo>? _uupAllBuilds;
@@ -84,9 +86,68 @@ public sealed partial class WindowsImagePage : Page, ILocalizablePage
 
     private void LoadMsEditions()
     {
-        var editions = MicrosoftOfficialService.GetAvailableEditions();
-        MsEditionCombo.ItemsSource = editions;
-        MsEditionCombo.DisplayMemberPath = "Name";
+        _msEditions = MicrosoftOfficialService.GetAvailableEditions();
+        MsEditionCombo.ItemsSource = _msEditions;
+        MsEditionCombo.DisplayMemberPath = "DisplayName";
+    }
+
+    /// <summary>用 UUP Dump 已知构建把各 Windows 版本的最新正式版构建号补进下拉框，刷新后不会丢失当前选择。</summary>
+    private void ApplyUupBuildLabels()
+    {
+        if (_msEditions is null) return;
+
+        var latestBuilds = _uupAllBuilds is null
+            ? new Dictionary<string, string>()
+            : UupDumpService.GetLatestRetailBuilds(_uupAllBuilds);
+        var selected = MsEditionCombo.SelectedItem as MicrosoftEdition;
+
+        _msRebinding = true;
+        try
+        {
+            foreach (var edition in _msEditions)
+                edition.LatestBuild = latestBuilds.TryGetValue(edition.Version, out var build) ? build : "";
+
+            MsEditionCombo.ItemsSource = null;
+            MsEditionCombo.ItemsSource = _msEditions;
+
+            if (selected is not null)
+            {
+                MsEditionCombo.SelectedItem = _msEditions.FirstOrDefault(e =>
+                    e.Version == selected.Version &&
+                    e.Arch == selected.Arch &&
+                    e.SkuIds.SequenceEqual(selected.SkuIds));
+            }
+        }
+        finally
+        {
+            _msRebinding = false;
+        }
+    }
+
+    private async void MsRefreshBtn_Click(object sender, RoutedEventArgs e)
+    {
+        MsRefreshBtn.IsEnabled = false;
+        MsStatusText.Visibility = Visibility.Visible;
+        MsStatusText.Text = LocalizationService.L("WindowsImage_MsRefreshing", "正在刷新版本列表...");
+
+        try
+        {
+            await LoadUupBuildsAsync(null);
+            ApplyUupBuildLabels();
+
+            var latestBuild = _msEditions?.FirstOrDefault(x => !string.IsNullOrEmpty(x.LatestBuild))?.LatestBuild;
+            MsStatusText.Text = string.IsNullOrEmpty(latestBuild)
+                ? LocalizationService.L("WindowsImage_MsRefreshDoneNoBuild", "版本列表已刷新")
+                : string.Format(LocalizationService.L("WindowsImage_MsRefreshDone", "版本列表已刷新，最新构建：{0}"), latestBuild);
+        }
+        catch (Exception ex)
+        {
+            MsStatusText.Text = FriendlyTimeoutMessage(ex, LocalizationService.L("WindowsImage_FailLoadBuilds", "获取构建列表失败"));
+        }
+        finally
+        {
+            MsRefreshBtn.IsEnabled = true;
+        }
     }
 
     /// <summary>把底层英文异常（超时/域名解析失败等）转成对用户友好的中文描述。</summary>
@@ -414,6 +475,7 @@ public sealed partial class WindowsImagePage : Page, ILocalizablePage
 
     private async void MsEditionCombo_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (_msRebinding) return;
         if (MsEditionCombo.SelectedItem is not MicrosoftEdition edition) return;
 
         MsLangCombo.IsEnabled = false;
@@ -607,6 +669,7 @@ public sealed partial class WindowsImagePage : Page, ILocalizablePage
             if (ct.IsCancellationRequested || !_isPageAlive) return;
             _uupAllBuilds = builds;
             ApplyUupBuildFilter();
+            ApplyUupBuildLabels();
 
             if (builds.Count == 0)
                 ShowUupBuildStatus(LocalizationService.L("WindowsImage_UupNoBuilds", "没有找到匹配的构建。试试其他关键词，例如 26100 或 24H2。"));

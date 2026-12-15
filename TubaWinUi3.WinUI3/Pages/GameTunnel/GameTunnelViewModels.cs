@@ -29,12 +29,29 @@ public sealed class TunnelGameCard : TunnelObservable
         get => _logo;
         set
         {
-            if (!Set(ref _logo, value)) return;
-            Raise(nameof(GlyphVisibility));
+            if (Set(ref _logo, value)) Raise(nameof(GlyphVisibility));
         }
     }
 
     private Microsoft.UI.Xaml.Media.ImageSource? _logo;
+
+    /// <summary>裁剪后的 Logo 宽高比（宽 / 高），0 表示未知。</summary>
+    public double LogoAspect
+    {
+        get => _logoAspect;
+        private set => Set(ref _logoAspect, value);
+    }
+
+    private double _logoAspect;
+
+    /// <summary>Logo 主体是深色还是浅色：决定深/浅主题要不要给 Logo 垫对比底板。</summary>
+    public GameLogoInk Ink
+    {
+        get => _ink;
+        private set => Set(ref _ink, value);
+    }
+
+    private GameLogoInk _ink = GameLogoInk.Mixed;
 
     public Microsoft.UI.Xaml.Visibility GlyphVisibility
         => _logo is null ? Microsoft.UI.Xaml.Visibility.Visible : Microsoft.UI.Xaml.Visibility.Collapsed;
@@ -46,7 +63,13 @@ public sealed class TunnelGameCard : TunnelObservable
     public async Task LoadLogoAsync()
     {
         if (IsAddCard || LogoUrls.Count == 0) return;
-        Logo = await GameLogoService.GetAsync(Id, LogoUrls);
+
+        var asset = await GameLogoService.GetAsync(Id, LogoUrls);
+        if (asset is null) return;
+
+        LogoAspect = asset.Aspect;
+        Ink = asset.Ink;
+        Logo = asset.Image;
     }
 
     public string PortText => IsAddCard ? "" : $"端口 {(Preset?.DefaultPort ?? Custom?.Port ?? 0)}";

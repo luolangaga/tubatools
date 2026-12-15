@@ -70,7 +70,12 @@ public sealed partial class MainWindow
         {
             if (item.IsFooter) NavView.IsSettingsVisible = item.IsVisible;
             if (!items.TryGetValue(item.Id, out var control)) continue;
-            control.Content = item.Title; control.Visibility = item.IsVisible ? Visibility.Visible : Visibility.Collapsed;
+            if (item.Id == "ai-assistant") _aiAssistantNavVisibleByCustomization = item.IsVisible;
+            control.Content = item.Title;
+            // 设置页「菜单栏显示 AI 助手」是总开关：关闭后即使插件导航定制要求显示也隐藏；
+            // 开启时仍尊重插件定制自己的隐藏结论。
+            control.Visibility = item.IsVisible && (item.Id != "ai-assistant" || !IsAiAssistantNavHidden)
+                ? Visibility.Visible : Visibility.Collapsed;
             var change = changes.FirstOrDefault(c => c.Id == item.Id);
             var tag = control.Tag is string t ? t : (item.Id == "settings" ? "settings" : item.Id);
             var studioImage = _navigationHighContrast ? null : IconThemeService.GetNavigationCustomImage(tag);

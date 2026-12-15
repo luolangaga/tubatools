@@ -60,7 +60,6 @@ internal sealed class McDownloadPage : IMcPage
     private McVersionManifest? _manifest;
     private string _manifestMode = "";
     private bool _loadingManifest;
-    private CancellationTokenSource? _installCts;
     private CancellationTokenSource? _wizardCts;
     private int _shown;
     private string _resourceType = "";
@@ -87,8 +86,8 @@ internal sealed class McDownloadPage : IMcPage
         _filter.SelectionChanged += (_, _) => ResetAndRefresh();
         _search.TextChanged += (_, _) => ResetAndRefresh();
 
-        _installCancel = McUi.Button("取消安装", _palette, height: 38, glyph: "\uE711");
-        _installCancel.Click += (_, _) => _installCts?.Cancel();
+        _installCancel = McUi.Button("前往队列", _palette, height: 38, glyph: "\uE8FD");
+        _installCancel.Click += (_, _) => _shell.ShowPage("queue");
         _installCard = BuildInstallCard();
         _installCard.Visibility = Visibility.Collapsed;
 
@@ -116,6 +115,24 @@ internal sealed class McDownloadPage : IMcPage
     }
 
     public FrameworkElement Root => _root;
+
+    /// <summary>切换到指定下载标签（game / mod / shader / resourcepack / modpack）。</summary>
+    public void ShowTab(string tab)
+    {
+        var target = tab switch
+        {
+            "mod" => _modTab,
+            "shader" => _shaderTab,
+            "resourcepack" => _resourcePackTab,
+            "modpack" => _modpackTab,
+            _ => _gameTab
+        };
+
+        if (!ReferenceEquals(_tabs.SelectedItem, target))
+            _tabs.SelectedItem = target;
+        else
+            SelectTab();
+    }
 
     public void OnShown()
     {
@@ -437,12 +454,6 @@ internal sealed class McDownloadPage : IMcPage
 
     private async Task InstallWizardAsync()
     {
-        if (_installCts is not null)
-        {
-            _shell.Notify("另一个安装任务正在进行，请先等待或取消。", InfoBarSeverity.Warning);
-            return;
-        }
-
         if (_wizardGame.SelectedItem is not ComboBoxItem { Tag: string gameVersion })
         {
             _shell.Notify("请先选择 Minecraft 版本。", InfoBarSeverity.Warning);
@@ -484,7 +495,7 @@ internal sealed class McDownloadPage : IMcPage
             }
         }
 
-        await RunInstallAsync("正在安装 " + display, (progress, token) =>
+        EnqueueInstall("安装 " + display, (progress, token) =>
         {
             if (kind == McLoaderKind.Vanilla)
             {
@@ -604,7 +615,6 @@ internal sealed class McDownloadPage : IMcPage
         var install = McUi.Button(installed ? "重新安装" : "安装", _palette, accent: !installed, height: 38,
             glyph: "\uE896");
         install.VerticalAlignment = VerticalAlignment.Center;
-        install.IsEnabled = _installCts is null;
         ToolTipService.SetToolTip(install, installed
             ? "重新安装原版文件（加载器请使用上方一键安装）"
             : "安装原版；需要 Fabric / Forge 等加载器时使用上方一键安装");
@@ -619,101 +629,64 @@ internal sealed class McDownloadPage : IMcPage
     private bool IsInstalled(string id) =>
         Directory.Exists(Path.Combine(_shell.Settings.GameDirectory, "versions", id));
 
-    private async Task InstallVanillaAsync(McVersionSummary version)
+    private Task InstallVanillaAsync(McVersionSummary version)
     {
-        if (_installCts is not null)
-        {
-            _shell.Notify("另一个安装任务正在进行，请先等待或取消。", InfoBarSeverity.Warning);
-            return;
-        }
-
-        await RunInstallAsync("正在安装原版 " + version.Id, (progress, token) =>
+        EnqueueInstall("安装原版 " + version.Id, (progress, token) =>
             McInstaller.InstallAsync(McHttp.Client, version.Id, version.Url,
                 _shell.Settings.GameDirectory, _shell.Settings.Mirror, McOsInfo.Current, progress,
                 line => _shell.AppendLog(line), token, _shell.Settings.VersionIsolation));
+        return Task.CompletedTask;
     }
 
-    private async Task RunInstallAsync(string title,
+    private void EnqueueInstall(string title,
         Func<IProgress<McInstallProgress>, CancellationToken, Task<McInstallResult>> operation)
     {
-        _installCts = new CancellationTokenSource();
-        _installCard.Visibility = Visibility.Visible;
-        _installTitle.Text = title;
-        _installStage.Text = "准备中…";
-        _installBar.IsIndeterminate = true;
-        _installBar.Value = 0;
-        _installCount.Text = "";
-        _installCancel.IsEnabled = true;
-        _wizardInstall.IsEnabled = false;
+        McInstallResult? result = null;
+        McInstallJob? job = null;
+        job = _shell.Queue.Enqueue(title, "游戏版本", null, null, _shell.Settings.GameDirectory,
+            async (progress, ct) =>
+            {
+                var installProgress = new Progress<McInstallProgress>(value =>
+                    progress.Report(new McJobProgress(
+                        value.Total > 0 ? value.Done * 100.0 / value.Total : 0,
+                        $"{value.Stage} {value.Done}/{value.Total}", value.Total <= 0,
+                        null, value.BytesDone, value.BytesTotal)));
+                result = await operation(installProgress, ct);
+                if (job is not null) job.Failures = result.Failures;
+                progress.Report(new McJobProgress(100,
+                    result.Failures.Count == 0 ? "安装完成" : $"完成（{result.Failures.Count} 个文件跳过）"));
+            },
+            onCompleted: () => _ = HandleInstallCompletedAsync(title, result));
+        _shell.Notify($"《{title}》已加入下载队列。", InfoBarSeverity.Success, "已加入队列");
+        _wizardStatus.Text = $"已加入下载队列：{title}。可在「队列」页查看进度。";
+    }
+
+    private async Task HandleInstallCompletedAsync(string title, McInstallResult? result)
+    {
+        await _shell.RefreshVersionsAsync(true);
+        if (result is null) return;
+        var installedId = result.VersionJsonPath is { } path ? Path.GetFileNameWithoutExtension(path) : "";
+        var installed = _shell.Versions.FirstOrDefault(candidate =>
+            string.Equals(candidate.Id, installedId, StringComparison.OrdinalIgnoreCase));
+        if (installed is not null) _shell.SelectVersion(installed);
+
+        _shell.AppendLog($"安装完成：{installedId}，失败 {result.Failures.Count} 个文件");
+        foreach (var note in result.Notes) _shell.AppendLog("[安装] " + note);
+        if (result.Failures.Count == 0)
+        {
+            _wizardStatus.Text = $"安装完成：{installedId}。已自动选中该版本，可以回到「启动」页开始游戏。";
+            _shell.Notify($"《{installedId}》安装完成。", InfoBarSeverity.Success, "安装成功");
+        }
+        else
+        {
+            _shell.Notify($"《{installedId}》已安装，但有 {result.Failures.Count} 个文件被跳过。",
+                InfoBarSeverity.Warning, "安装完成（部分文件跳过）");
+            if (_root.XamlRoot is not null)
+                await McDialogs.ShowFailuresAsync(_root.XamlRoot, _palette, _root.ActualTheme,
+                    "部分文件下载失败", result.Failures);
+        }
+
         RefreshList();
-
-        var token = _installCts.Token;
-        var progress = new Progress<McInstallProgress>(value =>
-        {
-            _installStage.Text = value.Stage;
-            _installBar.IsIndeterminate = value.Total <= 0;
-            if (value.Total > 0)
-                _installBar.Value = Math.Clamp(value.Done * 100.0 / value.Total, 0, 100);
-            _installCount.Text = value.Total > 0
-                ? $"{value.Done} / {value.Total} 个文件"
-                : "";
-        });
-
-        try
-        {
-            var queueStatus = new Progress<string>(stage =>
-            {
-                _installStage.Text = stage;
-                _installBar.IsIndeterminate = true;
-            });
-            var result = await McUnifiedDownloads.RunTaskAsync(
-                title, "Minecraft 版本安装", _shell.Settings.GameDirectory,
-                (status, queueToken) => operation(progress, queueToken),
-                queueStatus, token);
-            await _shell.RefreshVersionsAsync(true);
-            var installedId = result.VersionJsonPath is { } path ? Path.GetFileNameWithoutExtension(path) : "";
-            var installed = _shell.Versions.FirstOrDefault(candidate =>
-                string.Equals(candidate.Id, installedId, StringComparison.OrdinalIgnoreCase));
-            if (installed is not null) _shell.SelectVersion(installed);
-
-            _shell.AppendLog($"安装完成：{installedId}，失败 {result.Failures.Count} 个文件");
-            if (result.Failures.Count == 0)
-            {
-                _wizardStatus.Text = $"安装完成：{installedId}。已自动选中该版本，可以回到「启动」页开始游戏。";
-                _shell.Notify($"《{installedId}》安装完成。", InfoBarSeverity.Success, "安装成功");
-            }
-            else
-            {
-                _shell.Notify($"《{installedId}》已安装，但有 {result.Failures.Count} 个文件被跳过。",
-                    InfoBarSeverity.Warning, "安装完成（部分文件跳过）");
-                if (_root.XamlRoot is not null)
-                    await McDialogs.ShowFailuresAsync(_root.XamlRoot, _palette, _root.ActualTheme,
-                        "部分文件下载失败", result.Failures);
-            }
-
-            foreach (var note in result.Notes) _shell.AppendLog("[安装] " + note);
-        }
-        catch (OperationCanceledException)
-        {
-            _shell.AppendLog("安装已取消");
-            _shell.Notify("已取消安装。", InfoBarSeverity.Warning);
-        }
-        catch (Exception ex)
-        {
-            _shell.AppendLog("安装失败：" + ex);
-            _shell.Notify(ex.Message, InfoBarSeverity.Error, "安装失败");
-            if (ex.Message.Contains('\n') && _root.XamlRoot is not null)
-                await McDialogs.ShowTextAsync(_root.XamlRoot, _palette, _root.ActualTheme,
-                    "安装失败", ex.ToString(), 420);
-        }
-        finally
-        {
-            _installCts.Dispose();
-            _installCts = null;
-            _installCard.Visibility = Visibility.Collapsed;
-            _wizardInstall.IsEnabled = true;
-            RefreshList();
-        }
     }
 
     private static string TypeLabel(string type) => type switch

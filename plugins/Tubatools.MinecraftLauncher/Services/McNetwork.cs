@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json.Nodes;
 
 namespace Tubatools.MinecraftLauncher.Services;
@@ -130,6 +131,18 @@ internal static class McHttp
         return await response.Content.ReadAsStringAsync(ct);
     }
 
+    /// <summary>POST JSON（Modrinth 的 version_files 系列接口需要批量哈希查询）。</summary>
+    public static async Task<string> PostJsonAsync(HttpClient http, string url, string body, TimeSpan timeout,
+        CancellationToken ct)
+    {
+        using var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeoutCts.CancelAfter(timeout);
+        using var content = new StringContent(body, Encoding.UTF8, "application/json");
+        using var response = await http.PostAsync(url, content, timeoutCts.Token);
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadAsStringAsync(ct);
+    }
+
     public static string Sha1File(string path)
     {
         using var stream = File.OpenRead(path);
@@ -147,7 +160,7 @@ internal sealed record McDownloadItem(
 
 internal sealed record McDownloadFailure(string Label, string Error);
 
-internal sealed record McDownloadProgress(int Done, int Total, string Label);
+internal sealed record McDownloadProgress(int Done, int Total, string Label, long BytesDone = 0, long BytesTotal = 0);
 
 internal static class McDownloader
 {
@@ -166,6 +179,45 @@ internal static class McDownloader
         var failureLock = new object();
         var completed = 0;
         var index = 0;
+        var totalBytes = items.Sum(item => Math.Max(0L, item.Size));
+        var bytesDone = 0L;
+        var lastReport = Environment.TickCount64;
+
+        // 断点续传：已下载完整的文件与 .part 残留计入起始字节，速度 / 剩余时间才准确。
+        foreach (var item in items)
+        {
+            if (item.Size <= 0) continue;
+            var part = item.TargetPath + ".part";
+            if (File.Exists(item.TargetPath))
+            {
+                if (new FileInfo(item.TargetPath).Length == item.Size)
+                    Interlocked.Add(ref bytesDone, item.Size);
+            }
+            else if (File.Exists(part))
+            {
+                Interlocked.Add(ref bytesDone, Math.Min(new FileInfo(part).Length, item.Size));
+            }
+        }
+
+        void Report(string label)
+        {
+            progress?.Report(new McDownloadProgress(
+                Volatile.Read(ref completed),
+                items.Count,
+                label,
+                Interlocked.Read(ref bytesDone),
+                totalBytes));
+        }
+
+        // 分块读流时按字节累加；最多每 200ms 汇报一次，避免高频 UI 刷新。
+        void OnChunk(long chunk)
+        {
+            Interlocked.Add(ref bytesDone, chunk);
+            var now = Environment.TickCount64;
+            if (now - Volatile.Read(ref lastReport) < 200) return;
+            Volatile.Write(ref lastReport, now);
+            Report("正在下载");
+        }
 
         await Parallel.ForEachAsync(items,
             new ParallelOptions { MaxDegreeOfParallelism = Math.Max(1, concurrency), CancellationToken = ct },
@@ -178,13 +230,14 @@ internal static class McDownloader
                     if (await IsUpToDateAsync(item, token))
                     {
                         Interlocked.Increment(ref completed);
-                        progress?.Report(new McDownloadProgress(Volatile.Read(ref completed), items.Count, label));
+                        Interlocked.Add(ref bytesDone, Math.Max(0L, item.Size));
+                        Report(label);
                         return;
                     }
 
-                    await DownloadOneAsync(http, item, token);
+                    await DownloadOneAsync(http, item, token, OnChunk);
                     Interlocked.Increment(ref completed);
-                    progress?.Report(new McDownloadProgress(Volatile.Read(ref completed), items.Count, label));
+                    Report(label);
                 }
                 catch (OperationCanceledException) when (token.IsCancellationRequested)
                 {
@@ -196,7 +249,7 @@ internal static class McDownloader
                         failures.Add(new McDownloadFailure(label, ex.Message));
                     log?.Invoke($"[下载失败] {label}：{ex.Message}");
                     Interlocked.Increment(ref completed);
-                    progress?.Report(new McDownloadProgress(Volatile.Read(ref completed), items.Count, label));
+                    Report(label);
                 }
             });
 
@@ -213,7 +266,12 @@ internal static class McDownloader
         return info.Length > 0;
     }
 
-    private static async Task DownloadOneAsync(HttpClient http, McDownloadItem item, CancellationToken ct)
+    /// <summary>
+    /// 单文件下载：保留 .part，失败 / 取消都不删；下次对同一 URL 发 Range 请求从断点续传。
+    /// 服务器忽略 Range（返回 200）时自动从头重下；SHA-1 不符则丢弃临时文件重来。
+    /// </summary>
+    private static async Task DownloadOneAsync(HttpClient http, McDownloadItem item, CancellationToken ct,
+        Action<long>? onChunk = null)
     {
         Directory.CreateDirectory(Path.GetDirectoryName(item.TargetPath)!);
         var part = item.TargetPath + ".part";
@@ -237,22 +295,16 @@ internal static class McDownloader
                 ct.ThrowIfCancellationRequested();
                 try
                 {
-                    using (var response = await McHttp.GetAsync(http, url, HttpCompletionOption.ResponseHeadersRead,
-                               TimeSpan.FromMinutes(3), ct))
-                    {
-                        if (!response.IsSuccessStatusCode)
-                            throw new HttpRequestException($"HTTP {(int)response.StatusCode} {response.ReasonPhrase}");
-                        await using var input = await response.Content.ReadAsStreamAsync(ct);
-                        await using (var output = new FileStream(part, FileMode.Create, FileAccess.Write, FileShare.None,
-                                         81920, true))
-                            await input.CopyToAsync(output, ct);
-                    }
+                    await DownloadToPartAsync(http, url, item, part, onChunk, ct);
 
                     if (!string.IsNullOrWhiteSpace(item.Sha1))
                     {
                         var actual = McHttp.Sha1File(part);
                         if (!string.Equals(actual, item.Sha1, StringComparison.OrdinalIgnoreCase))
+                        {
+                            TryDelete(part);
                             throw new InvalidDataException($"SHA-1 校验失败（期望 {item.Sha1}，实际 {actual}）");
+                        }
                     }
 
                     if (File.Exists(item.TargetPath))
@@ -263,14 +315,13 @@ internal static class McDownloader
                 }
                 catch (OperationCanceledException) when (ct.IsCancellationRequested)
                 {
-                    TryDelete(part);
+                    // 用户取消 / 关闭程序：保留 .part，下次续传。
                     throw;
                 }
                 catch (Exception ex)
                 {
                     last = ex;
                     McMirrorHealth.ReportFailure(url);
-                    TryDelete(part);
                     if (attempt == attempts - 1) break;
                     await Task.Delay(400, ct);
                 }
@@ -278,6 +329,67 @@ internal static class McDownloader
         }
 
         throw new IOException(last?.Message ?? "下载失败", last);
+    }
+
+    private static async Task DownloadToPartAsync(HttpClient http, string url, McDownloadItem item, string part,
+        Action<long>? onChunk, CancellationToken ct)
+    {
+        var offset = File.Exists(part) ? new FileInfo(part).Length : 0;
+        if (item.Size > 0 && offset > item.Size)
+        {
+            TryDelete(part);
+            offset = 0;
+        }
+
+        // 本地已经下满：跳过网络，直接交给 SHA-1 校验后落盘。
+        if (item.Size > 0 && offset == item.Size) return;
+
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        if (offset > 0) request.Headers.Range = new RangeHeaderValue(offset, null);
+
+        HttpResponseMessage response;
+        using (var timeoutCts = CancellationTokenSource.CreateLinkedTokenSource(ct))
+        {
+            timeoutCts.CancelAfter(TimeSpan.FromMinutes(3));
+            response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, timeoutCts.Token);
+        }
+
+        using (response)
+        {
+            if (!response.IsSuccessStatusCode)
+                throw new HttpRequestException($"HTTP {(int)response.StatusCode} {response.ReasonPhrase}");
+
+            var append = false;
+            if (offset > 0)
+            {
+                if (response.StatusCode == HttpStatusCode.PartialContent)
+                {
+                    append = true;
+                }
+                else if (response.StatusCode == HttpStatusCode.RequestedRangeNotSatisfiable)
+                {
+                    TryDelete(part);
+                    throw new IOException("服务器拒绝续传区间，已重置临时文件");
+                }
+                else
+                {
+                    // 服务器忽略了 Range 返回 200：只能从头下载。
+                    offset = 0;
+                }
+            }
+
+            using var input = await response.Content.ReadAsStreamAsync(ct);
+            await using var output = new FileStream(part, append ? FileMode.Append : FileMode.Create,
+                FileAccess.Write, FileShare.None, 81920, true);
+            var buffer = new byte[81920];
+            while (true)
+            {
+                var read = await input.ReadAsync(buffer, ct);
+                if (read <= 0) break;
+                await output.WriteAsync(buffer.AsMemory(0, read), ct);
+                onChunk?.Invoke(read);
+            }
+        }
     }
 
     private static void TryDelete(string path)

@@ -1,14 +1,15 @@
 name: Bug 报告
 description: 报告软件运行中的问题（请尽量提供完整硬件信息，否则难以排查）
-title: "[Bug] 简述问题"
-labels: [bug]
+labels: [bug, "状态: 待确认"]
 body:
   - type: markdown
     attributes:
       value: |
+        请用「模块 + 具体问题或需求」作标题，一帖一事。提交前请遮盖用户名、序列号和密钥。
+
         ## 提交前请检查
-        - 请先搜索 [已有 Issues](https://github.com/luolangaga/tubatool/issues) 是否已有相同问题
-        - 本软件需以**管理员权限**运行，部分功能涉及内核驱动与 WMI，请确认是以管理员方式启动
+        - 请先搜索 [已有 Issues](https://github.com/luolangaga/tubatools/issues) 是否已有相同问题
+        - 请注明是否以管理员身份运行，以及问题发生的频率
         - 请认准官方渠道版本，非官方渠道的版本可能被篡改
 
   - type: textarea
@@ -62,7 +63,7 @@ body:
       label: CPU
       placeholder: 例如：Intel Core i7-13700K
     validations:
-      required: true
+      required: false
 
   - type: input
     id: gpu
@@ -107,6 +108,7 @@ body:
       options:
         - 便携版（解压即用）
         - 安装版（Inno Setup 安装程序）
+        - Microsoft Store / MSIX
         - 源码自编译
         - 其他
     validations:

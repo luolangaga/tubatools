@@ -9,6 +9,8 @@ public sealed class MonitorSample
         var copy = (MonitorSample)MemberwiseClone();
         copy.DiskIo = new List<DiskIoSample>(DiskIo);
         copy.Gpus = new List<GpuSample>(Gpus);
+        copy.GpuEngines = new List<GpuEngineSample>(GpuEngines);
+        copy.DiskPerf = new List<DiskPerfSample>(DiskPerf);
         copy.CpuCoreLoads = (float[])CpuCoreLoads.Clone();
         return copy;
     }
@@ -27,12 +29,20 @@ public sealed class MonitorSample
     /// <summary>全部物理 GPU（按优先级排序，首项为主 GPU）；多显卡时图表用多条线分别表示占用。</summary>
     public List<GpuSample> Gpus = new();
 
+    /// <summary>GPU 引擎利用率（3D / Copy / Neural / Video Decode 等，来自 PDH），主 GPU。</summary>
+    public List<GpuEngineSample> GpuEngines = new();
+    /// <summary>共享 GPU 内存当前占用（GB，PDH GPU Adapter Memory）。</summary>
+    public float GpuSharedUsedGB = -1;
+
     public float MemLoad = -1, MemUsedGB = -1, MemTotalGB = -1;
 
     public float DiskReadMBs = -1, DiskWriteMBs = -1, DiskTemp = -1;
 
     /// <summary>每块物理盘的读写速率与温度（LHM 存储传感器；无管理员权限时可能为空）。</summary>
     public List<DiskIoSample> DiskIo = new();
+
+    /// <summary>物理磁盘活动时间 / 传输速率 / 平均响应时间（PDH，按物理盘索引）。</summary>
+    public List<DiskPerfSample> DiskPerf = new();
 
     public float NetUpMBs = -1, NetDownMBs = -1;
 
@@ -50,6 +60,10 @@ public sealed class MonitorSample
 public sealed record DiskIoSample(string Name, int? Index, float ReadMBs, float WriteMBs, float Temp);
 
 public sealed record GpuSample(string Name, float Load, float Temp, float Power, float VramUsedGB, float VramTotalGB);
+
+public sealed record GpuEngineSample(string Name, float Load);
+
+public sealed record DiskPerfSample(string Name, int Index, float ActivityPercent, float ReadMBs, float WriteMBs, float ResponseMs);
 
 public sealed class GpuInfo
 {

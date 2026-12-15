@@ -10,6 +10,39 @@ internal static class FluentMotion
 {
     private static readonly UISettings UiSettings = new();
 
+    /// <summary>骨架屏呼吸感：只动 Composition 视觉层，不触发布局；系统关闭动画时保持静态。</summary>
+    public static void PulseOpacity(FrameworkElement element)
+    {
+        if (!UiSettings.AnimationsEnabled) return;
+        if (element.IsLoaded)
+        {
+            StartPulse(element);
+            return;
+        }
+
+        void OnLoaded(object sender, RoutedEventArgs e)
+        {
+            element.Loaded -= OnLoaded;
+            StartPulse(element);
+        }
+
+        element.Loaded += OnLoaded;
+    }
+
+    private static void StartPulse(FrameworkElement element)
+    {
+        var visual = ElementCompositionPreview.GetElementVisual(element);
+        var compositor = visual.Compositor;
+        var easing = compositor.CreateCubicBezierEasingFunction(new Vector2(.22f, .61f), new Vector2(.36f, 1));
+        var pulse = compositor.CreateScalarKeyFrameAnimation();
+        pulse.Duration = TimeSpan.FromSeconds(1.35);
+        pulse.IterationCount = int.MaxValue;
+        pulse.InsertKeyFrame(0f, .58f, easing);
+        pulse.InsertKeyFrame(.5f, .92f, easing);
+        pulse.InsertKeyFrame(1f, .58f, easing);
+        visual.StartAnimation("Opacity", pulse);
+    }
+
     public static void AnimateIcon(FrameworkElement element, bool hovered, bool celebrate = false)
     {
         var visual = ElementCompositionPreview.GetElementVisual(element);

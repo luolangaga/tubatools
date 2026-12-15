@@ -25,6 +25,17 @@ internal static class Program
             return;
         }
 
+        // 免 UAC 提权：计划任务实例带 --from-scheduled-task 启动时，用意图文件里的原始参数继续；
+        // 设置页的 --register/--remove-no-uac-task 在这里执行并从参数里剔除。
+        args = Services.ScheduledElevation.ResolveLaunchArgs(args);
+        args = Services.ScheduledElevation.HandleSetupArgs(args);
+        Services.LaunchArgs.Initialize(args);
+
+        // 普通权限启动且任务已注册：写意图 → schtasks /Run → 立即退出，由计划任务服务
+        // 拉起最高权限实例（不弹 UAC）。任务不存在或运行失败时返回 false，继续走 runas。
+        if (Services.ScheduledElevation.TryRunViaTask(args))
+            return;
+
         // 非打包版自动提权必须早于 XAML/WinUI 初始化：放在 App.OnLaunched 时，首个普通权限进程
         // 已付完整个 WinUI + App 构造的启动成本，提权后的第二个进程再付一遍（冷启动近乎双倍）。
         // 这里只做轻量判定，命中「要开主窗口的普通启动」立即 runas 重启并退出；无窗口辅助模式

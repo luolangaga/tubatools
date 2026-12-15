@@ -8,10 +8,10 @@
     <EnableDynamicLoading>true</EnableDynamicLoading>
     <EnableDefaultPRIResourceItems>false</EnableDefaultPRIResourceItems>
     <PackageId>Tubatools.MinecraftLauncher</PackageId>
-    <Version>1.0.11</Version>
+    <Version>1.5.2</Version>
     <Authors>图吧工具箱</Authors>
-    <Description>我的世界启动器：现代 Minecraft 界面、一键安装原版/Fabric/Quilt/Forge/NeoForge、Modrinth 整合包/模组/光影/资源包、微软正版与离线账户</Description>
-    <PackageTags>Tubatools;Minecraft;启动器;Modrinth;整合包;Microsoft</PackageTags>
+    <Description>我的世界启动器：现代 Minecraft 界面、一键安装原版/Fabric/Quilt/Forge/NeoForge、Modrinth 整合包/模组/光影/资源包（依赖检查+多任务下载队列+详情页）、实例独立设置、模组管理（启用/禁用/导入/批量/拖拽/更新检查/离线体检与缺前置一键补装/崩溃诊断/启用方案/整合包导出）、启动前检查与耗时统计、实例复制/重命名/删除，并内置皮肤工坊（导入皮肤、2D 像素绘制、3D 预览与模型直接涂色、一键应用到游戏）</Description>
+    <PackageTags>Tubatools;Minecraft;启动器;Modrinth;整合包;Microsoft;模组管理;崩溃诊断</PackageTags>
     <IncludeBuildOutput>false</IncludeBuildOutput>
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
     <IsPackable>true</IsPackable>
@@ -32,6 +32,13 @@
     <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
     <!-- 微软令牌使用 Windows DPAPI（CurrentUser）加密落盘。 -->
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="10.0.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- 皮肤模板直接嵌进插件 DLL，避免安装目录/测试目录找不到 assets 文件。 -->
+    <None Remove="Assets\Skins\*.png" />
+    <EmbeddedResource Include="Assets\Skins\*.png"
+                      LogicalName="Tubatools.MinecraftLauncher.Skins.%(Filename)%(Extension)" />
   </ItemGroup>
 
   <ItemGroup>

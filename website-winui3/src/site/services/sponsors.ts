@@ -2,6 +2,34 @@
 // Public display fields only. Keep payment records and transaction IDs out of the site.
 export const sponsors = [
   {
+    id: '20261203-01',
+    name: '*锋',
+    amount: 11,
+    date: '2026-12-03',
+    message: '',
+  },
+  {
+    id: '20261202-01',
+    name: '楠之瓜',
+    amount: 52,
+    date: '2026-12-02',
+    message: '你真可爱宝宝',
+  },
+  {
+    id: '20261130-01',
+    name: 'Mr·赵',
+    amount: 1,
+    date: '2026-11-30',
+    message: '',
+  },
+  {
+    id: '20261129-01',
+    name: '遗计两个桃',
+    amount: 20,
+    date: '2026-11-29',
+    message: '希望软件越来越好',
+  },
+  {
     id: '20261116-01',
     name: '*皮',
     amount: 8.88,

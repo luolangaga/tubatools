@@ -19,7 +19,9 @@ public sealed class CpuCoreAttributionService
     public static CpuCoreAttributionService Instance { get; } = new();
 
     private readonly object _lock = new();
-    private readonly Dictionary<int, int>[] _counts = new Dictionary<int, int>[64];
+    // 按实际核数动态扩容（历史写死 64，>64 逻辑处理器的机器高编号核拿不到归因）。
+    private Dictionary<int, int>[] _counts = new Dictionary<int, int>[64];
+    internal const int MaxCores = 1024;
     private readonly Dictionary<int, (string Name, DateTime SeenAt)> _processNames = new();
     private TraceEventSession? _session;
     private Task? _pump;
@@ -44,8 +46,14 @@ public sealed class CpuCoreAttributionService
     {
         lock (_lock)
         {
-            cores = Math.Clamp(cores, 0, _counts.Length);
+            cores = Math.Clamp(cores, 0, MaxCores);
             if (cores == 0) return;
+            if (_counts.Length < cores)
+            {
+                var grown = new Dictionary<int, int>[cores];
+                Array.Copy(_counts, grown, _counts.Length);
+                _counts = grown;
+            }
             if (_session is not null && _cores == cores) return;
             StopNoLock();
             _cores = cores;
@@ -175,7 +183,7 @@ public sealed class CpuCoreAttributionService
     /// <summary>取上一秒每个核心的 TOP 进程及采样量，并清空计数窗口。</summary>
     public CoreAttribution[] SnapshotDetailed(int cores)
     {
-        cores = Math.Clamp(cores, 0, _counts.Length);
+        cores = Math.Clamp(cores, 0, MaxCores);
         var result = new CoreAttribution[cores];
         lock (_lock)
         {
@@ -186,7 +194,7 @@ public sealed class CpuCoreAttributionService
             }
             for (int core = 0; core < cores; core++)
             {
-                var counts = _counts[core];
+                var counts = core < _counts.Length ? _counts[core] : null;
                 if (counts is null || counts.Count == 0)
                 {
                     result[core] = new CoreAttribution(0, "空闲", 0, 0);

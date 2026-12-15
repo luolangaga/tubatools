@@ -8,7 +8,12 @@ namespace Tubatools.MinecraftLauncher.Services;
 internal static class McUnifiedDownloads
 {
     public static async Task<string> DownloadFileAsync(string displayName, string url, string destinationFolder,
-        string fileName, long size, CancellationToken ct)
+        string fileName, long size, CancellationToken ct) =>
+        await DownloadFileAsync(displayName, url, destinationFolder, fileName, size, ct, null);
+
+    /// <summary>下载单个文件并把宿主队列的实时进度（百分比 / 速度）转发给调用方。</summary>
+    public static async Task<string> DownloadFileAsync(string displayName, string url, string destinationFolder,
+        string fileName, long size, CancellationToken ct, IProgress<DownloadQueueProgress>? progress)
     {
         var item = DownloadQueueService.EnqueueMultiFile(
             displayName,
@@ -17,7 +22,7 @@ internal static class McUnifiedDownloads
             description: "我的世界启动器",
             glyph: "\uE896",
             tag: "minecraft-launcher");
-        await WaitAsync(item, ct);
+        await WaitAsync(item, ct, progress);
         return Path.Combine(destinationFolder, fileName);
     }
 
@@ -41,7 +46,8 @@ internal static class McUnifiedDownloads
         return result;
     }
 
-    private static async Task WaitAsync(DownloadItem item, CancellationToken ct)
+    private static async Task WaitAsync(DownloadItem item, CancellationToken ct,
+        IProgress<DownloadQueueProgress>? progress = null)
     {
         if (item.State == DownloadItemState.Completed) return;
         if (item.State == DownloadItemState.Failed)
@@ -51,6 +57,8 @@ internal static class McUnifiedDownloads
         var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         void OnChanged(object? sender, PropertyChangedEventArgs args)
         {
+            if (args.PropertyName == nameof(DownloadItem.Progress) && item.Progress is { } current)
+                progress?.Report(current);
             if (args.PropertyName != nameof(DownloadItem.State)) return;
             if (item.State is DownloadItemState.Completed or DownloadItemState.Failed or DownloadItemState.Cancelled)
                 completion.TrySetResult();

@@ -12,6 +12,11 @@ namespace Tubatools.MinecraftLauncher.Ui;
 internal interface IMcPage
 {
     void OnShown();
+
+    /// <summary>切到别的页签时调用；不关心生命周期的页面可以不实现。</summary>
+    void OnHidden()
+    {
+    }
 }
 
 /// <summary>
@@ -29,11 +34,14 @@ internal sealed class McLauncherView
     private readonly McLaunchLog _log;
     private readonly Grid _pageHost = new();
     private readonly Dictionary<string, FrameworkElement> _pages = new(StringComparer.Ordinal);
-    private readonly List<(string Id, Button Button, Border Fill, Border Underline, TextBlock Label, FontIcon Icon)> _nav = [];
+    private readonly List<(string Id, SelectorBarItem Item)> _nav = [];
+    private readonly SelectorBar _navBar = new() { VerticalAlignment = VerticalAlignment.Center };
+    private SelectorBarItem? _queueNavItem;
     private readonly InfoBar _notice = new() { IsOpen = false, IsClosable = true, Margin = new Thickness(12, 0, 12, 10) };
     private readonly DispatcherQueueTimer _noticeTimer;
     private readonly TextBlock _gameFolderLabel = new();
     private Button? _folderButton;
+    private Button? _accountButton;
 
     private McVersionScanResult _scan = new();
     private IReadOnlyList<JavaRuntime> _javas = [];
@@ -43,6 +51,7 @@ internal sealed class McLauncherView
     private Page? _hostPage;
     private ElementTheme _savedPageTheme;
     private Brush? _savedPageBackground;
+    private FrameworkElement? _hiddenHeader;
 
     public McLauncherView(PluginExecutionContext host)
     {
@@ -54,6 +63,9 @@ internal sealed class McLauncherView
         _settings = LauncherSettings.Load(host.Services.DataDirectory);
         _accounts = new McAccountStore(host.Services.DataDirectory);
         _log = new McLaunchLog(host.Services.DataDirectory);
+        LaunchStats = McLaunchStatsStore.Load(host.Services.DataDirectory);
+        Queue = new McInstallQueue(_dispatcher, _settings.InstallConcurrency);
+        Queue.Changed += UpdateQueueBadge;
         _scan = new McVersionScanResult { GameDirectory = _settings.GameDirectory };
         _noticeTimer = _dispatcher.CreateTimer();
         _noticeTimer.Interval = TimeSpan.FromSeconds(5);
@@ -63,13 +75,18 @@ internal sealed class McLauncherView
 
         BuildShell();
         _root.Tag = this;
-        _root.RequestedTheme = ElementTheme.Dark;
-        _palette.Apply(true);
+        _palette.Apply(_root.ActualTheme);
+        _root.ActualThemeChanged += (_, _) => _palette.Apply(_root.ActualTheme);
         _root.Loaded += OnLoaded;
         _root.Unloaded += OnUnloaded;
     }
 
-    private void ApplyDarkPageChrome()
+    /// <summary>
+    /// 让插件完全跟随宿主主题：不再强行切 Dark，否则宿主页头/背景仍是浅色，
+    /// 插件却按深色解析文字颜色，会出现白字白底的“配色崩坏”。
+    /// 同时隐藏宿主的 ToolPageHeader，避免和插件自己的品牌栏重复标题。
+    /// </summary>
+    private void ApplyPageChrome()
     {
         DependencyObject? current = _root;
         while (current is not null && current is not Page)
@@ -79,8 +96,24 @@ internal sealed class McLauncherView
         _hostPage = page;
         _savedPageTheme = page.RequestedTheme;
         _savedPageBackground = page.Background;
-        page.RequestedTheme = ElementTheme.Dark;
-        page.Background = new SolidColorBrush(McPalette.Color(0xFF, 0x0E, 0x11, 0x16));
+        page.RequestedTheme = ElementTheme.Default;
+        page.Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        _hiddenHeader = FindByTypeName(page, "ToolPageHeader");
+        if (_hiddenHeader is not null) _hiddenHeader.Visibility = Visibility.Collapsed;
+    }
+
+    private static FrameworkElement? FindByTypeName(DependencyObject root, string typeName)
+    {
+        var count = VisualTreeHelper.GetChildrenCount(root);
+        for (var index = 0; index < count; index++)
+        {
+            var child = VisualTreeHelper.GetChild(root, index);
+            if (child is FrameworkElement element && element.GetType().Name == typeName) return element;
+            var found = FindByTypeName(child, typeName);
+            if (found is not null) return found;
+        }
+
+        return null;
     }
 
     private void RestorePageChrome()
@@ -90,6 +123,11 @@ internal sealed class McLauncherView
         _hostPage = null;
         page.RequestedTheme = _savedPageTheme;
         page.Background = _savedPageBackground;
+        if (_hiddenHeader is not null)
+        {
+            _hiddenHeader.Visibility = Visibility.Visible;
+            _hiddenHeader = null;
+        }
     }
 
     public static FrameworkElement Create(PluginExecutionContext host) => new McLauncherView(host)._root;
@@ -97,8 +135,10 @@ internal sealed class McLauncherView
     public PluginExecutionContext Host => _host;
     public McPalette Palette => _palette;
     public LauncherSettings Settings => _settings;
+    public McInstallQueue Queue { get; }
     public McAccountStore Accounts => _accounts;
     public McLaunchLog Log => _log;
+    public McLaunchStatsStore LaunchStats { get; }
     public IReadOnlyList<McVersion> Versions => _scan.Versions;
     public IReadOnlyList<string> VersionProblems => _scan.Problems;
     public IReadOnlyList<JavaRuntime> Javas => _javas;
@@ -121,25 +161,7 @@ internal sealed class McLauncherView
         _root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         _root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
-        var background = new Grid { IsHitTestVisible = false };
-        background.Children.Add(new Image
-        {
-            Source = McArt.Load("panorama_blur.png"),
-            Stretch = Stretch.UniformToFill,
-            Opacity = 0.86
-        });
-        var shade = new LinearGradientBrush
-        {
-            StartPoint = new Windows.Foundation.Point(0.5, 0),
-            EndPoint = new Windows.Foundation.Point(0.5, 1)
-        };
-        shade.GradientStops.Add(new GradientStop { Color = McPalette.Color(0x66, 0x05, 0x07, 0x0B), Offset = 0 });
-        shade.GradientStops.Add(new GradientStop { Color = McPalette.Color(0x84, 0x07, 0x09, 0x0D), Offset = 0.5 });
-        shade.GradientStops.Add(new GradientStop { Color = McPalette.Color(0xB8, 0x05, 0x06, 0x09), Offset = 1 });
-        background.Children.Add(new Border { Background = shade });
-        Grid.SetRowSpan(background, 3);
-        _root.Children.Add(background);
-
+        // Fluent：根容器保持透明，让宿主窗口的 Mica /  acrylic 背景透出，不再铺游戏全景贴图。
         _root.Children.Add(BuildTitleBar());
         Grid.SetRow(_pageHost, 1);
         _root.Children.Add(_pageHost);
@@ -151,14 +173,6 @@ internal sealed class McLauncherView
     private FrameworkElement BuildTitleBar()
     {
         var root = new Grid { Height = 56 };
-        var shade = new LinearGradientBrush
-        {
-            StartPoint = new Windows.Foundation.Point(0, 0),
-            EndPoint = new Windows.Foundation.Point(0, 1)
-        };
-        shade.GradientStops.Add(new GradientStop { Color = McPalette.Color(0xB8, 0x11, 0x13, 0x18), Offset = 0 });
-        shade.GradientStops.Add(new GradientStop { Color = McPalette.Color(0x66, 0x12, 0x14, 0x19), Offset = 1 });
-        root.Children.Add(new Border { Background = shade });
         root.Children.Add(new Border
         {
             BorderBrush = _palette.CardStroke,
@@ -185,7 +199,7 @@ internal sealed class McLauncherView
             Text = "图吧我的世界启动器",
             FontSize = 15.5,
             FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(Colors.White)
+            Foreground = _palette.Text
         });
         brandText.Children.Add(new TextBlock
         {
@@ -197,97 +211,63 @@ internal sealed class McLauncherView
         brand.Children.Add(brandText);
         grid.Children.Add(brand);
 
-        var nav = new StackPanel
+        // Fluent 原生 SelectorBar 顶部导航：自带选中指示条与切换动效。
+        AddNavItem("launch", "启动", "\uE768");
+        AddNavItem("versions", "版本", "\uE8F1");
+        AddNavItem("skin", "皮肤", "\uE790");
+        AddNavItem("download", "下载", "\uE896");
+        AddNavItem("queue", "队列", "\uE8FD");
+        AddNavItem("settings", "设置", "\uE713");
+        _navBar.SelectionChanged += (_, _) =>
+        {
+            if (_navBar.SelectedItem is not SelectorBarItem selected) return;
+            var match = _nav.FirstOrDefault(entry => ReferenceEquals(entry.Item, selected));
+            if (match.Id is not null && match.Id != _page) ShowPage(match.Id);
+        };
+        Grid.SetColumn(_navBar, 1);
+        _navBar.Margin = new Thickness(8, 0, 0, 0);
+        grid.Children.Add(_navBar);
+
+        var right = new StackPanel
         {
             Orientation = Orientation.Horizontal,
-            Spacing = 4,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(16, 0, 0, 0)
+            Spacing = 8,
+            VerticalAlignment = VerticalAlignment.Center
         };
-        AddNav(nav, "launch", "\uE768", "启动");
-        AddNav(nav, "versions", "\uE8F1", "版本");
-        AddNav(nav, "download", "\uE896", "下载");
-        AddNav(nav, "settings", "\uE713", "设置");
-        Grid.SetColumn(nav, 1);
-        grid.Children.Add(nav);
+        _accountButton = McUi.Button("登录账户", _palette, height: 32, glyph: "\uE77B", fontSize: 12);
+        _accountButton.VerticalAlignment = VerticalAlignment.Center;
+        _accountButton.Click += async (_, _) => await ShowAccountDialogAsync();
+        right.Children.Add(_accountButton);
 
-        _folderButton = McUi.Button("游戏目录", _palette, height: 38, glyph: "\uE838", fontSize: 12);
+        _folderButton = McUi.Button("游戏目录", _palette, height: 32, glyph: "\uE838", fontSize: 12);
         _folderButton.VerticalAlignment = VerticalAlignment.Center;
         _folderButton.Click += (_, _) => OpenFolder(_settings.GameDirectory);
         ToolTipService.SetToolTip(_folderButton, _settings.GameDirectory);
-        Grid.SetColumn(_folderButton, 3);
-        grid.Children.Add(_folderButton);
+        right.Children.Add(_folderButton);
+        Grid.SetColumn(right, 3);
+        grid.Children.Add(right);
+        RefreshAccountButton();
 
         root.Children.Add(grid);
         return root;
     }
 
-    private void AddNav(StackPanel host, string id, string glyph, string label)
+    private void AddNavItem(string id, string label, string glyph)
     {
-        var fill = new Border
-        {
-            Background = new SolidColorBrush(Colors.Transparent),
-            CornerRadius = new CornerRadius(4)
-        };
-        var icon = new FontIcon
-        {
-            Glyph = glyph,
-            FontSize = 15,
-            Foreground = new SolidColorBrush(McPalette.Color(0xD0, 0xFF, 0xFF, 0xFF)),
-            VerticalAlignment = VerticalAlignment.Center
-        };
-        var text = new TextBlock
+        var item = new SelectorBarItem
         {
             Text = label,
-            FontSize = 13,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(McPalette.Color(0xD0, 0xFF, 0xFF, 0xFF)),
-            VerticalAlignment = VerticalAlignment.Center
+            Icon = new FontIcon { Glyph = glyph, FontSize = 14 }
         };
-        var content = new StackPanel
-        {
-            Orientation = Orientation.Horizontal,
-            Spacing = 7,
-            HorizontalAlignment = HorizontalAlignment.Center,
-            VerticalAlignment = VerticalAlignment.Center,
-            Margin = new Thickness(13, 0, 13, 0)
-        };
-        content.Children.Add(icon);
-        content.Children.Add(text);
-
-        var layout = new Grid();
-        layout.Children.Add(fill);
-        layout.Children.Add(content);
-
-        var button = new Button
-        {
-            Content = layout,
-            Height = 40,
-            Padding = new Thickness(0),
-            Background = new SolidColorBrush(Colors.Transparent),
-            BorderThickness = new Thickness(0),
-            CornerRadius = new CornerRadius(4),
-            HorizontalContentAlignment = HorizontalAlignment.Stretch,
-            VerticalAlignment = VerticalAlignment.Center,
-            UseSystemFocusVisuals = false
-        };
-        button.PointerEntered += (_, _) =>
-        {
-            if (_page != id) fill.Background = new SolidColorBrush(McPalette.Color(0x1F, 0xFF, 0xFF, 0xFF));
-        };
-        button.PointerExited += (_, _) =>
-        {
-            if (_page != id) fill.Background = new SolidColorBrush(Colors.Transparent);
-        };
-        button.Click += (_, _) => ShowPage(id);
-        host.Children.Add(button);
-        _nav.Add((id, button, fill, new Border { Visibility = Visibility.Collapsed }, text, icon));
+        _nav.Add((id, item));
+        if (id == "queue") _queueNavItem = item;
+        _navBar.Items.Add(item);
     }
 
     private async void OnLoaded(object sender, RoutedEventArgs e)
     {
-        ApplyDarkPageChrome();
-        _palette.Apply(true);
+        ApplyPageChrome();
+        _palette.Apply(_root.ActualTheme);
         if (_initialized) return;
         _initialized = true;
         ShowPage("launch");
@@ -340,6 +320,27 @@ internal sealed class McLauncherView
                     page = download.Root;
                     break;
                 }
+                case "mods":
+                {
+                    var mods = new McModsPage(this);
+                    pageObject = mods;
+                    page = mods.Root;
+                    break;
+                }
+                case "skin":
+                {
+                    var skin = new McSkinPage(this);
+                    pageObject = skin;
+                    page = skin.Root;
+                    break;
+                }
+                case "queue":
+                {
+                    var queue = new McQueuePage(this);
+                    pageObject = queue;
+                    page = queue.Root;
+                    break;
+                }
                 case "settings":
                 {
                     var settings = new McSettingsPage(this);
@@ -363,21 +364,72 @@ internal sealed class McLauncherView
             _pageHost.Children.Add(wrapper);
         }
 
+        if (_page != id && _pages.TryGetValue(_page, out var previous) && previous.Tag is IMcPage previousPage)
+            previousPage.OnHidden();
+
         _page = id;
+        // 模组管理是从启动页点开的二级页，不占用顶部导航；进入后隐藏导航条，用页面内的「返回」退出。
+        _navBar.Visibility = string.Equals(id, "mods", StringComparison.OrdinalIgnoreCase)
+            ? Visibility.Collapsed
+            : Visibility.Visible;
         foreach (var (pageId, wrapper) in _pages)
             wrapper.Visibility = pageId == id ? Visibility.Visible : Visibility.Collapsed;
-        foreach (var item in _nav)
-        {
-            var selected = item.Id == id;
-            item.Fill.Background = selected ? _palette.Accent : new SolidColorBrush(Colors.Transparent);
-            item.Label.Foreground = new SolidColorBrush(selected
-                ? Colors.White
-                : McPalette.Color(0xD0, 0xFF, 0xFF, 0xFF));
-            item.Icon.Foreground = item.Label.Foreground;
-        }
+        var target = _nav.FirstOrDefault(entry => entry.Id == id).Item;
+        if (target is not null && !ReferenceEquals(_navBar.SelectedItem, target))
+            _navBar.SelectedItem = target;
+
+        if (_pages.TryGetValue(id, out var shown))
+            McAnim.Entrance(shown, 0, 18, 300);
 
         if (_pages.TryGetValue(id, out var hostPage) && hostPage.Tag is IMcPage pageImpl)
             pageImpl.OnShown();
+    }
+
+    /// <summary>打开下载页并直接切到指定标签（game / mod / shader / resourcepack / modpack）。</summary>
+    public void ShowDownloadTab(string tab)
+    {
+        ShowPage("download");
+        if (_pages.TryGetValue("download", out var host) && host.Tag is McDownloadPage download)
+            download.ShowTab(tab);
+    }
+
+    /// <summary>从启动页直接打开模组页的诊断入口（audit = Mod 体检，crash = 崩溃诊断）。</summary>
+    public void ShowModDiagnostics(string kind)
+    {
+        ShowPage("mods");
+        if (!_pages.TryGetValue("mods", out var host) || host.Tag is not McModsPage mods) return;
+        if (string.Equals(kind, "crash", StringComparison.OrdinalIgnoreCase))
+            mods.RequestCrashDiagnostics();
+        else
+            mods.RequestAudit();
+    }
+
+    private void RefreshAccountButton()
+    {
+        if (_accountButton is null) return;
+        var account = _accounts.Selected;
+        var label = account?.Name ?? "登录账户";
+        if (_accountButton.Content is StackPanel panel)
+        {
+            foreach (var child in panel.Children.OfType<TextBlock>())
+            {
+                child.Text = label;
+                break;
+            }
+        }
+
+        ToolTipService.SetToolTip(_accountButton, account is null
+            ? "登录微软正版账户或添加离线账户"
+            : $"{account.Name}（{account.TypeLabel}），点击切换账户");
+    }
+
+    private void UpdateQueueBadge()
+    {
+        if (_queueNavItem is null) return;
+        var count = Queue.ActiveCount;
+        _queueNavItem.Text = count > 0
+            ? $"队列（{(count > 99 ? "99+" : count.ToString())}）"
+            : "队列";
     }
 
     public void SelectVersion(McVersion? version)
@@ -390,7 +442,11 @@ internal sealed class McLauncherView
 
     private void RaiseStateChanged()
     {
-        try { StateChanged?.Invoke(); }
+        try
+        {
+            RefreshAccountButton();
+            StateChanged?.Invoke();
+        }
         catch (Exception ex) { Log.Write("刷新界面失败：" + ex.Message); }
     }
     public async Task RefreshVersionsAsync(bool rescan)

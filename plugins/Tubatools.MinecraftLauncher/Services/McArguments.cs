@@ -218,6 +218,56 @@ internal static class McArguments
         ["${resolution_height}"] = context.Height.ToString(System.Globalization.CultureInfo.InvariantCulture)
     };
 
+    /// <summary>
+    /// Aikar 优化参数（https://mcflags.emc.gs，公开的最佳实践）：
+    /// 先移除版本 JSON 里冲突的 GC / 新生代调优参数，再插入整套 G1GC 调优。
+    /// </summary>
+    public static void ApplyAikarFlags(List<string> args)
+    {
+        args.RemoveAll(arg =>
+            arg.StartsWith("-Xmn", StringComparison.OrdinalIgnoreCase) ||
+            (arg.StartsWith("-XX:", StringComparison.OrdinalIgnoreCase) &&
+             (arg.Contains("GC", StringComparison.OrdinalIgnoreCase) ||
+              arg.Contains("G1", StringComparison.Ordinal) ||
+              arg.Contains("SurvivorRatio", StringComparison.Ordinal) ||
+              arg.Contains("MaxTenuringThreshold", StringComparison.Ordinal) ||
+              arg.Contains("InitiatingHeapOccupancyPercent", StringComparison.Ordinal) ||
+              arg.Contains("MaxGCPauseMillis", StringComparison.Ordinal) ||
+              arg.Contains("AlwaysPreTouch", StringComparison.Ordinal) ||
+              arg.Contains("DisableExplicitGC", StringComparison.Ordinal) ||
+              arg.Contains("UnlockExperimentalVMOptions", StringComparison.Ordinal) ||
+              arg.Contains("PerfDisableSharedMem", StringComparison.Ordinal) ||
+              arg.Contains("ParallelRefProc", StringComparison.Ordinal))));
+
+        string[] flags =
+        [
+            "-XX:+UseG1GC",
+            "-XX:+ParallelRefProcEnabled",
+            "-XX:MaxGCPauseMillis=200",
+            "-XX:+UnlockExperimentalVMOptions",
+            "-XX:+DisableExplicitGC",
+            "-XX:+AlwaysPreTouch",
+            "-XX:G1NewSizePercent=30",
+            "-XX:G1MaxNewSizePercent=40",
+            "-XX:G1HeapRegionSize=8M",
+            "-XX:G1ReservePercent=20",
+            "-XX:G1HeapWastePercent=5",
+            "-XX:G1MixedGCCountTarget=4",
+            "-XX:InitiatingHeapOccupancyPercent=15",
+            "-XX:G1MixedGCLiveThresholdPercent=90",
+            "-XX:G1RSetUpdatingPauseTimePercent=5",
+            "-XX:SurvivorRatio=32",
+            "-XX:+PerfDisableSharedMem",
+            "-XX:MaxTenuringThreshold=1",
+            "-Dusing.aikars.flags=https://mcflags.emc.gs",
+            "-Daikars.new.flags=true"
+        ];
+
+        // JVM 参数必须位于主类之前；BuildJvm 把主类放在末尾。
+        var insertAt = Math.Max(0, args.Count - 1);
+        args.InsertRange(insertAt, flags);
+    }
+
     public static List<string> SplitCommandLine(string text)
     {
         var result = new List<string>();

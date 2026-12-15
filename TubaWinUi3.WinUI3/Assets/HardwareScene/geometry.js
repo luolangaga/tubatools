@@ -32,8 +32,40 @@ export function batchStatic(parent){
  }
 }
 
-export function cylinder(parent,r,h,x,y,z,material,segments=16){
- const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,segments),material);
+// The same fold, but across nested groups: after a model is built, everything that never moves
+// collapses into one mesh per material. `skip` names the subtrees that must stay separate
+// (spinning rotors, the lid, anything held by reference), and see-through parts are left alone
+// so their draw order is unchanged.
+export function batchDeep(root,skip=new Set()){
+ root.updateMatrixWorld(true);
+ const inverse=new THREE.Matrix4().copy(root.matrixWorld).invert(),relative=new THREE.Matrix4();
+ const groups=new Map();
+ const visit=node=>{
+  for(const child of node.children){
+   if(skip.has(child))continue;
+   if(child.isMesh&&!child.isInstancedMesh&&!Array.isArray(child.material)&&!child.material.transparent&&!child.children.length){
+    if(!groups.has(child.material))groups.set(child.material,[]);
+    groups.get(child.material).push(child);
+   }else visit(child);
+  }
+ };
+ visit(root);
+ for(const [material,meshes] of groups){
+  if(meshes.length<2)continue;
+  const parts=meshes.map(mesh=>{
+   relative.multiplyMatrices(inverse,mesh.matrixWorld);
+   return (mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry.clone()).applyMatrix4(relative);
+  });
+  const geometry=mergeGeometries(parts);
+  for(const part of parts)part.dispose();
+  // Mismatched attribute sets cannot merge; those meshes simply stay as they are.
+  if(!geometry)continue;
+  for(const mesh of meshes){mesh.parent.remove(mesh);mesh.geometry.dispose();}
+  root.add(new THREE.Mesh(geometry,material));
+ }
+}
+
+export function cylinder(parent,r,h,x,y,z,material,segments=16){ const mesh=new THREE.Mesh(new THREE.CylinderGeometry(r,r,h,segments),material);
  mesh.position.set(x,y,z);parent.add(mesh);return mesh;
 }
 

@@ -4,6 +4,7 @@ using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using TubaWinUi3.Models;
 using TubaWinUi3.Pages;
 
@@ -220,6 +221,35 @@ public static class UupDumpService
 
         using var doc = await GetJsonAsync(url, ct);
         return ParseBuildsJson(doc.RootElement.GetProperty("response"));
+    }
+
+    /// <summary>
+    /// 从构建列表提取每个 Windows 11 版本号对应的最新正式版构建号（如 26H2 → 26300.9974）。
+    /// 列表按发布日期倒序，因此同版本只保留第一条；预览体验版、Server、更新包不参与。
+    /// </summary>
+    public static Dictionary<string, string> GetLatestRetailBuilds(IEnumerable<UupBuildInfo> builds)
+    {
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var build in builds)
+        {
+            if (build.Channel != "正式版") continue;
+            if (!TryParseWindows11Version(build.Title, out var version, out var buildNumber)) continue;
+            result.TryAdd(version, buildNumber);
+        }
+        return result;
+    }
+
+    internal static bool TryParseWindows11Version(string title, out string version, out string build)
+    {
+        version = "";
+        build = "";
+
+        var match = Regex.Match(title, @"Windows\s*11[^()]*?(\d{2}H\d)\s*\((\d+\.\d+)\)", RegexOptions.IgnoreCase);
+        if (!match.Success) return false;
+
+        version = match.Groups[1].Value.ToUpperInvariant();
+        build = match.Groups[2].Value;
+        return true;
     }
 
     /// <summary>获取某构建可选的语言列表。</summary>

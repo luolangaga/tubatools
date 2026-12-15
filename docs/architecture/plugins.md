@@ -1,0 +1,21 @@
+# 插件 API 与 Steam
+
+[返回开发指南](../../AGENTS.md)
+
+## 插件 API v2
+- 只保留 RegisterTool(PluginToolDefinition)；API v1 已移除，清单 apiVersion 必须为 2，SDK 程序集身份 2.0.0.0（NuGet 版本 2.3 引入 `IPluginIconService`）。
+- 内置工具入口资源珍贵，默认一个工具用自定义 XAML 包含多个相关功能，不应为每个简单按钮注册单独的内置工具。规则同步在 tuba-plugin 技能与工作区说明。
+- 插件支持 Xaml/XamlPath/CreateContent/ExecuteAsync 四选一；PluginXamlView 承载页面、事件绑定、字段操作、取消和清理。
+- 图标取工具 IconPath → 清单 icon → Glyph；包内 SVG/PNG/JPEG/BMP 经路径验证。BuiltinIconService 接入列表/页头，热更新清缓存。
+- 可选 ShowInSidebar/ShowInSettings 是同一工具的导航位置。MSIX 只关闭侧边栏展示：`NavView` 移除「插件」主入口，插件工具的 `ShowInSidebar` 项不加入侧边栏；`ShowInSettings`、内置工具索引、插件页、NuGet 安装与 AI 自动加载照常可用。服务提供插件隔离配置/资源/数据目录、工具查询调用、导航、外观、剪贴板、文件与文件夹选择；普通插件不暴露任意内部设置键写入。
+- `fullTrust`（tubatools.json，默认 false）解锁 `IPluginHostAccess`：主窗口/根视觉树/NavigationView/Frame/当前页面、UI 线程、任意页面导航、任意宿主设置读写、主题与语言事件。插件也可引用 `TubaWinUi3.dll`（`Private=false`，不打包）使用 `TubaWinUi3.Plugins.PluginHostBridge` 与宿主 public 服务。它是能力入口而非沙箱；插件本来同进程同权限。宿主升级后需按目标版本重新编译。
+- 可选 `IPluginStartup`：宿主在主窗口创建后调用 `StartupAsync`，停用/卸载时调用 `ShutdownAsync`；`IPluginStartupContext` 提供插件设置/数据目录与 fullTrust 的 `HostAccess`。主题包 `plugins/Tubatools.ClassicTheme` 用它在开机时直接改主界面。
+
+## Steam 工具箱（已迁移为插件）
+- 内置工具 `steam-toolbox` 已从主程序移除；实现位于 `plugins/Tubatools.SteamToolbox`，作为 NuGet 插件包 `Tubatools.SteamToolbox`（API v2，工具 ID 仍为 `steam-toolbox`，分类 `游戏工具`）分发。
+- 主程序不再引用 `SteamKit2`；插件自带 `SteamKit2` / `QRCoder` 及传递依赖（`protobuf-net`、`System.IO.Hashing`、`ZstdSharp`、`System.Drawing.Common`），由 `PluginManager.PluginLoadContext` 按 deps.json + 同目录回退加载（不存在的 deps 路径会被忽略并回退到入口同目录）。
+- 插件页面使用纯 C# `CreateContent`：运行时 XAML 对新式 WinUI 控件依赖宿主编译期类型表，插件包无法保证这些类型始终可用。界面必须与迁移前 `SteamToolboxPage.xaml` 一比一（SelectorBar、收藏统计/账号卡/搜索排序/多库分组卡片、挂卡页三块卡片与登录双列布局）。
+- 挂卡会话在页面关闭后继续运行；进程退出时由插件 `ProcessExit` 断开 Steam 连接。宿主侧 `MainWindow_Closed` 不再调用 `SteamIdleService.Disconnect()`。
+- 宿主/SDK 为此新增：`IPluginServices.PickFolderAsync`（与内置工具共用 `Win32Dialogs.PickFolderAsync`）与 `IPluginHost.Language`（注册期本地化工具名/说明）。
+- 测试：`SteamToolboxPluginTests` 覆盖 VDF/扫描/任务计时/在线监测/插件注册；网站加速与流量统计仍在主程序，测试保留在 `SteamToolboxTests` / `SteamTrafficTests`。
+- 打包：`dotnet pack plugins/Tubatools.SteamToolbox/Tubatools.SteamToolbox.csproj -c Release -o artifacts/plugins`；发布与安装说明见 `plugins/Tubatools.SteamToolbox/README.md`。

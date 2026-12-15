@@ -210,6 +210,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         InitCloseToTrayToggle();
         InitTrafficKeepBackgroundToggle();
         InitTabsToggle();
+        InitAiAssistantNavToggle();
         InitFastModeToggle();
         InitUpdateSection();
         InitBackdropSettings();
@@ -228,6 +229,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         InitActiveInterceptToggle();
         InitActiveInterceptNotifyModeComboBox();
         InitAutoStartToggles();
+        InitTaskMgrReplaceToggle();
         InitTelemetryToggle();
         Loaded += (_, _) => AppSettings.SettingChanged += OnInterceptSettingChanged;
         Unloaded += (_, _) => AppSettings.SettingChanged -= OnInterceptSettingChanged;
@@ -258,6 +260,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         InitHardwareStyle();
         InitAutoStartToggles();
         RefreshLogDirCard();
+        RefreshNoUacCard();
         InitAiBrowserSettings();
         _ = RefreshAiBrowserStatusAsync();
         // OnNavigatedFrom 释放了背景预览与缩略图位图，这里按当前设置重建（折叠状态不建位图）。
@@ -659,6 +662,22 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
     {
         if (_tabsInitializing) return;
         AppSettings.Set(MainWindow.TabsEnabledSettingKey, TabsToggle.IsOn);
+    }
+
+    /// <summary>菜单栏 AI 助手入口开关（默认显示）：关闭后主窗口立即隐藏侧栏/图标菜单里的入口。</summary>
+    private bool _aiAssistantNavInitializing;
+
+    private void InitAiAssistantNavToggle()
+    {
+        _aiAssistantNavInitializing = true;
+        AiAssistantNavToggle.IsOn = !AppSettings.GetBool(MainWindow.AiAssistantNavHiddenSettingKey, false);
+        _aiAssistantNavInitializing = false;
+    }
+
+    private void AiAssistantNavToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_aiAssistantNavInitializing) return;
+        AppSettings.Set(MainWindow.AiAssistantNavHiddenSettingKey, !AiAssistantNavToggle.IsOn);
     }
 
     private void InitFastModeToggle()
@@ -1496,6 +1515,64 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         AutoStartService.SetHideUi(AutoStartHideUiToggle.IsOn);
     }
 
+    private bool _taskMgrReplaceInitializing;
+
+    private void InitTaskMgrReplaceToggle()
+    {
+        _taskMgrReplaceInitializing = true;
+        try
+        {
+            var status = TaskManagerReplacementService.GetStatus();
+            TaskMgrReplaceToggle.IsOn = status.Enabled;
+            // 需要管理员权限才能写 HKLM；非管理员时开关只读，避免点了没反应。
+            TaskMgrReplaceToggle.IsEnabled = status.IsElevated;
+            UpdateTaskMgrReplaceStatus(status);
+        }
+        finally
+        {
+            _taskMgrReplaceInitializing = false;
+        }
+    }
+
+    private void TaskMgrReplaceToggle_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_taskMgrReplaceInitializing) return;
+
+        TaskMgrReplaceToggle.IsEnabled = false;
+        try
+        {
+            if (TaskMgrReplaceToggle.IsOn) TaskManagerReplacementService.Enable();
+            else TaskManagerReplacementService.Disable();
+        }
+        catch (Exception ex)
+        {
+            TaskMgrReplaceStatusText.Text = "操作失败：" + ex.Message;
+            // 回滚到实际状态，避免开关显示与注册表不一致。
+            _taskMgrReplaceInitializing = true;
+            TaskMgrReplaceToggle.IsOn = TaskManagerReplacementService.GetStatus().Enabled;
+            _taskMgrReplaceInitializing = false;
+            return;
+        }
+        finally
+        {
+            TaskMgrReplaceToggle.IsEnabled = TaskManagerReplacementService.IsElevated;
+        }
+
+        UpdateTaskMgrReplaceStatus(TaskManagerReplacementService.GetStatus());
+    }
+
+    private void UpdateTaskMgrReplaceStatus(TaskManagerReplacementStatus status)
+    {
+        if (!status.IsElevated)
+            TaskMgrReplaceStatusText.Text = "需要管理员权限";
+        else if (status.Enabled)
+            TaskMgrReplaceStatusText.Text = "已接管 · 劫持后直达详细信息窗口";
+        else if (status.ReplacedByOther)
+            TaskMgrReplaceStatusText.Text = "当前由其他程序接管";
+        else
+            TaskMgrReplaceStatusText.Text = "未接管";
+    }
+
     private void InitTelemetryToggle()
     {        _telemetryInitializing = true;
         TelemetryToggle.IsOn = AppSettings.GetBool(TelemetryService.SettingKey, true);
@@ -2068,8 +2145,6 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
 
     private async void FeedbackButton_Click(object sender, RoutedEventArgs e)
     {
-        const string repoIssuesUrl = "https://github.com/luolangaga/tubatool/issues/new";
-
         var descriptionBox = new TextBox
         {
             PlaceholderText = LocalizationService.L("Settings_FeedbackDescPlaceholder", "请描述您的问题或建议..."),
@@ -2115,6 +2190,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
             var steps = stepsBox.Text.Trim();
             if (string.IsNullOrEmpty(steps))
             {
+                dialog.Content = null;
                 var warn = new TubaWinUi3.Controls.FluentContentDialog
                 {
                     Title = LocalizationService.L("Settings_FeedbackStepsRequiredTitle", "请填写复现步骤"),
@@ -2135,7 +2211,8 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
                 descSection +
                 "## " + LocalizationService.L("Settings_FeedbackIssueStepsSection", "复现步骤") + "\n\n" + steps + "\n\n" +
                 "## " + LocalizationService.L("Settings_FeedbackIssueSystemSection", "系统信息") + "\n\n```\n" + GetSystemInfoForFeedback() + "\n```\n");
-            var url = $"{repoIssuesUrl}?title=[{Uri.EscapeDataString(LocalizationService.L("Settings_FeedbackIssueTitle", "反馈"))}]+&body={body}";
+            var url = IssueFeedback.Url(LocalizationService.L("Settings_FeedbackIssueTitle", "反馈"),
+                string.IsNullOrEmpty(description) ? steps : description, body);
             await global::Windows.System.Launcher.LaunchUriAsync(new Uri(url));
             return;
         }
@@ -2198,6 +2275,73 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
     }
 
     // ===== 日志目录（issue #165：崩溃/启动日志可自定义位置 + 一键打开）=====
+
+    // ===== 免 UAC 启动（计划任务托管最高权限实例）=====
+
+    private async void RefreshNoUacCard()
+    {
+        // MSIX 包内不提权启动，计划任务方案不适用：整卡隐藏。
+        if (RuntimeHelper.IsPackagedContext)
+        {
+            SettingsNoUacCard.Visibility = Visibility.Collapsed;
+            return;
+        }
+        SettingsNoUacCard.Visibility = Visibility.Visible;
+        try
+        {
+            bool registered = await Task.Run(ScheduledElevation.IsTaskRegistered);
+            NoUacStatusText.Text = registered
+                ? LocalizationService.L("Settings_NoUac_On", "已启用：计划任务 TubaWinUi3_Elevated")
+                : LocalizationService.L("Settings_NoUac_Off", "未启用：每次提权启动都会弹出 UAC");
+            NoUacButton.Content = registered
+                ? LocalizationService.L("Settings_NoUac_Disable", "关闭")
+                : LocalizationService.L("Settings_NoUac_Enable", "启用");
+        }
+        catch
+        {
+        }
+    }
+
+    private async void NoUacButton_Click(object sender, RoutedEventArgs e)
+    {
+        NoUacButton.IsEnabled = false;
+        bool registered = await Task.Run(ScheduledElevation.IsTaskRegistered);
+        if (registered)
+        {
+            if (LaunchElevation.IsRunningAsAdmin())
+            {
+                await Task.Run(ScheduledElevation.Unregister);
+                NoUacButton.IsEnabled = true;
+                RefreshNoUacCard();
+                return;
+            }
+            var (ok, detail) = await Task.Run(() =>
+            {
+                bool success = App.TryRelaunchElevated([ScheduledElevation.UnregisterArg], out var message);
+                return (success, message);
+            });
+            if (ok) { App.RequestExit(); return; }
+            NoUacStatusText.Text = detail;
+            NoUacButton.IsEnabled = true;
+            return;
+        }
+
+        if (LaunchElevation.IsRunningAsAdmin())
+        {
+            await Task.Run(ScheduledElevation.Register);
+            NoUacButton.IsEnabled = true;
+            RefreshNoUacCard();
+            return;
+        }
+        var (ok2, detail2) = await Task.Run(() =>
+        {
+            bool success = App.TryRelaunchElevated([ScheduledElevation.RegisterArg], out var message);
+            return (success, message);
+        });
+        if (ok2) { App.RequestExit(); return; }
+        NoUacStatusText.Text = detail2;
+        NoUacButton.IsEnabled = true;
+    }
 
     private void RefreshLogDirCard()
     {

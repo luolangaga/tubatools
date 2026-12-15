@@ -3,7 +3,7 @@
   "assembly": "plugin/Tubatools.MinecraftLauncher.dll",
   "entryType": "Tubatools.MinecraftLauncher.MinecraftLauncherPlugin",
   "name": "我的世界启动器",
-  "description": "现代 Minecraft 风格：一键安装原版/Fabric/Quilt/Forge/NeoForge，Modrinth 模组、光影与资源包一键下载，微软正版与离线账户",
+  "description": "WinUI3 Fluent 界面的 Minecraft 启动器：一键安装原版/Fabric/Quilt/Forge/NeoForge，Modrinth 模组/光影/资源包/整合包（安装前依赖确认、多任务下载队列、断点续传、资源详情页与简介一键翻译），实例独立设置与内存优化；模组管理支持按实例读取元数据、启用/禁用、拖拽与批量导入、删除、Modrinth SHA-1 更新检查与一键更新、离线 Mod 体检（缺前置一键补装）、崩溃诊断、启用方案快照、整合包导出；启动前检查与耗时统计；实例复制/重命名/删除；微软正版与离线账户，内置皮肤工坊（导入皮肤、2D 像素绘制、3D 预览和直接在模型上涂色）",
   "author": "图吧工具箱",
   "website": "https://github.com/luolangaga/tubawinui3",
   "icon": "assets/icon.svg"

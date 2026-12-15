@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="TubaWinUi3.TaskManagerWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid x:Name="RootGrid" Background="Transparent">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="48" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="F5" Invoked="RefreshAccelerator_Invoked" />
+        </Grid.KeyboardAccelerators>
+
+        <!-- Windows 11 原生窗体：内容延伸到标题栏，Mica 直接铺满，不再用传统菜单栏 -->
+        <Grid x:Name="TitleBarRoot" Grid.Row="0" Height="48" Background="Transparent"
+              Padding="8,0,148,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+
+            <Button x:Name="NavToggleButton" Width="40" Height="40" Padding="0"
+                    Background="Transparent" BorderThickness="0"
+                    VerticalAlignment="Center" Click="TogglePane_Click"
+                    AutomationProperties.Name="展开或收起导航"
+                    ToolTipService.ToolTip="展开 / 收起导航栏">
+                <FontIcon Glyph="&#xE700;" FontSize="16" />
+            </Button>
+
+            <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8"
+                        VerticalAlignment="Center" IsHitTestVisible="False">
+                <TextBlock Text="任务管理器" FontSize="13" FontWeight="SemiBold" />
+                <TextBlock x:Name="BrandSubtitle" Text="详细信息" FontSize="12" Opacity=".62" Margin="0,1,0,0" />
+            </StackPanel>
+
+            <!-- 只有这块空白区域作为拖动区，左右按钮保持可点击 -->
+            <Border x:Name="TitleBarDragRegion" Grid.Column="2" Background="Transparent" Height="48" />
+
+            <Button x:Name="MoreButton" Grid.Column="3" Width="40" Height="40" Padding="0"
+                    Background="Transparent" BorderThickness="0"
+                    VerticalAlignment="Center" AutomationProperties.Name="更多选项"
+                    ToolTipService.ToolTip="更多选项">
+                <FontIcon Glyph="&#xE712;" FontSize="16" />
+                <Button.Flyout>
+                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                        <MenuFlyoutItem x:Name="MenuRefreshItem" Text="刷新全部    F5" Click="MenuRefresh_Click">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE72C;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem x:Name="MenuExportItem" Text="导出硬件报告" Click="MenuExport_Click">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xEDE1;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutSubItem x:Name="MenuModeSubItem" Text="切换到">
+                            <MenuFlyoutItem x:Name="MenuModeProcesses" Text="进程" Tag="Processes" Click="MenuMode_Click" />
+                            <MenuFlyoutItem x:Name="MenuModePerformance" Text="性能" Tag="Performance" Click="MenuMode_Click" />
+                            <MenuFlyoutItem x:Name="MenuModeCoreAnalysis" Text="核心分析" Tag="CoreAnalysis" Click="MenuMode_Click" />
+                            <MenuFlyoutItem x:Name="MenuModeNetwork" Text="网络详情" Tag="Network" Click="MenuMode_Click" />
+                            <MenuFlyoutSeparator />
+                            <MenuFlyoutItem x:Name="MenuModeStartup" Text="启动项" Tag="Startup" Click="MenuMode_Click" />
+                            <MenuFlyoutItem x:Name="MenuModeUsers" Text="用户" Tag="Users" Click="MenuMode_Click" />
+                            <MenuFlyoutItem x:Name="MenuModeServices" Text="服务" Tag="Services" Click="MenuMode_Click" />
+                            <MenuFlyoutItem x:Name="MenuModeParams" Text="硬件参数" Tag="Params" Click="MenuMode_Click" />
+                            <MenuFlyoutItem x:Name="MenuModeMonitor" Text="游戏监控" Tag="Monitor" Click="MenuMode_Click" />
+                        </MenuFlyoutSubItem>
+                        <MenuFlyoutSeparator />
+                        <MenuFlyoutItem x:Name="MenuSettingsItem" Text="设置" Tag="Settings" Click="MenuMode_Click">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE713;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem x:Name="MenuAboutItem" Text="关于任务管理器" Click="MenuAbout_Click">
+                            <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE946;" /></MenuFlyoutItem.Icon>
+                        </MenuFlyoutItem>
+                        <MenuFlyoutItem x:Name="MenuExitItem" Text="退出" Click="MenuExit_Click" />
+                    </MenuFlyout>
+                </Button.Flyout>
+            </Button>
+        </Grid>
+
+        <Frame x:Name="ContentFrame" Grid.Row="1">
+            <Frame.ContentTransitions>
+                <TransitionCollection>
+                    <NavigationThemeTransition />
+                </TransitionCollection>
+            </Frame.ContentTransitions>
+        </Frame>
+    </Grid>
+</Window>

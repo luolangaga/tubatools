@@ -41,7 +41,21 @@ public sealed class BuiltinToolWindow
     private BuiltinToolWindow(Type pageType, object? parameter, string title)
     {
         _window = new Window();
+        // 任务管理器页要按「独立窗口」预置导航栏样式（Left 常驻展开），必须在 XAML 构造前告诉页面，
+        // 否则页面 Loaded 时再改 PaneDisplayMode，NavigationView 已按折叠布局算过一次，内容会被导航栏盖住。
+        if (pageType == typeof(HardwareDetailPage)) HardwareDetailPage.CreateForDetachedWindow = true;
         _frame = new Frame { CacheSize = 10 };
+        // 页面 XAML 解析失败时 Frame 只会留一片空白，把失败原因落盘便于排查。
+        _frame.NavigationFailed += (_, e) =>
+        {
+            try
+            {
+                System.IO.File.AppendAllText(
+                    System.IO.Path.Combine(AppContext.BaseDirectory, "nav-failed.txt"),
+                    $"{DateTime.Now:HH:mm:ss} {e.SourcePageType?.Name}: {e.Exception}{Environment.NewLine}");
+            }
+            catch { }
+        };
         // 与其它独立窗口一致：跟随应用主题设置（跟随系统时为 Default）
         _frame.RequestedTheme = ThemeService.CurrentElementTheme;
         _frame.Navigate(pageType, parameter, new DrillInNavigationTransitionInfo());
@@ -63,31 +77,43 @@ public sealed class BuiltinToolWindow
         BuiltinWindowHelper.ApplyTitleBarTheme(_window);
     }
 
-    public static void Show(Type pageType, object? parameter, string title)
+    public static BuiltinToolWindow Show(Type pageType, object? parameter, string title)
     {
         var instance = new BuiltinToolWindow(pageType, parameter, title);
         instance._window.Activate();
         ActiveWindow = instance;
+        return instance;
     }
+
+    /// <summary>宿主窗口（接管启动要在关闭时退出进程，需要订阅 Closed）。</summary>
+    public Window HostWindow => _window;
+
+    /// <summary>窗口已关闭（清理完成后触发）。</summary>
+    public event Action? WindowClosed;
 
     /// <summary>
     /// 查出承载指定页面的内置工具窗口（文件/文件夹选择器需要宿主窗口句柄时使用，
     /// 找不到时调用方自行回退到主窗口）。
     /// </summary>
-    public static Window? FindHostingWindow(FrameworkElement? page)
+    public static Window? FindHostingWindow(FrameworkElement? page) => FindInstance(page)?.HostWindow;
+
+    /// <summary>查出承载指定页面的内置工具窗口实例（需要订阅窗口关闭时使用）。</summary>
+    public static BuiltinToolWindow? FindInstance(FrameworkElement? page)
     {
         if (page is null) return null;
         foreach (var instance in _openWindows)
-            if (ReferenceEquals(instance._frame.Content, page)) return instance._window;
+            if (ReferenceEquals(instance._frame.Content, page)) return instance;
         return null;
     }
 
     /// <summary>
     /// 判断元素是否运行在内置工具独立窗口（BuiltinToolWindow）而非主窗口 NavFrame 中。
-    /// WinUI 3 中每个 Window 拥有独立的 XamlRoot 实例，比较 XamlRoot 即可区分宿主。
+    /// 优先按「是否被 BuiltinToolWindow 的 Frame 托管」判定：接管启动时主窗口刻意不显示，
+    /// <c>App.MainWindow.Content.XamlRoot</c> 可能为空，只比较 XamlRoot 会把独立窗口误判成内嵌页。
     /// </summary>
     public static bool IsInToolWindow(FrameworkElement element)
     {
+        if (FindHostingWindow(element) is not null) return true;
         var root = element.XamlRoot;
         var mainRoot = App.MainWindow?.Content?.XamlRoot;
         return root is not null && mainRoot is not null && !ReferenceEquals(root, mainRoot);
@@ -121,5 +147,6 @@ public sealed class BuiltinToolWindow
         if (ActiveWindow == this)
             ActiveWindow = _openWindows.LastOrDefault(w => w != this);
         _openWindows.Remove(this);
+        WindowClosed?.Invoke();
     }
 }
