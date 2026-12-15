@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <!-- Full file is too large for single API call; see artifacts -->
+  <data name="App_Title" xml:space="preserve">
+    <value>圖吧工具箱CE</value>
+  </data>
+</root>
