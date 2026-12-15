@@ -1,0 +1,142 @@
+[
+  {
+    "name": "状态: 待确认",
+    "color": "FBCA04",
+    "description": "待确认"
+  },
+  {
+    "name": "状态: 已复现",
+    "color": "FBCA04",
+    "description": "已复现"
+  },
+  {
+    "name": "状态: 处理中",
+    "color": "FBCA04",
+    "description": "处理中"
+  },
+  {
+    "name": "状态: 待验证",
+    "color": "FBCA04",
+    "description": "待验证"
+  },
+  {
+    "name": "状态: 等待反馈",
+    "color": "FBCA04",
+    "description": "等待反馈"
+  },
+  {
+    "name": "模块: 启动",
+    "color": "C5DEF5",
+    "description": "启动相关问题"
+  },
+  {
+    "name": "模块: 安装更新",
+    "color": "C5DEF5",
+    "description": "安装更新相关问题"
+  },
+  {
+    "name": "模块: 界面",
+    "color": "C5DEF5",
+    "description": "界面相关问题"
+  },
+  {
+    "name": "模块: 性能",
+    "color": "C5DEF5",
+    "description": "性能相关问题"
+  },
+  {
+    "name": "模块: 插件",
+    "color": "C5DEF5",
+    "description": "插件相关问题"
+  },
+  {
+    "name": "模块: 第三方工具",
+    "color": "C5DEF5",
+    "description": "第三方工具相关问题"
+  },
+  {
+    "name": "模块: 天梯图",
+    "color": "C5DEF5",
+    "description": "天梯图相关问题"
+  },
+  {
+    "name": "模块: 性能测试",
+    "color": "C5DEF5",
+    "description": "性能测试相关问题"
+  },
+  {
+    "name": "模块: 反馈",
+    "color": "C5DEF5",
+    "description": "反馈相关问题"
+  },
+  {
+    "name": "模块: 硬件信息",
+    "color": "C5DEF5",
+    "description": "硬件信息相关问题"
+  },
+  {
+    "name": "模块: 游戏监控",
+    "color": "C5DEF5",
+    "description": "游戏监控相关问题"
+  },
+  {
+    "name": "模块: AI",
+    "color": "C5DEF5",
+    "description": "AI相关问题"
+  },
+  {
+    "name": "平台: Windows 10",
+    "color": "BFDADC",
+    "description": "Windows 10"
+  },
+  {
+    "name": "平台: Windows 11",
+    "color": "BFDADC",
+    "description": "Windows 11"
+  },
+  {
+    "name": "平台: ARM64",
+    "color": "BFDADC",
+    "description": "ARM64"
+  },
+  {
+    "name": "平台: MSIX",
+    "color": "BFDADC",
+    "description": "MSIX"
+  },
+  {
+    "name": "优先级: P0",
+    "color": "B60205",
+    "description": "阻断发布"
+  },
+  {
+    "name": "优先级: P1",
+    "color": "D93F0B",
+    "description": "高影响"
+  },
+  {
+    "name": "优先级: P2",
+    "color": "FBCA04",
+    "description": "常规"
+  },
+  {
+    "name": "优先级: P3",
+    "color": "C2E0C6",
+    "description": "低影响"
+  },
+  {
+    "name": "recognition-feedback",
+    "color": "D4C5F9",
+    "description": "软件识别纠错"
+  },
+  {
+    "name": "反馈",
+    "color": "E4E669",
+    "description": "来自应用内的反馈，待确定类型"
+  },
+  {
+    "name": "重构",
+    "color": "5319E7",
+    "description": "内部结构调整"
+  }
+]

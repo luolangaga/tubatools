@@ -2145,8 +2145,6 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
 
     private async void FeedbackButton_Click(object sender, RoutedEventArgs e)
     {
-        const string repoIssuesUrl = "https://github.com/luolangaga/tubatool/issues/new";
-
         var descriptionBox = new TextBox
         {
             PlaceholderText = LocalizationService.L("Settings_FeedbackDescPlaceholder", "请描述您的问题或建议..."),
@@ -2192,6 +2190,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
             var steps = stepsBox.Text.Trim();
             if (string.IsNullOrEmpty(steps))
             {
+                dialog.Content = null;
                 var warn = new TubaWinUi3.Controls.FluentContentDialog
                 {
                     Title = LocalizationService.L("Settings_FeedbackStepsRequiredTitle", "请填写复现步骤"),
@@ -2212,7 +2211,8 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
                 descSection +
                 "## " + LocalizationService.L("Settings_FeedbackIssueStepsSection", "复现步骤") + "\n\n" + steps + "\n\n" +
                 "## " + LocalizationService.L("Settings_FeedbackIssueSystemSection", "系统信息") + "\n\n```\n" + GetSystemInfoForFeedback() + "\n```\n");
-            var url = $"{repoIssuesUrl}?title=[{Uri.EscapeDataString(LocalizationService.L("Settings_FeedbackIssueTitle", "反馈"))}]+&body={body}";
+            var url = IssueFeedback.Url(LocalizationService.L("Settings_FeedbackIssueTitle", "反馈"),
+                string.IsNullOrEmpty(description) ? steps : description, body);
             await global::Windows.System.Launcher.LaunchUriAsync(new Uri(url));
             return;
         }

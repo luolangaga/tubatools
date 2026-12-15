@@ -1,13 +1,14 @@
 name: 功能建议
 description: 提出新功能、新工具收录或改进建议
-title: "[建议] 简述建议"
-labels: [enhancement]
+labels: [enhancement, "状态: 待确认"]
 body:
   - type: markdown
     attributes:
       value: |
+        请用「模块 + 具体问题或需求」作标题，一帖一事。提交前请遮盖用户名、序列号和密钥。
+
         ## 提交前请检查
-        - 请先搜索 [已有 Issues](https://github.com/luolangaga/tubatool/issues) 是否已有相同建议
+        - 请先搜索 [已有 Issues](https://github.com/luolangaga/tubatools/issues) 是否已有相同建议
         - 想提交新的第三方工具？推荐直接在软件内「社区 → 提交工具」一键提交，无需写代码
 
   - type: textarea

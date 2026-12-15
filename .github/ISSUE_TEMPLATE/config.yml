@@ -6,6 +6,6 @@ contact_links:
   - name: 社区工具提交（无需代码）
     url: https://tubawinui3.cn/guide/contribute-tools
     about: 想收录新的第三方工具？在软件内「社区 → 提交工具」一键提交即可
-  - name: 交流群
-    url: https://github.com/luolangaga/tubatool/issues
-    about: 欢迎加入 QQ 群 485079194 交流讨论（群号见 README）
+  - name: 社区讨论与使用求助
+    url: https://github.com/luolangaga/tubatools/discussions
+    about: 使用问题、功能投票、插件分享和测试体验请前往讨论区

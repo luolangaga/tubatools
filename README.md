@@ -85,6 +85,8 @@
 
 ## 文档导航
 
+[社区指南](docs/community.md) · [使用求助与讨论](https://github.com/luolangaga/tubatools/discussions) · [提交问题](https://github.com/luolangaga/tubatools/issues/new/choose)
+
 | 文档 | 内容 |
 |:-----|:-----|
 | [功能详解](guide/features.md) | AI 助手、硬件检测与性能、游戏、系统优化、网络、格式转换、实用工具 |

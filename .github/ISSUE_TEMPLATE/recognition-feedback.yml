@@ -1,11 +1,12 @@
 name: 识别反馈
 description: 使用「识别反馈」功能从软件内提交的误报/漏报反馈（应用内"识别反馈"按钮会带此模板）
-title: "[识别反馈] 类型 - 软件名称"
-labels: [recognition-feedback]
+labels: [recognition-feedback, "状态: 待确认"]
 body:
   - type: markdown
     attributes:
       value: |
+        请用「模块 + 具体问题或需求」作标题，一帖一事。提交前请遮盖用户名、序列号和密钥。
+
         ## 识别反馈
 
         本模板由软件内「识别反馈」功能自动带出，请补充以下信息以便核查。

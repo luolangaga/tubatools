@@ -44,7 +44,7 @@
             HorizontalAlignment="Left"
             Content="AtomGit" />
           <WinHyperlinkButton
-            NavigateUri="https://github.com/luolangaga/tubatool/issues/new/choose"
+            NavigateUri="https://github.com/luolangaga/tubatools/issues/new/choose"
             TargetName="_blank"
             HorizontalAlignment="Left"
             :Content="t('home.support.feedback')" />

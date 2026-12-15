@@ -167,7 +167,7 @@
 10.3 本协议构成您与我们之间关于本软件使用的完整协议，取代之前的所有口头或书面沟通。
 
 10.4 如有任何疑问，请通过以下方式联系我们：
-  - GitHub Issues：https://github.com/luolangaga/tubatool/issues
+  - GitHub Issues：https://github.com/luolangaga/tubatools/issues
   - 官方网站：https://tubawinui3.cn
 
 

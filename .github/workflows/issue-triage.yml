@@ -1,0 +1,27 @@
+name: Issue 分类
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  issues: write
+
+jobs:
+  triage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const { number, title, labels } = context.payload.issue
+            const names = labels.map(label => label.name)
+            const add = []
+            if (!names.some(name => name.startsWith('状态: '))) add.push('状态: 待确认')
+            if (!names.some(name => ['bug', 'enhancement', 'recognition-feedback', 'question'].includes(name))) {
+              if (/^\[bug\]/i.test(title)) add.push('bug')
+              else if (/^\[建议\]/.test(title)) add.push('enhancement')
+              else if (/^\[(反馈|feedback)\]/i.test(title)) add.push('反馈')
+            }
+            if (add.length) await github.rest.issues.addLabels({
+              ...context.repo, issue_number: number, labels: add
+            })

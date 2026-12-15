@@ -154,3 +154,12 @@ _start.png
 navcrop.png
 screen-*.png
 tools.index.generated.json
+
+# Local diagnostics and release previews
+/artifacts/
+/.skin-verify/
+/.scene-build/
+/TubaWinUi3.Tests/.skin-verify/
+/website-winui3/.build-verify/
+/TubaWinUi3_Remote_*.apk
+/TubaWinUi3.WinUI3/Tools/**/_furmark_log_b_*.txt
