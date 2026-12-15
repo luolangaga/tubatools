@@ -18,18 +18,18 @@ jobs:
       - uses: actions/setup-android@v4
 
       - name: 构建 Debug APK 并运行单元测试
-        working-directory: android-tuba-installer
+        working-directory: mobile/android-tuba-installer
         run: ./gradlew --no-daemon assembleDebug test
 
       - name: 上传 APK
         uses: actions/upload-artifact@v4
         with:
           name: tuba-installer-apk
-          path: android-tuba-installer/app/build/outputs/apk/debug/app-debug.apk
+          path: mobile/android-tuba-installer/app/build/outputs/apk/debug/app-debug.apk
 
       - name: 上传单元测试报告
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-report
-          path: android-tuba-installer/app/build/reports/tests/testDebugUnitTest/
+          path: mobile/android-tuba-installer/app/build/reports/tests/testDebugUnitTest/

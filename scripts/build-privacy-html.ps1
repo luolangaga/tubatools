@@ -16,7 +16,7 @@
 #>
 [CmdletBinding()]
 param(
-    [string]$Source = (Join-Path $PSScriptRoot '..\PrivacyPolicy.txt'),
+    [string]$Source = (Join-Path $PSScriptRoot '..\docs\legal\PrivacyPolicy.txt'),
     [string]$Output = (Join-Path $PSScriptRoot '..\docs\privacy-policy.html'),
     [switch]$Check
 )

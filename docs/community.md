@@ -1,6 +1,6 @@
 # 图吧工具箱 CE 社区指南
 
-在 [Discussions](https://github.com/luolangaga/tubatools/discussions) 搜索关键词。有相同问题时可以直接回复，附上你的版本和测试结果。能稳定复现的故障请[提交 Issue](https://github.com/luolangaga/tubatools/issues/new/choose)。涉及安全漏洞请按[安全政策](../SECURITY.md)私下报告。
+在 [Discussions](https://github.com/luolangaga/tubatools/discussions) 搜索关键词。有相同问题时可以直接回复，附上你的版本和测试结果。能稳定复现的故障请[提交 Issue](https://github.com/luolangaga/tubatools/issues/new/choose)。涉及安全漏洞请按[安全政策](../.github/SECURITY.md)私下报告。
 
 ## 去哪里发帖
 

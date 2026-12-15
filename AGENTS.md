@@ -2,6 +2,8 @@
 
 主程序使用 WinUI 3、Windows App SDK 和 .NET 10。修改模块前先读下表对应的约束和回归测试。文档中的源码路径以仓库根目录为准。
 
+[仓库目录索引](docs/README.md) · [构建脚本](scripts/) · [打包资源](packaging/) · [贡献指南](.github/CONTRIBUTING.md)
+
 ## 常用命令
 
 ```powershell

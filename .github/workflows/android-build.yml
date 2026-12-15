@@ -26,21 +26,21 @@ jobs:
       - uses: android-actions/setup-android@v4
 
       - name: 构建 Debug APK 并运行单元测试
-        working-directory: android-tuba-installer
+        working-directory: mobile/android-tuba-installer
         run: ./gradlew --no-daemon assembleDebug test
 
       - name: 上传 APK
         uses: actions/upload-artifact@v4
         with:
           name: tuba-installer-apk
-          path: android-tuba-installer/app/build/outputs/apk/debug/app-debug.apk
+          path: mobile/android-tuba-installer/app/build/outputs/apk/debug/app-debug.apk
 
       - name: 上传 APK 到 Release
         if: inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag }}
-        working-directory: android-tuba-installer
+        working-directory: mobile/android-tuba-installer
         run: |
           VERSION=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d'"' -f2)
           cp app/build/outputs/apk/debug/app-debug.apk "../TubaWinUi3_Installer_${VERSION}.apk"
@@ -51,7 +51,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: unit-test-report
-          path: android-tuba-installer/app/build/reports/tests/testDebugUnitTest/
+          path: mobile/android-tuba-installer/app/build/reports/tests/testDebugUnitTest/
 
   build-remote-apk:
     runs-on: ubuntu-latest
@@ -68,21 +68,21 @@ jobs:
       - uses: android-actions/setup-android@v4
 
       - name: 构建「手机助手」Debug APK 并运行单元测试
-        working-directory: android-tuba-remote
+        working-directory: mobile/android-tuba-remote
         run: ./gradlew --no-daemon assembleDebug test
 
       - name: 上传 APK
         uses: actions/upload-artifact@v4
         with:
           name: tuba-remote-apk
-          path: android-tuba-remote/app/build/outputs/apk/debug/app-debug.apk
+          path: mobile/android-tuba-remote/app/build/outputs/apk/debug/app-debug.apk
 
       - name: 上传 APK 到 Release
         if: inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RELEASE_TAG: ${{ inputs.release_tag }}
-        working-directory: android-tuba-remote
+        working-directory: mobile/android-tuba-remote
         run: |
           VERSION=$(grep -o 'versionName = "[^"]*"' app/build.gradle.kts | cut -d'"' -f2)
           cp app/build/outputs/apk/debug/app-debug.apk "../TubaWinUi3_Remote_${VERSION}.apk"

@@ -133,7 +133,7 @@ jobs:
           $tuiCsproj = $tuiCsproj -replace '<Version>[^<]*</Version>', "<Version>$ver</Version>"
           Set-Content -LiteralPath 'TubaWinUi3.Tui/TubaWinUi3.Tui.csproj' -Value $tuiCsproj -NoNewline
 
-          foreach ($iss in @('installer.iss', 'installer-x64.iss', 'installer-x86.iss', 'installer-arm64.iss')) {
+          foreach ($iss in @('packaging/inno/installer.iss', 'packaging/inno/installer-x64.iss', 'packaging/inno/installer-x86.iss', 'packaging/inno/installer-arm64.iss')) {
             if (Test-Path -LiteralPath $iss) {
               $content = Get-Content -LiteralPath $iss -Raw
               $content = $content -replace '#define MyAppVersion "[^"]*"', "#define MyAppVersion ""$ver"""
@@ -231,12 +231,12 @@ jobs:
       - name: Trim WinUI MUI language resources
         shell: pwsh
         run: |
-          ./build-trim-publish.ps1 -Root "publish_${{ matrix.arch }}", "publish_${{ matrix.arch }}_installer"
+          ./scripts/build-trim-publish.ps1 -Root "publish_${{ matrix.arch }}", "publish_${{ matrix.arch }}_installer"
 
       - name: Prune architecture-specific tools
         shell: pwsh
         run: |
-          ./build-prune-tools.ps1 -Root "publish_${{ matrix.arch }}", "publish_${{ matrix.arch }}_installer" -Arch "${{ matrix.arch }}"
+          ./scripts/build-prune-tools.ps1 -Root "publish_${{ matrix.arch }}", "publish_${{ matrix.arch }}_installer" -Arch "${{ matrix.arch }}"
 
       - name: Verify WinUI XAML runtime in publish outputs
         shell: pwsh
@@ -291,7 +291,7 @@ jobs:
       - name: Build Inno Setup installer
         uses: Minionguyjpro/Inno-Setup-Action@v1.2.5
         with:
-          path: installer-${{ matrix.arch }}.iss
+          path: packaging/inno/installer-${{ matrix.arch }}.iss
 
       - name: Create portable zip (src/ layout with launcher)
         shell: pwsh
@@ -305,7 +305,7 @@ jobs:
 
           Get-ChildItem -LiteralPath $publishDir | Where-Object { $_.Extension -ne '.pdb' -and $_.Name -ne '.installed' } | Move-Item -Destination $srcDir -Force
 
-          Copy-Item -LiteralPath "Launcher\bin\图吧工具箱WinUI3_${{ matrix.arch }}.exe" -Destination (Join-Path $stagingDir '图吧工具箱WinUI3.exe') -Force
+          Copy-Item -LiteralPath "packaging\Launcher\bin\图吧工具箱WinUI3_${{ matrix.arch }}.exe" -Destination (Join-Path $stagingDir '图吧工具箱WinUI3.exe') -Force
 
           $tuiExe = "publish_tui_${{ matrix.arch }}/图吧工具箱TUI兼容版.exe"
           Copy-Item -LiteralPath $tuiExe -Destination (Join-Path $stagingDir '图吧工具箱TUI兼容版.exe') -Force
@@ -355,13 +355,13 @@ jobs:
         if: matrix.arch == 'x64'
         shell: pwsh
         run: |
-          ./build-trim-publish.ps1 -Root "publish_x64_lite"
+          ./scripts/build-trim-publish.ps1 -Root "publish_x64_lite"
 
       - name: Prune architecture-specific tools (lite)
         if: matrix.arch == 'x64'
         shell: pwsh
         run: |
-          ./build-prune-tools.ps1 -Root "publish_x64_lite" -Arch x64
+          ./scripts/build-prune-tools.ps1 -Root "publish_x64_lite" -Arch x64
 
       - name: Create lite portable zip (bundled essential tools, with marker, x64 only)
         if: matrix.arch == 'x64'
@@ -378,7 +378,7 @@ jobs:
 
           New-Item -ItemType File -Path (Join-Path $srcDir '.lite_build') -Force | Out-Null
 
-          Copy-Item -LiteralPath "Launcher\bin\图吧工具箱WinUI3_x64.exe" -Destination (Join-Path $stagingDir '图吧工具箱WinUI3.exe') -Force
+          Copy-Item -LiteralPath "packaging\Launcher\bin\图吧工具箱WinUI3_x64.exe" -Destination (Join-Path $stagingDir '图吧工具箱WinUI3.exe') -Force
 
           $tuiExe = "publish_tui_x64/图吧工具箱TUI兼容版.exe"
           Copy-Item -LiteralPath $tuiExe -Destination (Join-Path $stagingDir '图吧工具箱TUI兼容版.exe') -Force

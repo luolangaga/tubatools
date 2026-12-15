@@ -10,9 +10,9 @@ public class PackageCapabilityTests
 {
     [Theory]
     [InlineData("TubaWinUi3.WinUI3/Package.appxmanifest")]
-    [InlineData("run-msix.ps1")]
-    [InlineData("build-msix-store.ps1")]
-    [InlineData("build-store.ps1")]
+    [InlineData("scripts/run-msix.ps1")]
+    [InlineData("scripts/build-msix-store.ps1")]
+    [InlineData("scripts/build-store.ps1")]
     public void Manifests_DeclareWebcamAndMicrophone(string relativePath)
     {
         var path = Path.Combine(

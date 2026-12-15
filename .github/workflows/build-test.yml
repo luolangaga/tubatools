@@ -51,9 +51,9 @@ jobs:
           $csproj = $csproj -replace '<Version>[^<]*</Version>', "<Version>$ver</Version>"
           Set-Content -LiteralPath 'TubaWinUi3.WinUI3/TubaWinUi3.csproj' -Value $csproj -NoNewline
 
-          $iss = Get-Content -LiteralPath 'installer-x64.iss' -Raw
+          $iss = Get-Content -LiteralPath 'packaging/inno/installer-x64.iss' -Raw
           $iss = $iss -replace '#define MyAppVersion "[^"]*"', "#define MyAppVersion ""$ver"""
-          Set-Content -LiteralPath 'installer-x64.iss' -Value $iss -NoNewline
+          Set-Content -LiteralPath 'packaging/inno/installer-x64.iss' -Value $iss -NoNewline
 
           Write-Host "Version updated to $ver"
 
@@ -139,7 +139,7 @@ jobs:
       - name: Build Inno Setup installer
         uses: Minionguyjpro/Inno-Setup-Action@v1.2.5
         with:
-          path: installer-x64.iss
+          path: packaging/inno/installer-x64.iss
 
       - name: Create portable zip (src/ layout with launcher)
         shell: pwsh
@@ -153,7 +153,7 @@ jobs:
 
           Get-ChildItem -LiteralPath 'publish_x64' | Where-Object { $_.Extension -ne '.pdb' -and $_.Name -ne '.installed' } | Move-Item -Destination $srcDir -Force
 
-          Copy-Item -LiteralPath "Launcher\bin\图吧工具箱WinUI3_x64.exe" -Destination (Join-Path $stagingDir '图吧工具箱WinUI3.exe') -Force
+          Copy-Item -LiteralPath "packaging\Launcher\bin\图吧工具箱WinUI3_x64.exe" -Destination (Join-Path $stagingDir '图吧工具箱WinUI3.exe') -Force
 
           $tuiExe = "publish_tui_x64/图吧工具箱TUI兼容版.exe"
           Copy-Item -LiteralPath $tuiExe -Destination (Join-Path $stagingDir '图吧工具箱TUI兼容版.exe') -Force

@@ -17,7 +17,7 @@ description: 图吧工具箱CE 开发者文档索引：插件开发与扩展入�
 ## 选择扩展方式
 
 - **想新增一个工具** → 开发插件，见[插件开发（API v2）](/dev/plugin)。插件可以独立发布、更新和卸载，不需要向主仓库提交新工具。
-- **想改进主程序或反馈问题** → 提交 Issue 或 Pull Request，流程见仓库根目录的 `CONTRIBUTING.md`。
+- **想改进主程序或反馈问题** → 提交 Issue 或 Pull Request，流程见仓库的 `.github/CONTRIBUTING.md`。
 
 ## 发布前先看这两件事
 

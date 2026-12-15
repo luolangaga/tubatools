@@ -27,7 +27,7 @@
   累计下载量，省略则从 GitHub API 读取。
 
 .NOTES
-  只写 images/readme/badges/ 下的 SVG，不改动 README 文本。
+  只写 docs/images/readme/badges/ 下的 SVG，不改动 README 文本。
 #>
 [CmdletBinding()]
 param(
@@ -40,7 +40,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
 
 $root = Split-Path -Parent $PSScriptRoot
-$badgeDir = Join-Path $root 'images\readme\badges'
+$badgeDir = Join-Path $root 'docs\images\readme\badges'
 if (-not (Test-Path -LiteralPath $badgeDir)) {
     New-Item -ItemType Directory -Path $badgeDir | Out-Null
 }
@@ -225,4 +225,4 @@ $measureBmp.Dispose()
 $measureFont.Dispose()
 
 Write-Host ""
-Write-Host "完成：版本 $ReleaseTag，累计下载 $Downloads，输出目录 images/readme/badges/"
+Write-Host "完成：版本 $ReleaseTag，累计下载 $Downloads，输出目录 docs/images/readme/badges/"

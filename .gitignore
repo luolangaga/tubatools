@@ -110,8 +110,8 @@ uupzip_inspect/
 .commandcode/
 .workbuddy/
 TubaWinUi3.WinUI3/Properties/Telemetry.local.props
-telemetry-dashboard/.dev.vars
-telemetry-dashboard/.wrangler/
+services/telemetry-dashboard/.dev.vars
+services/telemetry-dashboard/.wrangler/
 !TubaWinUi3.WinUI3/CertBlock/Certificates/*.cer
 
 # Local agent/tool state, screenshot scratch and one-off audit scripts

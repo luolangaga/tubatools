@@ -20,12 +20,12 @@ Verified toolchain facts (re-check them whenever the SDK or csproj changes):
 | Project | Kind | Role |
 | --- | --- | --- |
 | `TubaWinUi3.WinUI3/` | WinUI 3 `WinExe` | The app: all XAML pages, `Services/`, `Models/`, `Metadata/`, `Tools/` |
-| `TubaWinUI3.ShellExtension/` | NativeAOT `Library` | Win11 `IExplorerCommand` ("文件占用查看"), loaded by `dllhost` through the app manifest's `com:SurrogateServer`; shares `FileLockShellMenuContract.cs` by linked compile; built by `build-shell-ext-aot.ps1` (MSIX-only) |
+| `TubaWinUI3.ShellExtension/` | NativeAOT `Library` | Win11 `IExplorerCommand` ("文件占用查看"), loaded by `dllhost` through the app manifest's `com:SurrogateServer`; shares `FileLockShellMenuContract.cs` by linked compile; built by `scripts/build-shell-ext-aot.ps1` (MSIX-only) |
 | `TubaWinUi3.Tui/` | `net8.0-windows` console | Spectre.Console compatibility edition published with Native AOT |
 | `TubaWinUi3.Tests/` | xUnit | ~1280 tests; references the app and the in-process intercept runtime |
 | `TubaWinUi3.PluginSdk/` | `net10.0` Library | Plugin contract shared with dynamic plugins and `InternalsVisibleTo` tests |
 
-Other top-level folders (`website-winui3/`, `cloudflare-worker/`, `rating-worker/`, `benchmark-worker/`, `telemetry-dashboard/`, `file-transfer-web/`, `android-tuba-installer/`, `android-tuba-remote/`, `Launcher/`, `DxTraceDiag/`, `remotedefender/`) are side projects and are not part of the desktop app build.
+Companion projects (`website-winui3/`, `services/cloudflare-worker/`, `services/rating-worker/`, `services/benchmark-worker/`, `services/telemetry-dashboard/`, `services/file-transfer-web/`, `mobile/android-tuba-installer/`, `mobile/android-tuba-remote/`, `packaging/Launcher/`, `scripts/DxTraceDiag/`, `packaging/remotedefender/`) are side projects and are not part of the desktop app build.
 
 Order of magnitude, for orientation: `Services/` ≈ 334 files / ≈ 96k lines, `Pages/` ≈ 76 files / ≈ 58k lines. Known oversized files: `RogueCleanerPage.xaml.cs` (~3.9k lines), `HardwareInfoService.cs` (~3.3k), `SettingsPage.xaml.cs` (~3.0k), `GameOverlayPage.xaml.cs` (~2.7k). Prefer adding new code to focused files instead of growing these.
 
@@ -109,7 +109,7 @@ Tools/               → bundled third-party executables in Chinese-named catego
 - `LiteMonitorService` uses LibreHardwareMonitorLib (nvapi64 / ATI ADL / D3DKMT / WMI) and installs no kernel driver; the FPS overlay uses an ETW DxgKrnl trace session (`FpsService`) and needs admin.
 - `Package.appxmanifest` declares `runFullTrust` and the `webcam` device capability, plus the `com:SurrogateServer` entry for the shell extension. It does **not** declare `systemAIModels`.
 - MSIX/Store builds rely on the in-process runtime; the MSIX sandbox cannot write HKLM, so 主动拦截 cards stay hidden and no named pipe starts.
-- Node/JS assets are not part of the .NET build: the root `package.json` is a VitePress site pointing at `src/docs/` (that folder no longer exists), the current site is `website-winui3/` (Vite + pnpm); `*-worker/` and `file-transfer-web/` are separate deployments.
-- Build scripts at the repo root: `build-setup.ps1` (Inno Setup, x64/ARM64), `build-store.ps1` / `build-msix-store.ps1` (MSIX for Store), `build-shell-ext-aot.ps1`, `build-icon-cache.ps1`.
+- Node/JS assets are not part of the .NET build: the root `package.json` is a VitePress site pointing at `src/docs/` (that folder no longer exists), the current site is `website-winui3/` (Vite + pnpm); `*-worker/` and `services/file-transfer-web/` are separate deployments.
+- Build scripts under scripts/: `scripts/build-setup.ps1` (Inno Setup, x64/ARM64), `scripts/build-store.ps1` / `scripts/build-msix-store.ps1` (MSIX for Store), `scripts/build-shell-ext-aot.ps1`, `scripts/build-icon-cache.ps1`.
 - Workflows in `.github/workflows/`: `build-test.yml` (Lite/PE publish smoke, no tests), `build-release.yml` (manual dispatch; portable zips + Inno installer), `sign-test.yml`, `android-build.yml`, `sync-to-gitcode.yml`.
 - This file has drifted before (SDK version, tool count, test framework, CI description). When you change build, test or tool-registration facts, update the matching section here in the same change.

@@ -13,9 +13,9 @@ public class ShellExtensionManifestTests
 {
     private static readonly string[] ManifestFiles =
     [
-        "run-msix.ps1",
-        "build-msix-store.ps1",
-        "build-store.ps1",
+        "scripts/run-msix.ps1",
+        "scripts/build-msix-store.ps1",
+        "scripts/build-store.ps1",
         Path.Combine("TubaWinUi3.WinUI3", "Package.appxmanifest"),
     ];
 
@@ -57,7 +57,7 @@ public class ShellExtensionManifestTests
         Assert.Contains("PublishShellExtension", csproj, StringComparison.Ordinal);
         Assert.Contains("IncludeShellExtension", csproj, StringComparison.Ordinal);
         // 商店 MSIX 发布必须带 -p:IncludeShellExtension=true（否则包内缺处理程序）
-        var storeScript = File.ReadAllText(Path.Combine(TestPaths.RepoRoot, "build-msix-store.ps1"));
+        var storeScript = File.ReadAllText(Path.Combine(TestPaths.RepoRoot, "scripts/build-msix-store.ps1"));
         Assert.Contains("-p:IncludeShellExtension=true", storeScript, StringComparison.Ordinal);
         Assert.Contains("TubaWinUi3.ShellExtension.dll not found", storeScript, StringComparison.Ordinal);
     }

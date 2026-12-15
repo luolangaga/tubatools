@@ -322,7 +322,7 @@ public class InstallIntegrityCheckTests
 
         foreach (var name in new[] { "installer.iss", "installer-x64.iss", "installer-x86.iss", "installer-arm64.iss" })
         {
-            var path = Path.Combine(TestPaths.RepoRoot, name);
+            var path = Path.Combine(TestPaths.RepoRoot, "packaging", "inno", name);
             Assert.True(File.Exists(path), $"{name} 不存在");
             var script = File.ReadAllText(path);
 

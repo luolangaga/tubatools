@@ -44,7 +44,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\TubaWinUi3.PluginSdk\TubaWinUi3.PluginSdk.csproj" />
-    <Content Include="..\插件开发文档.md" Link="Metadata\插件开发文档.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Include="..\docs\development\插件开发文档.md" Link="Metadata\插件开发文档.md" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="TubaWinUi3.Tests" />
     <AssemblyMetadata Include="AxiomIngestToken" Value="$(AxiomIngestToken)" />
   </ItemGroup>
@@ -168,7 +168,7 @@
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
     </Content>
     <!-- 随内置诊断技能提供实际工具参数；精简源码包缺少此文档时仍可构建。 -->
-    <Content Include="..\CLI工具使用文档.md" Link="Metadata\CLI工具使用文档.md" Condition="Exists('..\CLI工具使用文档.md')">
+    <Content Include="..\docs\development\CLI工具使用文档.md" Link="Metadata\CLI工具使用文档.md" Condition="Exists('..\docs\development\CLI工具使用文档.md')">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       <CopyToPublishDirectory>PreserveNewest</CopyToPublishDirectory>
       <ExcludeFromSingleFile>true</ExcludeFromSingleFile>
@@ -340,7 +340,7 @@
     does not need to extract icons. Up-to-date files are skipped by the script.
   -->
   <Target Name="GenerateBundledIconCache" BeforeTargets="GetCopyToPublishDirectoryItems" Condition="'$(ExcludeToolsFromPublish)' != 'true'">
-    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\build-icon-cache.ps1&quot; -ToolsRoot &quot;$(MSBuildProjectDirectory)\Tools&quot; -OutputDir &quot;$(MSBuildProjectDirectory)\IconCache&quot;" />
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\scripts\build-icon-cache.ps1&quot; -ToolsRoot &quot;$(MSBuildProjectDirectory)\Tools&quot; -OutputDir &quot;$(MSBuildProjectDirectory)\IconCache&quot;" />
     <!-- IconCache/ 为 gitignored，CI 干净 checkout 下评估期 glob 为空；直接登记
          ContentWithTargetPath 才能随产物分发。
          项目评估期的 IconCache\**\* Content 会捕获“即将被脚本删掉的旧缓存”，
@@ -378,7 +378,7 @@
     <PropertyGroup>
       <_ShellExtOutDir>$(MSBuildProjectDirectory)\artifacts\shell-ext-aot\$(RuntimeIdentifier)</_ShellExtOutDir>
     </PropertyGroup>
-    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\build-shell-ext-aot.ps1&quot; -Rid $(RuntimeIdentifier) -OutputDir &quot;$(_ShellExtOutDir)&quot; -Configuration $(Configuration)" />
+    <Exec Command="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;$(MSBuildProjectDirectory)\..\scripts\build-shell-ext-aot.ps1&quot; -Rid $(RuntimeIdentifier) -OutputDir &quot;$(_ShellExtOutDir)&quot; -Configuration $(Configuration)" />
     <ItemGroup>
       <_ShellExtDll Include="$(_ShellExtOutDir)\TubaWinUi3.ShellExtension.dll" />
     </ItemGroup>

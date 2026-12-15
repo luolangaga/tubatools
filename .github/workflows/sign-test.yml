@@ -27,7 +27,7 @@ jobs:
       - name: Show launcher metadata
         shell: pwsh
         run: |
-          $v = (Get-Item -LiteralPath 'Launcher/bin/图吧工具箱WinUI3_${{ inputs.arch }}.exe').VersionInfo
+          $v = (Get-Item -LiteralPath 'packaging/Launcher/bin/图吧工具箱WinUI3_${{ inputs.arch }}.exe').VersionInfo
           "ProductName    = $($v.ProductName)"
           "ProductVersion = $($v.ProductVersion)"
           "FileVersion    = $($v.FileVersion)"
@@ -40,7 +40,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: launcher-unsigned-${{ inputs.arch }}
-          path: Launcher/bin/图吧工具箱WinUI3_${{ inputs.arch }}.exe
+          path: packaging/Launcher/bin/图吧工具箱WinUI3_${{ inputs.arch }}.exe
           archive: false
           if-no-files-found: error
 

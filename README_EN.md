@@ -4,27 +4,27 @@
 
 <p align="center">
   <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="images/readme/hero-en.svg#still">
-    <img src="images/readme/hero-en.svg" width="880" alt="Tuba Toolbox CE — hardware checks, benchmarks, utilities and local AI">
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/readme/hero-en.svg#still">
+    <img src="docs/images/readme/hero-en.svg" width="880" alt="Tuba Toolbox CE — hardware checks, benchmarks, utilities and local AI">
   </picture>
 </p>
 
 <p align="center">
-  <a href="https://github.com/luolangaga/tubatools/releases/latest"><img src="images/readme/link-download-en.svg" width="166" alt="Download the latest release"></a>
-  <a href="guide/en/getting-started.md"><img src="images/readme/link-book-en.svg" width="166" alt="Get started"></a>
-  <a href="https://github.com/luolangaga/tubatools/issues"><img src="images/readme/link-issue-en.svg" width="166" alt="Report an issue"></a>
-  <a href="https://github.com/luolangaga/tubatools/discussions"><img src="images/readme/link-chat-en.svg" width="166" alt="Discussions"></a>
+  <a href="https://github.com/luolangaga/tubatools/releases/latest"><img src="docs/images/readme/link-download-en.svg" width="166" alt="Download the latest release"></a>
+  <a href="docs/guide/en/getting-started.md"><img src="docs/images/readme/link-book-en.svg" width="166" alt="Get started"></a>
+  <a href="https://github.com/luolangaga/tubatools/issues"><img src="docs/images/readme/link-issue-en.svg" width="166" alt="Report an issue"></a>
+  <a href="https://github.com/luolangaga/tubatools/discussions"><img src="docs/images/readme/link-chat-en.svg" width="166" alt="Discussions"></a>
 </p>
 
 <div align="center">
 
 <p align="center">
-  <a href="https://github.com/luolangaga/tubatools/releases/latest"><img src="images/readme/badges/release-en.svg" height="20" alt="Latest release"></a>
-  <a href="https://github.com/luolangaga/tubatools/releases"><img src="images/readme/badges/downloads-en.svg" height="20" alt="Total downloads"></a>
-  <a href="guide/en/getting-started.md#system-requirements"><img src="images/readme/badges/platform-en.svg" height="20" alt="Runs on Windows 10 1809 and later"></a>
-  <a href="guide/en/getting-started.md#build-from-source"><img src="images/readme/badges/dotnet-en.svg" height="20" alt="Built on .NET 10"></a>
-  <a href="guide/en/bundled-tools.md"><img src="images/readme/badges/toolkit-en.svg" height="20" alt="89 bundled tools"></a>
-  <a href="LICENSE"><img src="images/readme/badges/license-en.svg" height="20" alt="License GPL-3.0"></a>
+  <a href="https://github.com/luolangaga/tubatools/releases/latest"><img src="docs/images/readme/badges/release-en.svg" height="20" alt="Latest release"></a>
+  <a href="https://github.com/luolangaga/tubatools/releases"><img src="docs/images/readme/badges/downloads-en.svg" height="20" alt="Total downloads"></a>
+  <a href="docs/guide/en/getting-started.md#system-requirements"><img src="docs/images/readme/badges/platform-en.svg" height="20" alt="Runs on Windows 10 1809 and later"></a>
+  <a href="docs/guide/en/getting-started.md#build-from-source"><img src="docs/images/readme/badges/dotnet-en.svg" height="20" alt="Built on .NET 10"></a>
+  <a href="docs/guide/en/bundled-tools.md"><img src="docs/images/readme/badges/toolkit-en.svg" height="20" alt="89 bundled tools"></a>
+  <a href="LICENSE"><img src="docs/images/readme/badges/license-en.svg" height="20" alt="License GPL-3.0"></a>
 </p>
 
 <p align="center">
@@ -41,20 +41,20 @@ Tools for a new PC, from first-boot checks and benchmarks to drivers, cleanup an
 </div>
 
 > [!WARNING]
-> Download through the official channels listed in the [installation guide](guide/en/getting-started.md#installation).
+> Download through the official channels listed in the [installation guide](docs/guide/en/getting-started.md#installation).
 
 ## About
 
 <p align="center">
-  <a href="https://tubawinui3.cn/features"><img src="images/screenshots/home.png" width="880" alt="Tuba Toolbox CE home screen with categorized tools and global search"></a>
+  <a href="https://tubawinui3.cn/features"><img src="docs/images/screenshots/home.png" width="880" alt="Tuba Toolbox CE home screen with categorized tools and global search"></a>
 </p>
 
 **89 classic tools and 43 native utilities** share cards, favorites, sorting and desktop shortcuts. Browse a category, search for a tool, and star the ones you use most.
 
 <p align="center">
   <picture>
-    <source media="(max-width: 650px)" srcset="images/readme/features-en-mobile.svg">
-    <img src="images/readme/features-en.svg" width="880" alt="Hardware checks, benchmarks, conversion, gaming, system care and local AI">
+    <source media="(max-width: 650px)" srcset="docs/images/readme/features-en-mobile.svg">
+    <img src="docs/images/readme/features-en.svg" width="880" alt="Hardware checks, benchmarks, conversion, gaming, system care and local AI">
   </picture>
 </p>
 
@@ -75,8 +75,8 @@ Tools for a new PC, from first-boot checks and benchmarks to drivers, cleanup an
 <summary>More screenshots of favorites and settings</summary>
 
 <p align="center">
-  <img src="images/screenshots/favorites.png" width="880" alt="Favorites and recommendations">
-  <img src="images/screenshots/settings.png" width="880" alt="Settings">
+  <img src="docs/images/screenshots/favorites.png" width="880" alt="Favorites and recommendations">
+  <img src="docs/images/screenshots/settings.png" width="880" alt="Settings">
 </p>
 
 </details>
@@ -85,22 +85,24 @@ Tools for a new PC, from first-boot checks and benchmarks to drivers, cleanup an
 
 ## Documentation
 
+[Repository map](docs/README.md) · [Build and packaging](docs/architecture/build.md)
+
 | Document | Contents |
 |:---------|:---------|
-| [Features](guide/en/features.md) | AI Assistant, hardware detection & performance, gaming, system optimization, network, format conversion, utilities |
-| [Built-in Tools (43)](guide/en/builtin-tools.md) | The complete native Fluent tool list |
-| [Bundled Tools (89)](guide/en/bundled-tools.md) | Third-party tools that ship with the app, by category |
-| [Getting Started](guide/en/getting-started.md) | System requirements, installation (Releases / Winget / Scoop / Store), building from source |
-| [Architecture](guide/en/architecture.md) | Directory layout, module notes and implementation details |
-| [FAQ](guide/en/faq.md) | UAC, antivirus flags, portable use, log locations and more |
-| [Plugin Development](插件开发文档.md) | Add tools through plugins (API v2); the SDK ships as a NuGet package ([online](https://tubawinui3.cn/dev/plugin)) |
-| [Community & Links](guide/en/community.md) | QQ group, contributors, links and project analytics |
+| [Features](docs/guide/en/features.md) | AI Assistant, hardware detection & performance, gaming, system optimization, network, format conversion, utilities |
+| [Built-in Tools (43)](docs/guide/en/builtin-tools.md) | The complete native Fluent tool list |
+| [Bundled Tools (89)](docs/guide/en/bundled-tools.md) | Third-party tools that ship with the app, by category |
+| [Getting Started](docs/guide/en/getting-started.md) | System requirements, installation (Releases / Winget / Scoop / Store), building from source |
+| [Architecture](docs/guide/en/architecture.md) | Directory layout, module notes and implementation details |
+| [FAQ](docs/guide/en/faq.md) | UAC, antivirus flags, portable use, log locations and more |
+| [Plugin Development](docs/development/插件开发文档.md) | Add tools through plugins (API v2); the SDK ships as a NuGet package ([online](https://tubawinui3.cn/dev/plugin)) |
+| [Community & Links](docs/guide/en/community.md) | QQ group, contributors, links and project analytics |
 
 ---
 
 ## Contributors
 
-Thanks to everyone who has contributed code, filed issues or improved the docs — this toolbox is better because of you. Want to join them? Start with the [contributing guide](CONTRIBUTING.md).
+Thanks to everyone who has contributed code, filed issues or improved the docs — this toolbox is better because of you. Want to join them? Start with the [contributing guide](.github/CONTRIBUTING.md).
 
 <div align="center">
 
@@ -129,7 +131,7 @@ Thanks to everyone who has contributed code, filed issues or improved the docs �
 
 <div align="center">
 
-<img src="images/atomgit-gstar-certification.jpg" alt="AtomGit G-Star graduation certificate" width="560"/>
+<img src="docs/images/atomgit-gstar-certification.jpg" alt="AtomGit G-Star graduation certificate" width="560"/>
 
 </div>
 
@@ -145,7 +147,7 @@ Thanks to these partners for helping more people discover clean, useful Windows 
   <tr>
     <td align="center" width="220">
       <a href="https://classsoftwarehub.cn" target="_blank" rel="noopener noreferrer">
-        <img src="images/partners/classsoftwarehub.png" width="72" height="72" alt="ClassSoftwareHub" />
+        <img src="docs/images/partners/classsoftwarehub.png" width="72" height="72" alt="ClassSoftwareHub" />
       </a>
       <br />
       <a href="https://classsoftwarehub.cn" target="_blank" rel="noopener noreferrer"><b>ClassSoftwareHub</b></a>
@@ -155,8 +157,8 @@ Thanks to these partners for helping more people discover clean, useful Windows 
     <td align="center" width="220">
       <a href="https://nexbox.top" target="_blank" rel="noopener noreferrer">
         <picture>
-          <source media="(prefers-color-scheme: dark)" srcset="images/partners/nexbox-light.png" />
-          <img src="images/partners/nexbox-dark.png" width="72" height="72" alt="NexBox" />
+          <source media="(prefers-color-scheme: dark)" srcset="docs/images/partners/nexbox-light.png" />
+          <img src="docs/images/partners/nexbox-dark.png" width="72" height="72" alt="NexBox" />
         </picture>
       </a>
       <br />
@@ -179,7 +181,7 @@ Signing happens inside the automated build pipeline, so a signature means the bi
 
 - **Committers / Reviewers**: [@luolangaga](https://github.com/luolangaga)
 - **Approvers**: [@luolangaga](https://github.com/luolangaga)
-- **Privacy policy**: [PrivacyPolicy.txt](PrivacyPolicy.txt) (single source) · [web version](docs/privacy-policy.html)
+- **Privacy policy**: [PrivacyPolicy.txt](docs/legal/PrivacyPolicy.txt) (single source) · [web version](docs/privacy-policy.html)
 
 ---
 
@@ -189,8 +191,8 @@ If this toolbox has been useful to you, you're welcome to buy me a milk tea ☕ 
 
 <div align="center">
 
-<img src="images/捐赠WeChat.png" alt="WeChat donation QR code" width="280"/>
-<img src="images/捐赠支付宝.png" alt="Alipay donation QR code" width="280" style="margin-left: 24px;"/>
+<img src="docs/images/捐赠WeChat.png" alt="WeChat donation QR code" width="280"/>
+<img src="docs/images/捐赠支付宝.png" alt="Alipay donation QR code" width="280" style="margin-left: 24px;"/>
 
 </div>
 
@@ -208,6 +210,6 @@ If this toolbox has been useful to you, you're welcome to buy me a milk tea ☕ 
 
 **If you find this useful, please give it a star!**
 
-<sub>WinUI 3 · .NET 10 · Windows App SDK · GPL-3.0 · [License](LICENSE) · [Terms](EULA.txt)</sub>
+<sub>WinUI 3 · .NET 10 · Windows App SDK · GPL-3.0 · [License](LICENSE) · [Terms](docs/legal/EULA.txt)</sub>
 
 </div>

@@ -45,6 +45,6 @@ jobs:
         with:
           node-version: '22'
       - run: npm test
-        working-directory: telemetry-dashboard
+        working-directory: services/telemetry-dashboard
       - name: Verify LAN upload response handling
         run: node --test TubaWinUi3.Tests/lan-share-upload.test.mjs

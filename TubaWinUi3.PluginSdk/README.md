@@ -8,5 +8,5 @@
 
 - 目标框架：`net10.0`，无 WinUI 依赖，普通 XAML 插件可直接编译。
 - `PrivateAssets="all"` + `ExcludeAssets="runtime"`：SDK 只参与编译，不复制 SDK 程序集、不打进插件包；运行时由宿主提供。
-- 开发文档：仓库根目录 `插件开发文档.md`，在线版 <https://tubawinui3.cn/dev/plugin>。
+- 开发文档：仓库中的 `docs/development/插件开发文档.md`，在线版 <https://tubawinui3.cn/dev/plugin>。
 - 许可证：GPL-3.0。
