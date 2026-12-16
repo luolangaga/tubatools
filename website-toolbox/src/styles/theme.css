@@ -1,0 +1,1026 @@
+@property --app-bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #F3F3F3;
+}
+
+@property --layer-default {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(255,255,255,0.50);
+}
+
+@property --flyout-bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(252, 252, 252, 0.92);
+}
+
+@property --AcrylicInAppFillColorDefaultBrush {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(252, 252, 252, 0.92);
+}
+
+@property --ToolTipBackgroundBrush {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(252, 252, 252, 0.92);
+}
+
+@property --card-bg {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(255,255,255,0.70);
+}
+
+@property --card-stroke {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.06);
+}
+
+@property --card-bg-secondary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(246,246,246,0.50);
+}
+
+@property --stroke-surface-flyout {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.06);
+}
+
+@property --stroke-divider {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.06);
+}
+
+@property --ctrl-border-rest {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.06);
+}
+
+@property --ctrl-border {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.06);
+}
+
+@property --ctrl-border-accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.16);
+}
+
+@property --accent-border {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(255,255,255,0.08);
+}
+
+@property --accent-border-accent {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.40);
+}
+
+@property --text-primary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.89);
+}
+
+@property --text-secondary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.62);
+}
+
+@property --text-tertiary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.45);
+}
+
+@property --text-disabled {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.36);
+}
+
+@property --subtle-secondary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.04);
+}
+
+@property --subtle-tertiary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.02);
+}
+
+@property --subtle-pressed {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.06);
+}
+
+@property --ctrl-fill-default {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(255,255,255,0.70);
+}
+
+@property --ctrl-fill-secondary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(249,249,249,0.50);
+}
+
+@property --ctrl-fill-tertiary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(249,249,249,0.30);
+}
+
+@property --ctrl-fill-disabled {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(249,249,249,0.30);
+}
+
+@property --ctrl-fill-input-active {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #FFFFFF;
+}
+
+@property --ctrl-strong-fill {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.45);
+}
+
+@property --ctrl-strong-fill-disabled {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.32);
+}
+
+@property --ctrl-strong-stroke {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.45);
+}
+
+@property --ctrl-strong-stroke-disabled {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.22);
+}
+
+@property --ctrl-solid-fill {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #FFFFFF;
+}
+
+@property --ctrl-elevation-top {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(255,255,255,0.08);
+}
+
+@property --ctrl-elevation-bottom {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.16);
+}
+
+@property --accent-base {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0067C0;
+}
+
+@property --accent-hover {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,103,192,0.90);
+}
+
+@property --accent-pressed {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,103,192,0.80);
+}
+
+@property --accent-fill-disabled {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.22);
+}
+
+@property --accent-aa-fill {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #004E8C;
+}
+
+@property --accent-aa-text {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #FFFFFF;
+}
+
+@property --accent-text {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #FFFFFF;
+}
+
+@property --accent-text-secondary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(255,255,255,0.70);
+}
+
+@property --accent-text-fill-color-primary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0D4897;
+}
+
+@property --accent-text-fill-color-primary {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #0D4897;
+}
+
+@property --toggle-border {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.45);
+}
+
+@property --toggle-thumb {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.61);
+}
+
+@property --toggle-thumb-hover {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.89);
+}
+
+@property --toggle-on-thumb {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #FFFFFF;
+}
+
+@property --radio-border {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: rgba(0,0,0,0.45);
+}
+:root {
+  color-scheme: light dark;
+  --faster-duration: 0.083s;
+  --fast-duration: 0.167s;
+  --normal-duration: 0.200s;
+  --slow-duration: 0.333s;
+  --slower-duration: 0.500s;
+  --fast-out-slow-in: cubic-bezier(0, 0, 0, 1);
+  --ease-decelerate: cubic-bezier(0.1, 0.9, 0.2, 1);
+  --ease-accelerate: cubic-bezier(0.7, 0, 1, 0.5);
+  --app-bg: #F3F3F3;
+  --layer-default: rgba(255, 255, 255, 0.50);
+  --dialog-background: #FCFCFC;
+  --dialog-content-bg: rgba(255, 255, 255, 0.95);
+  --dialog-overlay: rgba(0, 0, 0, 0.30);
+  --dialog-divider: rgba(0, 0, 0, 0.06);
+  --dialog-button-bg: #F3F3F3;
+  --TeachingTipBackgroundBrush: #F9F9F9;
+  --flyout-bg: rgba(252, 252, 252, 0.92);
+  --flyout-border: rgba(0, 0, 0, 0.06);
+  --flyout-backdrop: blur(30px) saturate(160%) brightness(1.02);
+  --AcrylicInAppFillColorDefaultBrush: var(--flyout-bg);
+  --ToolTipBackgroundBrush: var(--AcrylicInAppFillColorDefaultBrush);
+  --ToolTipForegroundBrush: var(--TextFillColorPrimaryBrush);
+  --ToolTipBorderBrush: var(--SurfaceStrokeColorFlyoutBrush, var(--surface-stroke-color-flyout));
+  --card-bg: rgba(255, 255, 255, 0.70);
+  --card-stroke: rgba(0, 0, 0, 0.06);
+  --card-bg-secondary: rgba(246, 246, 246, 0.50);
+  --stroke-surface-flyout: rgba(0, 0, 0, 0.06);
+  --stroke-divider: rgba(0, 0, 0, 0.06);
+  --ctrl-border-rest: rgba(0, 0, 0, 0.06);
+  --ctrl-border: rgba(0, 0, 0, 0.06);
+  --ctrl-border-accent: rgba(0, 0, 0, 0.16);
+  --accent-border: rgba(255, 255, 255, 0.08);
+  --accent-border-accent: rgba(0, 0, 0, 0.40);
+  --ButtonBorderBrushDefaultTop: var(--ctrl-border);
+  --ButtonBorderBrushDefaultBottom: var(--ctrl-border-accent);
+  --AccentButtonBorderBrushDefault: var(--accent-border);
+  --AccentButtonBorderBrushDefaultBottom: var(--accent-border-accent);
+  --text-primary: rgba(0, 0, 0, 0.89);
+  --text-secondary: rgba(0, 0, 0, 0.62);
+  --text-tertiary: rgba(0, 0, 0, 0.45);
+  --text-disabled: rgba(0, 0, 0, 0.36);
+  --subtle-transparent: transparent;
+  --subtle-secondary: rgba(0, 0, 0, 0.0373);
+  --subtle-tertiary: rgba(0, 0, 0, 0.0241);
+  --subtle-pressed: rgba(0, 0, 0, 0.06);
+  --ctrl-fill-default: rgba(255, 255, 255, 0.70);
+  --ctrl-fill-disabled: rgba(249, 249, 249, 0.30);
+  --ctrl-fill-secondary: rgba(249, 249, 249, 0.50);
+  --ctrl-fill-tertiary: rgba(249, 249, 249, 0.30);
+  --ctrl-fill-input-active: #FFFFFF;
+  --control-fill-color-input-active: var(--ctrl-fill-input-active);
+  --control-fill-input-active: var(--ctrl-fill-input-active);
+  --ctrl-strong-fill: rgba(0, 0, 0, 0.45);
+  --ctrl-strong-fill-disabled: rgba(0, 0, 0, 0.32);
+  --ctrl-strong-stroke: rgba(0, 0, 0, 0.45);
+  --ctrl-strong-stroke-disabled: rgba(0, 0, 0, 0.22);
+  --ctrl-solid-fill: #FFFFFF;
+  --ctrl-elevation-top: rgba(255, 255, 255, 0.08);
+  --ctrl-elevation-bottom: rgba(0, 0, 0, 0.16);
+  --ControlElevationBorderBrush: linear-gradient(180deg, var(--ctrl-border) 0px, var(--ctrl-border-accent) 2px, var(--ctrl-border-accent) 100%);
+  --accent-base: #0067C0;
+  --accent-hover: rgba(0, 103, 192, 0.90);
+  --accent-pressed: rgba(0, 103, 192, 0.80);
+  --accent-fill-disabled: rgba(0, 0, 0, 0.22);
+  --accent-aa-fill: #004E8C;
+  --accent-aa-text: #FFFFFF;
+  --accent: var(--accent-base);
+  --accent-text: #FFFFFF;
+  --accent-text-secondary: rgba(255, 255, 255, 0.70);
+  --accent-text-fill-color-primary: #0D4897;
+  --TextFillColorPrimaryBrush: rgba(0, 0, 0, 0.89);
+  --TextFillColorSecondaryBrush: rgba(0, 0, 0, 0.62);
+  --TextFillColorDisabledBrush: rgba(0, 0, 0, 0.36);
+  --SystemControlForegroundBaseMediumBrush: rgba(0, 0, 0, 0.60);
+  --SystemControlHighlightAltBaseMediumHighBrush: rgba(0, 0, 0, 0.80);
+  --SystemControlHighlightAltBaseHighBrush: #000000;
+  --SystemControlDisabledBaseMediumLowBrush: rgba(0, 0, 0, 0.40);
+  --TextFillColorInverseBrush: #FFFFFF;
+  --TextOnAccentFillColorPrimaryBrush: #FFFFFF;
+  --TextOnAccentFillColorSecondaryBrush: rgba(255, 255, 255, 0.70);
+  --TextOnAccentFillColorDisabledBrush: #FFFFFF;
+  --ControlFillColorTransparentBrush: transparent;
+  --ControlStrongFillColorDefaultBrush: rgba(0, 0, 0, 0.45);
+  --ControlStrongFillColorDisabledBrush: rgba(0, 0, 0, 0.32);
+  --SubtleFillColorTransparentBrush: transparent;
+  --SubtleFillColorSecondaryBrush: rgba(0, 0, 0, 0.04);
+  --ScrollBarBackground: var(--SubtleFillColorTransparentBrush);
+  --ScrollBarBackgroundPointerOver: var(--SubtleFillColorTransparentBrush);
+  --ScrollBarButtonBackground: var(--SubtleFillColorTransparentBrush);
+  --ScrollBarButtonBackgroundPointerOver: var(--SubtleFillColorSecondaryBrush);
+  --ScrollBarButtonBackgroundPressed: var(--ControlStrongFillColorDefaultBrush);
+  --ScrollBarButtonArrowForeground: var(--ControlStrongFillColorDefaultBrush);
+  --ScrollBarButtonArrowForegroundPointerOver: var(--TextFillColorSecondaryBrush);
+  --ScrollBarButtonArrowForegroundPressed: var(--TextFillColorSecondaryBrush);
+  --ScrollBarThumbBackground: var(--ControlStrongFillColorDefaultBrush);
+  --ScrollBarThumbFillPointerOver: var(--ControlStrongFillColorDefaultBrush);
+  --ScrollBarThumbFillPressed: var(--ControlStrongFillColorDefaultBrush);
+  --ScrollBarThumbBorderBrush: var(--ControlFillColorTransparentBrush);
+  --ScrollBarTrackFill: color-mix(in srgb, var(--flyout-bg) 78%, transparent);
+  --ScrollBarTrackStroke: transparent;
+  --AccentFillColorDefaultBrush: #0067C0;
+  --AccentFillColorSecondaryBrush: rgba(0, 103, 192, 0.90);
+  --AccentFillColorTertiaryBrush: rgba(0, 103, 192, 0.80);
+  --AccentFillColorDisabledBrush: rgba(0, 0, 0, 0.22);
+  --CardStrokeColorDefaultBrush: rgba(0, 0, 0, 0.06);
+  --NavigationViewContentGridBorderBrush: #E5E5E5;
+  --NavigationViewContentBackground: rgba(249, 249, 249, 0.50);
+  --SystemFillColorAttentionBrush: #0067C0;
+  --SystemFillColorSuccessBrush: #0F7B0F;
+  --SystemFillColorCautionBrush: #9D5D00;
+  --SystemFillColorCriticalBrush: #C42B1C;
+  --SystemFillColorSolidNeutralBrush: #8A8A8A;
+  --SystemFillColorAttentionBackgroundBrush: rgba(246, 246, 246, 0.50);
+  --SystemFillColorSuccessBackgroundBrush: #DFF6DD;
+  --SystemFillColorCautionBackgroundBrush: #FFF4CE;
+  --SystemFillColorCriticalBackgroundBrush: #FDE7E9;
+  --SystemFillColorSolidNeutralBackgroundBrush: #F3F3F3;
+  --SolidBackgroundFillColorBaseBrush: #F3F3F3;
+  --CardBackgroundFillColorDefaultBrush: rgba(255, 255, 255, 0.70);
+  --CardBackgroundFillColorSecondaryBrush: rgba(246, 246, 246, 0.50);
+  --DividerStrokeColorDefaultBrush: rgba(0, 0, 0, 0.06);
+  --NavigationViewItemSeparatorForeground: var(--DividerStrokeColorDefaultBrush);
+  --ControlStrokeColorDefaultBrush: rgba(0, 0, 0, 0.06);
+  --AccentControlElevationBorderBrush: linear-gradient(180deg, var(--accent-border) 0px, var(--accent-border-accent) 2px, var(--accent-border-accent) 100%);
+  --AccentControlElevationBorderBottomBrush: rgba(0, 0, 0, 0.40);
+  --toggle-border: rgba(0, 0, 0, 0.45);
+  --toggle-thumb: rgba(0, 0, 0, 0.61);
+  --toggle-thumb-hover: rgba(0, 0, 0, 0.89);
+  --toggle-on-thumb: #FFFFFF;
+  --radio-border: rgba(0, 0, 0, 0.45);
+  --layer-fill-color-default: var(--layer-default);
+  --layer-on-acrylic-fill-color-default: var(--layer-default);
+  --surface-stroke-color-flyout: var(--stroke-surface-flyout);
+  --subtle-fill-color-secondary: var(--subtle-secondary);
+  --subtle-fill-color-tertiary: var(--subtle-tertiary);
+  --divider-stroke: var(--stroke-divider);
+  --divider-stroke-default: var(--stroke-divider);
+  --divider-stroke-color-default: var(--stroke-divider);
+  --flyout-background: var(--flyout-bg);
+  --host-flyout-bg: var(--flyout-bg);
+  --host-nav-pane-bg: color-mix(in srgb, var(--app-bg) 64%, transparent);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --app-bg: #202020;
+    --layer-default: rgba(58, 58, 58, 0.30);
+    --dialog-background: #2C2C2C;
+    --dialog-content-bg: rgba(43, 43, 43, 0);
+    --dialog-overlay: rgba(0, 0, 0, 0.30);
+    --dialog-divider: rgba(0, 0, 0, 0.20);
+    --dialog-button-bg: #202020;
+    --TeachingTipBackgroundBrush: #2D2D2D;
+    --flyout-bg: rgba(44, 44, 44, 0.86);
+    --flyout-border: rgba(255, 255, 255, 0.10);
+    --flyout-backdrop: blur(44px) saturate(190%) brightness(1.22) contrast(1.05);
+    --AcrylicInAppFillColorDefaultBrush: var(--flyout-bg);
+    --ToolTipBackgroundBrush: var(--AcrylicInAppFillColorDefaultBrush);
+    --ToolTipForegroundBrush: var(--TextFillColorPrimaryBrush);
+    --ToolTipBorderBrush: var(--SurfaceStrokeColorFlyoutBrush, var(--surface-stroke-color-flyout));
+    --card-bg: rgba(255, 255, 255, 0.0512);
+    --card-stroke: rgba(0, 0, 0, 0.10);
+    --card-bg-secondary: rgba(255, 255, 255, 0.0326);
+    --stroke-surface-flyout: rgba(0, 0, 0, 0.20);
+    --stroke-divider: rgba(255, 255, 255, 0.08);
+    --ctrl-border-rest: rgba(0, 0, 0, 0.07);
+    --ctrl-border: rgba(255, 255, 255, 0.0706);
+    --ctrl-border-accent: rgba(255, 255, 255, 0.0941);
+    --accent-border: rgba(0, 0, 0, 0.1373);
+    --accent-border-accent: rgba(255, 255, 255, 0.0784);
+    --ButtonBorderBrushDefaultTop: var(--ctrl-border-accent);
+    --ButtonBorderBrushDefaultBottom: var(--ctrl-border);
+    --AccentButtonBorderBrushDefault: var(--accent-border-accent);
+    --AccentButtonBorderBrushDefaultBottom: var(--accent-border);
+    --text-primary: #FFFFFF;
+    --text-secondary: rgba(255, 255, 255, 0.77);
+    --text-tertiary: rgba(255, 255, 255, 0.53);
+    --text-disabled: rgba(255, 255, 255, 0.36);
+    --subtle-transparent: transparent;
+    --subtle-secondary: rgba(255, 255, 255, 0.0605);
+    --subtle-tertiary: rgba(255, 255, 255, 0.0419);
+    --subtle-pressed: rgba(255, 255, 255, 0.03);
+    --ctrl-fill-default: rgba(255, 255, 255, 0.0605);
+    --ctrl-fill-secondary: rgba(255, 255, 255, 0.0837);
+    --ctrl-fill-tertiary: rgba(255, 255, 255, 0.0326);
+    --ctrl-fill-disabled: rgba(255, 255, 255, 0.0419);
+    --ctrl-fill-input-active: rgba(30, 30, 30, 0.70);
+    --control-fill-color-input-active: var(--ctrl-fill-input-active);
+    --control-fill-input-active: var(--ctrl-fill-input-active);
+    --ctrl-strong-fill: rgba(255, 255, 255, 0.54);
+    --ctrl-strong-fill-disabled: rgba(255, 255, 255, 0.25);
+    --ctrl-strong-stroke-disabled: rgba(255, 255, 255, 0.16);
+    --ctrl-strong-stroke: rgba(255, 255, 255, 0.54);
+    --ctrl-solid-fill: #454545;
+    --ctrl-elevation-top: rgba(255, 255, 255, 0.0941);
+    --ctrl-elevation-bottom: rgba(255, 255, 255, 0.0706);
+    --ControlElevationBorderBrush: linear-gradient(180deg, var(--ctrl-border-accent) 0px, var(--ctrl-border-accent) 1px, var(--ctrl-border) 3px, var(--ctrl-border) 100%);
+    --accent-base: #4CC2FF;
+    --accent-hover: rgba(96, 205, 255, 0.90);
+    --accent-pressed: rgba(96, 205, 255, 0.80);
+    --accent-fill-disabled: rgba(255, 255, 255, 0.16);
+    --accent-aa-fill: #79D2FF;
+    --accent-aa-text: #000000;
+    --accent-text: #000000;
+    --accent-text-secondary: rgba(0, 0, 0, 0.50);
+    --accent-text-fill-color-primary: #99EBFF;
+    --TextFillColorPrimaryBrush: #FFFFFF;
+    --TextFillColorSecondaryBrush: rgba(255, 255, 255, 0.77);
+    --TextFillColorDisabledBrush: rgba(255, 255, 255, 0.36);
+    --SystemControlForegroundBaseMediumBrush: rgba(255, 255, 255, 0.60);
+    --SystemControlHighlightAltBaseMediumHighBrush: rgba(255, 255, 255, 0.80);
+    --SystemControlHighlightAltBaseHighBrush: #FFFFFF;
+    --SystemControlDisabledBaseMediumLowBrush: rgba(255, 255, 255, 0.40);
+    --TextFillColorInverseBrush: rgba(0, 0, 0, 0.89);
+    --TextOnAccentFillColorPrimaryBrush: #000000;
+    --TextOnAccentFillColorSecondaryBrush: rgba(0, 0, 0, 0.50);
+    --TextOnAccentFillColorDisabledBrush: rgba(255, 255, 255, 0.53);
+    --ControlFillColorTransparentBrush: transparent;
+    --ControlStrongFillColorDefaultBrush: rgba(255, 255, 255, 0.54);
+    --ControlStrongFillColorDisabledBrush: rgba(255, 255, 255, 0.25);
+    --SubtleFillColorTransparentBrush: transparent;
+    --SubtleFillColorSecondaryBrush: rgba(255, 255, 255, 0.06);
+    --ScrollBarBackground: var(--SubtleFillColorTransparentBrush);
+    --ScrollBarBackgroundPointerOver: var(--SubtleFillColorTransparentBrush);
+    --ScrollBarButtonBackground: var(--SubtleFillColorTransparentBrush);
+    --ScrollBarButtonBackgroundPointerOver: var(--SubtleFillColorSecondaryBrush);
+    --ScrollBarButtonBackgroundPressed: var(--ControlStrongFillColorDefaultBrush);
+    --ScrollBarButtonArrowForeground: var(--ControlStrongFillColorDefaultBrush);
+    --ScrollBarButtonArrowForegroundPointerOver: var(--TextFillColorSecondaryBrush);
+    --ScrollBarButtonArrowForegroundPressed: var(--TextFillColorSecondaryBrush);
+    --ScrollBarThumbBackground: var(--ControlStrongFillColorDefaultBrush);
+    --ScrollBarThumbFillPointerOver: var(--ControlStrongFillColorDefaultBrush);
+    --ScrollBarThumbFillPressed: var(--ControlStrongFillColorDefaultBrush);
+    --ScrollBarThumbBorderBrush: var(--ControlFillColorTransparentBrush);
+    --ScrollBarTrackFill: color-mix(in srgb, var(--flyout-bg) 78%, transparent);
+    --ScrollBarTrackStroke: transparent;
+    --AccentFillColorDefaultBrush: #4CC2FF;
+    --AccentFillColorSecondaryBrush: rgba(76, 194, 255, 0.90);
+    --AccentFillColorTertiaryBrush: rgba(76, 194, 255, 0.80);
+    --AccentFillColorDisabledBrush: rgba(255, 255, 255, 0.16);
+    --CardStrokeColorDefaultBrush: rgba(0, 0, 0, 0.10);
+    --NavigationViewContentGridBorderBrush: #1D1D1D;
+    --NavigationViewContentBackground: rgba(48, 48, 48, 0.30);
+    --SystemFillColorAttentionBrush: #4CC2FF;
+    --SystemFillColorSuccessBrush: #6CCB5F;
+    --SystemFillColorCautionBrush: #FCE100;
+    --SystemFillColorCriticalBrush: #FF99A4;
+    --SystemFillColorSolidNeutralBrush: #9D9D9D;
+    --SystemFillColorAttentionBackgroundBrush: rgba(255, 255, 255, 0.0314);
+    --SystemFillColorSuccessBackgroundBrush: #393D1B;
+    --SystemFillColorCautionBackgroundBrush: #433519;
+    --SystemFillColorCriticalBackgroundBrush: #442726;
+    --SystemFillColorSolidNeutralBackgroundBrush: #2E2E2E;
+    --SolidBackgroundFillColorBaseBrush: #202020;
+    --CardBackgroundFillColorDefaultBrush: rgba(255, 255, 255, 0.0512);
+    --CardBackgroundFillColorSecondaryBrush: rgba(255, 255, 255, 0.0326);
+    --DividerStrokeColorDefaultBrush: rgba(255, 255, 255, 0.08);
+    --NavigationViewItemSeparatorForeground: var(--DividerStrokeColorDefaultBrush);
+    --ControlStrokeColorDefaultBrush: rgba(255, 255, 255, 0.0706);
+    --AccentControlElevationBorderBrush: linear-gradient(180deg, var(--accent-border-accent) 0px, var(--accent-border) 2px, var(--accent-border) 100%);
+    --AccentControlElevationBorderBottomBrush: rgba(255, 255, 255, 0.0784);
+    --toggle-border: rgba(255, 255, 255, 0.54);
+    --toggle-thumb: rgba(255, 255, 255, 0.79);
+    --toggle-thumb-hover: #FFFFFF;
+    --toggle-on-thumb: #000000;
+    --radio-border: rgba(255, 255, 255, 0.54);
+    --layer-fill-color-default: var(--layer-default);
+    --layer-on-acrylic-fill-color-default: var(--layer-default);
+    --surface-stroke-color-flyout: var(--stroke-surface-flyout);
+    --subtle-fill-color-secondary: var(--subtle-secondary);
+    --subtle-fill-color-tertiary: var(--subtle-tertiary);
+    --divider-stroke: var(--stroke-divider);
+    --divider-stroke-default: var(--stroke-divider);
+    --divider-stroke-color-default: var(--stroke-divider);
+    --flyout-background: var(--flyout-bg);
+    --host-flyout-bg: var(--flyout-bg);
+    --host-nav-pane-bg: color-mix(in srgb, var(--app-bg) 56%, transparent);
+  }
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  user-select: none;
+}
+
+html, body, #app {
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  font-family: 'Segoe UI Variable', 'Segoe UI', system-ui, sans-serif;
+  font-size: 14px;
+  color: var(--text-primary);
+  background-color: var(--app-bg);
+  transition: --app-bg var(--normal-duration) var(--fast-out-slow-in), --layer-default var(--normal-duration) var(--fast-out-slow-in), --flyout-bg var(--normal-duration) var(--fast-out-slow-in), --card-bg var(--normal-duration) var(--fast-out-slow-in), --card-stroke var(--normal-duration) var(--fast-out-slow-in), --card-bg-secondary var(--normal-duration) var(--fast-out-slow-in), --stroke-surface-flyout var(--normal-duration) var(--fast-out-slow-in), --stroke-divider var(--normal-duration) var(--fast-out-slow-in), --ctrl-border-rest var(--normal-duration) var(--fast-out-slow-in), --ctrl-border var(--normal-duration) var(--fast-out-slow-in), --ctrl-border-accent var(--normal-duration) var(--fast-out-slow-in), --accent-border var(--normal-duration) var(--fast-out-slow-in), --accent-border-accent var(--normal-duration) var(--fast-out-slow-in), --text-primary var(--normal-duration) var(--fast-out-slow-in), --text-secondary var(--normal-duration) var(--fast-out-slow-in), --text-tertiary var(--normal-duration) var(--fast-out-slow-in), --text-disabled var(--normal-duration) var(--fast-out-slow-in), --subtle-secondary var(--normal-duration) var(--fast-out-slow-in), --subtle-tertiary var(--normal-duration) var(--fast-out-slow-in), --subtle-pressed var(--normal-duration) var(--fast-out-slow-in), --ctrl-fill-default var(--normal-duration) var(--fast-out-slow-in), --ctrl-fill-secondary var(--normal-duration) var(--fast-out-slow-in), --ctrl-fill-tertiary var(--normal-duration) var(--fast-out-slow-in), --ctrl-fill-disabled var(--normal-duration) var(--fast-out-slow-in), --ctrl-strong-fill var(--normal-duration) var(--fast-out-slow-in), --ctrl-strong-fill-disabled var(--normal-duration) var(--fast-out-slow-in), --ctrl-strong-stroke var(--normal-duration) var(--fast-out-slow-in), --ctrl-strong-stroke-disabled var(--normal-duration) var(--fast-out-slow-in), --ctrl-solid-fill var(--normal-duration) var(--fast-out-slow-in), --ctrl-elevation-top var(--normal-duration) var(--fast-out-slow-in), --ctrl-elevation-bottom var(--normal-duration) var(--fast-out-slow-in), --accent-base var(--normal-duration) var(--fast-out-slow-in), --accent-hover var(--normal-duration) var(--fast-out-slow-in), --accent-pressed var(--normal-duration) var(--fast-out-slow-in), --accent-fill-disabled var(--normal-duration) var(--fast-out-slow-in), --accent-text var(--normal-duration) var(--fast-out-slow-in), --accent-text-secondary var(--normal-duration) var(--fast-out-slow-in), --toggle-border var(--normal-duration) var(--fast-out-slow-in), --toggle-thumb var(--normal-duration) var(--fast-out-slow-in), --toggle-thumb-hover var(--normal-duration) var(--fast-out-slow-in), --toggle-on-thumb var(--normal-duration) var(--fast-out-slow-in), --radio-border var(--normal-duration) var(--fast-out-slow-in);
+}
+
+.gallery-item-page,
+.gallery-home-page {
+  width: 100%;
+  min-width: 0;
+  min-height: 100%;
+}
+
+.gallery-item-page {
+  display: flex;
+  flex-direction: column;
+  padding: 24px 36px 36px;
+}
+
+.gallery-item-page > .page-heading {
+  margin: 0;
+}
+
+.gallery-page-scroll,
+.gallery-home-scroll {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.gallery-page-scroll .scroll-content,
+.gallery-home-scroll .scroll-content {
+  width: 100%;
+  min-width: 0;
+}
+
+.gallery-page-content {
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+}
+
+/* WinPageHeader owns the page title and actions. Keep each page's description. */
+.page-view.has-page-header .page-heading.page-header,
+.page-view.has-page-header .page-heading > .page-header,
+.page-view.has-page-header .page-heading > h1.page-header,
+.page-view.has-page-header .page-heading .page-title,
+.page-view.has-page-header .page-heading .page-header-actions,
+.page-view.has-page-header .page-heading .header-actions,
+.page-view.has-page-header .page-heading .page-actions,
+.page-view.has-page-header .gallery-page-content > .win-text-block.page-header,
+.page-view.has-page-header .gallery-page-content > h1.page-header {
+  display: none !important;
+}
+
+.page-view.has-page-header .gallery-item-page {
+  padding-top: 0 !important;
+}
+
+@media (max-width: 640px) {
+  .gallery-item-page {
+    padding: 12px 16px 16px;
+  }
+}
+
+.icon {
+  font-weight: normal;
+}
+
+html.theme-light {
+  --app-bg: #F3F3F3;
+  --layer-default: rgba(255, 255, 255, 0.50);
+  --dialog-background: #FCFCFC;
+  --dialog-content-bg: rgba(255, 255, 255, 0.95);
+  --dialog-overlay: rgba(0, 0, 0, 0.30);
+  --dialog-divider: rgba(0, 0, 0, 0.06);
+  --dialog-button-bg: #F3F3F3;
+  --flyout-bg: rgba(252, 252, 252, 0.92);
+  --flyout-border: rgba(0, 0, 0, 0.06);
+  --flyout-backdrop: blur(30px) saturate(160%) brightness(1.02);
+  --AcrylicInAppFillColorDefaultBrush: var(--flyout-bg);
+  --ToolTipBackgroundBrush: var(--AcrylicInAppFillColorDefaultBrush);
+  --ToolTipForegroundBrush: var(--TextFillColorPrimaryBrush);
+  --ToolTipBorderBrush: var(--SurfaceStrokeColorFlyoutBrush, var(--surface-stroke-color-flyout));
+  --card-bg: rgba(255, 255, 255, 0.70);
+  --card-stroke: rgba(0, 0, 0, 0.06);
+  --card-bg-secondary: rgba(246, 246, 246, 0.50);
+  --stroke-surface-flyout: rgba(0, 0, 0, 0.06);
+  --stroke-divider: rgba(0, 0, 0, 0.06);
+  --ctrl-border-rest: rgba(0, 0, 0, 0.06);
+  --ctrl-border: rgba(0, 0, 0, 0.06);
+  --ctrl-border-accent: rgba(0, 0, 0, 0.16);
+  --accent-border: rgba(255, 255, 255, 0.08);
+  --accent-border-accent: rgba(0, 0, 0, 0.40);
+  --ButtonBorderBrushDefaultTop: var(--ctrl-border);
+  --ButtonBorderBrushDefaultBottom: var(--ctrl-border-accent);
+  --AccentButtonBorderBrushDefault: var(--accent-border);
+  --AccentButtonBorderBrushDefaultBottom: var(--accent-border-accent);
+  --text-primary: rgba(0, 0, 0, 0.89);
+  --text-secondary: rgba(0, 0, 0, 0.62);
+  --text-tertiary: rgba(0, 0, 0, 0.45);
+  --text-disabled: rgba(0, 0, 0, 0.36);
+  --subtle-transparent: transparent;
+  --subtle-secondary: rgba(0, 0, 0, 0.0373);
+  --subtle-tertiary: rgba(0, 0, 0, 0.0241);
+  --subtle-pressed: rgba(0, 0, 0, 0.06);
+  --ctrl-fill-default: rgba(255, 255, 255, 0.70);
+  --ctrl-fill-secondary: rgba(249, 249, 249, 0.50);
+  --ctrl-fill-tertiary: rgba(249, 249, 249, 0.30);
+  --ctrl-fill-disabled: rgba(249, 249, 249, 0.30);
+  --ctrl-fill-input-active: #FFFFFF;
+  --control-fill-color-input-active: var(--ctrl-fill-input-active);
+  --control-fill-input-active: var(--ctrl-fill-input-active);
+  --ctrl-strong-fill: rgba(0, 0, 0, 0.45);
+  --ctrl-strong-fill-disabled: rgba(0, 0, 0, 0.32);
+  --ctrl-strong-stroke: rgba(0, 0, 0, 0.45);
+  --ctrl-strong-stroke-disabled: rgba(0, 0, 0, 0.22);
+  --ctrl-solid-fill: #FFFFFF;
+  --ctrl-elevation-top: rgba(255, 255, 255, 0.08);
+  --ctrl-elevation-bottom: rgba(0, 0, 0, 0.16);
+  --ControlElevationBorderBrush: linear-gradient(180deg, var(--ctrl-border) 0px, var(--ctrl-border-accent) 2px, var(--ctrl-border-accent) 100%);
+  --accent-base: #0067C0;
+  --accent-hover: rgba(0, 103, 192, 0.90);
+  --accent-pressed: rgba(0, 103, 192, 0.80);
+  --accent-fill-disabled: rgba(0, 0, 0, 0.22);
+  --accent-aa-fill: #004E8C;
+  --accent-aa-text: #FFFFFF;
+  --accent-text: #FFFFFF;
+  --accent-text-secondary: rgba(255, 255, 255, 0.70);
+  --accent-text-fill-color-primary: #0D4897;
+  --TextFillColorPrimaryBrush: rgba(0, 0, 0, 0.89);
+  --TextFillColorSecondaryBrush: rgba(0, 0, 0, 0.62);
+  --TextFillColorDisabledBrush: rgba(0, 0, 0, 0.36);
+  --SystemControlForegroundBaseMediumBrush: rgba(0, 0, 0, 0.60);
+  --SystemControlHighlightAltBaseMediumHighBrush: rgba(0, 0, 0, 0.80);
+  --SystemControlHighlightAltBaseHighBrush: #000000;
+  --SystemControlDisabledBaseMediumLowBrush: rgba(0, 0, 0, 0.40);
+  --TextFillColorInverseBrush: #FFFFFF;
+  --TextOnAccentFillColorPrimaryBrush: #FFFFFF;
+  --TextOnAccentFillColorSecondaryBrush: rgba(255, 255, 255, 0.70);
+  --TextOnAccentFillColorDisabledBrush: #FFFFFF;
+  --ControlFillColorTransparentBrush: transparent;
+  --ControlStrongFillColorDefaultBrush: rgba(0, 0, 0, 0.45);
+  --ControlStrongFillColorDisabledBrush: rgba(0, 0, 0, 0.32);
+  --SubtleFillColorTransparentBrush: transparent;
+  --SubtleFillColorSecondaryBrush: rgba(0, 0, 0, 0.04);
+  --ScrollBarBackground: var(--SubtleFillColorTransparentBrush);
+  --ScrollBarBackgroundPointerOver: var(--SubtleFillColorTransparentBrush);
+  --ScrollBarButtonBackground: var(--SubtleFillColorTransparentBrush);
+  --ScrollBarButtonBackgroundPointerOver: var(--SubtleFillColorSecondaryBrush);
+  --ScrollBarButtonBackgroundPressed: var(--ControlStrongFillColorDefaultBrush);
+  --ScrollBarButtonArrowForeground: var(--ControlStrongFillColorDefaultBrush);
+  --ScrollBarButtonArrowForegroundPointerOver: var(--TextFillColorSecondaryBrush);
+  --ScrollBarButtonArrowForegroundPressed: var(--TextFillColorSecondaryBrush);
+  --ScrollBarThumbBackground: var(--ControlStrongFillColorDefaultBrush);
+  --ScrollBarThumbFillPointerOver: var(--ControlStrongFillColorDefaultBrush);
+  --ScrollBarThumbFillPressed: var(--ControlStrongFillColorDefaultBrush);
+  --ScrollBarThumbBorderBrush: var(--ControlFillColorTransparentBrush);
+  --ScrollBarTrackFill: color-mix(in srgb, var(--flyout-bg) 78%, transparent);
+  --ScrollBarTrackStroke: transparent;
+  --AccentFillColorDefaultBrush: #0067C0;
+  --AccentFillColorSecondaryBrush: rgba(0, 103, 192, 0.90);
+  --AccentFillColorTertiaryBrush: rgba(0, 103, 192, 0.80);
+  --AccentFillColorDisabledBrush: rgba(0, 0, 0, 0.22);
+  --CardStrokeColorDefaultBrush: rgba(0, 0, 0, 0.06);
+  --NavigationViewContentGridBorderBrush: #E5E5E5;
+  --NavigationViewContentBackground: rgba(249, 249, 249, 0.50);
+  --SystemFillColorAttentionBrush: #0067C0;
+  --SystemFillColorSuccessBrush: #0F7B0F;
+  --SystemFillColorCautionBrush: #9D5D00;
+  --SystemFillColorCriticalBrush: #C42B1C;
+  --SystemFillColorSolidNeutralBrush: #8A8A8A;
+  --SystemFillColorAttentionBackgroundBrush: rgba(246, 246, 246, 0.50);
+  --SystemFillColorSuccessBackgroundBrush: #DFF6DD;
+  --SystemFillColorCautionBackgroundBrush: #FFF4CE;
+  --SystemFillColorCriticalBackgroundBrush: #FDE7E9;
+  --SystemFillColorSolidNeutralBackgroundBrush: #F3F3F3;
+  --SolidBackgroundFillColorBaseBrush: #F3F3F3;
+  --CardBackgroundFillColorDefaultBrush: rgba(255, 255, 255, 0.70);
+  --CardBackgroundFillColorSecondaryBrush: rgba(246, 246, 246, 0.50);
+  --DividerStrokeColorDefaultBrush: rgba(0, 0, 0, 0.06);
+  --NavigationViewItemSeparatorForeground: var(--DividerStrokeColorDefaultBrush);
+  --ControlStrokeColorDefaultBrush: rgba(0, 0, 0, 0.06);
+  --AccentControlElevationBorderBrush: linear-gradient(180deg, var(--accent-border) 0px, var(--accent-border-accent) 2px, var(--accent-border-accent) 100%);
+  --AccentControlElevationBorderBottomBrush: rgba(0, 0, 0, 0.40);
+  --toggle-border: rgba(0, 0, 0, 0.45);
+  --toggle-thumb: rgba(0, 0, 0, 0.61);
+  --toggle-thumb-hover: rgba(0, 0, 0, 0.89);
+  --toggle-on-thumb: #FFFFFF;
+  --radio-border: rgba(0, 0, 0, 0.45);
+  --layer-fill-color-default: var(--layer-default);
+  --layer-on-acrylic-fill-color-default: var(--layer-default);
+  --surface-stroke-color-flyout: var(--stroke-surface-flyout);
+  --subtle-fill-color-secondary: var(--subtle-secondary);
+  --subtle-fill-color-tertiary: var(--subtle-tertiary);
+  --divider-stroke: var(--stroke-divider);
+  --divider-stroke-default: var(--stroke-divider);
+  --divider-stroke-color-default: var(--stroke-divider);
+  --flyout-background: var(--flyout-bg);
+  --host-flyout-bg: var(--flyout-bg);
+  --host-nav-pane-bg: color-mix(in srgb, var(--app-bg) 64%, transparent);
+}
+
+.win-content-dialog-overlay.theme-light {
+  --dialog-background: #FCFCFC;
+  --dialog-content-bg: rgba(255, 255, 255, 0.95);
+  --dialog-overlay: rgba(0, 0, 0, 0.30);
+  --dialog-divider: rgba(0, 0, 0, 0.06);
+  --dialog-button-bg: #F3F3F3;
+  --flyout-bg: rgba(252, 252, 252, 0.92);
+  --flyout-border: rgba(0, 0, 0, 0.06);
+  --AcrylicInAppFillColorDefaultBrush: var(--flyout-bg);
+  --ToolTipBackgroundBrush: var(--AcrylicInAppFillColorDefaultBrush);
+}
+
+html.theme-dark {
+  --app-bg: #202020;
+  --layer-default: rgba(58, 58, 58, 0.30);
+  --dialog-background: #2C2C2C;
+  --flyout-bg: rgba(44, 44, 44, 0.86);
+  --flyout-border: rgba(255, 255, 255, 0.10);
+  --flyout-backdrop: blur(44px) saturate(190%) brightness(1.22) contrast(1.05);
+  --AcrylicInAppFillColorDefaultBrush: var(--flyout-bg);
+  --ToolTipBackgroundBrush: var(--AcrylicInAppFillColorDefaultBrush);
+  --ToolTipForegroundBrush: var(--TextFillColorPrimaryBrush);
+  --ToolTipBorderBrush: var(--SurfaceStrokeColorFlyoutBrush, var(--surface-stroke-color-flyout));
+  --dialog-content-bg: rgba(43, 43, 43, 0);
+  --dialog-overlay: rgba(0, 0, 0, 0.30);
+  --dialog-divider: rgba(0, 0, 0, 0.20);
+  --dialog-button-bg: #202020;
+  --TeachingTipBackgroundBrush: #2D2D2D;
+  --card-bg: rgba(255, 255, 255, 0.0512);
+  --card-stroke: rgba(0, 0, 0, 0.10);
+  --card-bg-secondary: rgba(255, 255, 255, 0.0326);
+  --stroke-surface-flyout: rgba(0, 0, 0, 0.20);
+  --stroke-divider: rgba(255, 255, 255, 0.08);
+  --ctrl-border-rest: rgba(0, 0, 0, 0.07);
+  --ctrl-border: rgba(255, 255, 255, 0.0706);
+  --ctrl-border-accent: rgba(255, 255, 255, 0.0941);
+  --accent-border: rgba(0, 0, 0, 0.1373);
+  --accent-border-accent: rgba(255, 255, 255, 0.0784);
+  --ButtonBorderBrushDefaultTop: var(--ctrl-border-accent);
+  --ButtonBorderBrushDefaultBottom: var(--ctrl-border);
+  --AccentButtonBorderBrushDefault: var(--accent-border-accent);
+  --AccentButtonBorderBrushDefaultBottom: var(--accent-border);
+  --text-primary: #FFFFFF;
+  --text-secondary: rgba(255, 255, 255, 0.77);
+  --text-tertiary: rgba(255, 255, 255, 0.53);
+  --text-disabled: rgba(255, 255, 255, 0.36);
+  --subtle-transparent: transparent;
+  --subtle-secondary: rgba(255, 255, 255, 0.0605);
+  --subtle-tertiary: rgba(255, 255, 255, 0.0419);
+  --subtle-pressed: rgba(255, 255, 255, 0.03);
+  --ctrl-fill-default: rgba(255, 255, 255, 0.0605);
+  --ctrl-fill-secondary: rgba(255, 255, 255, 0.0837);
+  --ctrl-fill-tertiary: rgba(255, 255, 255, 0.0326);
+  --ctrl-fill-disabled: rgba(255, 255, 255, 0.0419);
+  --ctrl-fill-input-active: rgba(30, 30, 30, 0.70);
+  --control-fill-color-input-active: var(--ctrl-fill-input-active);
+  --control-fill-input-active: var(--ctrl-fill-input-active);
+  --ctrl-strong-fill: rgba(255, 255, 255, 0.54);
+  --ctrl-strong-fill-disabled: rgba(255, 255, 255, 0.25);
+  --ctrl-strong-stroke: rgba(255, 255, 255, 0.54);
+  --ctrl-strong-stroke-disabled: rgba(255, 255, 255, 0.16);
+  --ctrl-solid-fill: #454545;
+  --ctrl-elevation-top: rgba(255, 255, 255, 0.0941);
+  --ctrl-elevation-bottom: rgba(255, 255, 255, 0.0706);
+  --ControlElevationBorderBrush: linear-gradient(180deg, var(--ctrl-border-accent) 0px, var(--ctrl-border-accent) 1px, var(--ctrl-border) 3px, var(--ctrl-border) 100%);
+  --accent-base: #4CC2FF;
+  --accent-hover: rgba(96, 205, 255, 0.90);
+  --accent-pressed: rgba(96, 205, 255, 0.80);
+  --accent-fill-disabled: rgba(255, 255, 255, 0.16);
+  --accent-aa-fill: #79D2FF;
+  --accent-aa-text: #000000;
+  --accent-text: #000000;
+  --accent-text-secondary: rgba(0, 0, 0, 0.50);
+  --accent-text-fill-color-primary: #99EBFF;
+  --TextFillColorPrimaryBrush: #FFFFFF;
+  --TextFillColorSecondaryBrush: rgba(255, 255, 255, 0.77);
+  --TextFillColorDisabledBrush: rgba(255, 255, 255, 0.36);
+  --SystemControlForegroundBaseMediumBrush: rgba(255, 255, 255, 0.60);
+  --SystemControlHighlightAltBaseMediumHighBrush: rgba(255, 255, 255, 0.80);
+  --SystemControlHighlightAltBaseHighBrush: #FFFFFF;
+  --SystemControlDisabledBaseMediumLowBrush: rgba(255, 255, 255, 0.40);
+  --TextFillColorInverseBrush: rgba(0, 0, 0, 0.89);
+  --TextOnAccentFillColorPrimaryBrush: #000000;
+  --TextOnAccentFillColorSecondaryBrush: rgba(0, 0, 0, 0.50);
+  --TextOnAccentFillColorDisabledBrush: rgba(255, 255, 255, 0.53);
+  --ControlFillColorTransparentBrush: transparent;
+  --ControlStrongFillColorDefaultBrush: rgba(255, 255, 255, 0.54);
+  --ControlStrongFillColorDisabledBrush: rgba(255, 255, 255, 0.25);
+  --SubtleFillColorTransparentBrush: transparent;
+  --SubtleFillColorSecondaryBrush: rgba(255, 255, 255, 0.06);
+  --ScrollBarBackground: var(--SubtleFillColorTransparentBrush);
+  --ScrollBarBackgroundPointerOver: var(--SubtleFillColorTransparentBrush);
+  --ScrollBarButtonBackground: var(--SubtleFillColorTransparentBrush);
+  --ScrollBarButtonBackgroundPointerOver: var(--SubtleFillColorSecondaryBrush);
+  --ScrollBarButtonBackgroundPressed: var(--ControlStrongFillColorDefaultBrush);
+  --ScrollBarButtonArrowForeground: var(--ControlStrongFillColorDefaultBrush);
+  --ScrollBarButtonArrowForegroundPointerOver: var(--TextFillColorSecondaryBrush);
+  --ScrollBarButtonArrowForegroundPressed: var(--TextFillColorSecondaryBrush);
+  --ScrollBarThumbBackground: var(--ControlStrongFillColorDefaultBrush);
+  --ScrollBarThumbFillPointerOver: var(--ControlStrongFillColorDefaultBrush);
+  --ScrollBarThumbFillPressed: var(--ControlStrongFillColorDefaultBrush);
+  --ScrollBarThumbBorderBrush: var(--ControlFillColorTransparentBrush);
+  --ScrollBarTrackFill: color-mix(in srgb, var(--flyout-bg) 78%, transparent);
+  --ScrollBarTrackStroke: transparent;
+  --AccentFillColorDefaultBrush: #4CC2FF;
+  --AccentFillColorSecondaryBrush: rgba(76, 194, 255, 0.90);
+  --AccentFillColorTertiaryBrush: rgba(76, 194, 255, 0.80);
+  --AccentFillColorDisabledBrush: rgba(255, 255, 255, 0.16);
+  --CardStrokeColorDefaultBrush: rgba(0, 0, 0, 0.10);
+  --NavigationViewContentGridBorderBrush: #1D1D1D;
+  --NavigationViewContentBackground: rgba(48, 48, 48, 0.30);
+  --SystemFillColorAttentionBrush: #4CC2FF;
+  --SystemFillColorSuccessBrush: #6CCB5F;
+  --SystemFillColorCautionBrush: #FCE100;
+  --SystemFillColorCriticalBrush: #FF99A4;
+  --SystemFillColorSolidNeutralBrush: #9D9D9D;
+  --SystemFillColorAttentionBackgroundBrush: rgba(255, 255, 255, 0.0314);
+  --SystemFillColorSuccessBackgroundBrush: #393D1B;
+  --SystemFillColorCautionBackgroundBrush: #433519;
+  --SystemFillColorCriticalBackgroundBrush: #442726;
+  --SystemFillColorSolidNeutralBackgroundBrush: #2E2E2E;
+  --SolidBackgroundFillColorBaseBrush: #202020;
+  --CardBackgroundFillColorDefaultBrush: rgba(255, 255, 255, 0.0512);
+  --CardBackgroundFillColorSecondaryBrush: rgba(255, 255, 255, 0.0326);
+  --DividerStrokeColorDefaultBrush: rgba(255, 255, 255, 0.08);
+  --NavigationViewItemSeparatorForeground: var(--DividerStrokeColorDefaultBrush);
+  --ControlStrokeColorDefaultBrush: rgba(255, 255, 255, 0.0706);
+  --AccentControlElevationBorderBrush: linear-gradient(180deg, var(--accent-border-accent) 0px, var(--accent-border) 2px, var(--accent-border) 100%);
+  --AccentControlElevationBorderBottomBrush: rgba(255, 255, 255, 0.0784);
+  --toggle-border: rgba(255, 255, 255, 0.54);
+  --toggle-thumb: rgba(255, 255, 255, 0.79);
+  --toggle-thumb-hover: #FFFFFF;
+  --toggle-on-thumb: #000000;
+  --radio-border: rgba(255, 255, 255, 0.54);
+  --layer-fill-color-default: var(--layer-default);
+  --layer-on-acrylic-fill-color-default: var(--layer-default);
+  --surface-stroke-color-flyout: var(--stroke-surface-flyout);
+  --subtle-fill-color-secondary: var(--subtle-secondary);
+  --subtle-fill-color-tertiary: var(--subtle-tertiary);
+  --divider-stroke: var(--stroke-divider);
+  --divider-stroke-default: var(--stroke-divider);
+  --divider-stroke-color-default: var(--stroke-divider);
+  --flyout-background: var(--flyout-bg);
+  --host-flyout-bg: var(--flyout-bg);
+  --host-nav-pane-bg: color-mix(in srgb, var(--app-bg) 56%, transparent);
+}
+
+.win-content-dialog-overlay.theme-dark {
+  --dialog-background: #2C2C2C;
+  --dialog-content-bg: rgba(43, 43, 43, 0);
+  --dialog-overlay: rgba(0, 0, 0, 0.30);
+  --dialog-divider: rgba(0, 0, 0, 0.20);
+  --dialog-button-bg: #202020;
+  --flyout-bg: rgba(44, 44, 44, 0.86);
+  --flyout-border: rgba(255, 255, 255, 0.10);
+  --AcrylicInAppFillColorDefaultBrush: var(--flyout-bg);
+  --ToolTipBackgroundBrush: var(--AcrylicInAppFillColorDefaultBrush);
+}
+
+/* Chromium keeps backdrop sampling reliable when the tint is painted in a
+   separate layer inside an isolated stacking context. */
+:where(
+  .win-asb-popup,
+  .win-combo-flyout,
+  .picker-flyout,
+  .win-commandbar-flyout,
+  .win-flyout,
+  .win-menu-flyout,
+  .win-menu-submenu-flyout,
+  .win-number-compact-popup,
+  .win-teaching-tip,
+  .win-tooltip
+) {
+  --win-acrylic-fill: var(--flyout-background, var(--flyout-bg));
+  isolation: isolate;
+  background: transparent !important;
+}
+
+:where(
+  .win-asb-popup,
+  .win-combo-flyout,
+  .picker-flyout,
+  .win-commandbar-flyout,
+  .win-flyout,
+  .win-menu-flyout,
+  .win-menu-submenu-flyout,
+  .win-number-compact-popup,
+  .win-teaching-tip,
+  .win-tooltip
+)::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: inherit;
+  background: var(--win-acrylic-fill);
+}
+
+.win-tooltip {
+  z-index: var(--win-tooltip-z-index, var(--win-tip-z-index, 2147483647));
+  --win-acrylic-fill: color-mix(
+    in srgb,
+    var(--ToolTipBackgroundBrush, var(--AcrylicInAppFillColorDefaultBrush, var(--flyout-bg))) 78%,
+    transparent
+  );
+}
+
+.win-teaching-tip {
+  z-index: var(--win-teaching-tip-z-index, var(--win-tip-z-index, 2147483647));
+}
+
+html .basic-input-example-theme:has(.example-display[data-theme='light']) .example-container {
+  --card-bg: #FEFEFE;
+  --CardBackgroundFillColorDefaultBrush: #FEFEFE;
+}
+
+.example-theme-wrapper.theme-light,
+.win-theme-scope.theme-light,
+html .basic-input-example-theme:has(.example-display[data-theme='light']) .example-container {
+  --accent-text-fill-color-primary: #0D4897;
+}
+
+.example-theme-wrapper.theme-dark,
+.win-theme-scope.theme-dark,
+html .basic-input-example-theme:has(.example-display[data-theme='dark']) .example-container {
+  --accent-text-fill-color-primary: #99EBFF;
+}
+
+.page-header-actions > .header-action,
+.header-actions > .header-action,
+.page-actions > .header-action {
+  height: 32px;
+  min-height: 32px;
+}

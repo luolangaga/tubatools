@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-CN" class="theme-light">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="/assets/app-icon-256.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f3f3f3" />
+    <link rel="canonical" href="https://web.tubawinui3.cn/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="图吧工具箱 CE" />
+    <meta property="og:title" content="图吧工具箱 CE · 网页版工具导航" />
+    <meta property="og:url" content="https://web.tubawinui3.cn/" />
+    <meta property="og:image" content="https://web.tubawinui3.cn/og-cover.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta
+      property="og:description"
+      content="像 WinUI 图库一样浏览处理器、显卡、硬盘、内存、外设等分类的 PC 硬件工具。只收录有官方网站的工具，点击卡片直达官网。" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="图吧工具箱 CE · 网页版工具导航" />
+    <meta name="twitter:image" content="https://web.tubawinui3.cn/og-cover.png" />
+    <meta
+      name="description"
+      content="图吧工具箱 CE 网页版：像 WinUI 图库一样浏览处理器、显卡、硬盘、内存、外设等分类的 PC 硬件工具。只收录有官方网站的工具，点击卡片直达官网。" />
+    <title>图吧工具箱 CE · 网页版工具导航</title>
+    <script>
+      (function () {
+        try {
+          var setting = localStorage.getItem('tuba-web-theme') || 'system';
+          var dark = setting === 'dark' || (setting === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.remove('theme-light', 'theme-dark');
+          document.documentElement.classList.add(dark ? 'theme-dark' : 'theme-light');
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

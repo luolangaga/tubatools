@@ -1,0 +1,37 @@
+{
+  "name": "tubawinui3-web-toolbox",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "图吧工具箱 CE · 网页版外部工具导航（基于 WinUIonWeb）",
+  "scripts": {
+    "dev": "vite . --host=0.0.0.0",
+    "build": "vite build",
+    "build:check": "vue-tsc --build && vite build",
+    "preview": "vite preview",
+    "deploy": "npm run build && wrangler deploy --config wrangler.jsonc",
+    "deploy:dry": "npm run build && wrangler deploy --config wrangler.jsonc --dry-run",
+    "cf:dev": "npm run build && wrangler dev --config wrangler.jsonc",
+    "type-check": "vue-tsc --build",
+    "data": "node scripts/build-data.mjs",
+    "icons": "pwsh -NoProfile -File scripts/extract-icons.ps1"
+  },
+  "dependencies": {
+    "vue": "^3.5.32",
+    "vue-router": "^4.6.4"
+  },
+  "devDependencies": {
+    "@tsconfig/node24": "^24.0.4",
+    "@types/node": "^24.12.2",
+    "@vitejs/plugin-vue": "^6.0.6",
+    "@vue/tsconfig": "^0.9.1",
+    "playwright-core": "^1.66.0",
+    "typescript": "~6.0.0",
+    "vite": "^8.0.8",
+    "vue-tsc": "^3.2.6",
+    "wrangler": "^4.173.1"
+  },
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  }
+}

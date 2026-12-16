@@ -1,0 +1,2202 @@
+{
+  "generatedAt": "2026-12-12T18:10:34.144Z",
+  "stats": {
+    "external": 54,
+    "builtin": 0,
+    "total": 54,
+    "websites": 112,
+    "categories": 9
+  },
+  "categories": [
+    {
+      "id": "处理器工具",
+      "name": "处理器",
+      "glyph": "",
+      "description": "CPU 信息检测、跑分与稳定性验证",
+      "kind": "external",
+      "count": 9
+    },
+    {
+      "id": "烤鸡工具",
+      "name": "烤鸡",
+      "glyph": "",
+      "description": "显卡与整机压力测试，验证散热和稳定性",
+      "kind": "external",
+      "count": 7
+    },
+    {
+      "id": "内存工具",
+      "name": "内存",
+      "glyph": "",
+      "description": "内存信息、时序读取与稳定性测试",
+      "kind": "external",
+      "count": 3
+    },
+    {
+      "id": "外设工具",
+      "name": "外设",
+      "glyph": "",
+      "description": "键鼠测试、回报率检测与按键重映射",
+      "kind": "external",
+      "count": 1
+    },
+    {
+      "id": "显卡工具",
+      "name": "显卡",
+      "glyph": "",
+      "description": "显卡信息、驱动清理、超频与视频解码检测",
+      "kind": "external",
+      "count": 10
+    },
+    {
+      "id": "显示器工具",
+      "name": "显示器",
+      "glyph": "",
+      "description": "刷新率、运动模糊、坏点与 HDR 校准",
+      "kind": "external",
+      "count": 2
+    },
+    {
+      "id": "硬盘工具",
+      "name": "硬盘",
+      "glyph": "",
+      "description": "SMART 健康、速度跑分、分区与数据恢复",
+      "kind": "external",
+      "count": 12
+    },
+    {
+      "id": "综合检测",
+      "name": "综合检测",
+      "glyph": "",
+      "description": "整机硬件信息、传感器监控与底层读取",
+      "kind": "external",
+      "count": 6
+    },
+    {
+      "id": "其他工具",
+      "name": "其他",
+      "glyph": "",
+      "description": "系统维护、文件工具与常用小工具",
+      "kind": "external",
+      "count": 20
+    }
+  ],
+  "tools": [
+    {
+      "id": "tool:cpuz",
+      "kind": "external",
+      "name": "CPU-Z",
+      "description": "处理器、主板、内存和显卡基础信息查看工具。",
+      "publisher": "CPUID",
+      "version": "",
+      "tags": [
+        "CPU",
+        "主板",
+        "硬件检测"
+      ],
+      "category": "处理器工具",
+      "categories": [
+        "处理器工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/cpu-z",
+      "homepage": "https://www.cpuid.com/softwares/cpu-z.html",
+      "icon": "/icons/tools/cpu-z.png",
+      "glyph": "",
+      "dir": "CPUZ",
+      "downloadUrl": "gc:Tools/处理器工具/CPUZ",
+      "wingetId": "",
+      "launch": {
+        "arm64": "CPUZ/cpuz_arm64.exe",
+        "x86": "CPUZ/cpuz_x32.exe",
+        "x64": "CPUZ/cpuz_x64.exe"
+      },
+      "order": 1
+    },
+    {
+      "id": "tool:coretemp",
+      "kind": "external",
+      "name": "Core Temp",
+      "description": "CPU 温度实时监控工具，支持每个核心独立温度显示和系统托盘通知。",
+      "publisher": "ALCPU",
+      "version": "",
+      "tags": [
+        "CPU",
+        "温度监控"
+      ],
+      "category": "处理器工具",
+      "categories": [
+        "处理器工具",
+        "综合检测"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.alcpu.com/CoreTemp/",
+      "icon": "/icons/tools/core-temp.png",
+      "glyph": "",
+      "dir": "CoreTemp",
+      "downloadUrl": "gc:Tools/处理器工具/CoreTemp",
+      "wingetId": "",
+      "launch": {
+        "x64": "CoreTemp/Core Temp x64.exe"
+      },
+      "order": 2
+    },
+    {
+      "id": "tool:prime95",
+      "kind": "external",
+      "name": "Prime95",
+      "description": "GIMPS 项目分布式计算客户端，广泛用于 CPU 稳定性测试和烤机。",
+      "publisher": "GIMPS",
+      "version": "",
+      "tags": [
+        "CPU",
+        "烤机",
+        "稳定性测试"
+      ],
+      "category": "处理器工具",
+      "categories": [
+        "处理器工具",
+        "烤鸡工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/prime95",
+      "homepage": "https://www.mersenne.org/download/",
+      "icon": "/icons/tools/prime95.png",
+      "glyph": "",
+      "dir": "Prime95",
+      "downloadUrl": "gc:Tools/处理器工具/Prime95",
+      "wingetId": "",
+      "launch": {
+        "x64": "Prime95/prime95.exe"
+      },
+      "order": 5
+    },
+    {
+      "id": "tool:throttlestop",
+      "kind": "external",
+      "name": "ThrottleStop",
+      "description": "CPU 降频监控和功耗控制工具，可解除笔记本 CPU 功耗限制。",
+      "publisher": "uWebb Software",
+      "version": "",
+      "tags": [
+        "CPU",
+        "降频",
+        "功耗控制"
+      ],
+      "category": "处理器工具",
+      "categories": [
+        "处理器工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/throttlestop",
+      "homepage": "https://www.techpowerup.com/download/techpowerup-throttlestop/",
+      "icon": "/icons/tools/throttlestop.png",
+      "glyph": "",
+      "dir": "ThrottleStop",
+      "downloadUrl": "gc:Tools/处理器工具/ThrottleStop",
+      "wingetId": "",
+      "launch": {
+        "x64": "ThrottleStop/start.bat"
+      },
+      "order": 7
+    },
+    {
+      "id": "tool:wprime",
+      "kind": "external",
+      "name": "wPrime",
+      "description": "多线程 CPU 性能测试工具，通过计算质数衡量多核计算能力。",
+      "publisher": "wPrime",
+      "version": "",
+      "tags": [
+        "CPU",
+        "性能测试"
+      ],
+      "category": "处理器工具",
+      "categories": [
+        "处理器工具",
+        "烤鸡工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.wprime.net/",
+      "icon": "/icons/tools/wprime.png",
+      "glyph": "",
+      "dir": "wPrime",
+      "downloadUrl": "gc:Tools/处理器工具/wPrime",
+      "wingetId": "",
+      "launch": {
+        "x64": "wPrime/wPrime.exe"
+      },
+      "order": 8
+    },
+    {
+      "id": "tool:furmark_win64",
+      "kind": "external",
+      "name": "FurMark",
+      "description": "FurMark 2（64 位）GPU 压力测试和烤机工具，支持 Vulkan 和 OpenGL，用于检测显卡稳定性。",
+      "publisher": "Geeks3D",
+      "version": "",
+      "tags": [
+        "烤机",
+        "显卡",
+        "稳定性测试",
+        "x64"
+      ],
+      "category": "烤鸡工具",
+      "categories": [
+        "烤鸡工具",
+        "显卡工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/furmark",
+      "homepage": "https://geeks3d.com/furmark/",
+      "icon": "/icons/tools/furmark.png",
+      "glyph": "",
+      "dir": "FurMark_win64",
+      "downloadUrl": "gc:Tools/烤鸡工具/FurMark_win64",
+      "wingetId": "",
+      "launch": {
+        "x64": "FurMark_win64/FurMark_GUI.exe"
+      },
+      "order": 18
+    },
+    {
+      "id": "tool:y-cruncher",
+      "kind": "external",
+      "name": "y-cruncher",
+      "description": "多线程计算 π 与压力测试工具，常用于 CPU 稳定性验证和性能对比。",
+      "publisher": "第三方",
+      "version": "",
+      "tags": [],
+      "category": "烤鸡工具",
+      "categories": [
+        "烤鸡工具",
+        "处理器工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.numberworld.org/y-cruncher/",
+      "icon": "/icons/tools/y-cruncher.png",
+      "glyph": "",
+      "dir": "",
+      "downloadUrl": "",
+      "wingetId": "",
+      "launch": null,
+      "order": 79
+    },
+    {
+      "id": "tool:memtest64",
+      "kind": "external",
+      "name": "MemTest64",
+      "description": "64 位内存稳定性测试工具，支持大容量内存的错误检测。",
+      "publisher": "TechPowerUp",
+      "version": "",
+      "tags": [
+        "内存",
+        "稳定性测试"
+      ],
+      "category": "内存工具",
+      "categories": [
+        "内存工具",
+        "烤鸡工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.techpowerup.com/memtest64/",
+      "icon": "/icons/tools/memtest64.png",
+      "glyph": "",
+      "dir": "memtest64",
+      "downloadUrl": "gc:Tools/内存工具/memtest64",
+      "wingetId": "",
+      "launch": null,
+      "order": 40
+    },
+    {
+      "id": "tool:zentimings",
+      "kind": "external",
+      "name": "ZenTimings",
+      "description": "AMD Zen 架构内存时序和频率实时查看工具，支持 DDR4/DDR5 时序、子时序和电压监控。",
+      "publisher": "ZenTimings",
+      "version": "",
+      "tags": [
+        "内存",
+        "AMD",
+        "时序",
+        "硬件检测"
+      ],
+      "category": "内存工具",
+      "categories": [
+        "内存工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://github.com/irusanov/ZenTimings",
+      "icon": "/icons/tools/zentimings.png",
+      "glyph": "",
+      "dir": "ZenTimings",
+      "downloadUrl": "gc:Tools/内存工具/ZenTimings",
+      "wingetId": "",
+      "launch": {
+        "x64": "ZenTimings/ZenTimings.exe"
+      },
+      "order": 45
+    },
+    {
+      "id": "tool:mousetester",
+      "kind": "external",
+      "name": "MouseTester",
+      "description": "鼠标性能测试工具，检测鼠标移动轨迹、抖动和按键延迟。",
+      "publisher": "第三方",
+      "version": "",
+      "tags": [
+        "外设",
+        "鼠标测试"
+      ],
+      "category": "外设工具",
+      "categories": [
+        "外设工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://github.com/microe1/MouseTester",
+      "icon": "/icons/tools/mousetester.png",
+      "glyph": "",
+      "dir": "MouseTester",
+      "downloadUrl": "gc:Tools/外设工具/MouseTester",
+      "wingetId": "",
+      "launch": {
+        "x64": "MouseTester/MouseTester.exe"
+      },
+      "order": 53
+    },
+    {
+      "id": "tool:gpuz",
+      "kind": "external",
+      "name": "GPU-Z",
+      "description": "显卡型号、核心参数、显存、传感器和 BIOS 信息查看工具。",
+      "publisher": "TechPowerUp",
+      "version": "",
+      "tags": [
+        "显卡",
+        "硬件检测"
+      ],
+      "category": "显卡工具",
+      "categories": [
+        "显卡工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/gpu-z",
+      "homepage": "https://www.techpowerup.com/gpuz/",
+      "icon": "/icons/tools/gpu-z.png",
+      "glyph": "",
+      "dir": "GPUZ",
+      "downloadUrl": "gc:Tools/显卡工具/GPUZ",
+      "wingetId": "",
+      "launch": {
+        "x64": "GPUZ/GPU-Z.exe"
+      },
+      "order": 10
+    },
+    {
+      "id": "tool:ddu",
+      "kind": "external",
+      "name": "Display Driver Uninstaller",
+      "description": "显卡驱动彻底卸载工具，安全清除 AMD/NVIDIA/Intel 显卡驱动残留。",
+      "publisher": "Wagnardsoft",
+      "version": "",
+      "tags": [
+        "显卡",
+        "驱动卸载"
+      ],
+      "category": "显卡工具",
+      "categories": [
+        "显卡工具",
+        "综合检测"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/ddu",
+      "homepage": "https://www.wagnardsoft.com/",
+      "icon": "/icons/tools/display-driver-uninstaller.png",
+      "glyph": "",
+      "dir": "DDU",
+      "downloadUrl": "gc:Tools/显卡工具/DDU",
+      "wingetId": "",
+      "launch": {
+        "x64": "DDU/Display Driver Uninstaller.exe"
+      },
+      "order": 11
+    },
+    {
+      "id": "tool:dxvachecker",
+      "kind": "external",
+      "name": "DXVA Checker",
+      "description": "DirectX 视频加速（DXVA）硬件解码能力检测工具。",
+      "publisher": "第三方",
+      "version": "",
+      "tags": [
+        "显卡",
+        "解码检测"
+      ],
+      "category": "显卡工具",
+      "categories": [
+        "显卡工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://bluesky23.yukishigure.com/en/DXVAChecker.html",
+      "icon": "/icons/tools/dxva-checker.png",
+      "glyph": "",
+      "dir": "dxvachecker",
+      "downloadUrl": "gc:Tools/显卡工具/dxvachecker",
+      "wingetId": "",
+      "launch": {
+        "x64": "dxvachecker/DXVAChecker.exe"
+      },
+      "order": 12
+    },
+    {
+      "id": "tool:gputest_windows-x64",
+      "kind": "external",
+      "name": "GpuTest",
+      "description": "跨平台 GPU 基准测试工具，支持 OpenGL 压力测试和性能评分。",
+      "publisher": "Geeks3D",
+      "version": "",
+      "tags": [
+        "显卡",
+        "性能测试"
+      ],
+      "category": "显卡工具",
+      "categories": [
+        "显卡工具",
+        "烤鸡工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.geeks3d.com/gputest/",
+      "icon": "/icons/tools/gputest.png",
+      "glyph": "",
+      "dir": "GpuTest_Windows x64",
+      "downloadUrl": "gc:Tools/显卡工具/GpuTest_Windows x64",
+      "wingetId": "",
+      "launch": {
+        "x64": "GpuTest_Windows x64/GpuTest.exe"
+      },
+      "order": 13
+    },
+    {
+      "id": "tool:nvidiainspector",
+      "kind": "external",
+      "name": "NVIDIA Inspector",
+      "description": "NVIDIA 显卡信息查看和超频工具，可调节电压、频率和风扇曲线。",
+      "publisher": "Orbmu2k",
+      "version": "",
+      "tags": [
+        "显卡",
+        "NVIDIA",
+        "超频"
+      ],
+      "category": "显卡工具",
+      "categories": [
+        "显卡工具",
+        "烤鸡工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.techpowerup.com/download/nvidia-inspector/",
+      "icon": "/icons/tools/nvidia-inspector.png",
+      "glyph": "",
+      "dir": "nvidiaInspector",
+      "downloadUrl": "gc:Tools/显卡工具/nvidiaInspector",
+      "wingetId": "",
+      "launch": {
+        "x64": "nvidiaInspector/nvidiaInspector.exe"
+      },
+      "order": 14
+    },
+    {
+      "id": "tool:nvidiaprofileinspector",
+      "kind": "external",
+      "name": "NVIDIA Profile Inspector",
+      "description": "NVIDIA 显卡驱动配置文件编辑器，可修改隐藏驱动设置和 SLI 配置。",
+      "publisher": "第三方",
+      "version": "",
+      "tags": [
+        "显卡",
+        "NVIDIA",
+        "驱动配置"
+      ],
+      "category": "显卡工具",
+      "categories": [
+        "显卡工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://github.com/Orbmu2k/nvidiaProfileInspector",
+      "icon": "/icons/tools/nvidia-profile-inspector.png",
+      "glyph": "",
+      "dir": "nvidiaProfileInspector",
+      "downloadUrl": "gc:Tools/显卡工具/nvidiaProfileInspector",
+      "wingetId": "",
+      "launch": {
+        "x64": "nvidiaProfileInspector/nvidiaProfileInspector.exe"
+      },
+      "order": 15
+    },
+    {
+      "id": "tool:ufo测试",
+      "kind": "external",
+      "name": "UFO Test",
+      "description": "UFO Test 在线显示器刷新率和运动模糊测试工具。",
+      "publisher": "第三方",
+      "version": "",
+      "tags": [
+        "显示器",
+        "刷新率测试"
+      ],
+      "category": "显示器工具",
+      "categories": [
+        "显示器工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://testufo.com/",
+      "icon": "/icons/tools/ufo-test.png",
+      "glyph": "",
+      "dir": "UFO测试",
+      "downloadUrl": "gc:Tools/显示器工具/UFO测试",
+      "wingetId": "",
+      "launch": {
+        "x64": "UFO测试/Start.bat"
+      },
+      "order": 47
+    },
+    {
+      "id": "tool:windows-hdr-calibration",
+      "kind": "external",
+      "name": "Windows HDR 校准",
+      "description": "微软官方 HDR 校准工具，用于校准显示器 HDR 亮度和色彩表现，通过 Microsoft Store 安装。",
+      "publisher": "Microsoft",
+      "version": "",
+      "tags": [
+        "显示器",
+        "HDR",
+        "校准"
+      ],
+      "category": "显示器工具",
+      "categories": [
+        "显示器工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://apps.microsoft.com/detail/9n7f2sm5d1lr",
+      "icon": "/icons/tools/windows-hdr.png",
+      "glyph": "",
+      "dir": "Windows HDR Calibration",
+      "downloadUrl": "",
+      "wingetId": "9N7F2SM5D1LR",
+      "launch": {
+        "x64": "Windows HDR Calibration/Start.ps1"
+      },
+      "order": 48
+    },
+    {
+      "id": "tool:crystaldiskinfo",
+      "kind": "external",
+      "name": "CrystalDiskInfo",
+      "description": "硬盘 SMART、健康状态、温度和通电时间查看工具。",
+      "publisher": "Crystal Dew World",
+      "version": "",
+      "tags": [
+        "硬盘",
+        "SMART",
+        "健康检测"
+      ],
+      "category": "硬盘工具",
+      "categories": [
+        "硬盘工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/crystaldiskinfo",
+      "homepage": "https://crystalmark.info/en/software/crystaldiskinfo/",
+      "icon": "/icons/tools/crystaldiskinfo.png",
+      "glyph": "",
+      "dir": "CrystalDiskInfo",
+      "downloadUrl": "gc:Tools/硬盘工具/CrystalDiskInfo",
+      "wingetId": "",
+      "launch": {
+        "x86": "CrystalDiskInfo/DiskInfo32.exe",
+        "x64": "CrystalDiskInfo/DiskInfo64.exe",
+        "arm64": "CrystalDiskInfo/DiskInfoA64.exe"
+      },
+      "order": 19
+    },
+    {
+      "id": "tool:crystaldiskmark",
+      "kind": "external",
+      "name": "CrystalDiskMark",
+      "description": "硬盘读写速度基准测试工具，测量顺序和随机读写性能。",
+      "publisher": "Crystal Dew World",
+      "version": "",
+      "tags": [
+        "硬盘",
+        "速度测试"
+      ],
+      "category": "硬盘工具",
+      "categories": [
+        "硬盘工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/crystaldiskmark",
+      "homepage": "https://crystalmark.info/en/software/crystaldiskmark/",
+      "icon": "/icons/tools/crystaldiskmark.png",
+      "glyph": "",
+      "dir": "CrystalDiskMark",
+      "downloadUrl": "gc:Tools/硬盘工具/CrystalDiskMark",
+      "wingetId": "",
+      "launch": {
+        "x86": "CrystalDiskMark/DiskMark32.exe",
+        "x64": "CrystalDiskMark/DiskMark64.exe",
+        "arm64": "CrystalDiskMark/DiskMarkA64.exe"
+      },
+      "order": 20
+    },
+    {
+      "id": "tool:attodiskbenchmark",
+      "kind": "external",
+      "name": "ATTO Disk Benchmark",
+      "description": "ATTO 磁盘基准测试工具，测量不同块大小下的磁盘读写速度。",
+      "publisher": "ATTO Technology",
+      "version": "",
+      "tags": [
+        "硬盘",
+        "速度测试"
+      ],
+      "category": "硬盘工具",
+      "categories": [
+        "硬盘工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.atto.com/products/software/",
+      "icon": "/icons/tools/atto-disk-benchmark.png",
+      "glyph": "",
+      "dir": "ATTODISKBENCHMARK",
+      "downloadUrl": "gc:Tools/硬盘工具/ATTODISKBENCHMARK",
+      "wingetId": "",
+      "launch": {
+        "x64": "ATTODISKBENCHMARK/ATTO 磁盘基准测试.exe"
+      },
+      "order": 22
+    },
+    {
+      "id": "tool:diskgenius",
+      "kind": "external",
+      "name": "DiskGenius",
+      "description": "磁盘分区、数据恢复、坏道检测和分区表维护工具。数据恢复功能对固态硬盘（SSD）成功率通常较低。",
+      "publisher": "Eassos",
+      "version": "",
+      "tags": [
+        "硬盘",
+        "分区",
+        "数据恢复"
+      ],
+      "category": "硬盘工具",
+      "categories": [
+        "硬盘工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/diskgenius",
+      "homepage": "https://www.diskgenius.cn/",
+      "icon": "/icons/tools/diskgenius.png",
+      "glyph": "",
+      "dir": "DiskGenius",
+      "downloadUrl": "gc:Tools/硬盘工具/DiskGenius",
+      "wingetId": "",
+      "launch": {
+        "x64": "DiskGenius/DiskGenius.exe"
+      },
+      "order": 23
+    },
+    {
+      "id": "tool:finaldata",
+      "kind": "external",
+      "name": "FinalData",
+      "description": "数据恢复工具，恢复误删除、格式化或病毒破坏的文件。注意：固态硬盘（SSD）因 TRIM 自动清理数据，恢复成功率通常较低。",
+      "publisher": "FINALDATA Inc.",
+      "version": "",
+      "tags": [
+        "硬盘",
+        "数据恢复"
+      ],
+      "category": "硬盘工具",
+      "categories": [
+        "硬盘工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.finaldata.com/",
+      "icon": "/icons/tools/finaldata.png",
+      "glyph": "",
+      "dir": "finaldata",
+      "downloadUrl": "gc:Tools/硬盘工具/finaldata",
+      "wingetId": "",
+      "launch": {
+        "x64": "finaldata/FINALDATA.exe"
+      },
+      "order": 25
+    },
+    {
+      "id": "tool:h2testw",
+      "kind": "external",
+      "name": "H2testw",
+      "description": "U盘/存储卡容量真实性检测工具，鉴别扩容盘和假容量存储设备。",
+      "publisher": "Harald Bögeholz",
+      "version": "",
+      "tags": [
+        "硬盘",
+        "U盘",
+        "真伪检测"
+      ],
+      "category": "硬盘工具",
+      "categories": [
+        "硬盘工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.heise.de/download/product/h2testw-50598",
+      "icon": "/icons/tools/h2testw.png",
+      "glyph": "",
+      "dir": "H2testw",
+      "downloadUrl": "gc:Tools/硬盘工具/H2testw",
+      "wingetId": "",
+      "launch": {
+        "x64": "H2testw/h2testw_1.4.exe"
+      },
+      "order": 26
+    },
+    {
+      "id": "tool:hdtune",
+      "kind": "external",
+      "name": "HD Tune",
+      "description": "硬盘性能测试和健康检测工具，支持传输速率、存取时间和健康状态检测。",
+      "publisher": "EFD Software",
+      "version": "",
+      "tags": [
+        "硬盘",
+        "速度测试",
+        "健康检测"
+      ],
+      "category": "硬盘工具",
+      "categories": [
+        "硬盘工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.hdtune.com/",
+      "icon": "/icons/tools/hd-tune.png",
+      "glyph": "",
+      "dir": "HDTune",
+      "downloadUrl": "gc:Tools/硬盘工具/HDTune",
+      "wingetId": "",
+      "launch": {
+        "x64": "HDTune/HDTune.exe"
+      },
+      "order": 27
+    },
+    {
+      "id": "tool:llftool",
+      "kind": "external",
+      "name": "HDD LLF Tool",
+      "description": "低级格式化工具，对磁盘进行彻底的底层擦除和格式化。",
+      "publisher": "第三方",
+      "version": "",
+      "tags": [
+        "硬盘",
+        "格式化"
+      ],
+      "category": "硬盘工具",
+      "categories": [
+        "硬盘工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://hddguru.com/software/HDD-LLF-Low-Level-Format-Tool/",
+      "icon": "/icons/tools/hdd-llf-tool.png",
+      "glyph": "",
+      "dir": "LLFTOOL",
+      "downloadUrl": "gc:Tools/硬盘工具/LLFTOOL",
+      "wingetId": "",
+      "launch": {
+        "x64": "LLFTOOL/LLFTOOL.exe"
+      },
+      "order": 28
+    },
+    {
+      "id": "tool:spacesniffer",
+      "kind": "external",
+      "name": "SpaceSniffer",
+      "description": "磁盘空间可视化分析工具，以树状图直观展示文件夹占用空间。",
+      "publisher": "Uderzo Software",
+      "version": "",
+      "tags": [
+        "硬盘",
+        "空间分析"
+      ],
+      "category": "硬盘工具",
+      "categories": [
+        "硬盘工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.uderzo.it/main_products/space_sniffer/",
+      "icon": "/icons/tools/spacesniffer.png",
+      "glyph": "",
+      "dir": "SpaceSniffer",
+      "downloadUrl": "gc:Tools/硬盘工具/SpaceSniffer",
+      "wingetId": "",
+      "launch": {
+        "x64": "SpaceSniffer/SpaceSniffer.exe"
+      },
+      "order": 30
+    },
+    {
+      "id": "tool:windirstat",
+      "kind": "external",
+      "name": "WinDirStat",
+      "description": "磁盘空间使用统计工具，以彩色方块图展示文件类型和空间占用。",
+      "publisher": "Seifert",
+      "version": "",
+      "tags": [
+        "硬盘",
+        "空间分析"
+      ],
+      "category": "硬盘工具",
+      "categories": [
+        "硬盘工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://windirstat.net/",
+      "icon": "/icons/tools/windirstat.png",
+      "glyph": "",
+      "dir": "windirstat",
+      "downloadUrl": "gc:Tools/硬盘工具/windirstat",
+      "wingetId": "",
+      "launch": {
+        "x64": "windirstat/windirstat.exe"
+      },
+      "order": 35
+    },
+    {
+      "id": "tool:wiztree",
+      "kind": "external",
+      "name": "WizTree",
+      "description": "超快磁盘空间分析工具，使用 MFT 快速扫描 NTFS 分区文件占用。",
+      "publisher": "Antibody Software",
+      "version": "",
+      "tags": [
+        "硬盘",
+        "空间分析"
+      ],
+      "category": "硬盘工具",
+      "categories": [
+        "硬盘工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://diskanalyzer.com/",
+      "icon": "/icons/tools/wiztree.png",
+      "glyph": "",
+      "dir": "WizTree",
+      "downloadUrl": "gc:Tools/硬盘工具/WizTree",
+      "wingetId": "",
+      "launch": {
+        "x64": "WizTree/WizTree.exe"
+      },
+      "order": 36
+    },
+    {
+      "id": "tool:freemove",
+      "kind": "external",
+      "name": "FreeMove",
+      "description": "已安装程序移动工具，可将已安装的软件从 C 盘移动到其他分区而不破坏快捷方式和注册表链接。",
+      "publisher": "ImbaSoft",
+      "version": "",
+      "tags": [
+        "硬盘",
+        "软件迁移",
+        "分区"
+      ],
+      "category": "硬盘工具",
+      "categories": [
+        "硬盘工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://github.com/imDema/FreeMove",
+      "icon": "/icons/tools/freemove.png",
+      "glyph": "",
+      "dir": "FreeMove",
+      "downloadUrl": "gc:Tools/硬盘工具/FreeMove",
+      "wingetId": "",
+      "launch": {
+        "x64": "FreeMove/FreeMove.exe"
+      },
+      "order": 86
+    },
+    {
+      "id": "tool:aida64",
+      "kind": "external",
+      "name": "AIDA64",
+      "description": "系统硬件信息、传感器监控和稳定性测试工具。",
+      "publisher": "FinalWire",
+      "version": "",
+      "tags": [
+        "综合检测",
+        "传感器"
+      ],
+      "category": "综合检测",
+      "categories": [
+        "综合检测",
+        "处理器工具",
+        "显卡工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/aida64",
+      "homepage": "https://www.aida64.com/",
+      "icon": "/icons/tools/aida64.png",
+      "glyph": "",
+      "dir": "AIDA64",
+      "downloadUrl": "gc:Tools/综合检测/AIDA64",
+      "wingetId": "",
+      "launch": {
+        "x64": "AIDA64/aida64.exe"
+      },
+      "order": 56
+    },
+    {
+      "id": "tool:hwinfo",
+      "kind": "external",
+      "name": "HWiNFO",
+      "description": "专业硬件信息读取、传感器监控和日志记录工具。",
+      "publisher": "REALiX",
+      "version": "",
+      "tags": [
+        "综合检测",
+        "传感器"
+      ],
+      "category": "综合检测",
+      "categories": [
+        "综合检测",
+        "处理器工具",
+        "显卡工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/hwinfo",
+      "homepage": "https://www.hwinfo.com/",
+      "icon": "/icons/tools/hwinfo.png",
+      "glyph": "",
+      "dir": "hwinfo",
+      "downloadUrl": "gc:Tools/综合检测/hwinfo",
+      "wingetId": "",
+      "launch": {
+        "x64": "hwinfo/HWiNFO64.exe",
+        "arm64": "hwinfo/HWiNFO_ARM64.exe"
+      },
+      "order": 57
+    },
+    {
+      "id": "tool:hwmonitor",
+      "kind": "external",
+      "name": "HWMonitor",
+      "description": "硬件温度、电压和风扇转速监控工具，实时显示传感器数据。",
+      "publisher": "CPUID",
+      "version": "",
+      "tags": [
+        "综合检测",
+        "温度监控"
+      ],
+      "category": "综合检测",
+      "categories": [
+        "综合检测"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.cpuid.com/softwares/hwmonitor.html",
+      "icon": "/icons/tools/hwmonitor.png",
+      "glyph": "",
+      "dir": "HWMonitor",
+      "downloadUrl": "gc:Tools/综合检测/HWMonitor",
+      "wingetId": "",
+      "launch": {
+        "arm64": "HWMonitor/hwmonitor_arm64.exe",
+        "x64": "HWMonitor/HWMonitor_x64.exe"
+      },
+      "order": 58
+    },
+    {
+      "id": "tool:rweverything",
+      "kind": "external",
+      "name": "RWEverything",
+      "description": "硬件寄存器读写工具，可访问 PCI、SMBus、Super I/O 等底层硬件信息。",
+      "publisher": "第三方",
+      "version": "",
+      "tags": [
+        "综合检测",
+        "底层读写"
+      ],
+      "category": "综合检测",
+      "categories": [
+        "综合检测"
+      ],
+      "tutorialUrl": "",
+      "homepage": "http://rweverything.com/",
+      "icon": "/icons/tools/rweverything.png",
+      "glyph": "",
+      "dir": "RWEverything",
+      "downloadUrl": "gc:Tools/综合检测/RWEverything",
+      "wingetId": "",
+      "launch": {
+        "x64": "RWEverything/Rw.exe"
+      },
+      "order": 59
+    },
+    {
+      "id": "tool:latencymon",
+      "kind": "external",
+      "name": "LatencyMon",
+      "description": "系统实时音频延迟检测工具，分析 DPC/ISR 延迟和硬页面错误，排查音频卡顿和爆音。",
+      "publisher": "Resplendence Software",
+      "version": "",
+      "tags": [
+        "其他",
+        "延迟检测",
+        "DPC"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具",
+        "处理器工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.resplendence.com/latencymon",
+      "icon": "/icons/tools/latencymon.png",
+      "glyph": "",
+      "dir": "LatencyMon",
+      "downloadUrl": "gc:Tools/其他工具/LatencyMon",
+      "wingetId": "",
+      "launch": {
+        "x64": "LatencyMon/LatMon.exe"
+      },
+      "order": 61
+    },
+    {
+      "id": "tool:batteryinfoview",
+      "kind": "external",
+      "name": "BatteryInfoView",
+      "description": "笔记本电池容量、循环、损耗和实时状态查看工具。",
+      "publisher": "NirSoft",
+      "version": "",
+      "tags": [
+        "电池",
+        "硬件检测"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.nirsoft.net/utils/battery_information_view.html",
+      "icon": "/icons/tools/batteryinfoview.png",
+      "glyph": "",
+      "dir": "BatteryInfoView",
+      "downloadUrl": "gc:Tools/其他工具/BatteryInfoView",
+      "wingetId": "",
+      "launch": {
+        "x64": "BatteryInfoView/BatteryInfoView.exe"
+      },
+      "order": 62
+    },
+    {
+      "id": "tool:bluescreenview",
+      "kind": "external",
+      "name": "BlueScreenView",
+      "description": "蓝屏崩溃转储分析工具，查看 BSOD 错误代码和导致崩溃的驱动。",
+      "publisher": "NirSoft",
+      "version": "",
+      "tags": [
+        "系统",
+        "蓝屏分析"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/bluescreenview",
+      "homepage": "https://www.nirsoft.net/utils/blue_screen_view.html",
+      "icon": "/icons/tools/bluescreenview.png",
+      "glyph": "",
+      "dir": "bluescreenview",
+      "downloadUrl": "gc:Tools/其他工具/bluescreenview",
+      "wingetId": "",
+      "launch": {
+        "x64": "bluescreenview/BlueScreenViewx64.exe"
+      },
+      "order": 63
+    },
+    {
+      "id": "tool:desktopok",
+      "kind": "external",
+      "name": "DesktopOK",
+      "description": "桌面图标位置保存和恢复工具，防止分辨率变化后图标排列混乱。",
+      "publisher": "SoftwareOK",
+      "version": "",
+      "tags": [
+        "系统",
+        "桌面管理"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.softwareok.com/?seite=Microsoft/DesktopOK",
+      "icon": "/icons/tools/desktopok.png",
+      "glyph": "",
+      "dir": "DesktopOK",
+      "downloadUrl": "gc:Tools/其他工具/DesktopOK",
+      "wingetId": "",
+      "launch": {
+        "x64": "DesktopOK/DesktopOK.exe"
+      },
+      "order": 64
+    },
+    {
+      "id": "tool:everything",
+      "kind": "external",
+      "name": "Everything",
+      "description": "超快文件搜索工具，基于 NTFS USN 日志实现瞬间文件名搜索。",
+      "publisher": "voidtools",
+      "version": "",
+      "tags": [
+        "系统",
+        "文件搜索"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/everything",
+      "homepage": "https://www.voidtools.com/",
+      "icon": "/icons/tools/everything.png",
+      "glyph": "",
+      "dir": "Everything",
+      "downloadUrl": "gc:Tools/其他工具/Everything",
+      "wingetId": "",
+      "launch": {
+        "x64": "Everything/everything.exe"
+      },
+      "order": 67
+    },
+    {
+      "id": "tool:hibit-uninstaller",
+      "kind": "external",
+      "name": "HiBit Uninstaller",
+      "description": "强大的软件卸载工具，支持强制卸载、批量卸载和清理残留注册表。",
+      "publisher": "HiBitSoft",
+      "version": "",
+      "tags": [
+        "系统",
+        "软件卸载"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.hibitsoft.ir/Uninstaller.html",
+      "icon": "/icons/tools/hibit-uninstaller.png",
+      "glyph": "",
+      "dir": "HiBit Uninstaller",
+      "downloadUrl": "gc:Tools/其他工具/HiBit Uninstaller",
+      "wingetId": "",
+      "launch": {
+        "x64": "HiBit Uninstaller/HiBitUninstaller-Portable.exe"
+      },
+      "order": 68
+    },
+    {
+      "id": "tool:gifcam",
+      "kind": "external",
+      "name": "GifCam",
+      "description": "GIF 动画录制工具，通过窗口框选区域直接录制 GIF 图片。",
+      "publisher": "Bahraniapps",
+      "version": "",
+      "tags": [
+        "系统",
+        "GIF录制"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://blog.bahraniapps.com/gifcam/",
+      "icon": "/icons/tools/gifcam.png",
+      "glyph": "",
+      "dir": "gifcam",
+      "downloadUrl": "gc:Tools/其他工具/gifcam",
+      "wingetId": "",
+      "launch": {
+        "x64": "gifcam/GifCam.exe"
+      },
+      "order": 69
+    },
+    {
+      "id": "tool:msiafterburnersetup",
+      "kind": "external",
+      "name": "MSI Afterburner",
+      "description": "MSI Afterburner 显卡超频监控工具下载入口，支持所有品牌显卡。",
+      "publisher": "MSI",
+      "version": "",
+      "tags": [
+        "显卡",
+        "超频",
+        "监控"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具",
+        "显卡工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/msi-afterburner",
+      "homepage": "https://www.msi.com/Landing/afterburner/graphics-cards",
+      "icon": "/icons/tools/msi-afterburner.png",
+      "glyph": "",
+      "dir": "MSIAfterburnerSetup",
+      "downloadUrl": "gc:Tools/其他工具/MSIAfterburnerSetup",
+      "wingetId": "",
+      "launch": {
+        "x64": "MSIAfterburnerSetup/start.bat"
+      },
+      "order": 70
+    },
+    {
+      "id": "tool:procexp",
+      "kind": "external",
+      "name": "Process Explorer",
+      "description": "高级进程管理工具，以树状结构显示进程关系和详细系统资源占用。",
+      "publisher": "Sysinternals",
+      "version": "",
+      "tags": [
+        "系统",
+        "进程管理"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/process-explorer",
+      "homepage": "https://learn.microsoft.com/sysinternals/downloads/process-explorer",
+      "icon": "/icons/tools/process-explorer.png",
+      "glyph": "",
+      "dir": "procexp",
+      "downloadUrl": "gc:Tools/其他工具/procexp",
+      "wingetId": "",
+      "launch": {
+        "x64": "procexp/procexp.exe"
+      },
+      "order": 72
+    },
+    {
+      "id": "tool:rufus",
+      "kind": "external",
+      "name": "Rufus",
+      "description": "U盘启动盘制作工具，快速创建可引导 USB 安装盘。",
+      "publisher": "Akeo Consulting",
+      "version": "",
+      "tags": [
+        "系统",
+        "U盘启动"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/u-disk-boot",
+      "homepage": "https://rufus.ie/",
+      "icon": "/icons/tools/rufus.png",
+      "glyph": "",
+      "dir": "rufus",
+      "downloadUrl": "gc:Tools/其他工具/rufus",
+      "wingetId": "",
+      "launch": {
+        "x64": "rufus/rufus.exe"
+      },
+      "order": 73
+    },
+    {
+      "id": "tool:ultraiso",
+      "kind": "external",
+      "name": "UltraISO",
+      "description": "光盘映像文件制作和编辑工具，支持 ISO 创建、编辑和刻录。",
+      "publisher": "EZB Systems",
+      "version": "",
+      "tags": [
+        "系统",
+        "ISO",
+        "光盘映像"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://www.ezbsystems.com/ultraiso/",
+      "icon": "/icons/tools/ultraiso.png",
+      "glyph": "",
+      "dir": "ULTRAISO",
+      "downloadUrl": "gc:Tools/其他工具/ULTRAISO",
+      "wingetId": "",
+      "launch": {
+        "x64": "ULTRAISO/ULTRAISO.exe"
+      },
+      "order": 74
+    },
+    {
+      "id": "tool:ventoy",
+      "kind": "external",
+      "name": "Ventoy",
+      "description": "多系统 U盘启动制作工具，直接拷贝 ISO 文件即可启动，无需反复格式化。",
+      "publisher": "第三方",
+      "version": "",
+      "tags": [
+        "系统",
+        "U盘启动"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/u-disk-boot",
+      "homepage": "https://www.ventoy.net/",
+      "icon": "/icons/tools/ventoy.png",
+      "glyph": "",
+      "dir": "ventoy",
+      "downloadUrl": "gc:Tools/其他工具/ventoy",
+      "wingetId": "",
+      "launch": {
+        "x64": "ventoy/Ventoy2Disk.exe",
+        "arm64": "ventoy/altexe/Ventoy2Disk_ARM64.exe"
+      },
+      "order": 75
+    },
+    {
+      "id": "tool:windbg",
+      "kind": "external",
+      "name": "WinDbg",
+      "description": "微软官方内核级调试器，用于驱动和系统级问题的深度调试分析。",
+      "publisher": "Microsoft",
+      "version": "",
+      "tags": [
+        "系统",
+        "调试"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://learn.microsoft.com/windows-hardware/drivers/debugger/",
+      "icon": "/icons/tools/windbg.png",
+      "glyph": "",
+      "dir": "WinDbg",
+      "downloadUrl": "gc:Tools/其他工具/WinDbg",
+      "wingetId": "",
+      "launch": {
+        "x64": "WinDbg/windbg.exe"
+      },
+      "order": 76
+    },
+    {
+      "id": "tool:fancontrol",
+      "kind": "external",
+      "name": "FanControl",
+      "description": "开源风扇曲线控制工具，支持自定义风扇转速策略和多风扇联动控制。",
+      "publisher": "Rem0o",
+      "version": "",
+      "tags": [
+        "风扇",
+        "温控",
+        "开源"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://getfancontrol.com/",
+      "icon": "/icons/tools/fancontrol.png",
+      "glyph": "",
+      "dir": "",
+      "downloadUrl": "gh:Rem0o/FanControl.Releases",
+      "wingetId": "",
+      "launch": null,
+      "order": 78
+    },
+    {
+      "id": "tool:powertoys",
+      "kind": "external",
+      "name": "PowerToys",
+      "description": "微软官方系统增强工具集，包含窗口管理、颜色拾取、批量重命名、快捷键指南等实用功能。",
+      "publisher": "Microsoft",
+      "version": "",
+      "tags": [
+        "系统",
+        "系统增强",
+        "微软官方"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://github.com/microsoft/PowerToys",
+      "icon": "/icons/tools/powertoys.png",
+      "glyph": "",
+      "dir": "",
+      "downloadUrl": "gh:microsoft/PowerToys",
+      "wingetId": "",
+      "launch": null,
+      "order": 79
+    },
+    {
+      "id": "tool:usbdeview",
+      "kind": "external",
+      "name": "USBDeview",
+      "description": "USB 设备历史记录查看和管理工具，可查看所有曾连接的 USB 设备详情和供电信息。",
+      "publisher": "NirSoft",
+      "version": "",
+      "tags": [
+        "USB",
+        "设备管理",
+        "硬件检测"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/usbdeview",
+      "homepage": "https://www.nirsoft.net/utils/usb_devices_view.html",
+      "icon": "/icons/tools/usbdeview.png",
+      "glyph": "",
+      "dir": "USBDeview",
+      "downloadUrl": "gc:Tools/其他工具/USBDeview",
+      "wingetId": "",
+      "launch": {
+        "x64": "USBDeview/USBDeview.exe"
+      },
+      "order": 80
+    },
+    {
+      "id": "tool:geek-uninstaller",
+      "kind": "external",
+      "name": "Geek Uninstaller",
+      "description": "轻量级软件卸载工具，支持强制卸载与残留清理。",
+      "publisher": "第三方",
+      "version": "",
+      "tags": [],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://geekuninstaller.com/",
+      "icon": "/icons/tools/geek-uninstaller.png",
+      "glyph": "",
+      "dir": "Geek Uninstaller",
+      "downloadUrl": "",
+      "wingetId": "",
+      "launch": {
+        "x64": "Geek Uninstaller/Geek Uninstaller.exe"
+      },
+      "order": 81
+    },
+    {
+      "id": "tool:rammap",
+      "kind": "external",
+      "name": "RAMMap",
+      "description": "物理内存分配详细查看工具，以多种视图展示内存使用、缓存和进程占用。",
+      "publisher": "Sysinternals",
+      "version": "",
+      "tags": [
+        "内存",
+        "内存分析",
+        "系统工具"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具",
+        "内存工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://learn.microsoft.com/sysinternals/downloads/rammap",
+      "icon": "/icons/tools/rammap.png",
+      "glyph": "",
+      "dir": "RAMMap",
+      "downloadUrl": "gc:Tools/其他工具/RAMMap",
+      "wingetId": "",
+      "launch": {
+        "x64": "RAMMap/RAMMap.exe"
+      },
+      "order": 82
+    },
+    {
+      "id": "tool:autoruns",
+      "kind": "external",
+      "name": "Autoruns",
+      "description": "开机启动项和自注册管理工具，可管理所有自启动位置包括驱动、服务和计划任务。",
+      "publisher": "Sysinternals",
+      "version": "",
+      "tags": [
+        "系统",
+        "启动项",
+        "系统优化"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "https://tubawinui3.cn/tutorials/autoruns",
+      "homepage": "https://learn.microsoft.com/sysinternals/downloads/autoruns",
+      "icon": "/icons/tools/autoruns.png",
+      "glyph": "",
+      "dir": "Autoruns",
+      "downloadUrl": "gc:Tools/其他工具/Autoruns",
+      "wingetId": "",
+      "launch": {
+        "x64": "Autoruns/Autoruns.exe"
+      },
+      "order": 83
+    },
+    {
+      "id": "tool:processmonitor",
+      "kind": "external",
+      "name": "Process Monitor",
+      "description": "实时进程活动监控工具，监控文件、注册表、网络和进程/线程活动，排查系统问题利器。",
+      "publisher": "Sysinternals",
+      "version": "",
+      "tags": [
+        "系统",
+        "进程监控",
+        "系统诊断"
+      ],
+      "category": "其他工具",
+      "categories": [
+        "其他工具"
+      ],
+      "tutorialUrl": "",
+      "homepage": "https://learn.microsoft.com/sysinternals/downloads/procmon",
+      "icon": "/icons/tools/process-monitor.png",
+      "glyph": "",
+      "dir": "ProcessMonitor",
+      "downloadUrl": "gc:Tools/其他工具/ProcessMonitor",
+      "wingetId": "",
+      "launch": {
+        "x64": "ProcessMonitor/Procmon.exe",
+        "arm64": "ProcessMonitor/Procmon64a.exe"
+      },
+      "order": 84
+    }
+  ],
+  "websites": [
+    {
+      "name": "游戏平台",
+      "glyph": "",
+      "sites": [
+        {
+          "name": "Steam",
+          "url": "https://store.steampowered.com/",
+          "description": "全球最大的 PC 游戏平台"
+        },
+        {
+          "name": "Epic Games",
+          "url": "https://www.epicgames.com/store/zh-CN/",
+          "description": "每周免费游戏"
+        },
+        {
+          "name": "GOG",
+          "url": "https://www.gog.com/",
+          "description": "无 DRM 数字游戏商店"
+        },
+        {
+          "name": "WeGame",
+          "url": "https://www.wegame.com.cn/",
+          "description": "腾讯游戏平台"
+        },
+        {
+          "name": "Xbox",
+          "url": "https://www.xbox.com/zh-CN/",
+          "description": "微软游戏主机与订阅服务"
+        },
+        {
+          "name": "PlayStation",
+          "url": "https://www.playstation.com/zh-cn/",
+          "description": "索尼游戏主机与商店"
+        },
+        {
+          "name": "暴雪战网",
+          "url": "https://www.blizzard.com/zh-cn/",
+          "description": "暴雪游戏官方"
+        },
+        {
+          "name": "EA",
+          "url": "https://www.ea.com/zh-cn",
+          "description": "EA 游戏官方"
+        },
+        {
+          "name": "Ubisoft 育碧",
+          "url": "https://www.ubisoft.com/zh-cn/",
+          "description": "育碧游戏官方"
+        },
+        {
+          "name": "米哈游",
+          "url": "https://www.mihoyo.com/",
+          "description": "《原神》《崩坏》系列开发商"
+        },
+        {
+          "name": "网易游戏",
+          "url": "https://game.163.com/",
+          "description": "网易旗下游戏"
+        },
+        {
+          "name": "Nintendo 任天堂",
+          "url": "https://www.nintendo.com/",
+          "description": "任天堂官方"
+        },
+        {
+          "name": "TapTap",
+          "url": "https://www.taptap.cn/",
+          "description": "游戏社区与下载"
+        }
+      ]
+    },
+    {
+      "name": "游戏加速器",
+      "glyph": "",
+      "sites": [
+        {
+          "name": "UU 加速器",
+          "url": "https://uu.163.com/",
+          "description": "网易出品的游戏加速器"
+        },
+        {
+          "name": "雷神加速器",
+          "url": "https://www.leigod.com/",
+          "description": "雷神游戏加速器"
+        },
+        {
+          "name": "迅游加速器",
+          "url": "https://www.xunyou.com/",
+          "description": "迅游网游加速器"
+        },
+        {
+          "name": "奇游加速器",
+          "url": "https://www.qiyou.cn/",
+          "description": "奇游手游加速器"
+        },
+        {
+          "name": "海豚加速器",
+          "url": "https://www.htjsq.com/",
+          "description": "海豚游戏加速器"
+        },
+        {
+          "name": "玲珑加速器",
+          "url": "https://www.lljsq.net/",
+          "description": "玲珑游戏加速器"
+        },
+        {
+          "name": "小黑盒加速器",
+          "url": "https://acc.xiaoheihe.cn/",
+          "description": "小黑盒游戏加速器"
+        }
+      ]
+    },
+    {
+      "name": "硬件厂商",
+      "glyph": "",
+      "sites": [
+        {
+          "name": "NVIDIA",
+          "url": "https://www.nvidia.cn/",
+          "description": "显卡驱动与 GeForce"
+        },
+        {
+          "name": "AMD",
+          "url": "https://www.amd.com/zh-cn",
+          "description": "CPU/GPU 驱动与软件"
+        },
+        {
+          "name": "Intel",
+          "url": "https://www.intel.cn/",
+          "description": "处理器与驱动"
+        },
+        {
+          "name": "华硕",
+          "url": "https://www.asus.com.cn/",
+          "description": "主板/显卡/笔记本"
+        },
+        {
+          "name": "微星",
+          "url": "https://cn.msi.com/",
+          "description": "主板/显卡/笔记本"
+        },
+        {
+          "name": "技嘉",
+          "url": "https://www.gigabyte.cn/",
+          "description": "主板/显卡/笔记本"
+        },
+        {
+          "name": "华擎",
+          "url": "https://www.asrock.com/",
+          "description": "主板/显卡"
+        },
+        {
+          "name": "七彩虹",
+          "url": "https://www.colorful.cn/",
+          "description": "显卡/主板/存储"
+        },
+        {
+          "name": "铭瑄",
+          "url": "https://www.maxsun.com.cn/",
+          "description": "显卡/主板"
+        },
+        {
+          "name": "影驰",
+          "url": "https://www.szgalaxy.com/",
+          "description": "显卡/SSD"
+        },
+        {
+          "name": "索泰",
+          "url": "https://www.zotac.com/cn/",
+          "description": "显卡/迷你主机"
+        },
+        {
+          "name": "蓝宝石",
+          "url": "https://www.sapphiretech.com/zh-cn",
+          "description": "A 卡显卡"
+        },
+        {
+          "name": "联想",
+          "url": "https://www.lenovo.com.cn/",
+          "description": "笔记本/台式机"
+        },
+        {
+          "name": "惠普",
+          "url": "https://www.hp.com/cn-zh/home.html",
+          "description": "笔记本/台式机"
+        },
+        {
+          "name": "戴尔",
+          "url": "https://www.dell.com/zh-cn",
+          "description": "笔记本/台式机"
+        },
+        {
+          "name": "宏碁",
+          "url": "https://www.acer.com.cn/",
+          "description": "笔记本/台式机"
+        },
+        {
+          "name": "神舟",
+          "url": "http://www.hasee.com/",
+          "description": "游戏本/台式机"
+        },
+        {
+          "name": "机械革命",
+          "url": "https://www.mechrevo.com/",
+          "description": "游戏本"
+        },
+        {
+          "name": "外星人",
+          "url": "https://www.alienware.com.cn/",
+          "description": "高端游戏 PC"
+        },
+        {
+          "name": "小米",
+          "url": "https://www.mi.com/",
+          "description": "手机/笔记本/智能硬件"
+        },
+        {
+          "name": "荣耀",
+          "url": "https://www.honor.com/cn/",
+          "description": "手机/笔记本/平板"
+        },
+        {
+          "name": "三星",
+          "url": "https://www.samsung.com/cn/",
+          "description": "手机/存储/显示器"
+        },
+        {
+          "name": "罗技",
+          "url": "https://www.logitech.com.cn/zh-cn",
+          "description": "键鼠/外设"
+        },
+        {
+          "name": "雷蛇",
+          "url": "https://cn.razerzone.com/",
+          "description": "游戏外设"
+        },
+        {
+          "name": "金士顿",
+          "url": "https://www.kingston.com.cn/",
+          "description": "内存/存储"
+        },
+        {
+          "name": "西数",
+          "url": "https://www.westerndigital.com/zh-cn",
+          "description": "机械硬盘/SSD"
+        },
+        {
+          "name": "希捷",
+          "url": "https://www.seagate.com/cn/zh/",
+          "description": "机械硬盘/SSD"
+        }
+      ]
+    },
+    {
+      "name": "微软系统",
+      "glyph": "",
+      "sites": [
+        {
+          "name": "Microsoft 官网",
+          "url": "https://www.microsoft.com/zh-cn",
+          "description": "微软中国官网"
+        },
+        {
+          "name": "Windows 11 下载",
+          "url": "https://www.microsoft.com/zh-cn/software-download/windows11",
+          "description": "系统镜像官方下载"
+        },
+        {
+          "name": "Microsoft Store",
+          "url": "https://apps.microsoft.com/",
+          "description": "微软应用商店"
+        },
+        {
+          "name": "Office",
+          "url": "https://www.office.com/",
+          "description": "Office 套件在线版"
+        },
+        {
+          "name": ".NET 下载",
+          "url": "https://dotnet.microsoft.com/zh-cn/download",
+          "description": ".NET 运行时与 SDK"
+        },
+        {
+          "name": "Visual Studio",
+          "url": "https://visualstudio.microsoft.com/zh-hans/",
+          "description": "微软 IDE"
+        },
+        {
+          "name": "VS Code",
+          "url": "https://code.visualstudio.com/",
+          "description": "轻量级代码编辑器"
+        }
+      ]
+    },
+    {
+      "name": "浏览器",
+      "glyph": "",
+      "sites": [
+        {
+          "name": "Chrome",
+          "url": "https://www.google.cn/chrome/",
+          "description": "Google 浏览器"
+        },
+        {
+          "name": "Edge",
+          "url": "https://www.microsoft.com/zh-cn/edge",
+          "description": "微软 Edge 浏览器"
+        },
+        {
+          "name": "Firefox",
+          "url": "https://www.mozilla.org/zh-CN/firefox/",
+          "description": "火狐浏览器"
+        },
+        {
+          "name": "夸克",
+          "url": "https://www.quark.cn/",
+          "description": "夸克浏览器"
+        },
+        {
+          "name": "360 浏览器",
+          "url": "https://browser.360.cn/",
+          "description": "360 安全浏览器"
+        },
+        {
+          "name": "搜狗浏览器",
+          "url": "https://ie.sogou.com/",
+          "description": "搜狗高速浏览器"
+        },
+        {
+          "name": "Opera",
+          "url": "https://www.opera.com/zh-cn",
+          "description": "Opera 浏览器"
+        }
+      ]
+    },
+    {
+      "name": "办公效率",
+      "glyph": "",
+      "sites": [
+        {
+          "name": "WPS",
+          "url": "https://www.wps.cn/",
+          "description": "金山办公套件"
+        },
+        {
+          "name": "钉钉",
+          "url": "https://www.dingtalk.com/",
+          "description": "阿里企业协同办公"
+        },
+        {
+          "name": "企业微信",
+          "url": "https://work.weixin.qq.com/",
+          "description": "腾讯企业通讯"
+        },
+        {
+          "name": "飞书",
+          "url": "https://www.feishu.cn/",
+          "description": "字节跳动协同办公"
+        },
+        {
+          "name": "腾讯会议",
+          "url": "https://meeting.tencent.com/",
+          "description": "在线视频会议"
+        },
+        {
+          "name": "7-Zip",
+          "url": "https://www.7-zip.org/",
+          "description": "免费压缩软件"
+        },
+        {
+          "name": "Notepad++",
+          "url": "https://notepad-plus-plus.org/",
+          "description": "文本编辑器"
+        },
+        {
+          "name": "Notion",
+          "url": "https://www.notion.so/",
+          "description": "笔记与知识管理"
+        },
+        {
+          "name": "腾讯文档",
+          "url": "https://docs.qq.com/",
+          "description": "在线协作文档"
+        },
+        {
+          "name": "迅雷",
+          "url": "https://www.xunlei.com/",
+          "description": "下载工具"
+        },
+        {
+          "name": "IDM",
+          "url": "https://www.internetdownloadmanager.com/",
+          "description": "Internet Download Manager"
+        },
+        {
+          "name": "百度网盘",
+          "url": "https://pan.baidu.com/",
+          "description": "百度网盘"
+        },
+        {
+          "name": "阿里云盘",
+          "url": "https://www.alipan.com/",
+          "description": "阿里云盘"
+        },
+        {
+          "name": "夸克网盘",
+          "url": "https://pan.quark.cn/",
+          "description": "夸克网盘"
+        }
+      ]
+    },
+    {
+      "name": "社交娱乐",
+      "glyph": "",
+      "sites": [
+        {
+          "name": "微信",
+          "url": "https://weixin.qq.com/",
+          "description": "微信 PC 版"
+        },
+        {
+          "name": "QQ",
+          "url": "https://im.qq.com/",
+          "description": "QQ 下载"
+        },
+        {
+          "name": "哔哩哔哩",
+          "url": "https://www.bilibili.com/",
+          "description": "B 站视频平台"
+        },
+        {
+          "name": "微博",
+          "url": "https://weibo.com/",
+          "description": "微博社交平台"
+        },
+        {
+          "name": "抖音",
+          "url": "https://www.douyin.com/",
+          "description": "短视频平台"
+        },
+        {
+          "name": "快手",
+          "url": "https://www.kuaishou.com/",
+          "description": "短视频平台"
+        },
+        {
+          "name": "网易云音乐",
+          "url": "https://music.163.com/",
+          "description": "网易云音乐"
+        },
+        {
+          "name": "QQ 音乐",
+          "url": "https://y.qq.com/",
+          "description": "QQ 音乐"
+        },
+        {
+          "name": "爱奇艺",
+          "url": "https://www.iqiyi.com/",
+          "description": "在线视频平台"
+        },
+        {
+          "name": "腾讯视频",
+          "url": "https://v.qq.com/",
+          "description": "在线视频平台"
+        },
+        {
+          "name": "优酷",
+          "url": "https://www.youku.com/",
+          "description": "在线视频平台"
+        },
+        {
+          "name": "芒果 TV",
+          "url": "https://www.mgtv.com/",
+          "description": "在线视频平台"
+        },
+        {
+          "name": "斗鱼",
+          "url": "https://www.douyu.com/",
+          "description": "游戏直播平台"
+        },
+        {
+          "name": "虎牙",
+          "url": "https://www.huya.com/",
+          "description": "游戏直播平台"
+        }
+      ]
+    },
+    {
+      "name": "开发工具",
+      "glyph": "",
+      "sites": [
+        {
+          "name": "GitHub",
+          "url": "https://github.com/",
+          "description": "代码托管平台"
+        },
+        {
+          "name": "GitLab",
+          "url": "https://about.gitlab.com/",
+          "description": "DevOps 平台"
+        },
+        {
+          "name": "Gitee",
+          "url": "https://gitee.com/",
+          "description": "国内代码托管平台"
+        },
+        {
+          "name": "Node.js",
+          "url": "https://nodejs.org/zh-cn",
+          "description": "JavaScript 运行时"
+        },
+        {
+          "name": "Python",
+          "url": "https://www.python.org/",
+          "description": "Python 官方"
+        },
+        {
+          "name": ".NET",
+          "url": "https://dotnet.microsoft.com/zh-cn/",
+          "description": "Microsoft .NET 官方"
+        },
+        {
+          "name": "NuGet",
+          "url": "https://www.nuget.org/",
+          "description": ".NET 包管理器"
+        },
+        {
+          "name": "JetBrains",
+          "url": "https://www.jetbrains.com/zh-cn/",
+          "description": "IntelliJ/PyCharm 等 IDE"
+        },
+        {
+          "name": "Docker",
+          "url": "https://www.docker.com/",
+          "description": "容器化平台"
+        },
+        {
+          "name": "VMware",
+          "url": "https://www.vmware.com/",
+          "description": "虚拟机软件"
+        },
+        {
+          "name": "WinRAR",
+          "url": "https://www.winrar.com.cn/",
+          "description": "WinRAR 中文官网"
+        },
+        {
+          "name": "阿里云",
+          "url": "https://www.aliyun.com/",
+          "description": "阿里云计算平台"
+        },
+        {
+          "name": "腾讯云",
+          "url": "https://cloud.tencent.com/",
+          "description": "腾讯云计算平台"
+        }
+      ]
+    },
+    {
+      "name": "检测工具",
+      "glyph": "",
+      "sites": [
+        {
+          "name": "鲁大师",
+          "url": "https://www.ludashi.com/",
+          "description": "电脑检测与评分"
+        },
+        {
+          "name": "CPU-Z",
+          "url": "https://www.cpuid.com/",
+          "description": "处理器信息检测"
+        },
+        {
+          "name": "GPU-Z",
+          "url": "https://www.techpowerup.com/gpuz/",
+          "description": "显卡信息检测"
+        },
+        {
+          "name": "驱动人生",
+          "url": "https://www.160.com/",
+          "description": "驱动管理"
+        },
+        {
+          "name": "驱动精灵",
+          "url": "https://www.drivergenius.com/",
+          "description": "驱动管理"
+        }
+      ]
+    },
+    {
+      "name": "远程工具",
+      "glyph": "",
+      "sites": [
+        {
+          "name": "UU 远程",
+          "url": "https://uuyc.163.com/",
+          "description": "网易免费远程控制与游戏串流"
+        },
+        {
+          "name": "向日葵",
+          "url": "https://sunlogin.oray.com/",
+          "description": "远程桌面控制"
+        },
+        {
+          "name": "TeamViewer",
+          "url": "https://www.teamviewer.cn/cn/",
+          "description": "远程控制软件"
+        },
+        {
+          "name": "ToDesk",
+          "url": "https://www.todesk.com/",
+          "description": "远程桌面软件"
+        },
+        {
+          "name": "RustDesk",
+          "url": "https://rustdesk.com/zh-cn/",
+          "description": "开源远程桌面"
+        }
+      ]
+    }
+  ]
+}

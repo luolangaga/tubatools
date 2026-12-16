@@ -1,0 +1,483 @@
+[
+  {
+    "slug": "cpu-z",
+    "name": "CPU-Z",
+    "dir": "CPUZ",
+    "category": "处理器工具",
+    "launchPaths": [
+      "CPUZ/cpuz_arm64.exe",
+      "CPUZ/cpuz_x32.exe",
+      "CPUZ/cpuz_x64.exe"
+    ]
+  },
+  {
+    "slug": "core-temp",
+    "name": "Core Temp",
+    "dir": "CoreTemp",
+    "category": "处理器工具",
+    "launchPaths": [
+      "CoreTemp/Core Temp x64.exe"
+    ]
+  },
+  {
+    "slug": "prime95",
+    "name": "Prime95",
+    "dir": "Prime95",
+    "category": "处理器工具",
+    "launchPaths": [
+      "Prime95/prime95.exe"
+    ]
+  },
+  {
+    "slug": "throttlestop",
+    "name": "ThrottleStop",
+    "dir": "ThrottleStop",
+    "category": "处理器工具",
+    "launchPaths": [
+      "ThrottleStop/start.bat"
+    ]
+  },
+  {
+    "slug": "wprime",
+    "name": "wPrime",
+    "dir": "wPrime",
+    "category": "处理器工具",
+    "launchPaths": [
+      "wPrime/wPrime.exe"
+    ]
+  },
+  {
+    "slug": "gpu-z",
+    "name": "GPU-Z",
+    "dir": "GPUZ",
+    "category": "显卡工具",
+    "launchPaths": [
+      "GPUZ/GPU-Z.exe"
+    ]
+  },
+  {
+    "slug": "display-driver-uninstaller",
+    "name": "Display Driver Uninstaller",
+    "dir": "DDU",
+    "category": "显卡工具",
+    "launchPaths": [
+      "DDU/Display Driver Uninstaller.exe"
+    ]
+  },
+  {
+    "slug": "dxva-checker",
+    "name": "DXVA Checker",
+    "dir": "dxvachecker",
+    "category": "显卡工具",
+    "launchPaths": [
+      "dxvachecker/DXVAChecker.exe"
+    ]
+  },
+  {
+    "slug": "gputest",
+    "name": "GpuTest",
+    "dir": "GpuTest_Windows x64",
+    "category": "显卡工具",
+    "launchPaths": [
+      "GpuTest_Windows x64/GpuTest.exe"
+    ]
+  },
+  {
+    "slug": "nvidia-inspector",
+    "name": "NVIDIA Inspector",
+    "dir": "nvidiaInspector",
+    "category": "显卡工具",
+    "launchPaths": [
+      "nvidiaInspector/nvidiaInspector.exe"
+    ]
+  },
+  {
+    "slug": "nvidia-profile-inspector",
+    "name": "NVIDIA Profile Inspector",
+    "dir": "nvidiaProfileInspector",
+    "category": "显卡工具",
+    "launchPaths": [
+      "nvidiaProfileInspector/nvidiaProfileInspector.exe"
+    ]
+  },
+  {
+    "slug": "furmark",
+    "name": "FurMark",
+    "dir": "FurMark_win64",
+    "category": "烤鸡工具",
+    "launchPaths": [
+      "FurMark_win64/FurMark_GUI.exe"
+    ]
+  },
+  {
+    "slug": "crystaldiskinfo",
+    "name": "CrystalDiskInfo",
+    "dir": "CrystalDiskInfo",
+    "category": "硬盘工具",
+    "launchPaths": [
+      "CrystalDiskInfo/DiskInfo32.exe",
+      "CrystalDiskInfo/DiskInfo64.exe",
+      "CrystalDiskInfo/DiskInfoA64.exe"
+    ]
+  },
+  {
+    "slug": "crystaldiskmark",
+    "name": "CrystalDiskMark",
+    "dir": "CrystalDiskMark",
+    "category": "硬盘工具",
+    "launchPaths": [
+      "CrystalDiskMark/DiskMark32.exe",
+      "CrystalDiskMark/DiskMark64.exe",
+      "CrystalDiskMark/DiskMarkA64.exe"
+    ]
+  },
+  {
+    "slug": "atto-disk-benchmark",
+    "name": "ATTO Disk Benchmark",
+    "dir": "ATTODISKBENCHMARK",
+    "category": "硬盘工具",
+    "launchPaths": [
+      "ATTODISKBENCHMARK/ATTO 磁盘基准测试.exe"
+    ]
+  },
+  {
+    "slug": "diskgenius",
+    "name": "DiskGenius",
+    "dir": "DiskGenius",
+    "category": "硬盘工具",
+    "launchPaths": [
+      "DiskGenius/DiskGenius.exe"
+    ]
+  },
+  {
+    "slug": "finaldata",
+    "name": "FinalData",
+    "dir": "finaldata",
+    "category": "硬盘工具",
+    "launchPaths": [
+      "finaldata/FINALDATA.exe"
+    ]
+  },
+  {
+    "slug": "h2testw",
+    "name": "H2testw",
+    "dir": "H2testw",
+    "category": "硬盘工具",
+    "launchPaths": [
+      "H2testw/h2testw_1.4.exe"
+    ]
+  },
+  {
+    "slug": "hd-tune",
+    "name": "HD Tune",
+    "dir": "HDTune",
+    "category": "硬盘工具",
+    "launchPaths": [
+      "HDTune/HDTune.exe"
+    ]
+  },
+  {
+    "slug": "hdd-llf-tool",
+    "name": "HDD LLF Tool",
+    "dir": "LLFTOOL",
+    "category": "硬盘工具",
+    "launchPaths": [
+      "LLFTOOL/LLFTOOL.exe"
+    ]
+  },
+  {
+    "slug": "spacesniffer",
+    "name": "SpaceSniffer",
+    "dir": "SpaceSniffer",
+    "category": "硬盘工具",
+    "launchPaths": [
+      "SpaceSniffer/SpaceSniffer.exe"
+    ]
+  },
+  {
+    "slug": "windirstat",
+    "name": "WinDirStat",
+    "dir": "windirstat",
+    "category": "硬盘工具",
+    "launchPaths": [
+      "windirstat/windirstat.exe"
+    ]
+  },
+  {
+    "slug": "wiztree",
+    "name": "WizTree",
+    "dir": "WizTree",
+    "category": "硬盘工具",
+    "launchPaths": [
+      "WizTree/WizTree.exe"
+    ]
+  },
+  {
+    "slug": "memtest64",
+    "name": "MemTest64",
+    "dir": "memtest64",
+    "category": "内存工具",
+    "launchPaths": []
+  },
+  {
+    "slug": "zentimings",
+    "name": "ZenTimings",
+    "dir": "ZenTimings",
+    "category": "内存工具",
+    "launchPaths": [
+      "ZenTimings/ZenTimings.exe"
+    ]
+  },
+  {
+    "slug": "ufo-test",
+    "name": "UFO Test",
+    "dir": "UFO测试",
+    "category": "显示器工具",
+    "launchPaths": [
+      "UFO测试/Start.bat"
+    ]
+  },
+  {
+    "slug": "windows-hdr",
+    "name": "Windows HDR 校准",
+    "dir": "Windows HDR Calibration",
+    "category": "显示器工具",
+    "launchPaths": [
+      "Windows HDR Calibration/Start.ps1"
+    ]
+  },
+  {
+    "slug": "mousetester",
+    "name": "MouseTester",
+    "dir": "MouseTester",
+    "category": "外设工具",
+    "launchPaths": [
+      "MouseTester/MouseTester.exe"
+    ]
+  },
+  {
+    "slug": "aida64",
+    "name": "AIDA64",
+    "dir": "AIDA64",
+    "category": "综合检测",
+    "launchPaths": [
+      "AIDA64/aida64.exe"
+    ]
+  },
+  {
+    "slug": "hwinfo",
+    "name": "HWiNFO",
+    "dir": "hwinfo",
+    "category": "综合检测",
+    "launchPaths": [
+      "hwinfo/HWiNFO64.exe",
+      "hwinfo/HWiNFO_ARM64.exe"
+    ]
+  },
+  {
+    "slug": "hwmonitor",
+    "name": "HWMonitor",
+    "dir": "HWMonitor",
+    "category": "综合检测",
+    "launchPaths": [
+      "HWMonitor/hwmonitor_arm64.exe",
+      "HWMonitor/HWMonitor_x64.exe"
+    ]
+  },
+  {
+    "slug": "rweverything",
+    "name": "RWEverything",
+    "dir": "RWEverything",
+    "category": "综合检测",
+    "launchPaths": [
+      "RWEverything/Rw.exe"
+    ]
+  },
+  {
+    "slug": "latencymon",
+    "name": "LatencyMon",
+    "dir": "LatencyMon",
+    "category": "其他工具",
+    "launchPaths": [
+      "LatencyMon/LatMon.exe"
+    ]
+  },
+  {
+    "slug": "batteryinfoview",
+    "name": "BatteryInfoView",
+    "dir": "BatteryInfoView",
+    "category": "其他工具",
+    "launchPaths": [
+      "BatteryInfoView/BatteryInfoView.exe"
+    ]
+  },
+  {
+    "slug": "bluescreenview",
+    "name": "BlueScreenView",
+    "dir": "bluescreenview",
+    "category": "其他工具",
+    "launchPaths": [
+      "bluescreenview/BlueScreenViewx64.exe"
+    ]
+  },
+  {
+    "slug": "desktopok",
+    "name": "DesktopOK",
+    "dir": "DesktopOK",
+    "category": "其他工具",
+    "launchPaths": [
+      "DesktopOK/DesktopOK.exe"
+    ]
+  },
+  {
+    "slug": "everything",
+    "name": "Everything",
+    "dir": "Everything",
+    "category": "其他工具",
+    "launchPaths": [
+      "Everything/everything.exe"
+    ]
+  },
+  {
+    "slug": "hibit-uninstaller",
+    "name": "HiBit Uninstaller",
+    "dir": "HiBit Uninstaller",
+    "category": "其他工具",
+    "launchPaths": [
+      "HiBit Uninstaller/HiBitUninstaller-Portable.exe"
+    ]
+  },
+  {
+    "slug": "gifcam",
+    "name": "GifCam",
+    "dir": "gifcam",
+    "category": "其他工具",
+    "launchPaths": [
+      "gifcam/GifCam.exe"
+    ]
+  },
+  {
+    "slug": "msi-afterburner",
+    "name": "MSI Afterburner",
+    "dir": "MSIAfterburnerSetup",
+    "category": "其他工具",
+    "launchPaths": [
+      "MSIAfterburnerSetup/start.bat"
+    ]
+  },
+  {
+    "slug": "process-explorer",
+    "name": "Process Explorer",
+    "dir": "procexp",
+    "category": "其他工具",
+    "launchPaths": [
+      "procexp/procexp.exe"
+    ]
+  },
+  {
+    "slug": "rufus",
+    "name": "Rufus",
+    "dir": "rufus",
+    "category": "其他工具",
+    "launchPaths": [
+      "rufus/rufus.exe"
+    ]
+  },
+  {
+    "slug": "ultraiso",
+    "name": "UltraISO",
+    "dir": "ULTRAISO",
+    "category": "其他工具",
+    "launchPaths": [
+      "ULTRAISO/ULTRAISO.exe"
+    ]
+  },
+  {
+    "slug": "ventoy",
+    "name": "Ventoy",
+    "dir": "ventoy",
+    "category": "其他工具",
+    "launchPaths": [
+      "ventoy/Ventoy2Disk.exe",
+      "ventoy/altexe/Ventoy2Disk_ARM64.exe"
+    ]
+  },
+  {
+    "slug": "windbg",
+    "name": "WinDbg",
+    "dir": "WinDbg",
+    "category": "其他工具",
+    "launchPaths": [
+      "WinDbg/windbg.exe"
+    ]
+  },
+  {
+    "slug": "fancontrol",
+    "name": "FanControl",
+    "dir": "",
+    "category": "其他工具",
+    "launchPaths": []
+  },
+  {
+    "slug": "powertoys",
+    "name": "PowerToys",
+    "dir": "",
+    "category": "其他工具",
+    "launchPaths": []
+  },
+  {
+    "slug": "usbdeview",
+    "name": "USBDeview",
+    "dir": "USBDeview",
+    "category": "其他工具",
+    "launchPaths": [
+      "USBDeview/USBDeview.exe"
+    ]
+  },
+  {
+    "slug": "rammap",
+    "name": "RAMMap",
+    "dir": "RAMMap",
+    "category": "其他工具",
+    "launchPaths": [
+      "RAMMap/RAMMap.exe"
+    ]
+  },
+  {
+    "slug": "autoruns",
+    "name": "Autoruns",
+    "dir": "Autoruns",
+    "category": "其他工具",
+    "launchPaths": [
+      "Autoruns/Autoruns.exe"
+    ]
+  },
+  {
+    "slug": "process-monitor",
+    "name": "Process Monitor",
+    "dir": "ProcessMonitor",
+    "category": "其他工具",
+    "launchPaths": [
+      "ProcessMonitor/Procmon.exe",
+      "ProcessMonitor/Procmon64a.exe"
+    ]
+  },
+  {
+    "slug": "freemove",
+    "name": "FreeMove",
+    "dir": "FreeMove",
+    "category": "硬盘工具",
+    "launchPaths": [
+      "FreeMove/FreeMove.exe"
+    ]
+  },
+  {
+    "slug": "geek-uninstaller",
+    "name": "Geek Uninstaller",
+    "dir": "Geek Uninstaller",
+    "category": "其他工具",
+    "launchPaths": [
+      "Geek Uninstaller/Geek Uninstaller.exe"
+    ]
+  }
+]
