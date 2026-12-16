@@ -20,6 +20,19 @@ namespace TubaWinUi3.Tests;
 /// </summary>
 public class ScheduledTaskXmlTests
 {
+    [Fact]
+    public void ChineseMissingTaskOutputIsDecodedWithoutGlobalEncodingRegistration()
+    {
+        var bytes = Convert.FromHexString("B4EDCEF33A20CFB5CDB3D5D2B2BBB5BDD6B8B6A8B5C4CEC4BCFEA1A3");
+        var error = AutoStartService.DecodeConsole(bytes, 936);
+        Assert.Equal("错误: 系统找不到指定的文件。", error);
+        Assert.True(AutoStartService.IsTaskMissing(error, 1));
+        Assert.False(AutoStartService.IsTaskMissing("错误: 拒绝访问。", 1));
+        const string command = @"<Command>C:\工具箱\图吧.exe</Command>";
+        Assert.Equal(command, AutoStartService.DecodeConsole(Encoding.UTF8.GetBytes(command), 936));
+        Assert.Equal(command, AutoStartService.DecodeConsole(Encoding.Unicode.GetBytes(command), 936));
+    }
+
     private static readonly Regex DeclaredEncoding =
         new("encoding=\"(?<enc>[^\"]+)\"", RegexOptions.Compiled);
 

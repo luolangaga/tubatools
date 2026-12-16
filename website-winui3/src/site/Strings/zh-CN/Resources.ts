@@ -49,6 +49,10 @@ export default {
   "home.hero.store-tip": "如果你害怕下载到病毒可以到",
   "home.hero.store-name": "微软应用商店",
   "home.hero.store-tip-end": "下载",
+  "home.web-toolbox.title": "网页版工具导航",
+  "home.web-toolbox.desc": "无需安装，在浏览器里按分类浏览有官网的外部工具，点击卡片直达官方下载页。",
+  "home.web-toolbox.cta": "立即打开",
+  "home.web-toolbox.badge": "NEW",
 
   "home.features.title": "为电脑爱好者而生",
   "home.features.subtitle": "一站式解决硬件检测、系统维护与性能测试需求",

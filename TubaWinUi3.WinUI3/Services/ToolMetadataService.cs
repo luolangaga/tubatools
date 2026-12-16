@@ -369,6 +369,7 @@ public static class ToolMetadataService
 
     private sealed class MetadataIndex
     {
+        internal Dictionary<string, Dictionary<string, JsonToolMetadata>> LaunchByCategory { get; } = new(StringComparer.OrdinalIgnoreCase);
         internal IReadOnlyList<MatchEntry> Matches { get; init; } = [];
         internal IReadOnlyList<(string PrefixLower, JsonToolMetadata Entry)> RegisteredPrefixes { get; init; } = [];
         internal IReadOnlyDictionary<string, JsonToolMetadata> RegisteredDirs { get; init; } = new Dictionary<string, JsonToolMetadata>();
@@ -392,6 +393,7 @@ public static class ToolMetadataService
         var prefixes = new List<(string PrefixLower, JsonToolMetadata Entry)>();
         var dirs = new Dictionary<string, JsonToolMetadata>(StringComparer.OrdinalIgnoreCase);
 
+        var index = new MetadataIndex { Matches = matches, RegisteredPrefixes = prefixes, RegisteredDirs = dirs };
         for (var i = 0; i < metadata.Count; i++)
         {
             var item = metadata[i];
@@ -407,6 +409,12 @@ public static class ToolMetadataService
                 continue;
             }
 
+            if (item is { Directory: null, Builtin: null, Launch.Count: > 0, Category: { } category, Dir: { } name })
+            {
+                if (!index.LaunchByCategory.TryGetValue(category, out var tools))
+                    index.LaunchByCategory[category] = tools = new(StringComparer.OrdinalIgnoreCase);
+                tools.TryAdd(name, item);
+            }
             if (string.IsNullOrWhiteSpace(item.Match)) continue;
             var match = item.Match!;
             matches.Add(new MatchEntry(item, match, match.ToLowerInvariant(), NormalizeForMatch(match), i));
@@ -416,7 +424,7 @@ public static class ToolMetadataService
             ? b.Match.Length - a.Match.Length
             : a.Order - b.Order);
 
-        return new MetadataIndex { Matches = matches, RegisteredPrefixes = prefixes, RegisteredDirs = dirs };
+        return index;
     }
 
     private static string NormalizeForMatch(string value) =>
@@ -526,15 +534,14 @@ public static class ToolMetadataService
     {
         var dirName = Path.GetFileName(toolDir);
         if (string.IsNullOrWhiteSpace(dirName)) return null;
-        return LoadMetadata().FirstOrDefault(t => t.Directory is null && t.Builtin is null
-            && t.Launch is { Count: > 0 }
-            && string.Equals(t.Dir, dirName, StringComparison.OrdinalIgnoreCase)
-            && string.Equals(t.Category, category, StringComparison.OrdinalIgnoreCase));
+        return GetIndex().LaunchByCategory.GetValueOrDefault(category)?.GetValueOrDefault(dirName);
     }
 
     /// <summary>全部带 launch 索引的官方条目（索引数据生成 / 校验用）。</summary>
     internal static IReadOnlyList<JsonToolMetadata> GetLaunchIndexed() =>
         LoadMetadata().Where(t => t.Directory is null && t.Launch is { Count: > 0 }).ToList();
+
+    private static readonly JsonSerializerOptions MetadataOptions = new() { PropertyNameCaseInsensitive = true };
 
     private static IReadOnlyList<JsonToolMetadata> LoadMetadata()
     {
@@ -576,14 +583,14 @@ public static class ToolMetadataService
                             UserToolLibrary.ResolveDirectory(t["directory"]!.GetValue<string>()));
                         return !retiredCommunityDirectories.Contains(directory);
                     })
-                    .Select(t => t.Deserialize<JsonToolMetadata>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!)
+                    .Select(t => t.Deserialize<JsonToolMetadata>(MetadataOptions)!)
                     .ToList();
             }
             catch (Exception ex)
             {
                 // 用户库损坏不覆盖原文件、不阻断官方工具；刷新时仍会重试。
                 Debug.WriteLine($"[ToolMetadata] 用户工具库读取失败，原文件保留: {ex.Message}");
-                return official["tools"]?.Deserialize<List<JsonToolMetadata>>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? [];
+                return official["tools"]?.Deserialize<List<JsonToolMetadata>>(MetadataOptions) ?? [];
             }
             _loadedDataDirectory = UserToolLibrary.DataDirectory;
             ApplyLanguageOverlay(metadataDirectory);

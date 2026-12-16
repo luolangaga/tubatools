@@ -1,0 +1,74 @@
+<Page x:Class="TubaWinUi3.Pages.ComputerPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+    <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+        <StackPanel x:Name="ComputerPanel" Padding="28,24,28,32" Spacing="18">
+            <Grid x:Name="Toolbar" ColumnSpacing="10">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="ComputerTitle" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis"/>
+                    <TextBlock x:Name="HostName" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                </StackPanel>
+                <Button Grid.Column="1" x:Name="Customize" Click="Customize_Click" CornerRadius="10" Padding="12,10">
+                    <FontIcon Glyph="&#xE790;" FontSize="16"/>
+                </Button>
+                <Button Grid.Column="2" x:Name="Add" Click="Add_Click" Style="{ThemeResource AccentButtonStyle}" CornerRadius="10" Padding="16,9">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon Glyph="&#xE710;" FontSize="14"/><TextBlock x:Name="AddText"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <Border x:Name="ResidentHint" x:Load="False" CornerRadius="14" Padding="16,12,10,12"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
+                <Grid ColumnSpacing="12" SizeChanged="HintSizeChanged">
+                    <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                    <StackPanel Spacing="4" VerticalAlignment="Center">
+                        <TextBlock x:Name="ResidentTitle" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="ResidentDescription" Style="{ThemeResource CaptionTextBlockStyle}"
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+                    </StackPanel>
+                    <StackPanel x:Name="ResidentOptions" Grid.Column="1" Orientation="Horizontal" Spacing="20" VerticalAlignment="Center">
+                        <ToggleSwitch x:Name="LoginSwitch" AutomationProperties.AutomationId="ComputerAutoStart"
+                                      Toggled="LoginSwitch_Toggled" MinWidth="0" OnContent="" OffContent=""/>
+                        <ToggleSwitch x:Name="TraySwitch" AutomationProperties.AutomationId="ComputerCloseToTray"
+                                      Toggled="TraySwitch_Toggled" MinWidth="0" OnContent="" OffContent=""/>
+                    </StackPanel>
+                    <Button x:Name="DismissHint" Grid.Column="2" Click="DismissHint_Click" Width="32" Height="32"
+                            Style="{ThemeResource SubtleButtonStyle}" Padding="0" VerticalAlignment="Top">
+                        <FontIcon Glyph="&#xE711;" FontSize="12"/>
+                    </Button>
+                </Grid>
+            </Border>
+            <InfoBar x:Name="StatusBar" IsOpen="False" Visibility="Collapsed"/>
+            <TextBlock x:Name="Empty" HorizontalAlignment="Center" Opacity=".65" Visibility="Collapsed" Margin="0,60"/>
+            <Canvas x:Name="Board" SizeChanged="BoardChanged"/>
+        </StackPanel>
+    </ScrollViewer>
+    <Grid x:Name="Shade" Visibility="Collapsed" Background="Transparent" PointerPressed="Shade_PointerPressed">
+        <Border x:Name="Scrim" Background="#50000000" IsHitTestVisible="False"/>
+        <Grid x:Name="MotionBounds">
+        <Border x:Name="ZoomSurface" CornerRadius="20" Background="{ThemeResource SolidBackgroundFillColorBaseBrush}"
+                HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+            <Border x:Name="ZoomTint" CornerRadius="20"/>
+        </Border>
+        <Grid x:Name="Zoom" Padding="26,20,26,22" RowSpacing="16" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent">
+            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
+            <Grid ColumnSpacing="12">
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <TextBlock x:Name="ZoomTitle" Tag="title" FontWeight="SemiBold" FontSize="23" VerticalAlignment="Center"
+                           HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/>
+                <Button x:Name="EditZoom" Grid.Column="1" Click="EditZoom_Click" CornerRadius="10" Padding="14,7"/>
+                <Button x:Name="CloseZoom" Grid.Column="2" Click="CloseZoom_Click" Width="36" Height="36" CornerRadius="18"
+                        Style="{ThemeResource SubtleButtonStyle}"><FontIcon Glyph="&#xE711;" FontSize="13"/></Button>
+            </Grid>
+            <ScrollViewer x:Name="DetailsScroll" Grid.Row="1" VerticalScrollMode="Enabled" VerticalScrollBarVisibility="Hidden" HorizontalScrollMode="Disabled">
+                <StackPanel x:Name="Details" Spacing="16"/>
+            </ScrollViewer>
+        </Grid>
+        </Grid>
+    </Grid>
+    </Grid>
+</Page>

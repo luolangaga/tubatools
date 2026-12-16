@@ -27,7 +27,8 @@ namespace TubaWinUi3;
 /// </summary>
 public sealed partial class MainWindow
 {
-    private const int TabFrameCacheSize = 10;
+    // 每个标签只保留最近的两个 Enabled 页面。Required 页面（如 AI 会话）仍常驻。
+    private const int TabFrameCacheSize = 2;
 
     /// <summary>设置键：是否启用资源管理器式多标签页（默认开启，可在设置页关闭）。</summary>
     internal const string TabsEnabledSettingKey = "ShellTabsEnabled";
@@ -509,6 +510,8 @@ public sealed partial class MainWindow
 
         DetachClosedPage(tab);
         _tabItems.Remove(tab.Item);
+        tab.Item.ContextFlyout = null;
+        tab.Item.Tag = null;
         UpdateTabClosable();
 
         if (_tabs.Count == 0)
@@ -534,11 +537,30 @@ public sealed partial class MainWindow
         {
             switch (tab.Frame.Content)
             {
+                case ComputerPage computer: computer.DetachFromTab(); break;
+                case DashboardPage dashboard: dashboard.DetachFromTab(); break;
+                case HomePage home: home.DetachFromTab(); break;
+                case FavoritesPage favorites: favorites.DetachFromTab(); break;
+                case BuiltinToolsPage builtintools: builtintools.DetachFromTab(); break;
+                case SettingsPage settings: settings.DetachFromTab(); break;
+                case WingetStorePage wingetstore: wingetstore.DetachFromTab(); break;
+                case RogueCleanerPage roguecleaner: roguecleaner.DetachFromTab(); break;
+                case TrafficMonitorPage traffic: traffic.HostShutdown(); break;
                 case ToolContentPage content: content.Detach(); break;
                 case PluginToolPage plugin: plugin.Detach(); break;
                 case AiPlaygroundPage playground: playground.CleanupOnWindowClose(); break;
             }
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Tabs] 页面退出失败: {ex.Message}");
+        }
+        try
+        {
             tab.Frame.Content = null;
+            tab.Frame.CacheSize = 0;
+            tab.Frame.BackStack.Clear();
+            tab.Frame.ForwardStack.Clear();
         }
         catch (Exception ex)
         {

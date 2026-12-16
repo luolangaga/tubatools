@@ -44,6 +44,33 @@ public sealed class SettingsPersistenceTests : IDisposable
     private string SettingsPath => ConfigManager.GetSettingsPath();
 
     [Fact]
+    public void CardChangesRemainResponsiveWhileAnotherWriterHoldsFileMutex()
+    {
+        AppSettings.Set("Computer.Material", 2);
+        Task writer;
+        Task<int> change;
+        using (TubaWinUi3.Storage.AtomicFile.Lock(SettingsPath))
+        {
+            writer = Task.Run(AppSettings.Flush);
+            var writing = typeof(AppSettings).GetField("_writing",
+                System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic)!;
+            Assert.True(SpinWait.SpinUntil(() => (bool)writing.GetValue(null)!, 3000));
+            change = Task.Run(() =>
+            {
+                AppSettings.Set("Computer.Material", 1);
+                return AppSettings.GetInt("Computer.Material");
+            });
+            Assert.True(SpinWait.SpinUntil(() => change.IsCompleted, 1500));
+            Assert.False(writer.IsCompleted);
+        }
+        writer.GetAwaiter().GetResult();
+        Assert.Equal(1, change.GetAwaiter().GetResult());
+        AppSettings.Flush();
+        AppSettings.InvalidateCache();
+        Assert.Equal(1, AppSettings.GetInt("Computer.Material"));
+    }
+
+    [Fact]
     public void ReadOnlySettingsFileIsStillSaved()
     {
         AppSettings.Set("theme", "first");

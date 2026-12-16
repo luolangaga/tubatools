@@ -13,6 +13,15 @@ internal static class DesktopWallpaperService
     [return: MarshalAs(UnmanagedType.Bool)]
     private static extern bool SystemParametersInfoW(uint action, uint parameter, StringBuilder value, uint flags);
 
+    internal static string? CurrentPath()
+    {
+        var buffer = new StringBuilder(32768);
+        var path = SystemParametersInfoW(0x0073, (uint)buffer.Capacity, buffer, 0) ? buffer.ToString() : null;
+        if (!File.Exists(path)) path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
+            "Microsoft", "Windows", "Themes", "TranscodedWallpaper");
+        return File.Exists(path) ? path : null;
+    }
+
     public static async Task<string?> LoadDataUriAsync()
     {
         // Catch loader/JIT failures as well as unreadable images: wallpaper is optional.
@@ -29,10 +38,7 @@ internal static class DesktopWallpaperService
     {
         try
         {
-            var buffer = new StringBuilder(32768);
-            var path = SystemParametersInfoW(0x0073, (uint)buffer.Capacity, buffer, 0) ? buffer.ToString() : null;
-            if (!File.Exists(path)) path = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
-                "Microsoft", "Windows", "Themes", "TranscodedWallpaper");
+            var path = CurrentPath();
             if (!File.Exists(path)) return null;
 
             using var source = Image.FromFile(path);

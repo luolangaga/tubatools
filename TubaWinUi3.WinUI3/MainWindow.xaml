@@ -21,74 +21,6 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <Grid x:Name="SplashOverlay"
-              Grid.RowSpan="3"
-              HorizontalAlignment="Stretch"
-              VerticalAlignment="Stretch"
-              Background="{ThemeResource ApplicationPageBackgroundThemeBrush}"
-              Canvas.ZIndex="9999"
-              RenderTransformOrigin="0.5,0.5">
-            <Grid.RenderTransform>
-                <ScaleTransform />
-            </Grid.RenderTransform>
-            <Grid HorizontalAlignment="Center" VerticalAlignment="Center" RowSpacing="20">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-
-                <!-- 启动页 Logo 直接用高分位图（600×600 缩放到 96），颜色由图标自身承载：
-                     不再垫 AccentFillColorDefaultBrush 方块（那圈蓝色底就是用户看到的「蓝边」），
-                     也不要退回 .ico —— WinUI 的 Image 解码 ico 时会挑小尺寸帧再放大，边缘发糊。 -->
-                <Image
-                    Width="96"
-                    Height="96"
-                    Source="ms-appx:///Assets/AppLogo.png"
-                    Stretch="Uniform"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center" />
-
-                <StackPanel Grid.Row="1" HorizontalAlignment="Center" Spacing="4">
-                    <TextBlock
-                        FontSize="28"
-                        FontWeight="Bold"
-                        HorizontalAlignment="Center"
-                        l:Uids.Uid="MainWindow_SplashTitle"
-                        Text="图吧工具箱CE" />
-                    <TextBlock
-                        FontSize="12"
-                        HorizontalAlignment="Center"
-                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                        x:Name="SplashStatusText"
-                        l:Uids.Uid="MainWindow_SplashStatus"
-                        Text="正在初始化..." />
-                    <TextBlock
-                        x:Name="SplashFestivalText"
-                        FontSize="12"
-                        HorizontalAlignment="Center"
-                        Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
-                        TextWrapping="Wrap"
-                        Visibility="Collapsed" />
-                </StackPanel>
-
-                <ProgressBar
-                    x:Name="SplashProgress"
-                    Grid.Row="2"
-                    Width="200"
-                    IsIndeterminate="True"
-                    HorizontalAlignment="Center" />
-
-                <TextBlock
-                    x:Name="SplashVersionText"
-                    Grid.Row="3"
-                    FontSize="12"
-                    HorizontalAlignment="Center"
-                    Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-            </Grid>
-        </Grid>
-
         <!-- 拖动/直通区域由代码显式刷新（MainWindow.RefreshTitleBarDragRegions）。
              官方 AutoRefreshDragRegions 会在「每个布局帧」重算并写入非客户区，
              窗口拖拽或拖边缩放时随每个布局 pass 重复触发，是最直接的掉帧来源；
@@ -376,6 +308,9 @@
                         <NavigationViewItem.Icon>
                             <FontIcon Glyph="&#xE80F;" />
                         </NavigationViewItem.Icon>
+                    </NavigationViewItem>
+                    <NavigationViewItem Content="小组件" Tag="computer" l:Uids.Uid="MainWindow_NavComputer" AutomationProperties.AutomationId="NavComputer">
+                        <NavigationViewItem.Icon><FontIcon Glyph="&#xE7F8;"/></NavigationViewItem.Icon>
                     </NavigationViewItem>
                     <NavigationViewItem Content="硬件信息" Tag="hardware" l:Uids.Uid="MainWindow_NavHardware">
                         <NavigationViewItem.Icon>

@@ -41,6 +41,11 @@ public sealed partial class FavoritesPage : Page, ILocalizablePage
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        DetachFromTab();
+    }
+
+    internal void DetachFromTab()
+    {
         IconThemeService.Changed -= RefreshToolIcons;
         ExitEditMode();
         _iconLoadCts?.Cancel();

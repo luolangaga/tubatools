@@ -1,0 +1,254 @@
+using Microsoft.UI.Composition;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Hosting;
+using System.Diagnostics;
+using System.Numerics;
+
+namespace TubaWinUi3.Pages;
+
+public sealed partial class ComputerPage
+{
+    private CompositionScopedBatch? _cardBatch;
+    private Action? _resetAnimation, _reverseAnimation;
+
+    // Card bounds and content travel together with no per-frame window operations.
+    private void AnimateCard(string id, bool reverse)
+    {
+        var root = ElementCompositionPreview.GetElementVisual(MotionBounds);
+        var compositor = root.Compositor;
+        var linear = compositor.CreateLinearEasingFunction();
+        var clip = compositor.CreateInsetClip();
+        var oldClip = root.Clip;
+        var visuals = new List<(Visual Visual, double Opacity)>();
+        var tracks = new List<Action>();
+        var a = _sourceRect;
+        var b = _destination;
+        double start = reverse ? 1 : 0, finish = reverse ? 0 : 1;
+        TimeSpan duration = TimeSpan.FromMilliseconds(_duration);
+
+        Visual Target(FrameworkElement element, double cx = 0, double cy = 0)
+        {
+            ElementCompositionPreview.SetIsTranslationEnabled(element, true);
+            var visual = ElementCompositionPreview.GetElementVisual(element);
+            visual.CenterPoint = new Vector3((float)cx, (float)cy, 0);
+            visuals.Add((visual, element == Scrim ? 1 : element.Opacity));
+            return visual;
+        }
+
+        void Scalar(CompositionObject target, string property, Func<double, double> value)
+        {
+            tracks.Add(() =>
+            {
+                var animation = compositor.CreateScalarKeyFrameAnimation();
+                animation.Duration = duration;
+                for (int i = 0; i <= 16; i++)
+                {
+                    float f = i / 16f;
+                    animation.InsertKeyFrame(f, (float)value(start + (finish - start) * f), linear);
+                }
+                target.StartAnimation(property, animation);
+            });
+        }
+
+        void Vector(Visual target, string property, Func<double, Vector3> value)
+        {
+            tracks.Add(() =>
+            {
+                var animation = compositor.CreateVector3KeyFrameAnimation();
+                animation.Duration = duration;
+                for (int i = 0; i <= 16; i++)
+                {
+                    float f = i / 16f;
+                    animation.InsertKeyFrame(f, value(start + (finish - start) * f), linear);
+                }
+                target.StartAnimation(property, animation);
+            });
+        }
+
+        static Vector3 Offset(double x, double y) => new((float)x, (float)y, 0);
+        static Vector3 Scale(double x, double y) => new((float)x, (float)y, 1);
+        void Travel(Visual visual, double x, double y) =>
+            Vector(visual, "Translation", t => Offset(x, y) * (float)(1 - Smooth(t)));
+
+        double width = MotionBounds.ActualWidth, height = MotionBounds.ActualHeight;
+        Scalar(clip, "LeftInset", t => a.Left + (b.Left - a.Left) * Smooth(t));
+        Scalar(clip, "TopInset", t => a.Top + (b.Top - a.Top) * Smooth(t));
+        Scalar(clip, "RightInset", t => width - a.Right - (b.Right - a.Right) * Smooth(t));
+        Scalar(clip, "BottomInset", t => height - a.Bottom - (b.Bottom - a.Bottom) * Smooth(t));
+        var surface = Target(ZoomSurface);
+        Travel(surface, a.X - b.X, a.Y - b.Y);
+        Vector(surface, "Scale", t => Vector3.Lerp(Scale(a.Width / b.Width, a.Height / b.Height), Vector3.One, (float)Smooth(t)));
+        if (_startRects.TryGetValue("title", out var titleRect))
+        {
+            var title = Target(ZoomTitle);
+            var origin = StartBounds(titleRect);
+            var end = RelativeBounds(ZoomTitle);
+            Travel(title, origin.X - end.X, origin.Y - end.Y);
+            double ratio = 15 / ZoomTitle.FontSize;
+            Vector(title, "Scale", t => Vector3.Lerp(Scale(ratio, ratio), Vector3.One, (float)Smooth(t)));
+        }
+        if (_pin == null) Scalar(Target(Scrim), "Opacity", Smooth);
+        void HeaderAction(FrameworkElement element)
+        {
+            var visual = Target(element);
+            Travel(visual, a.Right - b.Right, a.Y - b.Y);
+            Scalar(visual, "Opacity", t => Smooth((t - .20) / .65));
+        }
+        HeaderAction(CloseZoom);
+        if (IsFolder(id)) HeaderAction(EditZoom);
+
+        var viewport = RelativeBounds(DetailsScroll);
+        double dx = a.X + 14 - viewport.X, dy = a.Y + 52 - viewport.Y;
+        Travel(Target(DetailsScroll), dx, dy);
+        if (IsFolder(id)) AnimateIcons();
+        else AnimateReadouts();
+
+        void Reveal(FrameworkElement part)
+        {
+            var visual = Target(part);
+            double opacity = part.Opacity;
+            Scalar(visual, "Opacity", t => opacity * Smooth((t - .26) / .63));
+            Vector(visual, "Translation", t => Offset(0, 12 * (1 - Smooth(t))));
+        }
+
+        void AnimateReadouts()
+        {
+            // Translate real text in the moving viewport. Never paint a second text layer
+            // or apply the destination ScrollViewer clip to a stationary copy.
+            foreach (var part in Parts(Details))
+            {
+                if (part is not TextBlock text || part.Tag is not string key) continue;
+                var end = RelativeBounds(text);
+                if (end.Top >= viewport.Bottom || end.Bottom <= viewport.Top) continue;
+                if (!_startRects.TryGetValue(key, out var rect) || StartBounds(rect).Top >= a.Bottom)
+                {
+                    Reveal(text);
+                    continue;
+                }
+                var from = StartBounds(rect);
+                var visual = Target(text);
+                Travel(visual, from.X - end.X - dx, from.Y - end.Y - dy);
+                double ratio = key switch
+                {
+                    "boot" or "energy" => 12 / text.FontSize,
+                    "primary" when _readouts.TryGetValue(id, out var readout) => readout.FontSize / text.FontSize,
+                    "primary" => (Kind(id) == "Session" ? 28 : 32) / text.FontSize,
+                    _ => 1
+                };
+                if (ratio != 1)
+                    Vector(visual, "Scale", t => Vector3.Lerp(Scale(ratio, ratio), Vector3.One, (float)Smooth(t)));
+            }
+            foreach (var child in Details.Children.OfType<FrameworkElement>())
+            {
+                if (child is Grid { Tag: "plot" } plot && _charts.TryGetValue(id, out var chart))
+                {
+                    foreach (var guide in plot.Children.OfType<Border>()) Reveal(guide);
+                    if (_largeTrace == null) continue;
+                    var compact = StartBounds(RelativeBounds(chart.Line));
+                    // On desktop the small card is kept at (0,0) inside the enlarged HWND.
+                    foreach (FrameworkElement path in new FrameworkElement[] { _largeTrace.Line, _largeTrace.Area })
+                    {
+                        var end = RelativeBounds(path);
+                        if (end.Width <= 0 || end.Height <= 0) continue;
+                        var visual = Target(path);
+                        Travel(visual, compact.X - end.X - dx, compact.Y - end.Y - dy);
+                        var ratio = Scale(compact.Width / end.Width, compact.Height / end.Height);
+                        Vector(visual, "Scale", t => Vector3.Lerp(ratio, Vector3.One, (float)Smooth(t)));
+                    }
+                }
+                else if (child is Border or Button || child is TextBlock { Tag: null }) Reveal(child);
+            }
+        }
+
+        void AnimateIcons()
+        {
+            if (Details.Children.LastOrDefault() is not Grid grid) return;
+            int order = 0;
+            foreach (var button in grid.Children.OfType<Button>())
+            {
+                if (button.Tag is not string key || button.Content is not StackPanel stack ||
+                    stack.Children.FirstOrDefault() is not FrameworkElement icon) continue;
+                var end = RelativeBounds(icon);
+                if (end.Width <= 0 || end.Top >= viewport.Bottom || end.Bottom <= viewport.Top) continue;
+                var bounds = RelativeBounds(button);
+                bool preview = _startRects.TryGetValue("icon:" + key, out var origin);
+                if (!preview) _startRects.TryGetValue("overflow", out origin);
+                var from = StartBounds(origin);
+                var visual = Target(button, end.X + end.Width/2 - bounds.X, end.Y + end.Height/2 - bounds.Y);
+                double x = origin.Width > 0 ? from.X + from.Width/2 - end.X - end.Width/2 - dx : 0;
+                double y = origin.Height > 0 ? from.Y + from.Height/2 - end.Y - end.Height/2 - dy : 0;
+                double delay = preview || reverse ? 0 : .10 + Math.Min(.16, order++ * .014);
+                double initial = preview ? origin.Width / end.Width : .42;
+                double Local(double time) => Math.Clamp((time - delay) / (1 - delay), 0, 1);
+                double Spread(double t) => Smooth(t / (preview ? .82 : .52));
+                static double Rise(double t) => Smooth((t - .41) / .42);
+                static double Settle(double t) => Smooth((t - .63) / .20) * (1 - Smooth((t - .83) / .17));
+                Vector(visual, "Translation", time =>
+                {
+                    double t = Local(time);
+                    if (reverse)
+                        return Offset(x * (1 - Smooth(t)), y * (1 - Smooth(t)));
+                    double lift = (preview ? 14 * Smooth(t / .38) : 32) * (1 - Rise(t));
+                    return Offset(x * (1 - Spread(t)), y * (1 - Spread(t)) + lift - 3 * Settle(t));
+                });
+                Vector(visual, "Scale", time =>
+                {
+                    double t = Local(time);
+                    double size = reverse ? initial + (1 - initial) * Smooth(t)
+                        : initial + (1 - initial) * (preview ? Spread(t) : Rise(t)) + .035 * Settle(t);
+                    return Scale(size, size);
+                });
+                if (!preview) Scalar(visual, "Opacity", time => reverse
+                    ? Smooth((time - .32) / .54) : Smooth((Local(time) - .36) / .26));
+            }
+        }
+
+        void Play()
+        {
+            var batch = _cardBatch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
+            foreach (var track in tracks) track();
+            batch.Completed += (_, _) =>
+            {
+                if (_cardBatch != batch || _expanded != id) return;
+                if (finish == 0) { CloseDetail(false); return; }
+                StopZoom();
+                _opening = false;
+                if (_closingDetail) { _closingDetail = false; CloseDetail(true); }
+                else RunAfterExpand();
+            };
+            _startTick = Stopwatch.GetTimestamp();
+            batch.End();
+        }
+
+        _reverseAnimation = () =>
+        {
+            start = Math.Clamp(Stopwatch.GetElapsedTime(_startTick).TotalMilliseconds / _duration, 0, 1);
+            finish = 0;
+            duration = TimeSpan.FromMilliseconds(Math.Max(1, DurationMs(id, true) * start));
+            _opening = false;
+            Play();
+        };
+        _resetAnimation = () =>
+        {
+            _cardBatch = null;
+            root.Clip = oldClip;
+            foreach (var (visual, opacity) in visuals)
+            {
+                visual.StopAnimation("Translation");
+                visual.StopAnimation("Scale");
+                visual.StopAnimation("Opacity");
+                visual.Properties.InsertVector3("Translation", Vector3.Zero);
+                visual.Scale = Vector3.One;
+                visual.CenterPoint = Vector3.Zero;
+                visual.Opacity = (float)opacity;
+            }
+        };
+        root.Clip = clip;
+        MotionBounds.IsHitTestVisible = false;
+        _tiles[id].Opacity = 0;
+        Details.Opacity = Scrim.Opacity = CloseZoom.Opacity = EditZoom.Opacity = 1;
+        Play();
+        MotionBounds.Opacity = 1;
+    }
+}

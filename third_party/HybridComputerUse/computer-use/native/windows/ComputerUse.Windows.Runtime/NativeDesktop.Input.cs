@@ -26,6 +26,8 @@ internal static partial class NativeDesktop
     private const uint XButton2 = 0x0002;
     private const int KeyChordHoldMilliseconds = 20;
 
+    internal static Action<double, double, bool>? PointerFeedback { get; set; }
+
     internal static void MovePointer(double x, double y)
     {
         var bounds = DesktopBounds();
@@ -46,6 +48,7 @@ internal static partial class NativeDesktop
                     },
                 },
             });
+        PointerFeedback?.Invoke(x, y, false);
     }
 
     internal static void Click(double x, double y, string button, int count)
@@ -68,6 +71,7 @@ internal static partial class NativeDesktop
         try
         {
             SendChecked(inputs);
+            PointerFeedback?.Invoke(x, y, true);
         }
         catch (ProviderFailureException error)
         {

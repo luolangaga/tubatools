@@ -20,6 +20,8 @@ public sealed class PluginToolDefinition
     /// <summary>For the rare tool that only needs a single immediate operation; mutually exclusive with UI.</summary>
     public Func<PluginExecutionContext, Task>? ExecuteAsync { get; init; }
     public Func<PluginViewContext, Task>? InitializeAsync { get; init; }
+    /// <summary>Offer a dashboard shortcut using this tool’s name, description and normal launch handler.</summary>
+    public bool ShowOnDashboard { get; init; }
     public bool ShowInSidebar { get; init; }
     public bool ShowInSettings { get; init; }
 }

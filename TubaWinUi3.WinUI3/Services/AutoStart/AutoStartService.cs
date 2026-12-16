@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using System.Globalization;
+using System.Runtime.InteropServices;
 using System.Security;
 using System.Security.Principal;
 using System.Text;
@@ -213,6 +213,10 @@ internal static class AutoStartService
                 return new(AutoStartState.Error, Detail: "计划任务查询返回了空内容。");
 
             var doc = XDocument.Parse(xml);
+            if (doc.Descendants().Any(e => e.Name.LocalName == "Enabled" &&
+                (e.Parent?.Name.LocalName is "Settings" or "LogonTrigger") &&
+                string.Equals(e.Value.Trim(), "false", StringComparison.OrdinalIgnoreCase)))
+                return new(AutoStartState.Off);
             var command = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "Command")?.Value?.Trim().Trim('"') ?? "";
             var arguments = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "Arguments")?.Value?.Trim() ?? "";
             var runLevel = doc.Descendants().FirstOrDefault(e => e.Name.LocalName == "RunLevel")?.Value?.Trim() ?? "";
@@ -490,7 +494,7 @@ internal static class AutoStartService
         return string.Equals(Normalize(actual), Normalize(expected), StringComparison.OrdinalIgnoreCase);
     }
 
-    private static bool IsTaskMissing(string error, int exitCode)
+    internal static bool IsTaskMissing(string error, int exitCode)
     {
         var text = error.ToLowerInvariant();
         if (text.Contains("找不到") || text.Contains("cannot find") || text.Contains("specified file") ||
@@ -520,8 +524,7 @@ internal static class AutoStartService
             CreateNoWindow = true,
             RedirectStandardOutput = true,
             RedirectStandardError = true,
-            StandardOutputEncoding = Encoding.UTF8,
-            StandardErrorEncoding = ConsoleEncoding.Value,
+
         };
 
         Process? process = null;
@@ -530,8 +533,8 @@ internal static class AutoStartService
             process = Process.Start(psi);
             if (process is null) return StartFailure("无法启动 schtasks。");
 
-            var stdout = process.StandardOutput.ReadToEndAsync(ct);
-            var stderr = process.StandardError.ReadToEndAsync(ct);
+            var stdout = ReadConsoleAsync(process.StandardOutput.BaseStream, ct);
+            var stderr = ReadConsoleAsync(process.StandardError.BaseStream, ct);
             try
             {
                 await process.WaitForExitAsync(ct).WaitAsync(TimeSpan.FromSeconds(timeoutSeconds), ct);
@@ -589,13 +592,29 @@ internal static class AutoStartService
 
     private sealed record SchtasksResult(bool Started, int ExitCode, string Output, string Error);
 
-    private static readonly Lazy<Encoding> ConsoleEncoding = new(() =>
+    [DllImport("kernel32.dll")]
+    private static extern uint GetOEMCP();
+
+    private static async Task<string> ReadConsoleAsync(Stream stream, CancellationToken ct)
     {
-        try { return Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.OEMCodePage); }
-        catch
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer, ct);
+        return DecodeConsole(buffer.ToArray(), (int)GetOEMCP());
+    }
+
+    // schtasks /xml may declare UTF-16 even when the redirected bytes are OEM.
+    // Get the actual system code page, independent of the app's display language.
+    internal static string DecodeConsole(byte[] bytes, int codePage)
+    {
+        if (bytes.AsSpan().StartsWith(Encoding.Unicode.GetPreamble()))
+            return Encoding.Unicode.GetString(bytes, 2, bytes.Length - 2);
+        if (bytes.Length >= 4 && bytes[1] == 0 && bytes[3] == 0)
+            return Encoding.Unicode.GetString(bytes);
+        try { return new UTF8Encoding(false, true).GetString(bytes); }
+        catch (DecoderFallbackException)
         {
-            try { return Encoding.GetEncoding(CultureInfo.CurrentCulture.TextInfo.ANSICodePage); }
-            catch { return Encoding.UTF8; }
+            var encoding = CodePagesEncodingProvider.Instance.GetEncoding(codePage) ?? Encoding.Default;
+            return encoding.GetString(bytes);
         }
-    });
+    }
 }

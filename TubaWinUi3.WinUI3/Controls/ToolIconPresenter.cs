@@ -11,6 +11,9 @@ public sealed class ToolIconPresenter : UserControl
     private readonly FontIcon _fallback = new() { FontFamily = new FontFamily("Segoe Fluent Icons") };
     private readonly Image _image = new() { Stretch = Stretch.Uniform };
     private int _generation;
+    // Folder previews and their expanded buttons use the same already decoded source.
+    internal bool ShareImageSource { get; init; }
+    internal ImageSource? DisplayedSource => _image.Source;
     private bool _loaded;
     private bool _refreshQueued;
     private string? _displayedPath;
@@ -37,7 +40,12 @@ public sealed class ToolIconPresenter : UserControl
             _displayedPath = null; // Allow a subsequent Loaded/refresh to retry.
         };
         ActualThemeChanged += (_, _) => QueueRefresh();
-        Loaded += (_, _) => { _loaded = true; QueueRefresh(); };
+        Loaded += (_, _) =>
+        {
+            _loaded = true;
+            if (ShareImageSource) Refresh();
+            else QueueRefresh();
+        };
         Unloaded += (_, _) =>
         {
             _loaded = false;
@@ -53,6 +61,9 @@ public sealed class ToolIconPresenter : UserControl
             // Never treat an unfinished request as an already displayed image.
             _displayedPath = null;
             _displayedSource = null;
+            _displayedRevision = -1;
+            _image.Source = null;
+            _fallback.Visibility = Visibility.Visible;
         };
     }
 
@@ -103,7 +114,12 @@ public sealed class ToolIconPresenter : UserControl
                 var bitmap = GetBitmap(IconPath);
                 _image.Source = bitmap;
                 // A cached source has already fired ImageOpened before this card subscribed.
-                if (bitmap.PixelWidth > 0) _fallback.Visibility = Visibility.Collapsed;
+                if (ShareImageSource || bitmap.PixelWidth > 0) _fallback.Visibility = Visibility.Collapsed;
+            }
+            else if (ShareImageSource && source != null)
+            {
+                _fallback.Visibility = Visibility.Collapsed;
+                _image.Source = source;
             }
             else if (IconSource is SvgImageSource svg && svg.UriSource is not null)
             {
@@ -116,6 +132,12 @@ public sealed class ToolIconPresenter : UserControl
             else if (IconSource is not null) _image.Source = IconSource;
         }
         catch (Exception ex) { System.Diagnostics.Debug.WriteLine($"[ToolIcon] {ex.Message}"); }
+    }
+
+    internal static void ReleaseBitmapCache()
+    {
+        _bitmaps?.Clear();
+        _bitmapLru?.Clear();
     }
 
     private static BitmapImage GetBitmap(string path)
@@ -143,7 +165,7 @@ public sealed class ToolIconPresenter : UserControl
             UriSource = new Uri(path)
         };
         _bitmaps[path] = _bitmapLru.AddFirst((path, bitmap));
-        if (_bitmaps.Count > 256)
+        if (_bitmaps.Count > 64)
         {
             var oldest = _bitmapLru.Last!;
             _bitmaps.Remove(oldest.Value.Path);

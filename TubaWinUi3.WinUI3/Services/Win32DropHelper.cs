@@ -20,6 +20,7 @@ public static class Win32DropHelper
     {
         public IntPtr Window { get; } = window;
         public IReadOnlyList<string> Files { get; } = files;
+        public Windows.Graphics.PointInt32? ClientPoint { get; init; }
         public bool Handled { get; set; }
     }
     public static event Action<WindowDrop>? WindowFilesDropped;
@@ -58,6 +59,9 @@ public static class Win32DropHelper
 
     [DllImport("shell32.dll")]
     private static extern void DragFinish(IntPtr hDrop);
+
+    [DllImport("shell32.dll")]
+    private static extern bool DragQueryPoint(IntPtr hDrop, out Windows.Graphics.PointInt32 point);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     private static extern IntPtr SetWindowLongPtrW(IntPtr hWnd, int nIndex, WndProcDelegate newProc);
@@ -168,7 +172,10 @@ public static class Win32DropHelper
 
             if (files.Count > 0)
             {
-                var drop = new WindowDrop(window, files);
+                var drop = new WindowDrop(window, files)
+                {
+                    ClientPoint = DragQueryPoint(hDrop, out var point) ? point : null
+                };
                 WindowFilesDropped?.Invoke(drop);
                 if (!drop.Handled) FilesDropped?.Invoke(files);
             }

@@ -65,6 +65,23 @@
         {{ t('home.hero.store-tip-end') }}
       </p>
 
+      <!-- 网页版工具导航入口 -->
+      <a
+        class="site-webtool-tip"
+        href="https://web.tubawinui3.cn"
+        target="_blank"
+        rel="noopener noreferrer">
+        <span class="site-webtool-icon icon" aria-hidden="true">&#xE774;</span>
+        <span class="site-webtool-text">
+          <span class="site-webtool-heading">
+            {{ t('home.web-toolbox.title') }}
+            <span class="site-webtool-badge">{{ t('home.web-toolbox.badge') }}</span>
+          </span>
+          <span class="site-webtool-desc">{{ t('home.web-toolbox.desc') }}</span>
+        </span>
+        <span class="site-webtool-cta">{{ t('home.web-toolbox.cta') }} <span aria-hidden="true">›</span></span>
+      </a>
+
       <!-- 宣传片 -->
       <section class="site-section home-promo" v-reveal>
         <div class="site-section-inner">
@@ -613,6 +630,105 @@ const openGithub = () => window.open(t('app.repository'), '_blank', 'noopener');
 
 .site-store-tip a:hover {
   text-decoration: underline;
+}
+
+/* ---------- 网页版工具导航入口 ---------- */
+
+.site-webtool-tip {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 1008px;
+  margin: 18px auto 0;
+  padding: 13px 18px;
+  border: 1px solid color-mix(in srgb, var(--accent-base) 32%, var(--card-stroke));
+  border-radius: 10px;
+  background:
+    linear-gradient(105deg, color-mix(in srgb, var(--accent-base) 12%, transparent), transparent 62%),
+    var(--card-bg);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition:
+    transform var(--fast-duration) var(--fast-out-slow-in),
+    border-color var(--fast-duration) var(--fast-out-slow-in),
+    box-shadow var(--fast-duration) var(--fast-out-slow-in);
+}
+
+.site-webtool-tip:hover {
+  transform: translateY(-1px);
+  border-color: var(--accent-base);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.10);
+}
+
+.site-webtool-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  background: var(--accent-base);
+  color: #fff;
+  font-family: 'WinUIOnWebIcons';
+  font-size: 19px;
+}
+
+.site-webtool-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.site-webtool-heading {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+.site-webtool-badge {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--accent-base) 14%, transparent);
+  color: var(--accent-base);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 16px;
+  letter-spacing: 0.06em;
+}
+
+.site-webtool-desc {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 17px;
+  color: var(--text-secondary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-webtool-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 0 auto;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-base);
+}
+
+@media (max-width: 640px) {
+  .site-webtool-tip {
+    margin: 14px 20px 0;
+    padding: 12px 14px;
+  }
+
+  .site-webtool-desc {
+    white-space: normal;
+  }
 }
 
 .site-hero-art {

@@ -25,6 +25,8 @@ internal sealed class WindowCaptureFlash : IDisposable
     private long _started;
     private bool _active;
     private bool? _on;
+    private readonly PointerOverlay _pointer = new();
+    private bool _motion;
 
     /// <summary>Create the transparent full-screen surface before the first capture of a session.</summary>
     internal void Prepare()
@@ -35,6 +37,7 @@ internal sealed class WindowCaptureFlash : IDisposable
         var width = Math.Max(1, GetSystemMetrics(SmCxVirtualScreen));
         var height = Math.Max(1, GetSystemMetrics(SmCyVirtualScreen));
         _surface = new LayeredOverlaySurface(WindowTitle, width, height);
+        _pointer.Attach(_surface);
         _surface.Present(_originX, _originY);
     }
 
@@ -75,9 +78,10 @@ internal sealed class WindowCaptureFlash : IDisposable
         _drawn = [];
     }
 
-    internal void Advance()
+    internal void Advance(bool motion)
     {
-        if (!_active) return;
+        _motion = motion;
+        if (!_active) { Render(DurationMilliseconds + 1); return; }
         var elapsed = _clock.ElapsedMilliseconds - _started;
         if (elapsed > DurationMilliseconds)
         {
@@ -92,7 +96,9 @@ internal sealed class WindowCaptureFlash : IDisposable
     {
         if (_surface is null) return;
         var on = _active && elapsed <= DurationMilliseconds && elapsed % BlinkPeriod < BlinkOn;
-        if (_on == on) return;
+        // Reuse the fixed capture surface so feedback never invalidates a GUI frame.
+        var changed = _pointer.Draw(_surface, _originX, _originY, _motion);
+        if (_on == on && !changed) return;
         _on = on;
         var pixels = (byte*)_surface.Bits;
         if (on)
@@ -107,7 +113,7 @@ internal sealed class WindowCaptureFlash : IDisposable
             }
             _drawn = _border;
         }
-        else ClearPixels();
+        else if (_drawn.Length > 0) ClearPixels();
         _surface.Present(_originX, _originY);
     }
 

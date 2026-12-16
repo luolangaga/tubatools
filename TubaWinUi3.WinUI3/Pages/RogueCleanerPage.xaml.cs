@@ -184,6 +184,11 @@ public sealed partial class RogueCleanerPage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        DetachFromTab();
+    }
+
+    internal void DetachFromTab()
+    {
         _cts?.Cancel();
         StopAiPolling();
         RemoveAiSubscriptions();

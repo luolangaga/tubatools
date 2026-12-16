@@ -270,16 +270,10 @@ public static class HardwareInfoService
         return AppSettings.GetBool("HardwareMultiDeviceNewLine", true) ? Environment.NewLine : " / ";
     }
 
-    public static Task PreloadAsync()
+    public static async Task PreloadAsync()
     {
-        return Task.Run(async () =>
-        {
-            try
-            {
-                _ = await LoadAsync();
-            }
-            catch { }
-        });
+        try { await LoadAsync().ConfigureAwait(false); }
+        catch { }
     }
 
     public static void Preload()
@@ -300,6 +294,11 @@ public static class HardwareInfoService
     private static Task<IReadOnlyList<HardwareInfoSection>> LoadAsync(
         bool forceRefresh, Action<IReadOnlyList<HardwareInfoSection>>? onPartial)
     {
+        if (!forceRefresh)
+        {
+            lock (_lock)
+                if (_cache is { } cached) return Task.FromResult(cached);
+        }
         return Task.Run(() => BuildSections(forceRefresh, onPartial));
     }
 
@@ -367,7 +366,8 @@ public static class HardwareInfoService
             // 型号 / 系统没跑完之前先不回调——快照要读它们的 Items，避免与后台 Add 并发。
             var rowsGate = new object();
             var fastSectionsReady = false;
-            var latestRows = ComposeDetailRows(new HardwareInfoItem?[DetailRowLabels.Length], new bool[DetailRowLabels.Length]);
+            // 预热没有订阅者，只构造最终结果，省去每项完成时的占位行和快照。
+            var latestRows = onPartial is null ? null : ComposeDetailRows(new HardwareInfoItem?[DetailRowLabels.Length], new bool[DetailRowLabels.Length]);
 
             void ReportDetailRows(IReadOnlyList<HardwareInfoItem> rows)
             {
@@ -381,20 +381,20 @@ public static class HardwareInfoService
                     onPartial(ComposeSnapshot(sections, rowsToPublish));
             }
 
-            var detailsTask = Task.Run(() => FillDetails(sections[2], ReportDetailRows));
+            var detailsTask = Task.Run(() => FillDetails(sections[2], onPartial is null ? null : ReportDetailRows));
             var summaryTask = Task.Run(() => FillSummary(sections[0]));
             var systemTask = Task.Run(() => FillSystem(sections[1]));
 
             // 型号 / 系统只查少量 WMI 类，通常几十毫秒内完成：先把它和详情占位行交给界面，
             // 之后的慢项（接口 / 硬盘温度 / 电池…）逐项补齐。
             Task.WaitAll(summaryTask, systemTask);
-            IReadOnlyList<HardwareInfoItem> firstRows;
+            IReadOnlyList<HardwareInfoItem>? firstRows;
             lock (rowsGate)
             {
                 fastSectionsReady = true;
                 firstRows = latestRows;
             }
-            onPartial?.Invoke(ComposeSnapshot(sections, firstRows));
+            if (firstRows is not null) onPartial?.Invoke(ComposeSnapshot(sections, firstRows));
 
             Task.WaitAll(detailsTask);
 
@@ -1548,8 +1548,10 @@ public static class HardwareInfoService
         try
         {
             using var searcher = new ManagementObjectSearcher("root\\WMI", "SELECT * FROM WmiMonitorID");
-            foreach (ManagementBaseObject item in searcher.Get())
+            using var results = searcher.Get();
+            foreach (ManagementBaseObject item in results)
             {
+                using var ownedRow = item;
                 var pnpCode = ExtractMonitorPnpCode(Get(item, "InstanceName"));
                 if (string.IsNullOrWhiteSpace(pnpCode) || labels.ContainsKey(pnpCode)) continue;
 
@@ -1572,8 +1574,10 @@ public static class HardwareInfoService
         try
         {
             using var searcher = new ManagementObjectSearcher("root\\WMI", "SELECT * FROM WmiMonitorBasicDisplayParams");
-            foreach (ManagementBaseObject item in searcher.Get())
+            using var results = searcher.Get();
+            foreach (ManagementBaseObject item in results)
             {
+                using var ownedRow = item;
                 var pnpCode = ExtractMonitorPnpCode(Get(item, "InstanceName"));
                 if (string.IsNullOrWhiteSpace(pnpCode) || sizes.ContainsKey(pnpCode)) continue;
 
@@ -1597,8 +1601,10 @@ public static class HardwareInfoService
         try
         {
             using var searcher = new ManagementObjectSearcher("root\\WMI", "SELECT * FROM WmiMonitorID");
-            foreach (ManagementBaseObject item in searcher.Get())
+            using var results = searcher.Get();
+            foreach (ManagementBaseObject item in results)
             {
+                using var ownedRow = item;
                 var pnpCode = ExtractMonitorPnpCode(Get(item, "InstanceName"));
                 if (string.IsNullOrWhiteSpace(pnpCode) || dates.ContainsKey(pnpCode)) continue;
 
@@ -1990,7 +1996,8 @@ public static class HardwareInfoService
     private static IEnumerable<ManagementBaseObject> QueryUncached(string className)
     {
         using var searcher = new ManagementObjectSearcher($"SELECT * FROM {className}");
-        foreach (ManagementBaseObject item in searcher.Get())
+        using var results = searcher.Get();
+        foreach (ManagementBaseObject item in results)
         {
             yield return item;
         }
@@ -2324,9 +2331,9 @@ public static class HardwareInfoService
 
     private static string? ReadCurrentCpuClock()
     {
-        using var sample = QueryScoped("root\\CIMV2",
-            "SELECT ProcessorFrequency, PercentProcessorPerformance FROM Win32_PerfFormattedData_Counters_ProcessorInformation WHERE Name='_Total'", 3)
-            .FirstOrDefault();
+        using var samples = QueryScoped("root\\CIMV2",
+            "SELECT ProcessorFrequency, PercentProcessorPerformance FROM Win32_PerfFormattedData_Counters_ProcessorInformation WHERE Name='_Total'", 3);
+        var sample = samples.FirstOrDefault();
         return CalculateCpuClock(ToInt(Get(sample, "ProcessorFrequency")), ToInt(Get(sample, "PercentProcessorPerformance")));
     }
 
@@ -2778,8 +2785,10 @@ public static class HardwareInfoService
         {
             using var searcher = new ManagementObjectSearcher(
                 $"ASSOCIATORS OF {{Win32_DiskDrive.DeviceID='{deviceId.Replace("'", "''")}'}} WHERE ResultClass=Win32_DiskPartition");
-            foreach (ManagementBaseObject part in searcher.Get())
+            using var results = searcher.Get();
+            foreach (ManagementBaseObject part in results)
             {
+                using var ownedRow = part;
                 var partDeviceId = Get(part, "DeviceID");
                 var logicalDisk = GetPartitionLogicalDisk(partDeviceId);
 
@@ -2808,8 +2817,10 @@ public static class HardwareInfoService
         {
             using var searcher = new ManagementObjectSearcher(
                 $"ASSOCIATORS OF {{Win32_DiskPartition.DeviceId='{partitionDeviceId.Replace("'", "''")}'}} WHERE ResultClass=Win32_LogicalDisk");
-            foreach (ManagementBaseObject ld in searcher.Get())
+            using var results = searcher.Get();
+            foreach (ManagementBaseObject ld in results)
             {
+                using var ownedRow = ld;
                 var freeBytes = ToLong(Get(ld, "FreeSpace"));
                 return new LogicalDiskInfo(
                     Get(ld, "Name"),
@@ -3037,7 +3048,8 @@ public static class HardwareInfoService
 
         ManagementBaseObject? licensed = null;
         ManagementBaseObject? fallback = null;
-        foreach (var item in QueryScoped(@"root\cimv2", query, 4))
+        using var rows = QueryScoped(@"root\cimv2", query, 4);
+        foreach (var item in rows)
         {
             if (ToInt(Get(item, "LicenseStatus")) == 1)
             {
@@ -3084,10 +3096,11 @@ public static class HardwareInfoService
         var hypervisor = ReadTriState(First("Win32_ComputerSystem"), "HypervisorPresent");
         detail.Hypervisor = hypervisor switch { true => "已检测到", false => "未检测到", _ => null };
 
-        foreach (var item in QueryScoped(
+        using var rows = QueryScoped(
                      @"root\Microsoft\Windows\DeviceGuard",
                      "SELECT VirtualizationBasedSecurityStatus FROM Win32_DeviceGuard",
-                     3))
+                     3);
+        foreach (var item in rows)
         {
             detail.Vbs = MapVbsStatus(ToInt(Get(item, "VirtualizationBasedSecurityStatus")));
             break;
@@ -3105,10 +3118,11 @@ public static class HardwareInfoService
     /// <summary>TPM（Win32_Tpm）：这个提供程序在部分机器上单次要数秒，限定 5 秒超时（并行执行，不叠加到其它分区上）。</summary>
     private static void FillTpm(SecurityDetail detail)
     {
-        foreach (var item in QueryScoped(
+        using var rows = QueryScoped(
                      @"root\cimv2\security\microsofttpm",
                      "SELECT SpecVersion, ManufacturerIdTxt, IsEnabled_InitialValue, IsActivated_InitialValue FROM Win32_Tpm",
-                     5))
+                     5);
+        foreach (var item in rows)
         {
             var spec = Get(item, "SpecVersion");
             detail.TpmVersion = string.IsNullOrWhiteSpace(spec) ? null : spec.Split(',')[0].Trim();
@@ -3141,14 +3155,15 @@ public static class HardwareInfoService
     internal static BatteryInventory? ReadBattery()
     {
         var battery = Safe(() => First("Win32_Battery"), null);
-        var staticData = QueryScoped(@"root\WMI", "SELECT * FROM BatteryStaticData", 3).FirstOrDefault();
+        using var staticRows = QueryScoped(@"root\WMI", "SELECT * FROM BatteryStaticData", 3);
+        var staticData = staticRows.FirstOrDefault();
         if (battery is null && staticData is null) return null;
 
         var instance = Get(staticData, "InstanceName");
-        var fullData = QueryScoped(@"root\WMI", "SELECT * FROM BatteryFullChargedCapacity", 3)
-            .FirstOrDefault(item => instance is null || string.Equals(instance, Get(item, "InstanceName"), StringComparison.OrdinalIgnoreCase));
-        var cycleData = QueryScoped(@"root\WMI", "SELECT * FROM BatteryCycleCount", 3)
-            .FirstOrDefault(item => instance is null || string.Equals(instance, Get(item, "InstanceName"), StringComparison.OrdinalIgnoreCase));
+        using var fullRows = QueryScoped(@"root\WMI", "SELECT * FROM BatteryFullChargedCapacity", 3);
+        var fullData = fullRows.FirstOrDefault(item => instance is null || string.Equals(instance, Get(item, "InstanceName"), StringComparison.OrdinalIgnoreCase));
+        using var cycleRows = QueryScoped(@"root\WMI", "SELECT * FROM BatteryCycleCount", 3);
+        var cycleData = cycleRows.FirstOrDefault(item => instance is null || string.Equals(instance, Get(item, "InstanceName"), StringComparison.OrdinalIgnoreCase));
 
         var designed = ToLong(Get(staticData, "DesignedCapacity"));
         if (designed <= 0) designed = ToLong(Get(battery, "DesignCapacity"));
@@ -3444,16 +3459,27 @@ public static class HardwareInfoService
 
     private static int? ToIntOrNull(string? value) => int.TryParse(value, out var number) ? number : null;
 
-    /// <summary>指定命名空间/超时的 WMI 查询（慢提供程序用；失败或超时返回空列表）。</summary>
-    private static List<ManagementBaseObject> QueryScoped(string scopePath, string query, int timeoutSeconds)
+    // 独立查询不进入共享 QueryScope。包括 FirstOrDefault 未选中的行也由调用方统一释放。
+    private sealed class WmiRows : List<ManagementBaseObject>, IDisposable
     {
-        var items = new List<ManagementBaseObject>();
+        public void Dispose()
+        {
+            foreach (var row in this) row.Dispose();
+            Clear();
+        }
+    }
+
+    /// <summary>指定命名空间/超时的 WMI 查询（慢提供程序用；失败或超时返回空列表）。</summary>
+    private static WmiRows QueryScoped(string scopePath, string query, int timeoutSeconds)
+    {
+        var items = new WmiRows();
 
         try
         {
             var options = new System.Management.EnumerationOptions { Timeout = TimeSpan.FromSeconds(timeoutSeconds) };
             using var searcher = new ManagementObjectSearcher(new ManagementScope(scopePath), new ObjectQuery(query), options);
-            foreach (ManagementBaseObject item in searcher.Get())
+            using var results = searcher.Get();
+            foreach (ManagementBaseObject item in results)
                 items.Add(item);
         }
         catch (Exception ex)

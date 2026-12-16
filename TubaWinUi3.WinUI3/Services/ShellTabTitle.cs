@@ -32,6 +32,7 @@ internal readonly record struct ShellTabTitle(
                 ? new("常用", "MainWindow_NavFavorites.Content", "\uE734", NavTag: "home")
                 : Home;
         if (pageType == typeof(Pages.FavoritesPage)) return new("常用", "MainWindow_NavFavorites.Content", "\uE734", NavTag: "home");
+        if (pageType == typeof(Pages.ComputerPage)) return new("小组件", "Dashboard_Computer", "\uE7F8", NavTag: "computer");
         if (pageType == typeof(Pages.HardwarePage)) return new("硬件信息", "MainWindow_NavHardware.Content", "\uE977", NavTag: "hardware");
         if (pageType == typeof(Pages.BuiltinToolsPage)) return new("内置", "MainWindow_NavBuiltin.Content", "\uE90F", NavTag: "builtin");
         if (pageType == typeof(Pages.PerformanceBenchmarkPage)) return new("性能测试", "MainWindow_NavBenchmark.Content", "\uE9D9", NavTag: "benchmark");

@@ -63,6 +63,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
     private static readonly (string Tag, string TitleKey, string Fallback)[] DefaultPageOptions =
     [
         ("home", "Settings_DefaultPageOptionHome", "首页"),
+        ("computer", "Dashboard_Computer", "小组件"),
         ("hardware", "Settings_DefaultPageOptionHardware", "硬件信息"),
         ("builtin", "Settings_DefaultPageOptionBuiltin", "内置工具"),
     ];
@@ -299,6 +300,11 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
     protected override void OnNavigatedFrom(Microsoft.UI.Xaml.Navigation.NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        DetachFromTab();
+    }
+
+    internal void DetachFromTab()
+    {
         DownloadQueueService.QueueChanged -= UpdateDownloadQueueStatus;
         _aiBrowserCts?.Cancel();
         ReleaseBackgroundBitmaps();
@@ -1297,6 +1303,8 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
     {
         if (key == "ActiveInterceptEnabled")
             DispatcherQueue.TryEnqueue(InitActiveInterceptToggle);
+        else if (key == CloseToTrayService.EnabledSettingKey)
+            DispatcherQueue.TryEnqueue(InitCloseToTrayToggle);
         else if (key is AutoStartService.EnabledSettingKey or AutoStartService.HideUiSettingKey)
             DispatcherQueue.TryEnqueue(InitAutoStartToggles);
     }

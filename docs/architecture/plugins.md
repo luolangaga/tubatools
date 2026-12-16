@@ -4,6 +4,7 @@
 
 ## 插件 API v2
 - 只保留 RegisterTool(PluginToolDefinition)；API v1 已移除，清单 apiVersion 必须为 2，SDK 程序集身份 2.0.0.0（NuGet 版本 2.3 引入 `IPluginIconService`）。
+- **SDK 版本变更必须真正发包**：改 `TubaWinUi3.PluginSdk/TubaWinUi3.PluginSdk.csproj` 的 `<Version>` 后执行 `dotnet pack TubaWinUi3.PluginSdk/TubaWinUi3.PluginSdk.csproj -c Release -o artifacts/sdk`，再把 nupkg 上传 nuget.org；文档、`SKILL.md`、`AgentProjectTests` 的版本号与包保持一致。只改文档不发包时，插件作者按文档写 `PackageReference` 会还原失败，退回旧包就没有 `RegisterOpen`，插件页也不会出现「打开」。
 - 内置工具入口资源珍贵，默认一个工具用自定义 XAML 包含多个相关功能，不应为每个简单按钮注册单独的内置工具。规则同步在 tuba-plugin 技能与工作区说明。
 - 插件支持 Xaml/XamlPath/CreateContent/ExecuteAsync 四选一；PluginXamlView 承载页面、事件绑定、字段操作、取消和清理。
 - 图标取工具 IconPath → 清单 icon → Glyph；包内 SVG/PNG/JPEG/BMP 经路径验证。BuiltinIconService 接入列表/页头，热更新清缓存。
@@ -19,3 +20,7 @@
 - 宿主/SDK 为此新增：`IPluginServices.PickFolderAsync`（与内置工具共用 `Win32Dialogs.PickFolderAsync`）与 `IPluginHost.Language`（注册期本地化工具名/说明）。
 - 测试：`SteamToolboxPluginTests` 覆盖 VDF/扫描/任务计时/在线监测/插件注册；网站加速与流量统计仍在主程序，测试保留在 `SteamToolboxTests` / `SteamTrafficTests`。
 - 打包：`dotnet pack plugins/Tubatools.SteamToolbox/Tubatools.SteamToolbox.csproj -c Release -o artifacts/plugins`；发布与安装说明见 `plugins/Tubatools.SteamToolbox/README.md`。
+
+### 我的电脑快捷卡片
+
+在 `PluginToolDefinition` 设置 `ShowOnDashboard = true`，下次构建「我的电脑」布局时，宿主为可见的插件工具添加一张快捷卡片。卡片使用工具名称和描述，点击沿用插件工具的启动流程。位置和尺寸按插件工具 ID 保存。已有自定义布局时可从添加菜单选择该卡片。插件不能借此在仪表盘执行自定义 UI 代码。

@@ -98,6 +98,34 @@ public sealed class ToolStartupScanTests : IDisposable
         Assert.Equal(primary, Assert.Single(ToolCatalog.GetTools("测试")).Path);
     }
 
+    [Fact]
+    public void LaunchIndex_UsesFirstMatchAndRebuildsAfterMetadataChange()
+    {
+        WriteMetadata("""
+            {"tools":[
+              {"match":"First","category":"Test","dir":"Sample","launch":{"x64":"a.exe"}},
+              {"match":"Second","category":"Test","dir":"Sample","launch":{"x64":"b.exe"}}
+            ]}
+            """);
+        var path = Path.Combine(_tools, "Test", "SAMPLE");
+        Assert.Equal("First", ToolMetadataService.GetLaunchIndexedByDir("test", path)?.Match);
+        Assert.Null(ToolMetadataService.GetLaunchIndexedByDir("Other", path));
+        WriteMetadata("""{"tools":[]}""");
+        Assert.Null(ToolMetadataService.GetLaunchIndexedByDir("test", path));
+    }
+
+    [Fact]
+    public async Task ConcurrentReadersShareSnapshotUntilInvalidation()
+    {
+        CreateFile("nested/Sample.EXE");
+        CreateFile("nested/data.bin");
+        var results = await Task.WhenAll(Enumerable.Range(0, 16).Select(_ => ToolCatalog.GetAllToolsAsync()));
+        Assert.Single(results[0]);
+        Assert.All(results, result => Assert.Same(results[0], result));
+        ToolCatalog.InvalidateTagsCache();
+        Assert.NotSame(results[0], await ToolCatalog.GetAllToolsAsync());
+    }
+
     public void Dispose()
     {
         ToolMetadataService.SetMetadataRootForTests(null);

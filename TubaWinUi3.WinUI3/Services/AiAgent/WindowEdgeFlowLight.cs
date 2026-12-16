@@ -5,20 +5,16 @@ using Windows.Graphics;
 namespace TubaWinUi3.Services.AiAgent;
 
 /// <summary>
-/// A scrolling yellow dashed frame pinned to the window the AI is driving. Four thin strips sit
-/// just inside the window's visible bounds; a travelling dash pattern marks which window is under
-/// control. Time-based (not stepped), so the scroll speed is independent of the frame rate.
+/// Four narrow, premultiplied BGRA strips share a continuous perimeter gradient.
 /// </summary>
 internal sealed class WindowEdgeFlowLight : IDisposable
 {
     internal const string WindowTitle = "Tuba AI computer edge flow";
 
-    private const double ScrollSpeedDip = 55;
-    private const double DashPeriodDip = 30;
-    private const double DashLengthDip = 17;
-    private const double ThicknessDip = 3;
-    private const byte BaseAlpha = 18;
-    private const byte PeakAlpha = 190;
+    private const double ThicknessDip = 8;
+    private bool _motion;
+    private long _lastFrame = -100;
+    private int _lastX, _lastY;
 
     private sealed class Strip : IDisposable
     {
@@ -30,7 +26,7 @@ internal sealed class WindowEdgeFlowLight : IDisposable
     }
 
     private readonly List<Strip> _strips = [];
-    private readonly byte[] _pattern = new byte[256];
+    private uint[] _pattern = [];
     private readonly Stopwatch _clock = Stopwatch.StartNew();
     private IntPtr _window;
     private int _boundsX, _boundsY, _boundsWidth, _boundsHeight;
@@ -40,12 +36,24 @@ internal sealed class WindowEdgeFlowLight : IDisposable
     private bool _built;
     private bool _visible;
 
-    internal void SetTarget(IntPtr window) => _window = window;
+    internal void SetTarget(IntPtr window, bool motion)
+    {
+        _window = window;
+        if (_motion != motion) _lastFrame = -100;
+        _motion = motion;
+    }
 
     internal void Advance()
     {
+        var now = _clock.ElapsedMilliseconds;
+        if (now - _lastFrame < 32) return;
+        var visible = _visible;
         if (!Refresh()) return;
-        var offset = _period > 0 ? (int)(_clock.Elapsed.TotalSeconds * ScrollSpeedDip * _scale) % _period : 0;
+        if (!_motion && visible && _lastFrame >= 0 && _lastX == _boundsX && _lastY == _boundsY) return;
+        _lastFrame = now;
+        _lastX = _boundsX;
+        _lastY = _boundsY;
+        var offset = _motion ? (int)(now % 12000 * _period / 12000) : 0;
         foreach (var strip in _strips)
         {
             WriteStrip(strip, offset);
@@ -92,7 +100,7 @@ internal sealed class WindowEdgeFlowLight : IDisposable
         _boundsHeight = bounds.Height;
         _thickness = thickness;
         _scale = scale;
-        BuildPattern(scale);
+
 
         var width = bounds.Width;
         var height = bounds.Height;
@@ -100,13 +108,14 @@ internal sealed class WindowEdgeFlowLight : IDisposable
         _thickness = t;
         var inner = Math.Max(1, height - t * 2);
 
+        BuildPattern(2 * (width + inner), t);
         var top = CreateStrip(0, 0, width, t);
         for (var py = 0; py < t; py++)
         for (var px = 0; px < width; px++)
         {
             var i = py * width + px;
             top.Perimeter[i] = px;
-            top.Depth[i] = DepthAlpha(py, t);
+            top.Depth[i] = (byte)Math.Min(py, Math.Min(px, width - 1 - px));
         }
         _strips.Add(top);
 
@@ -116,7 +125,7 @@ internal sealed class WindowEdgeFlowLight : IDisposable
         {
             var i = py * width + px;
             bottom.Perimeter[i] = width + inner + width - 1 - px;
-            bottom.Depth[i] = DepthAlpha(t - 1 - py, t);
+            bottom.Depth[i] = (byte)Math.Min(t - 1 - py, Math.Min(px, width - 1 - px));
         }
         _strips.Add(bottom);
 
@@ -126,7 +135,7 @@ internal sealed class WindowEdgeFlowLight : IDisposable
         {
             var i = py * t + px;
             left.Perimeter[i] = 2 * width + inner + inner - 1 - py;
-            left.Depth[i] = DepthAlpha(px, t);
+            left.Depth[i] = (byte)px;
         }
         _strips.Add(left);
 
@@ -136,7 +145,7 @@ internal sealed class WindowEdgeFlowLight : IDisposable
         {
             var i = py * t + px;
             right.Perimeter[i] = width + py;
-            right.Depth[i] = DepthAlpha(t - 1 - px, t);
+            right.Depth[i] = (byte)(t - 1 - px);
         }
         _strips.Add(right);
     }
@@ -155,51 +164,35 @@ internal sealed class WindowEdgeFlowLight : IDisposable
         return strip;
     }
 
-    private void BuildPattern(double scale)
+    private void BuildPattern(int period, int thickness)
     {
-        _period = Math.Clamp((int)Math.Round(DashPeriodDip * scale), 8, 255);
-        var dash = Math.Clamp((int)Math.Round(DashLengthDip * scale), 3, _period);
-        for (var i = 0; i < _period; i++)
+        _lastFrame = -100;
+        _period = period;
+        _pattern = new uint[period * thickness];
+        for (var d = 0; d < thickness; d++)
         {
-            var v = i < dash ? i / (double)dash : 1;
-            var shape = v >= 1 ? 0 : SmoothStep(0, 0.30, v) * (1 - SmoothStep(0.62, 1, v));
-            _pattern[i] = (byte)Math.Clamp((int)Math.Round(BaseAlpha + (PeakAlpha - BaseAlpha) * shape), 0, 255);
+            var distance = d / _scale;
+            var strength = distance < 1.5 ? 1 : 0.42 * Math.Exp(-(distance - 1.5) / 1.8);
+            for (var i = 0; i < period; i++)
+            {
+                var wave = .5 + .5 * Math.Cos(4 * Math.PI * i / period);
+                var alpha = (uint)((154 + 85 * wave) * strength);
+                var red = (uint)((116 - 87 * wave) * alpha / 255);
+                var green = (uint)((91 + 109 * wave) * alpha / 255);
+                _pattern[d * period + i] = alpha << 24 | red << 16 | green << 8 | alpha;
+            }
         }
     }
-
-    private static byte DepthAlpha(int depth, int thickness) =>
-        thickness <= 1 || depth < thickness - 1 ? (byte)255 : (byte)104;
 
     private unsafe void WriteStrip(Strip strip, int offset)
     {
-        var pixels = (byte*)strip.Surface.Bits;
-        var perimeter = strip.Perimeter;
-        var depth = strip.Depth;
-        var pattern = _pattern;
-        var period = _period;
-        var count = strip.Surface.Width * strip.Surface.Height;
-        for (var i = 0; i < count; i++)
+        var pixels = (uint*)strip.Surface.Bits;
+        for (var i = 0; i < strip.Perimeter.Length; i++)
         {
-            var index = (perimeter[i] - offset) % period;
-            if (index < 0) index += period;
-            var alpha = pattern[index] * depth[i] / 255;
-            var o = i * 4;
-            if (alpha == 0)
-            {
-                pixels[o] = 0; pixels[o + 1] = 0; pixels[o + 2] = 0; pixels[o + 3] = 0;
-                continue;
-            }
-            pixels[o] = (byte)(158 * alpha / 255);
-            pixels[o + 1] = (byte)(238 * alpha / 255);
-            pixels[o + 2] = (byte)alpha;
-            pixels[o + 3] = (byte)alpha;
+            var index = strip.Perimeter[i] - offset;
+            if (index < 0) index += _period;
+            pixels[i] = _pattern[strip.Depth[i] * _period + index];
         }
-    }
-
-    private static double SmoothStep(double edge0, double edge1, double x)
-    {
-        var t = Math.Clamp((x - edge0) / (edge1 - edge0), 0, 1);
-        return t * t * (3 - 2 * t);
     }
 
     private static bool TryGetBounds(IntPtr window, out RectInt32 bounds)

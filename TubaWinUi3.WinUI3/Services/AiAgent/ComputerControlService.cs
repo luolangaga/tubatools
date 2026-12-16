@@ -183,7 +183,7 @@ internal static class ComputerControlService
         try
         {
             _edgeLine ??= new WindowEdgeFlowLight();
-            _edgeLine.SetTarget(anchor);
+            _edgeLine.SetTarget(anchor, _banner?.Motion == true);
             if (!EdgeTimer.IsEnabled) EdgeTimer.Start();
         }
         catch (Exception ex)
@@ -215,7 +215,7 @@ internal static class ComputerControlService
         try
         {
             _edgeLine?.Advance();
-            _captureFlash?.Advance();
+            _captureFlash?.Advance(_banner?.Motion == true);
         }
         catch (Exception ex)
         {

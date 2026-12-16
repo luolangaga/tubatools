@@ -997,18 +997,15 @@ public partial class App : Application
             });
         }
 
-        // 图标缓存清理与硬件盘点都不再抢启动窗口：图标清理延迟到空闲期执行（后台线程，
-        // 内部是纯文件 IO + 线程安全缓存，不能留在 UI 线程上扫盘），
-        // 硬件 WMI 盘点（20+ 条查询）延迟 10s 后台预热，打开硬件信息页时直接命中缓存。
-        // 低配模式：跳过图标缓存清理与硬件 WMI 预热，避免冷启动抢盘/抢 CPU。
+        // 保留硬件预热，与硬件页共用缓存和盘点锁。低配模式跳过后台维护。
         if (!FastModeService.IsFastModeEnabled())
         {
+            _ = StartupMaintenance.ScheduleAsync("硬件预热", TimeSpan.FromSeconds(20), HardwareInfoService.PreloadAsync);
             _ = StartupMaintenance.ScheduleAsync("图标缓存清理", TimeSpan.FromSeconds(45), () =>
             {
                 ToolIconService.CleanExpiredCache();
                 return Task.CompletedTask;
             });
-            _ = StartupMaintenance.ScheduleAsync("硬件预热", TimeSpan.FromSeconds(20), HardwareInfoService.PreloadAsync);
         }
         _ = StartupMaintenance.ScheduleAsync("日志与临时文件清理", TimeSpan.FromSeconds(60), () => Task.Run(() =>
         {

@@ -5565,4 +5565,83 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="AdminGate_FailedTitle" xml:space="preserve"><value>Cannot elevate automatically</value></data>
   <data name="AdminGate_FailedMessage" xml:space="preserve"><value>Close the toolbox, then right-click the toolbox shortcut and choose "Run as administrator". Store (MSIX) builds may be blocked by the system from elevating themselves; use the portable build instead.</value></data>
   <data name="WebsiteAcceleration_AdminGate" xml:space="preserve"><value>Acceleration needs to write the local Hosts file (C:\Windows\System32\drivers\etc\hosts). Store (MSIX) builds do not elevate automatically; click "Restart as administrator" — the toolbox will return to this page after the restart.</value></data>
+  <data name="Dashboard_Computer" xml:space="preserve"><value>Widgets</value></data>
+
+  <data name="Dashboard_Style" xml:space="preserve"><value>Personalize</value></data>
+
+
+
+  <data name="Dashboard_Model" xml:space="preserve"><value>Hardware</value></data>
+  <data name="Dashboard_Session" xml:space="preserve"><value>This session</value></data>
+  <data name="Dashboard_Quick" xml:space="preserve"><value>Quick actions</value></data>
+  <data name="Dashboard_Frequent" xml:space="preserve"><value>Frequent</value></data>
+  <data name="Dashboard_Memory" xml:space="preserve"><value>Memory</value></data>
+  <data name="Dashboard_Disk" xml:space="preserve"><value>Disk activity</value></data>
+  <data name="Dashboard_Boot" xml:space="preserve"><value>Boot time</value></data>
+  <data name="Dashboard_Energy" xml:space="preserve"><value>Est. energy</value></data>
+  <data name="Dashboard_Estimate" xml:space="preserve"><value>Uptime times the specified average power. Auto mode includes only CPU and GPU sensors with readings.</value></data>
+  <data name="Dashboard_EmptyHistory" xml:space="preserve"><value>Launch a tool to see it here</value></data>
+  <data name="Dashboard_Opacity" xml:space="preserve"><value>Card opacity</value></data>
+  <data name="Dashboard_Accent" xml:space="preserve"><value>Accent color</value></data>
+  <data name="Dashboard_Wallpaper" xml:space="preserve"><value>Choose background</value></data>
+  <data name="Dashboard_ClearImage" xml:space="preserve"><value>Clear background</value></data>
+
+  <data name="Dashboard_Move" xml:space="preserve"><value>Drag a title to move or the lower right corner to resize</value></data>
+  <data name="Dashboard_UnavailableScene" xml:space="preserve"><value>3D model unavailable</value></data>
+
+  <data name="Dashboard_ImageError" xml:space="preserve"><value>Cannot open background image</value></data>
+  <data name="Dashboard_Watts" xml:space="preserve"><value>Average power (W, 0 for auto)</value></data>
+  <data name="Dashboard_AddWidget" xml:space="preserve"><value>Add widgets</value></data>
+  <data name="Dashboard_RemoveWidget" xml:space="preserve"><value>Remove widget</value></data>
+  <data name="Dashboard_Pin" xml:space="preserve"><value>Pin to desktop</value></data>
+  <data name="Dashboard_Unpin" xml:space="preserve"><value>Unpin from desktop</value></data>
+  <data name="Dashboard_Options" xml:space="preserve"><value>Widget options</value></data>
+  <data name="Dashboard_EmptyBoard" xml:space="preserve"><value>Select Add widgets to get started.</value></data>
+  <data name="Dashboard_WidgetError" xml:space="preserve"><value>Unable to display widget</value></data>
+  <data name="Dashboard_AllAdded" xml:space="preserve"><value>All widgets added</value></data>
+  <data name="MainWindow_NavComputer.Content" xml:space="preserve"><value>Widgets</value></data>
+  <data name="Dashboard_NoDesktop" xml:space="preserve"><value>Explorer desktop is unavailable.</value></data>
+  <data name="Dashboard_ResidentTitle" xml:space="preserve"><value>Keep desktop widgets running</value></data>
+  <data name="Dashboard_ResidentDescription" xml:space="preserve"><value>Turn on both options to start widgets at sign-in and keep them running when you close the window. You can change these in Settings.</value></data>
+  <data name="Dashboard_LoginSwitch" xml:space="preserve"><value>Start at sign-in</value></data>
+  <data name="Dashboard_TraySwitch" xml:space="preserve"><value>Close to tray</value></data>
+  <data name="Dashboard_DismissHint" xml:space="preserve"><value>Dismiss this tip</value></data>
+  <data name="Dashboard_Folder" xml:space="preserve"><value>Folder</value></data>
+  <data name="Dashboard_Locks" xml:space="preserve"><value>File locks</value></data>
+  <data name="Dashboard_Network" xml:space="preserve"><value>Network</value></data>
+  <data name="Dashboard_Temperature" xml:space="preserve"><value>Temperatures</value></data>
+  <data name="Dashboard_Battery" xml:space="preserve"><value>Battery</value></data>
+  <data name="Dashboard_Time" xml:space="preserve"><value>Local time</value></data>
+  <data name="Dashboard_Drives" xml:space="preserve"><value>Storage</value></data>
+  <data name="Dashboard_Free" xml:space="preserve"><value>Free space</value></data>
+  <data name="Dashboard_Charging" xml:space="preserve"><value>Charging</value></data>
+  <data name="Dashboard_OnBattery" xml:space="preserve"><value>Not charging</value></data>
+  <data name="Dashboard_DropLock" xml:space="preserve"><value>Drop a file or folder to find locks</value></data>
+  <data name="Dashboard_DropFiles" xml:space="preserve"><value>Drop files or shortcuts here</value></data>
+  <data name="Dashboard_RenameEntry" xml:space="preserve"><value>Rename</value></data>
+  <data name="Dashboard_EarlierEntry" xml:space="preserve"><value>Move earlier</value></data>
+  <data name="Dashboard_LaterEntry" xml:space="preserve"><value>Move later</value></data>
+  <data name="Dashboard_RemoveEntry" xml:space="preserve"><value>Remove from folder</value></data>
+  <data name="Dashboard_ChooseFile" xml:space="preserve"><value>Choose files</value></data>
+  <data name="Dashboard_Scanning" xml:space="preserve"><value>Checking locks…</value></data>
+  <data name="Dashboard_Processes" xml:space="preserve"><value>Locking processes</value></data>
+  <data name="Dashboard_ScanError" xml:space="preserve"><value>Check failed. Open File Locks for details.</value></data>
+  <data name="Dashboard_OpenLock" xml:space="preserve"><value>Open File Locks</value></data>
+  <data name="Dashboard_Edit" xml:space="preserve"><value>Edit contents</value></data>
+  <data name="Dashboard_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="Dashboard_Expand" xml:space="preserve"><value>Expand details</value></data>
+  <data name="Dashboard_Customize" xml:space="preserve"><value>Customize widget</value></data>
+  <data name="Dashboard_Automatic" xml:space="preserve"><value>Restore default contents</value></data>
+  <data name="Dashboard_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Dashboard_Name" xml:space="preserve"><value>Widget title</value></data>
+  <data name="Dashboard_CustomAccent" xml:space="preserve"><value>Override accent color</value></data>
+  <data name="Dashboard_Restore" xml:space="preserve"><value>Reset</value></data>
+  <data name="Dashboard_FolderOpenMode" xml:space="preserve"><value>Open folder card with</value></data>
+  <data name="Dashboard_SingleClick" xml:space="preserve"><value>Single click</value></data>
+  <data name="Dashboard_DoubleClick" xml:space="preserve"><value>Double click</value></data>
+  <data name="Dashboard_Material" xml:space="preserve"><value>Card material</value></data>
+  <data name="Dashboard_Plain" xml:space="preserve"><value>Solid</value></data>
+  <data name="Dashboard_Frosted" xml:space="preserve"><value>Frosted glass</value></data>
+  <data name="Dashboard_Mica" xml:space="preserve"><value>Mica style</value></data>
+  <data name="Dashboard_InheritMaterial" xml:space="preserve"><value>Use global setting</value></data>
 </root>

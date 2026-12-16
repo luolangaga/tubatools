@@ -3,6 +3,9 @@
 [返回开发指南](../../AGENTS.md)
 
 ## 关闭主窗口 → 最小化到系统托盘（CloseToTrayService / TrayIconService）
+- 「我的电脑」页的常驻提示复用 AutoStartService 和 CloseToTrayService。关闭提示只写 Computer.ResidentHintDismissed，不自动开启任一选项。隐藏启动也要恢复用户已固定的桌面卡片。
+- 主窗口隐藏时暂停「我的电脑」采样，桌面窗口独立更新。隐藏 3 秒后且无可见工具窗口时释放主画布的壁纸和图标网格缓存，回收工作集使用 kernel32 的 K32EmptyWorkingSet。避免在拖动、展开和恢复时回收，每次隐藏只成功回收一次。工作集和专用提交量分开记录，工作集会随可见卡片更新而回升。
+- 回归检查提示开关与设置同步、关闭提示后重启、点击关闭后留在托盘、桌面卡片继续更新、托盘单击恢复和真正退出。
 - 默认**关闭**（`CloseToTrayService.DefaultEnabled = false`，PR #208「default-disable-tray-behavior」起，勿再写默认开启）：开启后点标题栏 × / Alt+F4 不再退出进程，而是隐藏主窗口、常驻托盘继续运行——避免误关闭后被迫重启、把 WMI 硬件盘点（20+ 条查询）与 LiteMonitor 初始化再跑一遍。设置页「常规 → 关闭主窗口时最小化到系统托盘」（`AppSettings["CloseToTray"]`）可开；首次使用向导（`SetupWizardDialog` 的托盘开关）与「连接手机」页（`MaybePromptCloseToTrayAsync`，只问一次）会引导开启。
 - 判据只有一处：`CloseToTrayService.ShouldHideOnClose(closeToTrayEnabled, isLiteMode, isExiting, sessionEnding)`（纯函数，`CloseToTrayTests` 覆盖）。**`isExiting`（托盘「退出」）与 `sessionEnding`（注销/关机）必须放行真关闭**，否则程序退不掉、系统关不掉；`isLiteMode`（后台工具在跑）沿用旧行为，开关关掉也照样留在托盘（那些页面的「最小化到托盘」按钮本来就是这个语义）。
 - 两个关闭入口都接了同一个判据：`AppWindow.Closing`（系统入口，`args.Cancel = true`，这是可取消的官方通道）与 `Window.Closed`（编程式 `App.MainWindow?.Close()`，`args.Handled = true`——后台工具页面走这条）。先到先得，不要只留一个。

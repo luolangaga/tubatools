@@ -11,7 +11,7 @@ public static class ToolIconService
 {
     private static string CacheRoot => ConfigManager.GetIconCacheDir();
 
-    private static string BundledCacheRoot => Path.Combine(ToolCatalog.AppDirectory, "IconCache");
+    private static readonly string BundledCacheRoot = Path.Combine(ToolCatalog.AppDirectory, "IconCache");
 
     private static readonly TimeSpan CacheMaxAge = TimeSpan.FromDays(90);
     private const long MaxCacheSizeBytes = 50 * 1024 * 1024;
@@ -71,14 +71,12 @@ public static class ToolIconService
 
     public static string? GetCachedIconPath(string toolPath)
     {
-        if (!File.Exists(toolPath))
-            return null;
-
-        var extension = Path.GetExtension(toolPath);
+        var extension = Path.GetExtension(toolPath.AsSpan());
         if (!extension.Equals(".exe", StringComparison.OrdinalIgnoreCase) &&
             !extension.Equals(".lnk", StringComparison.OrdinalIgnoreCase))
             return null;
 
+        if (!File.Exists(toolPath)) return null;
         var cacheKey = GetCacheKey(toolPath);
 
         if (_memoryCache.TryGetValue(cacheKey, out var cachedPath))
@@ -95,21 +93,13 @@ public static class ToolIconService
             return bundledIconPath;
         }
 
-        Directory.CreateDirectory(CacheRoot);
         var iconPath = Path.Combine(CacheRoot, $"{cacheKey}.png");
 
         if (!File.Exists(iconPath))
             return null;
 
-        var age = DateTime.UtcNow - File.GetLastWriteTimeUtc(iconPath);
-        if (age >= CacheMaxAge)
-        {
-            try { File.Delete(iconPath); } catch { }
-            _memoryCache.Remove(cacheKey);
-            return null;
-        }
-
-        if (IsSourceStale(toolPath, iconPath))
+        var cacheWrite = File.GetLastWriteTimeUtc(iconPath);
+        if (DateTime.UtcNow - cacheWrite >= CacheMaxAge || IsSourceStale(toolPath, cacheWrite))
         {
             try { File.Delete(iconPath); } catch { }
             _memoryCache.Remove(cacheKey);
@@ -337,12 +327,11 @@ public static class ToolIconService
         try { if (File.Exists(iconPath)) File.Delete(iconPath); } catch { }
     }
 
-    private static bool IsSourceStale(string toolPath, string cachedIconPath)
+    private static bool IsSourceStale(string toolPath, DateTime cacheWrite)
     {
         try
         {
             var sourceWrite = File.GetLastWriteTimeUtc(toolPath);
-            var cacheWrite = File.GetLastWriteTimeUtc(cachedIconPath);
             return sourceWrite > cacheWrite;
         }
         catch
@@ -426,7 +415,7 @@ public static class ToolIconService
     private static string Hash(string value)
     {
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(value));
-        return Convert.ToHexString(bytes)[..16].ToLowerInvariant();
+        return Convert.ToHexStringLower(bytes.AsSpan(0, 8));
     }
 
     private static string GetCacheKey(string toolPath)

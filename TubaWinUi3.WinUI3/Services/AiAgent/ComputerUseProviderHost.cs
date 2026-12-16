@@ -41,6 +41,7 @@ internal static class ComputerUseProviderHost
         {
             try
             {
+                NativeDesktop.PointerFeedback = PointerOverlay.Notify;
                 using var server = new ProviderServer();
                 server.Run();
             }

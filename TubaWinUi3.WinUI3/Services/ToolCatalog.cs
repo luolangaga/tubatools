@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.IO.Enumeration;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using TubaWinUi3.Models;
@@ -500,8 +501,8 @@ public static class ToolCatalog
     private static IReadOnlyList<ToolItem> ScanAllTools()
     {
         var categories = GetCategories();
-        var perCategory = new List<ToolItem>[categories.Count];
-        Parallel.For(0, categories.Count, i => perCategory[i] = GetTools(categories[i]).ToList());
+        var perCategory = new IReadOnlyList<ToolItem>[categories.Count];
+        Parallel.For(0, categories.Count, i => perCategory[i] = GetTools(categories[i]));
         return DeduplicateAllTools([.. perCategory.SelectMany(c => c)]);
     }
 
@@ -540,17 +541,25 @@ public static class ToolCatalog
             }
         }
 
-        SetAllToolsCache(deduped);
         return deduped;
     }
 
-    /// <summary>
-    /// 直读 tools.json + 并行全量扫描（single-flight 合并并发调用，结果进内存缓存）。
-    /// 无磁盘缓存层：tools.json 是唯一元数据事实来源，扫描本身并行化保证启动速度。
-    /// </summary>
+    private static Task<IReadOnlyList<ToolItem>>? _pendingScan;
+    private static string? _pendingRoot;
+
     public static Task<IReadOnlyList<ToolItem>> GetAllToolsAsync()
     {
-        return Task.Run(GetAllToolsCached);
+        // 首页多个图标同时请求目录时共用一个任务，避免每个请求占用线程等待扫描锁。
+        lock (_cacheLock)
+        {
+            var root = ToolsRoot;
+            if (_cachedAllToolsRoot == root && _cachedAllTools is { } cached)
+                return Task.FromResult(cached);
+            if (_pendingRoot == root && _pendingScan is { IsCompleted: false })
+                return _pendingScan;
+            _pendingRoot = root;
+            return _pendingScan = Task.Run(GetAllToolsCached);
+        }
     }
 
     /// <summary>仅供测试/工具模式使用，覆盖 Tools 根路径。传 null 恢复自动查找。</summary>
@@ -578,7 +587,13 @@ public static class ToolCatalog
     /// <summary>工具集变化（增删/排序）后调用：清空内存缓存，下次访问按需重扫。不主动重扫。</summary>
     public static void OnToolsChanged()
     {
-        lock (_cacheLock) { _toolsCache.Clear(); _cachedAllTools = null; _cachedAllToolsRoot = null; }
+        lock (_cacheLock)
+        {
+            _toolsCache.Clear();
+            _cachedAllTools = null;
+            _cachedAllToolsRoot = null;
+            _pendingScan = null;
+        }
         Interlocked.Increment(ref _cacheVersion);
     }
 
@@ -883,9 +898,14 @@ public static class ToolCatalog
     }
 
     private static bool IsLaunchable(string path)
+        => HasLaunchableExtension(path);
+
+    private static bool HasLaunchableExtension(ReadOnlySpan<char> path)
     {
         var extension = Path.GetExtension(path);
-        return LaunchableExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
+        foreach (var candidate in LaunchableExtensions)
+            if (extension.Equals(candidate, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
     }
 
     private static readonly string[] ArchSuffixes =
@@ -1110,7 +1130,12 @@ public static class ToolCatalog
 
     // 扫描结果仅在本次目录扫描内共享，不落盘也不跨刷新缓存，避免工具更新后入口过期。
     private static IReadOnlyList<string> EnumerateLaunchables(string toolDir)
-        => Directory.EnumerateFiles(toolDir, "*", SearchOption.AllDirectories).Where(IsLaunchable).ToList();
+        => new FileSystemEnumerable<string>(toolDir, static (ref FileSystemEntry entry) => entry.ToFullPath(),
+            new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = 0, IgnoreInaccessible = false })
+        {
+            ShouldIncludePredicate = static (ref FileSystemEntry entry) =>
+                !entry.IsDirectory && HasLaunchableExtension(entry.FileName)
+        }.ToList();
 
     internal static string? FindPrimaryLaunchable(string toolDir, IReadOnlyList<string>? launchables = null)
     {

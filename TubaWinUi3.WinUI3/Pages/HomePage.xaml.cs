@@ -44,8 +44,6 @@ public sealed partial class HomePage : Page, ILocalizablePage
     public HomePage()
     {
         InitializeComponent();
-        ToolsGrid.ItemsSource = _tools;
-        CompactGrid.ItemsSource = _tools;
 
         _compactMode = CompactModeService.IsCompactModeEnabled();
         ApplyCompactMode();
@@ -90,6 +88,11 @@ public sealed partial class HomePage : Page, ILocalizablePage
 
     private void ApplyCompactMode()
     {
+        // 仅当前布局接收列表重置和分批追加通知，切换时释放旧布局的容器。
+        var inactive = _compactMode ? ToolsGrid : CompactGrid;
+        var active = _compactMode ? CompactGrid : ToolsGrid;
+        inactive.ItemsSource = null;
+        active.ItemsSource = _tools;
         if (ViewModeBox is not null) ViewModeBox.SelectedIndex = _compactMode ? 1 : 0;
         if (_compactMode)
         {
@@ -257,6 +260,11 @@ public sealed partial class HomePage : Page, ILocalizablePage
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        DetachFromTab();
+    }
+
+    internal void DetachFromTab()
+    {
         ExitEditMode(); // 离开页面时退出编辑排序并兜底落盘
         UnsubscribeStaticEvents();
         _loadCts?.Cancel();
@@ -475,12 +483,7 @@ public sealed partial class HomePage : Page, ILocalizablePage
                     ? Visibility.Visible
                     : Visibility.Collapsed;
 
-            // 懒加载：列表已先用字形占位完成首屏渲染，磁盘缓存图标与后台提取延后到首帧之后，
-            // 不再让 GetCachedIconsAsync 的逐工具文件系统调用阻塞首次呈现。
-            var cachedIcons = await ToolIconService.GetCachedIconsAsync(firstBatch, cts.Token);
-            cts.Token.ThrowIfCancellationRequested();
-            foreach (var (tool, path) in cachedIcons) tool.IconPath = path;
-
+            // LoadIconsAsync 统一查缓存并提取，后续批次和高亮无需等待磁盘。
             StartIconLoading(firstBatch);
 
             if (remaining.Count > 0)

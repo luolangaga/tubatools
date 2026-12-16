@@ -5581,4 +5581,83 @@ else then stroke=#888888 visible=true
   <data name="AdminGate_FailedTitle" xml:space="preserve"><value>无法自动提权</value></data>
   <data name="AdminGate_FailedMessage" xml:space="preserve"><value>请关闭工具箱，右键「图吧工具箱」图标选择「以管理员身份运行」。若使用微软商店（MSIX）版，可能受系统限制无法自行提权，可改用便携版。</value></data>
   <data name="WebsiteAcceleration_AdminGate" xml:space="preserve"><value>开启加速需要写入本机 Hosts 文件（C:\Windows\System32\drivers\etc\hosts）。商店（MSIX）版不会自动提权，请点击「以管理员身份重启」，重启后会自动回到本页。</value></data>
+  <data name="Dashboard_Computer" xml:space="preserve"><value>小组件</value></data>
+
+  <data name="Dashboard_Style" xml:space="preserve"><value>个性化</value></data>
+
+
+
+  <data name="Dashboard_Model" xml:space="preserve"><value>硬件概览</value></data>
+  <data name="Dashboard_Session" xml:space="preserve"><value>本次开机</value></data>
+  <data name="Dashboard_Quick" xml:space="preserve"><value>快捷操作</value></data>
+  <data name="Dashboard_Frequent" xml:space="preserve"><value>常用工具</value></data>
+  <data name="Dashboard_Memory" xml:space="preserve"><value>内存</value></data>
+  <data name="Dashboard_Disk" xml:space="preserve"><value>磁盘活动</value></data>
+  <data name="Dashboard_Boot" xml:space="preserve"><value>启动耗时</value></data>
+  <data name="Dashboard_Energy" xml:space="preserve"><value>估算用电</value></data>
+  <data name="Dashboard_Estimate" xml:space="preserve"><value>按本次开机时长乘以手动设置的平均功率估算。自动模式仅统计有读数的 CPU、GPU。</value></data>
+  <data name="Dashboard_EmptyHistory" xml:space="preserve"><value>启动工具后显示在这里</value></data>
+  <data name="Dashboard_Opacity" xml:space="preserve"><value>卡片不透明度</value></data>
+  <data name="Dashboard_Accent" xml:space="preserve"><value>主题色</value></data>
+  <data name="Dashboard_Wallpaper" xml:space="preserve"><value>选择背景图片</value></data>
+  <data name="Dashboard_ClearImage" xml:space="preserve"><value>清除背景</value></data>
+
+  <data name="Dashboard_Move" xml:space="preserve"><value>拖动标题移动卡片，拖动右下角调整大小</value></data>
+  <data name="Dashboard_UnavailableScene" xml:space="preserve"><value>无法加载 3D 模型</value></data>
+
+  <data name="Dashboard_ImageError" xml:space="preserve"><value>无法打开背景图片</value></data>
+  <data name="Dashboard_Watts" xml:space="preserve"><value>平均功率（W，填 0 自动采样）</value></data>
+  <data name="Dashboard_AddWidget" xml:space="preserve"><value>添加小组件</value></data>
+  <data name="Dashboard_RemoveWidget" xml:space="preserve"><value>移除小组件</value></data>
+  <data name="Dashboard_Pin" xml:space="preserve"><value>固定到桌面</value></data>
+  <data name="Dashboard_Unpin" xml:space="preserve"><value>从桌面取消固定</value></data>
+  <data name="Dashboard_Options" xml:space="preserve"><value>小组件选项</value></data>
+  <data name="Dashboard_EmptyBoard" xml:space="preserve"><value>点击“添加小组件”开始布置你的电脑。</value></data>
+  <data name="Dashboard_WidgetError" xml:space="preserve"><value>无法显示小组件</value></data>
+  <data name="Dashboard_AllAdded" xml:space="preserve"><value>已添加全部小组件</value></data>
+  <data name="MainWindow_NavComputer.Content" xml:space="preserve"><value>小组件</value></data>
+  <data name="Dashboard_NoDesktop" xml:space="preserve"><value>未找到资源管理器桌面。</value></data>
+  <data name="Dashboard_ResidentTitle" xml:space="preserve"><value>让桌面卡片随 Windows 启动</value></data>
+  <data name="Dashboard_ResidentDescription" xml:space="preserve"><value>建议开启这两项，关闭主窗口后卡片仍会运行。以后可在「设置」中修改。</value></data>
+  <data name="Dashboard_LoginSwitch" xml:space="preserve"><value>开机自启</value></data>
+  <data name="Dashboard_TraySwitch" xml:space="preserve"><value>关闭时隐藏到托盘</value></data>
+  <data name="Dashboard_DismissHint" xml:space="preserve"><value>不再显示此提示</value></data>
+  <data name="Dashboard_Folder" xml:space="preserve"><value>文件夹</value></data>
+  <data name="Dashboard_Locks" xml:space="preserve"><value>检查文件占用</value></data>
+  <data name="Dashboard_Network" xml:space="preserve"><value>网络速率</value></data>
+  <data name="Dashboard_Temperature" xml:space="preserve"><value>硬件温度</value></data>
+  <data name="Dashboard_Battery" xml:space="preserve"><value>电池</value></data>
+  <data name="Dashboard_Time" xml:space="preserve"><value>本地时间</value></data>
+  <data name="Dashboard_Drives" xml:space="preserve"><value>磁盘空间</value></data>
+  <data name="Dashboard_Free" xml:space="preserve"><value>可用空间</value></data>
+  <data name="Dashboard_Charging" xml:space="preserve"><value>充电中</value></data>
+  <data name="Dashboard_OnBattery" xml:space="preserve"><value>未充电</value></data>
+  <data name="Dashboard_DropLock" xml:space="preserve"><value>拖入文件或目录检查占用</value></data>
+  <data name="Dashboard_DropFiles" xml:space="preserve"><value>拖入文件或快捷方式</value></data>
+  <data name="Dashboard_RenameEntry" xml:space="preserve"><value>重命名</value></data>
+  <data name="Dashboard_EarlierEntry" xml:space="preserve"><value>向前移动</value></data>
+  <data name="Dashboard_LaterEntry" xml:space="preserve"><value>向后移动</value></data>
+  <data name="Dashboard_RemoveEntry" xml:space="preserve"><value>从文件夹移除</value></data>
+  <data name="Dashboard_ChooseFile" xml:space="preserve"><value>选择文件</value></data>
+  <data name="Dashboard_Scanning" xml:space="preserve"><value>正在检查占用…</value></data>
+  <data name="Dashboard_Processes" xml:space="preserve"><value>占用进程</value></data>
+  <data name="Dashboard_ScanError" xml:space="preserve"><value>检查失败，请打开文件占用查看工具</value></data>
+  <data name="Dashboard_OpenLock" xml:space="preserve"><value>打开文件占用查看工具</value></data>
+  <data name="Dashboard_Edit" xml:space="preserve"><value>编辑内容</value></data>
+  <data name="Dashboard_Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="Dashboard_Expand" xml:space="preserve"><value>展开详情</value></data>
+  <data name="Dashboard_Customize" xml:space="preserve"><value>自定义卡片</value></data>
+  <data name="Dashboard_Automatic" xml:space="preserve"><value>恢复默认内容</value></data>
+  <data name="Dashboard_Refresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="Dashboard_Name" xml:space="preserve"><value>卡片标题</value></data>
+  <data name="Dashboard_CustomAccent" xml:space="preserve"><value>单独设置主题色</value></data>
+  <data name="Dashboard_Restore" xml:space="preserve"><value>恢复默认</value></data>
+  <data name="Dashboard_FolderOpenMode" xml:space="preserve"><value>文件夹卡片展开方式</value></data>
+  <data name="Dashboard_SingleClick" xml:space="preserve"><value>单击打开</value></data>
+  <data name="Dashboard_DoubleClick" xml:space="preserve"><value>双击打开</value></data>
+  <data name="Dashboard_Material" xml:space="preserve"><value>卡片材质</value></data>
+  <data name="Dashboard_Plain" xml:space="preserve"><value>纯色</value></data>
+  <data name="Dashboard_Frosted" xml:space="preserve"><value>毛玻璃</value></data>
+  <data name="Dashboard_Mica" xml:space="preserve"><value>Mica 风格</value></data>
+  <data name="Dashboard_InheritMaterial" xml:space="preserve"><value>跟随全局</value></data>
 </root>

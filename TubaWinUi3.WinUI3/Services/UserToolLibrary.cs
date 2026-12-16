@@ -69,21 +69,31 @@ internal static class UserToolLibrary
             var state = ReadObject(StatePath);
             MigrateLegacy(official, catalog, state, legacyFiles);
             var result = new List<JsonObject>();
-            var states = Tools(state).OfType<JsonObject>().ToList();
+            var states = new Dictionary<string, JsonObject>(StringComparer.OrdinalIgnoreCase);
+            JsonObject? missingId = null;
+            foreach (var row in Tools(state).OfType<JsonObject>())
+            {
+                if (row["id"]?.GetValue<string>() is { } id) states.TryAdd(id, row);
+                else missingId ??= row;
+            }
             foreach (var original in Tools(official).OfType<JsonObject>())
             {
-                var entry = (JsonObject)original.DeepClone();
-                var key = "official:" + entry["match"]?.GetValue<string>();
-                ApplyState(entry, states.FirstOrDefault(s => Equal(s["id"], key)));
-                if (entry["hidden"]?.GetValue<bool>() != true) result.Add(entry);
+                AddVisible(original, "official:" + original["match"]?.GetValue<string>());
             }
             foreach (var original in Tools(catalog).OfType<JsonObject>())
             {
-                var entry = (JsonObject)original.DeepClone();
-                ApplyState(entry, states.FirstOrDefault(s => Equal(s["id"], entry["id"]?.GetValue<string>())));
-                if (entry["hidden"]?.GetValue<bool>() != true) result.Add(entry);
+                AddVisible(original, original["id"]?.GetValue<string>());
             }
             return result;
+
+            void AddVisible(JsonObject original, string? id)
+            {
+                // 结果只用于反序列化。仅覆盖状态时复制，保留原始官方库供失败回退。
+                var row = id is null ? missingId : states.GetValueOrDefault(id);
+                var entry = row is null ? original : (JsonObject)original.DeepClone();
+                ApplyState(entry, row);
+                if (entry["hidden"]?.GetValue<bool>() != true) result.Add(entry);
+            }
         }
     }
 

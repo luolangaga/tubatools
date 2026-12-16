@@ -39,6 +39,33 @@ internal static class CommunityIconExtractor
 
     private static Bitmap? LoadBitmap(string path, int size)
     {
+        if (path.EndsWith(".url", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                string? file = null;
+                int index = 0;
+                foreach (var line in File.ReadLines(path).Take(128))
+                {
+                    var pair = line.Split('=', 2, StringSplitOptions.TrimEntries);
+                    if (pair.Length != 2) continue;
+                    if (pair[0].Equals("IconFile", StringComparison.OrdinalIgnoreCase)) file = pair[1].Trim('"');
+                    if (pair[0].Equals("IconIndex", StringComparison.OrdinalIgnoreCase)) int.TryParse(pair[1], out index);
+                }
+                if (!string.IsNullOrWhiteSpace(file))
+                {
+                    file = Environment.ExpandEnvironmentVariables(file);
+                    if (Uri.TryCreate(file, UriKind.Absolute, out var uri) && uri.IsFile) file = uri.LocalPath;
+                    file = Path.GetFullPath(file, Path.GetDirectoryName(Path.GetFullPath(path))!);
+                    if (!file.StartsWith(@"\\") && File.Exists(file))
+                    {
+                        using var icon = Icon.ExtractIcon(file, index, size);
+                        if (icon != null) return icon.ToBitmap();
+                    }
+                }
+            }
+            catch (Exception ex) { Debug.WriteLine(ex); }
+        }
         var large = new IntPtr[1];
         try
         {

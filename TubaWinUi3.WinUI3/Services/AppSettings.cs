@@ -16,6 +16,7 @@ public static class AppSettings
     private static readonly object _gate = new();
     private static Dictionary<string, string>? _cache;
     private static bool _dirty;
+    private static bool _writing;
     // 持续失败（权限/占用）时保存会随每次 Set 重试：同一个错误只提示一次，别刷屏。
     private static bool _reportedSaveFailure;
 
@@ -64,29 +65,50 @@ public static class AppSettings
     {
         string? failure = null;
         string? failureDetail = null;
+        Dictionary<string, string> snapshot;
         lock (_gate)
         {
+            // Flush must wait for prior writers, but readers and UI changes must
+            // never wait for the cross-process mutex, disk flush or backup.
+            while (_writing) Monitor.Wait(_gate);
             if (!_dirty || _cache is null) return;
-            try
+            snapshot = new(_cache);
+            _dirty = false;
+            _writing = true;
+        }
+        try
+        {
+            var path = SettingsPath;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            foreach (var key in snapshot.Keys.Where(IsSecretKey).ToArray())
+                if (snapshot[key]?.StartsWith("dpapi:v1:", StringComparison.Ordinal) != true)
+                {
+                    var encoded = ProtectedApiKeyConverter.Encode(snapshot[key] ?? "");
+                    lock (_gate)
+                        if (_cache != null && _cache.TryGetValue(key, out var current) && current == snapshot[key])
+                            _cache[key] = encoded;
+                    snapshot[key] = encoded;
+                }
+            var json = JsonSerializer.Serialize(snapshot);
+            using var lease = AtomicFile.Lock(path);
+            AtomicFile.WriteText(path, json);
+            RefreshBackupSecrets();
+            LastSaveError = null;
+            _reportedSaveFailure = false;
+        }
+        catch (Exception ex)
+        {
+            LastSaveError = LocalizationService.L("Persistence_SettingsError", "设置保存失败，请检查数据目录权限和剩余空间后重试。");
+            failure = LastSaveError;
+            failureDetail = $"{ex.GetType().Name}: {ex.Message} (0x{ex.HResult:X8}) → {SettingsPath}";
+        }
+        finally
+        {
+            lock (_gate)
             {
-                var dir = Path.GetDirectoryName(SettingsPath)!;
-                Directory.CreateDirectory(dir);
-                foreach (var key in _cache.Keys.Where(IsSecretKey).ToArray())
-                    if (_cache[key]?.StartsWith("dpapi:v1:", StringComparison.Ordinal) != true)
-                        _cache[key] = ProtectedApiKeyConverter.Encode(_cache[key] ?? "");
-                var json = JsonSerializer.Serialize(_cache);
-                using var lease = AtomicFile.Lock(SettingsPath);
-                AtomicFile.WriteText(SettingsPath, json);
-                RefreshBackupSecrets();
-                LastSaveError = null;
-                _dirty = false;
-                _reportedSaveFailure = false;
-            }
-            catch (Exception ex)
-            {
-                LastSaveError = LocalizationService.L("Persistence_SettingsError", "设置保存失败，请检查数据目录权限和剩余空间后重试。");
-                failure = LastSaveError;
-                failureDetail = $"{ex.GetType().Name}: {ex.Message} (0x{ex.HResult:X8}) → {SettingsPath}";
+                if (failure != null) _dirty = true;
+                _writing = false;
+                Monitor.PulseAll(_gate);
             }
         }
         if (failure is null) return;
@@ -230,6 +252,7 @@ public static class AppSettings
     {
         lock (_gate)
         {
+            while (_writing) Monitor.Wait(_gate);
             _cache = null;
             _dirty = false;
             _reportedSaveFailure = false;

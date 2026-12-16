@@ -78,6 +78,11 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        DetachFromTab();
+    }
+
+    internal void DetachFromTab()
+    {
         CompactModeService.CompactModeChanged -= OnCompactModeChanged;
         IconThemeService.Changed -= OnIconThemeChanged;
     }

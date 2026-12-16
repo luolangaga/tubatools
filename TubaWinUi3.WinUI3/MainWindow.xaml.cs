@@ -134,16 +134,11 @@ public sealed partial class MainWindow : Window
         _toolUpdateToastTimer.Start();
     }
 
-#pragma warning disable CS0414
-    private bool _initialized;
-#pragma warning restore CS0414
-
     public MainWindow()
     {
         InitializeComponent();
         Services.StartupTiming.Mark("MW: InitializeComponent done");
-        // 节日日历是纯本地计算，先在构造阶段解析一次（启动页也要显示节日问候）；
-        // 粒子层要等启动页退场后才初始化，不抢占启动时间。
+        // 先解析本地节日日历，粒子层留到首次布局后再初始化。
         FestivalService.Initialize();
         FestivalService.Changed += OnFestivalChanged;
         InitializeTabs();
@@ -152,8 +147,6 @@ public sealed partial class MainWindow : Window
         FavoritesService.SaveFailed += OnPersistenceFailed;
         AppSettings.SaveFailed += OnPersistenceFailed;
 
-        ApplyNavigationIcons();
-        Services.StartupTiming.Mark("MW: NavIcons done");
         // 设置页「菜单栏显示 AI 助手」可能已关闭：首帧前就隐藏，避免侧栏闪一下再消失。
         ApplyAiAssistantNavVisibility();
         Services.IconThemeService.Changed += ApplyNavigationIcons;
@@ -212,8 +205,6 @@ public sealed partial class MainWindow : Window
             NavView.MenuItems.Remove(CommunityNavItem);
         }
 
-        SplashVersionText.Text = UpdateService.CurrentVersion.ToString();
-        UpdateSplashFestivalText();
         // 命令行可能在 Loaded 前直接执行内置工具，下载队列须先具备 UI dispatcher。
         DownloadQueueService.Initialize(DispatcherQueue);
         DownloadQueueService.QueueChanged += OnDownloadQueueChanged;
@@ -221,6 +212,7 @@ public sealed partial class MainWindow : Window
         UpdateDownloadBadge();
         AppSettings.SettingChanged += OnBackgroundSettingChanged;
         NavView.Loaded += NavView_Loaded;
+        NavView.Loaded += (_, _) => ComputerPage.RestoreWidgets();
         LocalizationService.LanguageChanged += OnLanguageChanged;
         Services.StartupTiming.Mark("MW: ctor end");
     }
@@ -229,8 +221,9 @@ public sealed partial class MainWindow : Window
     {
         NavView.Loaded -= NavView_Loaded;
         ApplyNavigationIcons();
+        Services.StartupTiming.Mark("MW: NavIcons done");
         ApplyLocalizedShellText();
-        _ = InitializeAfterSplashAsync();
+        InitializeNavigation();
     }
 
     private void OnFestivalChanged()
@@ -239,7 +232,6 @@ public sealed partial class MainWindow : Window
         {
             FestivalLayer.Refresh();
             UpdateFestivalEffectCloseButton();
-            UpdateSplashFestivalText();
         });
     }
 
@@ -257,18 +249,6 @@ public sealed partial class MainWindow : Window
         if (occasion is not null) FestivalService.DismissEffect(occasion);
         FestivalLayer.Dismiss();
         FestivalEffectCloseButton.Visibility = Visibility.Collapsed;
-    }
-
-    private void UpdateSplashFestivalText()
-    {
-        var occasion = FestivalService.IsVisible ? FestivalService.Current : null;
-        if (occasion is null)
-        {
-            SplashFestivalText.Visibility = Visibility.Collapsed;
-            return;
-        }
-        SplashFestivalText.Text = FestivalCopy.Splash(occasion.Definition);
-        SplashFestivalText.Visibility = Visibility.Visible;
     }
 
     private void OnLanguageChanged()
@@ -289,7 +269,6 @@ public sealed partial class MainWindow : Window
     {
         var title = LocalizationService.L("App_Title", "图吧工具箱CE");
         Title = title;
-        UpdateSplashFestivalText();
         // 多标签开启时标题栏只显示标签条，标题文字让出空间
         AppTitleBar.Title = _tabsEnabled ? string.Empty : title;
         RefreshTitleBarDragRegions();
@@ -309,10 +288,8 @@ public sealed partial class MainWindow : Window
         RefreshNavRail();
     }
 
-    private async Task InitializeAfterSplashAsync()
+    private void InitializeNavigation()
     {
-        _initialized = true;
-
         // 仅应用本地自定义背景（品牌壁纸彩蛋已移除：不再自动检测主板品牌、下载或加载壁纸）
         ApplyBackground();
 
@@ -331,52 +308,20 @@ public sealed partial class MainWindow : Window
 
         RefreshToolCategories();
 
-        await FadeOutSplashAsync();
-
-        // 首帧耗时落盘（进程启动 → 启动页退场），供 startup.log 对比优化效果。
-        try
+        // 节日特效和日志让出首次布局。
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
-            using var proc = System.Diagnostics.Process.GetCurrentProcess();
-            LogService.Info(LogService.Startup,
-                $"首帧就绪（进程启动→启动页退场）: {(DateTime.Now - proc.StartTime).TotalMilliseconds:0} ms");
-        }
-        catch { }
-    }
-
-    private async Task FadeOutSplashAsync()
-    {
-        var storyboard = new Storyboard();
-        var duration = TimeSpan.FromMilliseconds(350);
-        var easing = new CubicEase { EasingMode = EasingMode.EaseIn };
-
-        storyboard.Children.Add(CreateSplashAnimation("Opacity", 1.0, 0.0, duration, easing));
-        storyboard.Children.Add(CreateSplashAnimation("(UIElement.RenderTransform).(ScaleTransform.ScaleX)", 1.0, 0.95, duration, easing));
-        storyboard.Children.Add(CreateSplashAnimation("(UIElement.RenderTransform).(ScaleTransform.ScaleY)", 1.0, 0.95, duration, easing));
-
-        var tcs = new TaskCompletionSource();
-        storyboard.Completed += (_, _) => tcs.TrySetResult();
-        storyboard.Begin();
-        await tcs.Task;
-
-        SplashOverlay.Visibility = Visibility.Collapsed;
-
-        // 启动页退场后再构建彩蛋层：此时窗口已布局，首帧不会为粒子多算一帧。
-        FestivalLayer.Initialize();
-        UpdateFestivalEffectCloseButton();
-    }
-
-    private DoubleAnimation CreateSplashAnimation(string targetProperty, double from, double to, TimeSpan duration, EasingFunctionBase easing)
-    {
-        var animation = new DoubleAnimation
-        {
-            From = from,
-            To = to,
-            Duration = duration,
-            EasingFunction = easing
-        };
-        Storyboard.SetTarget(animation, SplashOverlay);
-        Storyboard.SetTargetProperty(animation, targetProperty);
-        return animation;
+            if (App.IsExiting) return;
+            FestivalLayer.Initialize();
+            UpdateFestivalEffectCloseButton();
+            try
+            {
+                using var process = System.Diagnostics.Process.GetCurrentProcess();
+                LogService.Info(LogService.Startup,
+                    $"导航就绪（进程启动→首次低优先级回调）: {(DateTime.Now - process.StartTime).TotalMilliseconds:0} ms");
+            }
+            catch { }
+        });
     }
 
     private void OnBackgroundSettingChanged(string key)
@@ -412,16 +357,12 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    private void UpdateSplashStatus(string text)
-    {
-        DispatcherQueue.TryEnqueue(() => SplashStatusText.Text = text);
-    }
-
     private static string? ResolvePageTag(Type pageType, object? parameter)
     {
         if (pageType == typeof(DashboardPage)) return "home";
         if (pageType == typeof(SettingsPage)) return "settings";
         if (pageType == typeof(FavoritesPage)) return "home";
+        if (pageType == typeof(ComputerPage)) return "computer";
         if (pageType == typeof(HardwarePage)) return "hardware";
         if (pageType == typeof(BuiltinToolsPage)) return "builtin";
         if (pageType == typeof(AiAssistantPage)) return "ai-assistant";
@@ -539,6 +480,8 @@ public sealed partial class MainWindow : Window
         }
 
         ShowHiddenStartupTray();
+        ComputerPage.RestoreWidgets();
+        UpdateResidentState(true);
     }
 
     /// <summary>
@@ -668,6 +611,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        ComputerPage.CloseWidgets();
         // Gracefully stop EnergyStar throttling so any throttled processes recover
         // their normal scheduling priority before the app exits. If the user has
         // enabled the scheduled-task auto-start, the next logon will re-enable it.
@@ -807,10 +751,27 @@ public sealed partial class MainWindow : Window
         DispatcherQueue.TryEnqueue(() => BackdropService.ApplyBackdrop(this));
     }
 
+    private void UpdateResidentState(bool hidden)
+    {
+        if (App.IsExiting) return;
+        foreach (var tab in _tabs.ToArray())
+            if (tab.Frame.Content is ComputerPage board) board.SetBoardHidden(hidden);
+        Services.ResourceMonitor.WorkingSetTrimmer.OnVisibilityChanged(hidden);
+    }
+
+    internal void ReleaseHiddenViews()
+    {
+        if (AppWindow.IsVisible || App.IsExiting) return;
+        foreach (var tab in _tabs.ToArray())
+            if (tab.Frame.Content is ComputerPage board) board.ReleaseHiddenBoard();
+        Controls.ToolIconPresenter.ReleaseBitmapCache();
+    }
+
     private void AppWindow_Changed(AppWindow sender, AppWindowChangedEventArgs args)
     {
         // 窗口被重新显示（托盘单击图标、页面里的 App.MainWindow?.Activate() 等任何路径）：
         // 收起「已最小化到托盘」标记，否则会留下一个提示"已最小化到系统托盘"的过期图标
+        if (args.DidVisibilityChange) UpdateResidentState(!sender.IsVisible);
         if (args.DidVisibilityChange && sender.IsVisible)
         {
             TrayIconService.OnMainWindowRestored();
@@ -974,6 +935,9 @@ public sealed partial class MainWindow : Window
                 break;
             case "favorites":
                 NavFrame.Navigate(typeof(DashboardPage), "favorites");
+                break;
+            case "computer":
+                NavFrame.Navigate(typeof(ComputerPage));
                 break;
             case "hardware":
                 // 侧栏「硬件信息」仍进工具箱自己的硬件页（页内「详细信息」按钮再开独立窗口），

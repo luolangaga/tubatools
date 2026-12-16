@@ -183,7 +183,7 @@ internal static class WindowsSearchIndexService
     /// 字符串全程走 COM BSTR，不经过子进程命令行，中文路径不受系统代码页
     /// （936 / 1252 / UTF-8 beta）影响。
     /// </summary>
-    private static void CreateShortcut(string shortcutPath, string targetPath, string workingDir,
+    internal static void CreateShortcut(string shortcutPath, string targetPath, string workingDir,
         string description, string? arguments = null, string? iconPath = null, bool runAsAdmin = false)
         => RunOnSta(() =>
         {

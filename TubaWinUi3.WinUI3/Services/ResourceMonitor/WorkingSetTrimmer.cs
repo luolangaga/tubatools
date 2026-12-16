@@ -1,6 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
-using Microsoft.UI.Dispatching;
+using TubaWinUi3.Pages;
 using Microsoft.UI.Xaml;
 
 namespace TubaWinUi3.Services.ResourceMonitor;
@@ -13,36 +13,74 @@ namespace TubaWinUi3.Services.ResourceMonitor;
 /// </summary>
 internal static class WorkingSetTrimmer
 {
-    [DllImport("kernel32.dll", SetLastError = true)]
+    [DllImport("kernel32.dll", EntryPoint = "K32EmptyWorkingSet", SetLastError = true)]
     private static extern bool EmptyWorkingSet(IntPtr hProcess);
 
     private static DispatcherTimer? _idleTimer;
 
-    /// <summary>启动后台巡检：每 45 秒检查一次，所有窗口都不可见时回收工作集。</summary>
+    private static DispatcherTimer? _deferred;
+    private static bool _trimmed;
+    private static bool _collecting;
+    private static int _generation;
+
+    // A hidden main window may coexist with visible tools and pinned widgets.
+    // Coalesce close/restore bursts and never page out a running animation.
+    public static void OnVisibilityChanged(bool hidden)
+    {
+        ++_generation;
+        _trimmed = false;
+        _deferred?.Stop();
+        if (hidden) Schedule(TimeSpan.FromSeconds(3));
+    }
+
     public static void AttachIdleWatch()
     {
-        if (_idleTimer is not null) return;
+        if (_idleTimer != null) return;
         _idleTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(45) };
         _idleTimer.Tick += (_, _) => TrimIfAllHidden();
         _idleTimer.Start();
     }
 
-    /// <summary>监视器页销毁后延迟回收：图形表面已释放，把committed 页面交还系统。</summary>
-    public static void ScheduleAfterTeardown()
+    public static void ScheduleAfterTeardown() => Schedule(TimeSpan.FromSeconds(8));
+
+    private static void Schedule(TimeSpan delay)
     {
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(8) };
-        timer.Tick += (_, _) =>
+        if (_deferred == null)
         {
-            timer.Stop();
-            TrimNow();
-        };
-        timer.Start();
+            _deferred = new DispatcherTimer();
+            _deferred.Tick += (_, _) =>
+            {
+                _deferred.Stop();
+                TrimIfAllHidden();
+            };
+        }
+        _deferred.Stop();
+        _deferred.Interval = delay;
+        _deferred.Start();
     }
 
-    public static void TrimIfAllHidden()
+    public static async void TrimIfAllHidden()
     {
-        if (AnyWindowVisible()) return;
-        TrimNow();
+        if (App.IsExiting || _collecting) return;
+        if (AnyWindowVisible()) { _trimmed = false; return; }
+        if (_trimmed) return;
+        if (ComputerPage.DesktopInMotion) { Schedule(TimeSpan.FromSeconds(5)); return; }
+
+        int generation = _generation;
+        _collecting = true;
+        try
+        {
+            App.MainWindow?.ReleaseHiddenViews();
+            // Give XAML a turn to detach image controls before collecting unreachable wrappers.
+            await Task.Delay(300);
+            if (generation != _generation || App.IsExiting || AnyWindowVisible()) return;
+            await Task.Run(() => GC.Collect(GC.MaxGeneration, GCCollectionMode.Optimized, blocking: false));
+            if (generation != _generation || App.IsExiting || AnyWindowVisible()) return;
+            if (ComputerPage.DesktopInMotion) { Schedule(TimeSpan.FromSeconds(5)); return; }
+            _trimmed = TrimNow();
+        }
+        catch (Exception ex) { Debug.WriteLine(ex); }
+        finally { _collecting = false; }
     }
 
     private static bool AnyWindowVisible()
@@ -50,7 +88,7 @@ internal static class WorkingSetTrimmer
         try
         {
             var main = App.MainWindow;
-            if (main is not null && main.Visible && !IsMinimized(main)) return true;
+            if (main is not null && main.AppWindow.IsVisible && !IsMinimized(main)) return true;
             foreach (var window in BuiltinToolWindow.OpenWindows)
                 if (window.Visible && !IsMinimized(window)) return true;
             return false;
@@ -74,16 +112,16 @@ internal static class WorkingSetTrimmer
         }
     }
 
-    private static void TrimNow()
+    private static bool TrimNow()
     {
         try
         {
             using var process = Process.GetCurrentProcess();
-            EmptyWorkingSet(process.Handle);
+            return EmptyWorkingSet(process.Handle);
         }
         catch
         {
-            // 回收失败不影响功能
+            return false;
         }
     }
 }

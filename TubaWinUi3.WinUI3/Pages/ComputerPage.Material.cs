@@ -1,0 +1,88 @@
+using Microsoft.UI.Windowing;
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Imaging;
+using System.Runtime.InteropServices.WindowsRuntime;
+using TubaWinUi3.Services;
+using Windows.Graphics;
+using Windows.UI;
+
+namespace TubaWinUi3.Pages;
+
+public sealed partial class ComputerPage
+{
+    private readonly record struct SurfaceKey(int Mode, string? Image, Color Accent, bool Dark);
+    private static readonly Dictionary<SurfaceKey, Task<WriteableBitmap?>> Surfaces = [];
+    private readonly Dictionary<string, SurfaceKey> _materials = [];
+
+    private static int MaterialMode(string id) => MaterialOverride(id) is >= 0 and var mode
+        ? mode : Math.Clamp(AppSettings.GetInt(GlobalMaterial, 2), 0, 2);
+
+    private static async Task<WriteableBitmap?> MakeTexture(SurfaceKey key)
+    {
+        var result = await Task.Run(() => WidgetMaterial.Render(key.Mode, key.Image, key.Accent, key.Dark));
+        if (result is not { } image) return null;
+        var bitmap = new WriteableBitmap(image.Width, image.Height);
+        using (var stream = bitmap.PixelBuffer.AsStream()) stream.Write(image.Pixels);
+        bitmap.Invalidate();
+        return bitmap;
+    }
+
+    private async void QueueMaterial(string id)
+    {
+        if (!_tiles.TryGetValue(id, out var tile)) return;
+        int mode = MaterialMode(id);
+        if (mode == 0) { _materials.Remove(id); return; }
+        var key = new SurfaceKey(mode, _pin == null ? AppSettings.Get("Computer.Image") : null,
+            WidgetColor(id), ActualTheme == ElementTheme.Dark);
+        _materials[id] = key;
+        try
+        {
+            if (!Surfaces.TryGetValue(key, out var task))
+            {
+                if (Surfaces.Count >= 6) Surfaces.Remove(Surfaces.Keys.First());
+                Surfaces[key] = task = MakeTexture(key);
+            }
+            var bitmap = await task;
+            if (bitmap == null || _materials.GetValueOrDefault(id) != key || _tiles.GetValueOrDefault(id) != tile) return;
+            if (tile.Background is not ImageBrush brush || brush.ImageSource != bitmap)
+            {
+                brush = new ImageBrush { ImageSource = bitmap, Stretch = Stretch.Fill, RelativeTransform = new MatrixTransform() };
+                tile.Background = brush;
+            }
+            brush.Opacity = Math.Clamp(AppSettings.GetInt("Computer.Opacity." + id,
+                AppSettings.GetInt("Computer.Opacity", 90)), 20, 100) / 100d;
+            PositionMaterial(id);
+            if (_expanded == id) ZoomTint.Background = brush;
+        }
+        catch (Exception ex) { Surfaces.Remove(key); System.Diagnostics.Debug.WriteLine(ex); }
+    }
+
+    // Move the sampling rectangle, never decode or rasterize on pointer movement.
+    private void PositionMaterial(string id, RectInt32? desktop = null)
+    {
+        if (!IsLoaded || !_tiles.TryGetValue(id, out var tile) ||
+            tile.Background is not ImageBrush { ImageSource: WriteableBitmap bitmap, RelativeTransform: MatrixTransform transform }) return;
+        double x, y, width, height, aw, ah;
+        if (_pin != null)
+        {
+            var rect = desktop ?? _smallBounds ?? DesktopWidgetHost.Bounds(WidgetHandle);
+            var area = DisplayArea.GetFromPoint(new(rect.X + rect.Width / 2, rect.Y + rect.Height / 2),
+                DisplayAreaFallback.Nearest).OuterBounds;
+            x = rect.X - area.X; y = rect.Y - area.Y;
+            width = rect.Width; height = rect.Height;
+            aw = area.Width; ah = area.Height;
+        }
+        else
+        {
+            var pos = tile.TransformToVisual(ComputerPanel).TransformPoint(default);
+            x = pos.X; y = pos.Y;
+            width = tile.ActualWidth; height = tile.ActualHeight;
+            aw = ComputerPanel.ActualWidth; ah = ComputerPanel.ActualHeight;
+        }
+        if (width <= 0 || height <= 0 || aw <= 0 || ah <= 0) return;
+        double fill = Math.Max(aw / bitmap.PixelWidth, ah / bitmap.PixelHeight);
+        double w = bitmap.PixelWidth * fill, h = bitmap.PixelHeight * fill;
+        transform.Matrix = new Matrix(w / width, 0, 0, h / height, ((aw - w) / 2 - x) / width, ((ah - h) / 2 - y) / height);
+    }
+}

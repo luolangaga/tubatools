@@ -10,7 +10,7 @@ public sealed partial class MainWindow
 {
     private static string PluginNavigationId(string tag) => tag switch
     {
-        "community" => "plugins", "home" or "hardware" or "builtin" or "benchmark" or "ai-assistant" or "settings" => tag,
+        "community" => "plugins", "home" or "computer" or "hardware" or "builtin" or "benchmark" or "ai-assistant" or "settings" => tag,
         _ when tag.StartsWith("plugin-page:", StringComparison.Ordinal) => "tool:" + tag[12..],
         _ => "category:" + tag
     };
@@ -21,11 +21,12 @@ public sealed partial class MainWindow
         var defaults = tag switch
         {
             "home" => ("MainWindow_NavHome.Content", "首页", "\uE80F", 0),
-            "hardware" => ("MainWindow_NavHardware.Content", "硬件信息", "\uE977", 1),
-            "builtin" => ("MainWindow_NavBuiltin.Content", "内置", "\uE90F", 2),
-            "benchmark" => ("MainWindow_NavBenchmark.Content", "性能测试", "\uE9D9", 3),
-            "community" => ("MainWindow_NavCommunity.Content", "插件", "\uE779", 4),
-            "ai-assistant" => ("MainWindow_NavAiAssistant.Content", "AI 助手", "\uE99A", 5),
+            "computer" => ("MainWindow_NavComputer.Content", "小组件", "\uE7F8", 1),
+            "hardware" => ("MainWindow_NavHardware.Content", "硬件信息", "\uE977", 2),
+            "builtin" => ("MainWindow_NavBuiltin.Content", "内置", "\uE90F", 3),
+            "benchmark" => ("MainWindow_NavBenchmark.Content", "性能测试", "\uE9D9", 4),
+            "community" => ("MainWindow_NavCommunity.Content", "插件", "\uE779", 5),
+            "ai-assistant" => ("MainWindow_NavAiAssistant.Content", "AI 助手", "\uE99A", 6),
             "settings" => ("MainWindow_NavSettings", "设置", "\uE713", int.MaxValue),
             _ => ("", LocalizationService.GetCategoryDisplayName(tag), GetCategoryGlyphStatic(tag), 10 + Math.Max(0, _dynamicMenuItems.IndexOf(item)))
         };

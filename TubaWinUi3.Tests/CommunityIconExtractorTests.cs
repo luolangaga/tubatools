@@ -40,6 +40,39 @@ public class CommunityIconExtractorTests : IDisposable
     }
 
     [Fact]
+    public void InternetShortcutUsesRelativeIconInsteadOfBrowserIcon()
+    {
+        var shortcut = Path.Combine(_root, "工具.url");
+        var output = Path.Combine(_root, "tool.png");
+        var images = new List<byte[]>();
+        foreach (var (name, icon) in new[] { ("one", SystemIcons.Error), ("two", SystemIcons.Information) })
+        {
+            using (var stream = File.Create(Path.Combine(_root, name + ".ico"))) icon.Save(stream);
+            File.WriteAllText(shortcut, $"[InternetShortcut]\r\nURL=https://example.invalid/\r\nIconFile=\"{name}.ico\"\r\nIconIndex=0\r\n");
+            Assert.Equal(output, CommunityIconExtractor.ExtractToPng(shortcut, output, 96));
+            images.Add(File.ReadAllBytes(output));
+        }
+        Assert.False(images[0].SequenceEqual(images[1]));
+    }
+
+    [Fact]
+    public async Task ConcurrentShortcutRequestsPublishOneCompletePngAndRepairBadCache()
+    {
+        var shortcut = Path.Combine(_root, "Process Lasso (2).url");
+        using (var stream = File.Create(Path.Combine(_root, "app.ico"))) SystemIcons.Information.Save(stream);
+        File.WriteAllText(shortcut, "[InternetShortcut]\r\nURL=https://example.invalid/\r\nIconFile=app.ico\r\n");
+        var replies = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ =>
+            Task.Run(() => WidgetShortcutIcon.Read(shortcut))));
+        var png = Assert.Single(Directory.GetFiles(Path.Combine(_root, "Icons")));
+        var expected = File.ReadAllBytes(png);
+        Assert.All(replies, bytes => Assert.Equal(expected, bytes));
+        File.WriteAllBytes(png, [0, 1]);
+        Assert.Equal(expected, WidgetShortcutIcon.Read(shortcut, rebuild: true));
+        using var bitmap = new Bitmap(png);
+        Assert.Equal(96, bitmap.Width);
+    }
+
+    [Fact]
     public void ExtractToPng_MissingFile_ReturnsNull()
     {
         var output = Path.Combine(_root, "missing.png");

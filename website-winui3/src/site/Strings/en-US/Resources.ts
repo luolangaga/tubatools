@@ -49,6 +49,10 @@ export default {
   "home.hero.store-tip": "Worried about malware? Get it from the",
   "home.hero.store-name": "Microsoft Store",
   "home.hero.store-tip-end": " instead.",
+  "home.web-toolbox.title": "Web Toolbox",
+  "home.web-toolbox.desc": "Browse external tools with official websites by category and jump straight to each vendor's download page — no install required.",
+  "home.web-toolbox.cta": "Open now",
+  "home.web-toolbox.badge": "NEW",
 
   "home.features.title": "Made for PC enthusiasts",
   "home.features.subtitle": "Hardware detection, system maintenance and performance testing in one place",

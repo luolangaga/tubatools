@@ -28,6 +28,11 @@ public sealed partial class WingetStorePage : Page
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
         base.OnNavigatedFrom(e);
+        DetachFromTab();
+    }
+
+    internal void DetachFromTab()
+    {
         CancelSearch();
     }
 

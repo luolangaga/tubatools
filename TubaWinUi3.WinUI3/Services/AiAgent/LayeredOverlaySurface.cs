@@ -96,6 +96,7 @@ internal sealed class LayeredOverlaySurface : IDisposable
     internal Func<int, int, bool>? IsInteractive { get; set; }
     internal Action<int, int>? Clicked { get; set; }
     internal Action<int, int>? Moved { get; set; }
+    internal Action<int, int, bool>? PointerFeedback { get; set; }
     internal Action? Left { get; set; }
 
     /// <summary>
@@ -167,6 +168,11 @@ internal sealed class LayeredOverlaySurface : IDisposable
         {
             switch (message)
             {
+                case PointerOverlay.MoveMessage:
+                case PointerOverlay.ClickMessage:
+                    surface.PointerFeedback?.Invoke(unchecked((int)wParam), unchecked((int)lParam),
+                        message == PointerOverlay.ClickMessage);
+                    return IntPtr.Zero;
                 case WmNcHitTest:
                     {
                         var point = ReadScreenPoint(lParam);

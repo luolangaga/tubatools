@@ -35,6 +35,7 @@ public sealed partial class MainWindow
     private static string NavigationFallbackGlyph(string tag) => tag switch
     {
         "home" => "\uE80F",
+        "computer" => "\uE7F8",
         "hardware" => "\uE977",
         "builtin" => "\uE90F",
         "benchmark" => "\uE9D9",
@@ -58,7 +59,7 @@ public sealed partial class MainWindow
             var defaults = NavigationDefault(item, tag);
             var subtitle = tag.StartsWith("plugin-page:", StringComparison.Ordinal)
                 ? (chinese ? "插件工具" : "Plugin tool")
-                : tag is "home" or "hardware" or "builtin" or "benchmark" or "community" or "ai-assistant" or "settings"
+                : tag is "home" or "computer" or "hardware" or "builtin" or "benchmark" or "community" or "ai-assistant" or "settings"
                     ? (chinese ? "主导航" : "Main navigation")
                     : (chinese ? "工具分类" : "Tool category");
             result.Add(new(tag, defaults.Title, subtitle, defaults.Glyph,

@@ -14,7 +14,7 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
 {
     private List<HomeDashboardCard> _cards = [];
     private List<HomeDashboardCard> _features = [];
-    private readonly System.Collections.ObjectModel.ObservableCollection<ToolItem> _tools = [];
+    private readonly BulkObservableCollection<ToolItem> _tools = new();
     private IReadOnlyList<ToolItem>? _catalog;
     private IReadOnlyList<ToolItem> _favoriteCatalog = [];
     private readonly Dictionary<string, ImageSource> _logos = [];
@@ -65,11 +65,17 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
 
     protected override void OnNavigatedFrom(NavigationEventArgs e)
     {
+        base.OnNavigatedFrom(e);
+        DetachFromTab();
+    }
+
+    internal void DetachFromTab()
+    {
         LaunchHistoryService.HistoryChanged -= OnLaunchHistoryChanged;
         FestivalService.Changed -= OnFestivalChanged;
         StopFestivalTimer();
         _filterDebounce.Stop();
-        _requestVersion++; _iconCts?.Cancel(); base.OnNavigatedFrom(e);
+        _requestVersion++; _iconCts?.Cancel();
     }
 
     public void ApplyLocalization()
@@ -271,7 +277,7 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
             var favoriteCatalog = await Task.Run(() => ToolCatalog.GetCategories().SelectMany(ToolCatalog.GetTools).ToList());
             if (version != _requestVersion) return;
             _catalog = catalog; _favoriteCatalog = favoriteCatalog; _loading = false; ApplyToolFilter();
-            _ = ToolIconService.LoadIconsAsync(_catalog.ToList(), DispatcherQueue, _iconCts!.Token);
+            _ = ToolIconService.LoadIconsAsync(catalog, DispatcherQueue, _iconCts!.Token);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { _loading = false; ApplyToolFilter(); ShowStatus(S("LoadFailed", "工具加载失败"), ex.Message, InfoBarSeverity.Error); }

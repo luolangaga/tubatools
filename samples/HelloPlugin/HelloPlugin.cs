@@ -2,7 +2,16 @@ using TubaWinUi3.PluginSdk;
 
 public sealed class HelloPlugin : ITubaPlugin
 {
-    public void Register(IPluginHost host) => host.RegisterTool(new PluginToolDefinition
+    public void Register(IPluginHost host)
+    {
+        RegisterTool(host);
+
+        // 插件页（发现 / 已安装 / 详情）的绿色「打开」按钮（SDK 2.2 可选）。
+        // 不注册时继续显示「已安装」；注册后点击即执行这里的插件代码。
+        host.RegisterOpen(async context => await context.OpenToolAsync("hello"));
+    }
+
+    private static void RegisterTool(IPluginHost host) => host.RegisterTool(new PluginToolDefinition
     {
         Id = "hello", Name = "多功能插件示例", Category = "其他工具", Description = "一个入口包含配置、外观和工具调用", IconPath = "assets/icon.svg",
         Tags = ["示例", "多功能", "自定义界面"], ShowInSettings = true,

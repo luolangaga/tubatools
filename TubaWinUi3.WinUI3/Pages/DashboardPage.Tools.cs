@@ -85,6 +85,16 @@ public sealed partial class DashboardPage
         _updatingToolItems = true;
         try
         {
+            // 初次填充只通知一次。搜索框正在编辑时保留逐项差异更新和焦点。
+            if (_tools.Count == 0 && visibleTools.Count > 0 && !searchWasFocused && query.Length == 0)
+                _tools.AddRange(visibleTools);
+            else
+                UpdateVisibleTools(visibleTools);
+        }
+        finally { _updatingToolItems = false; }
+
+        void UpdateVisibleTools(List<ToolItem> visibleTools)
+        {
             // Remove filtered-out items first: narrowing a search now takes a linear pass,
             // rather than moving every surviving row across all removed rows.
             var wanted = visibleTools.ToHashSet();
@@ -101,7 +111,6 @@ public sealed partial class DashboardPage
             }
             while (_tools.Count > visibleTools.Count) _tools.RemoveAt(_tools.Count - 1);
         }
-        finally { _updatingToolItems = false; }
         ToolsGrid.CanDragItems = ToolsGrid.CanReorderItems = ToolsGrid.AllowDrop = _favorites && query.Length == 0;
         ToolCountText.Text = _loading ? S("Loading", "正在加载…") : string.Format(S("CatalogCount", "{0} · {1} 个工具"),
             _favorites ? S("Favorites", "收藏") : S("AllTools", "全部工具"), _tools.Count);
