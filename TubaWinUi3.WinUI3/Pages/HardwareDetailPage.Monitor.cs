@@ -221,8 +221,16 @@ public sealed partial class HardwareDetailPage
     {
         _lastMonitor = m; _lastMemory = mem; _lastProc = proc;
         UpdatePerfHistories(m);
-        if (_cpuCoreMode && m?.CpuCoreLoads is { Length: > 0 } coreLoads)
-            PushCoreLoads(coreLoads);
+        if (m?.CpuCoreLoads is { Length: > 0 } coreLoads)
+        {
+            if (_cpuCoreMode) PushCoreLoads(coreLoads);
+            else if (_cpuCoreFocus >= 0 && _perfResource == "Cpu" && _mode == "Performance"
+                     && _cpuCoreFocus < coreLoads.Length)
+            {
+                EnsureCoreGrid(coreLoads.Length);
+                _coreSparks[_cpuCoreFocus].Push(coreLoads[_cpuCoreFocus], invalidate: false);
+            }
+        }
         if (_mode == "CoreAnalysis")
             PushCoreAnalysis(m?.CpuCoreLoads is { Length: > 0 } analysisLoads
                 ? analysisLoads
@@ -422,20 +430,35 @@ public sealed partial class HardwareDetailPage
         // 窄窗口用 3 列，避免第 4 列被右侧裁掉；宽窗口保持 4×4。
         int columns = CoreGrid.ActualWidth > 0 && CoreGrid.ActualWidth < 1050 ? 3 : 4;
         if (count <= 0 || (count == _coreGridCount && columns == _coreGridColumns)) return;
+        bool reuse = count == _coreGridCount;
         _coreGridCount = count;
         _coreGridColumns = columns;
-        _coreSparks.Clear();
-        _coreValueTexts.Clear();
-        _coreProcTexts.Clear();
-        CoreGrid.Children.Clear();
+
         CoreGrid.ColumnDefinitions.Clear();
         CoreGrid.RowDefinitions.Clear();
         int rows = (count + columns - 1) / columns;
         for (int c = 0; c < columns; c++)
             CoreGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        // 行高必须 Auto：核心数多时（如 100 核 = 25 行）用 Star 会被容器高度平分到 20px 以下，
+        // 每格里 header/曲线/进程名全部被压扁看不见。Auto + 固定单元格高度交给外层 ScrollViewer 滚动。
         for (int r = 0; r < rows; r++)
-            CoreGrid.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+            CoreGrid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
 
+        if (reuse)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var cell = (FrameworkElement)CoreGrid.Children[i];
+                Grid.SetRow(cell, i / columns);
+                Grid.SetColumn(cell, i % columns);
+            }
+            return;
+        }
+
+        _coreSparks.Clear();
+        _coreValueTexts.Clear();
+        _coreProcTexts.Clear();
+        CoreGrid.Children.Clear();
         for (int i = 0; i < count; i++)
         {
             // 混合平台按行区分大核/能效核：与核心分析同口径（文字色 + 同色淡底 + 曲线色）。
@@ -444,6 +467,8 @@ public sealed partial class HardwareDetailPage
             var cell = new Grid
             {
                 Tag = i,
+                // 固定高度：外层行高已改 Auto，单元格若也 Auto 会把中间的 Star 行（曲线）压成 0。
+                Height = 92,
                 Padding = new Thickness(4),
                 Background = new SolidColorBrush(hybrid ? CoreTimelinePalette.ToUiColor(typeColor.WithAlpha(22)) : ThemeColors.CardBg),
             };
@@ -515,11 +540,13 @@ public sealed partial class HardwareDetailPage
     {
         if (loads.Length == 0) return;
         EnsureCoreGrid(loads.Length);
-        var tops = CpuCoreAttributionService.Instance.SnapshotDetailed(loads.Length);
+        bool display = _monitorVisible && !_paused && _mode == "Performance" && _perfResource == "Cpu";
+        var tops = display ? CpuCoreAttributionService.Instance.SnapshotDetailed(loads.Length) : [];
         for (int i = 0; i < _coreSparks.Count && i < loads.Length; i++)
         {
             float load = Math.Clamp(loads[i], 0, 100);
-            _coreSparks[i].Push(load);
+            _coreSparks[i].Push(load, invalidate: display);
+            if (!display) continue;
             _coreValueTexts[i].Text = $"{load:0}%";
             var top = i < tops.Length ? tops[i] : new CoreAttribution(0, "—", 0, 0);
             _coreProcTexts[i].Text = top.Name;
@@ -939,7 +966,13 @@ public sealed partial class HardwareDetailPage
         };
         bool showCores = _perfResource == "Cpu" && _cpuCoreMode;
         CoreGrid.Visibility = showCores ? Visibility.Visible : Visibility.Collapsed;
-        PerfHost.Visibility = showSubCharts ? Visibility.Collapsed : Visibility.Visible;
+        // 每核心模式内容高度随核心数增长（100 核 ≈ 2300px），行高必须 Auto 才让外层 ScrollViewer 滚起来；
+        // 总占用模式回到 * 让大图铺满可视区。
+        if (PerfBody.RowDefinitions.Count > 1)
+            PerfBody.RowDefinitions[1].Height = showCores ? GridLength.Auto : new GridLength(1, GridUnitType.Star);
+        // 每核心模式下 PerfHost 必须一起收起：PerfChart 虽然 Collapsed，但 PerfHost 这个 Grid 仍参与测量，
+        // 会把外层宽度撑大，导致 CoreGrid 的 Star 列被算成远超可视宽（每列 600+ px 横向溢出）。
+        PerfHost.Visibility = showCores || showSubCharts ? Visibility.Collapsed : Visibility.Visible;
         PerfSubCharts.Visibility = showSubCharts ? Visibility.Visible : Visibility.Collapsed;
         PerfChart.Visibility = showCores ? Visibility.Collapsed : Visibility.Visible;
         if (showSubCharts) EnsurePerfSubCharts(_perfResource);
@@ -1038,7 +1071,7 @@ public sealed partial class HardwareDetailPage
         PerfChart.SeriesColor = source.SeriesColor;
         PerfChart.Series2ColorAlt = source.Series2ColorAlt;
         PerfChart.Series2Color = source.Series2Color;
-        PerfChart.CopySeriesFrom(source);
+        if (!showCores && !showSubCharts) PerfChart.CopySeriesFrom(source);
         BuildPerfLegend();
         BuildPerfStats(data, m);
         if (showSubCharts) UpdatePerfSubCharts(m);
@@ -1050,6 +1083,7 @@ public sealed partial class HardwareDetailPage
         }
         else MemComposition.Visibility = Visibility.Collapsed;
         UpdateRailState(m);
+        AnimatePerformanceChange(showCores);
     }
 
     private static readonly Windows.UI.Color MemUsedColor = Windows.UI.Color.FromArgb(255, 0, 120, 212);
@@ -1138,6 +1172,7 @@ public sealed partial class HardwareDetailPage
     private void RailButton_Click(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string key }) return;
+        if (_perfResource == key) return;
         _perfResource = key;
         if (key != "Cpu")
         {
@@ -1223,6 +1258,7 @@ public sealed partial class HardwareDetailPage
         string signature = string.Join("|", entries.Select(e => e.Key + "=" + e.Name));
         if (signature == _railSignature) return;
         _railSignature = signature;
+        _indicatorButton = null;
         PerfRail.Children.Clear();
         _railSparks.Clear(); _railButtons.Clear(); _railSubs.Clear();
 
@@ -1264,6 +1300,8 @@ public sealed partial class HardwareDetailPage
                 Background = new SolidColorBrush(Windows.UI.Color.FromArgb(0, 0, 0, 0))
             };
             button.Click += RailButton_Click;
+            button.Loaded += RailButton_Loaded;
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, name);
             PerfRail.Children.Add(button);
             _railSparks[key] = spark; _railButtons[key] = button; _railSubs[key] = sub;
         }
@@ -1271,26 +1309,23 @@ public sealed partial class HardwareDetailPage
 
     private void UpdateRailState(MonitorSample? m)
     {
-        foreach (var (key, button) in _railButtons)
+        UpdateRailIndicator(true);
+        foreach (var (key, sub) in _railSubs)
         {
-            bool active = key == _perfResource;
-            button.Background = new SolidColorBrush(active ? ThemeColors.SubtleBg : Windows.UI.Color.FromArgb(0, 0, 0, 0));
-            button.BorderBrush = new SolidColorBrush(active ? ThemeColors.AccentBlue : Windows.UI.Color.FromArgb(0, 0, 0, 0));
-            button.BorderThickness = new Thickness(active ? 1.5 : 0);
-            if (!_railSubs.TryGetValue(key, out var sub)) continue;
-            sub.Text = key switch
+            string value = key switch
             {
-                "Cpu" => m is { CpuLoad: >= 0 } ? $"{m.CpuLoad:0}% · {m.CpuClock / 1000f:0.00} GHz" : "--",
+                "Cpu" => m is { CpuLoad: >= 0 } ? $"{m.CpuLoad:0}%" + (m.CpuClock > 0 ? $" · {m.CpuClock / 1000f:0.00} GHz" : "") : "--",
                 "Memory" => _lastMemory is { } mem ? $"{mem.Used / 1073741824f:0.0} / {mem.Total / 1073741824f:0.0} GB" : "--",
                 "Disk" => $"{_diskReadMBs + _diskWriteMBs:0.0} MB/s",
                 "Network" => $"{ProcessMonitorLogic.FormatRate((long)(_latestTraffic?.SpeedIn ?? (long)(Math.Max(0, m?.NetDownMBs ?? 0) * 1048576)))} ↓",
-                "Gpu" => m is { GpuLoad: >= 0 } ? $"{m.GpuLoad:0}% · {m.GpuTemp:0}°C" : "--",
+                "Gpu" => m is { GpuLoad: >= 0 } ? $"{m.GpuLoad:0}%" + (m.GpuTemp > 0 ? $" · {m.GpuTemp:0}°C" : "") : "--",
                 "Power" => PowerText(m),
                 "Battery" => m is { BatPercent: >= 0 } ? $"{m.BatPercent:0}%" : "--",
                 _ when key.StartsWith("Disk:") && m is not null && int.TryParse(key[5..], out var i) && m.DiskIo.Count > i
                     => $"{Math.Max(0, m.DiskIo[i].ReadMBs) + Math.Max(0, m.DiskIo[i].WriteMBs):0.0} MB/s" + (m.DiskIo[i].Temp > 0 ? $" · {m.DiskIo[i].Temp:0}°C" : ""),
                 _ => "--"
             };
+            if (sub.Text != value) sub.Text = value;
         }
     }
 

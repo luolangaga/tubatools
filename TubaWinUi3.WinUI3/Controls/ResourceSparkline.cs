@@ -9,20 +9,19 @@ namespace TubaWinUi3.Controls;
 
 /// <summary>
 /// 任务管理器风格的趋势图：方格网格 + 绘图区边框 + 坐标标注（右上量程 / 左下时间窗 / 右下 0），
-/// 渐变填充 + 平滑曲线 + 末点光晕。环形缓冲、单次 PaintSurface 绘制，每秒一次 Invalidate，
-/// 无逐帧动画、无 LiveCharts 开销，多个实例同开也远低于 1ms/帧。
+/// 渐变填充 + 平滑曲线 + 末点光晕。环形缓冲、单次 PaintSurface 绘制，只在可见且采样推进期间插帧。
 /// 支持双系列（磁盘读写 / 网络收发）；FixedMax &gt; 0 固定量程（百分比类），否则自动量程。
 /// </summary>
 public sealed class ResourceSparkline : UserControl, ISparkSource
 {
     public const int Capacity = 120;
 
-    private readonly SKXamlCanvas _canvas = new() { IgnorePixelScaling = false };
+    private readonly SKXamlCanvas _canvas;
     private readonly float[] _series1 = new float[Capacity];
     private readonly float[] _series2 = new float[Capacity];
     /// <summary>每个采样点的第二系列状态：用于电池充/放电分段换色，历史段保持当时的颜色。</summary>
     private readonly bool[] _series2States = new bool[Capacity];
-    private int _count, _head;
+    private int _count = Capacity, _head;
     private bool _hasSeries2;
 
     private readonly SKPath _path1 = new(), _path2 = new(), _fillPath = new();
@@ -58,7 +57,7 @@ public sealed class ResourceSparkline : UserControl, ISparkSource
     /// <summary>量程标注格式化（默认取整）。</summary>
     public Func<float, string>? AxisLabelFormat { get; set; }
     /// <summary>时间窗秒数（左下标注），默认 = 容量（每秒一点）。</summary>
-    public int WindowSeconds { get; set; } = Capacity;
+    public int WindowSeconds => Capacity * _intervalMs / 1000;
     /// <summary>悬停 tooltip 的系列名（大图用）。</summary>
     public string SeriesLabel { get; set; } = "总计";
     public string Series2Label { get; set; } = "";
@@ -75,27 +74,67 @@ public sealed class ResourceSparkline : UserControl, ISparkSource
 
     public ResourceSparkline()
     {
+        _canvas = new SKXamlCanvas { IgnorePixelScaling = false };
         Content = _canvas;
         _canvas.PaintSurface += OnPaint;
         _canvas.PointerMoved += OnPointerMoved;
         _canvas.PointerExited += OnPointerExited;
         IsTabStop = false;
-        Loaded += (_, _) =>
+        EffectiveViewportChanged += (_, args) =>
         {
-            Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= OnRendering;
-            Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += OnRendering;
+            var rect = args.EffectiveViewport;
+            bool visible = rect.Width > 0 && rect.Height > 0 && rect.Right > 0 && rect.Bottom > 0
+                && rect.X < ActualWidth && rect.Y < ActualHeight;
+            if (_visible == visible) return;
+            _visible = visible;
+            if (visible) RequestFrame();
+            else StopFrames();
         };
-        Unloaded += (_, _) => Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= OnRendering;
+        Loaded += (_, _) => RequestFrame();
+        Unloaded += (_, _) =>
+        {
+            StopFrames();
+            foreach (var gradient in _gradients) gradient.Shader?.Dispose();
+            Array.Clear(_gradients);
+        };
     }
 
-    /// <summary>约 30fps 的重绘节拍：只在曲线有数据且控件在树上时刷新，避免空转。</summary>
+    private bool _visible = true, _rendering;
+    private int _intervalMs = 1000;
+    [ThreadStatic] private static Windows.UI.ViewManagement.UISettings? _settings;
+
+    private void RequestFrame()
+    {
+        if (!_visible || !IsLoaded) return;
+        _canvas?.Invalidate();
+        _intervalMs = Services.ResourceMonitor.MonitorSampleRate.Get();
+        _settings ??= new Windows.UI.ViewManagement.UISettings();
+        if (!_settings.AnimationsEnabled || Environment.TickCount64 - _lastPushMs >= _intervalMs)
+        {
+            StopFrames();
+            return;
+        }
+        if (_rendering) return;
+        _rendering = true;
+        Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += OnRendering;
+    }
+
+    private void StopFrames()
+    {
+        if (!_rendering) return;
+        Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= OnRendering;
+        _rendering = false;
+    }
+
     private void OnRendering(object? sender, object e)
     {
-        if (!IsLoaded || _count < 2) return;
         long now = Environment.TickCount64;
-        if (now - _lastAnimMs < 33) return;
+        // A thumbnail typically advances only 1–2 DIPs per sample.
+        double delay = Math.Clamp(_intervalMs / Math.Max(1, Step * 5), 33, ShowAxes ? 66 : 160);
+        if (now - _lastAnimMs < delay) return;
         _lastAnimMs = now;
-        _canvas.Invalidate();
+        _canvas?.Invalidate();
+        if (now - _lastPushMs >= _intervalMs) StopFrames();
     }
 
     private void OnPointerMoved(object sender, PointerRoutedEventArgs e)
@@ -112,7 +151,7 @@ public sealed class ResourceSparkline : UserControl, ISparkSource
     {
         if (_hoverIndex < 0) return;
         _hoverIndex = -1;
-        _canvas.Invalidate();
+        _canvas?.Invalidate();
     }
 
     /// <summary>追加一个采样点；<paramref name="invalidate"/> = false 时只入缓冲不重绘（暂停显示用）。</summary>
@@ -126,31 +165,13 @@ public sealed class ResourceSparkline : UserControl, ISparkSource
         if (_count < Capacity) _count++;
         _lastPushMs = Environment.TickCount64;
         _frac = 0;
-        if (invalidate) _canvas.Invalidate();
+        if (invalidate) RequestFrame();
+        else StopFrames();
     }
 
     /// <summary>从另一个实例复制历史（性能大图复用概览缓冲，避免双份采样）。</summary>
-    public void CopySeriesFrom(ResourceSparkline source)
-    {
-        Array.Copy(source._series1, _series1, Capacity);
-        Array.Copy(source._series2, _series2, Capacity);
-        Array.Copy(source._series2States, _series2States, Capacity);
-        _count = source._count; _head = source._head; _hasSeries2 = source._hasSeries2;
-        Series2State = source.Series2State;
-        _lastPushMs = source._lastPushMs;
-        _canvas.Invalidate();
-    }
+    public void CopySeriesFrom(ResourceSparkline source) => source.CopyTo(this);
 
-    public void Clear()
-    {
-        _count = 0; _head = 0; _hasSeries2 = false;
-        Array.Clear(_series1); Array.Clear(_series2); Array.Clear(_series2States);
-        _canvas.Invalidate();
-    }
-
-    public void Refresh() => _canvas.Invalidate();
-
-    /// <summary>从任意火花源（概览条 / 另一个大图）复制历史。</summary>
     public void CopySeriesFrom(ISparkSource source) => source.CopyTo(this);
 
     public void CopyTo(ResourceSparkline target) =>
@@ -162,12 +183,22 @@ public sealed class ResourceSparkline : UserControl, ISparkSource
         Array.Copy(s2, _series2, Capacity);
         Array.Copy(states, _series2States, Capacity);
         _count = count; _head = head; _hasSeries2 = has2;
-        // 主性能大图每秒从概览缓冲复制一次；不重置推进时间的话 _frac 会一直停在 1，
-        // 曲线每秒整块跳一格，看起来就是“平滑移动没了”。
+        // 主性能大图每秒从概览缓冲复制一次；不重置推进时间的话 _frac 会一直停
+        // 在 1，曲线每秒整块跳一格，看起来就是“平滑移动没了”。
         _lastPushMs = Environment.TickCount64;
         _frac = 0;
-        _canvas.Invalidate();
+        RequestFrame();
     }
+
+    public void Clear()
+    {
+        StopFrames();
+        _count = Capacity; _head = 0; _hasSeries2 = false;
+        Array.Clear(_series1); Array.Clear(_series2); Array.Clear(_series2States);
+        _canvas?.Invalidate();
+    }
+
+    public void Refresh() => _canvas?.Invalidate();
 
     private float At(float[] data, int index) => data[(_head - _count + index + Capacity * 2) % Capacity];
     private int BufIndex(int index) => (_head - _count + index + Capacity * 2) % Capacity;
@@ -191,7 +222,7 @@ public sealed class ResourceSparkline : UserControl, ISparkSource
         float max = FixedMax > 0 ? FixedMax : NiceMax(Math.Max(MaxOf(_series1), _hasSeries2 ? MaxOf(_series2) : 0));
         if (max <= 0) max = 1;
         float max2 = Series2FixedMax > 0 ? Series2FixedMax : max;
-        _frac = Math.Clamp((Environment.TickCount64 - _lastPushMs) / 1000f, 0, 1);
+        _frac = Math.Clamp((Environment.TickCount64 - _lastPushMs) / (float)_intervalMs, 0, 1);
 
         bool contrast = ThemeColors.IsSystemHighContrast();
         var gridColor = ToSk(ThemeColors.Separator);
@@ -247,7 +278,7 @@ public sealed class ResourceSparkline : UserControl, ISparkSource
 
         var lines = new List<(string Text, SKColor Color)>
         {
-            (string.Format(LocalizationService.L("HwDetail_SecondsAgo", "{0} 秒前"), _count - 1 - _hoverIndex), ToSk(ThemeColors.SecondaryText)),
+            (string.Format(LocalizationService.L("HwDetail_SecondsAgo", "{0} 秒前"), (_count - 1 - _hoverIndex) * _intervalMs / 1000.0), ToSk(ThemeColors.SecondaryText)),
             (SeriesLabel + "  " + fmt(At(_series1, _hoverIndex)), ToSk(SeriesColor)),
         };
         if (_hasSeries2 && Series2Label.Length > 0)
@@ -327,26 +358,11 @@ public sealed class ResourceSparkline : UserControl, ISparkSource
         _fillPath.LineTo(left + plotW, top + plotH);
         _fillPath.LineTo(X(0), top + plotH);
         _fillPath.Close();
-        _fill.Shader = SKShader.CreateLinearGradient(
-            new SKPoint(0, top), new SKPoint(0, top + plotH),
-            [color.WithAlpha(primary ? (byte)56 : (byte)30), color.WithAlpha(0)],
-            SKShaderTileMode.Clamp);
-        canvas.DrawPath(_fillPath, _fill);
-        _fill.Shader?.Dispose();
-        _fill.Shader = null;
+        FillArea(canvas, primary ? 0 : 1, color, top, plotH);
 
         _stroke.Color = color.WithAlpha(primary ? (byte)235 : (byte)190);
         _stroke.StrokeWidth = primary ? 1.6f : 1.3f;
         canvas.DrawPath(path, _stroke);
-
-        if (primary)
-        {
-            float x = X(_count - 1), y = Y(At(data, _count - 1));
-            _dot.Color = color.WithAlpha(46);
-            canvas.DrawCircle(x, y, 5f, _dot);
-            _dot.Color = color;
-            canvas.DrawCircle(x, y, 2.4f, _dot);
-        }
     }
 
     /// <summary>
@@ -397,17 +413,30 @@ public sealed class ResourceSparkline : UserControl, ISparkSource
         _fillPath.LineTo(endX, top + plotH);
         _fillPath.LineTo(X(start), top + plotH);
         _fillPath.Close();
-        _fill.Shader = SKShader.CreateLinearGradient(
-            new SKPoint(0, top), new SKPoint(0, top + plotH),
-            [color.WithAlpha(30), color.WithAlpha(0)],
-            SKShaderTileMode.Clamp);
-        canvas.DrawPath(_fillPath, _fill);
-        _fill.Shader?.Dispose();
-        _fill.Shader = null;
+        FillArea(canvas, state ? 1 : 2, color, top, plotH);
 
         _stroke.Color = color.WithAlpha(190);
         _stroke.StrokeWidth = 1.3f;
         canvas.DrawPath(path, _stroke);
+    }
+
+    // One gradient per series/state, bounded even across theme and size changes.
+    private readonly (SKColor Color, float Top, float Height, SKShader? Shader)[] _gradients = new (SKColor, float, float, SKShader?)[3];
+
+    private void FillArea(SKCanvas canvas, int slot, SKColor color, float top, float height)
+    {
+        ref var item = ref _gradients[slot];
+        if (item.Shader == null || item.Color != color || item.Top != top || item.Height != height)
+        {
+            item.Shader?.Dispose();
+            item = (color, top, height, SKShader.CreateLinearGradient(
+                new SKPoint(0, top), new SKPoint(0, top + height),
+                [color.WithAlpha(slot == 0 ? (byte)56 : (byte)30), color.WithAlpha(0)],
+                SKShaderTileMode.Clamp));
+        }
+        _fill.Shader = item.Shader;
+        canvas.DrawPath(_fillPath, _fill);
+        _fill.Shader = null;
     }
 
     private static SKColor ToSk(Windows.UI.Color c) => new(c.R, c.G, c.B, c.A);

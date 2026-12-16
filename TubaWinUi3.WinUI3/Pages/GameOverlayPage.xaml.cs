@@ -648,8 +648,15 @@ public sealed partial class GameOverlayPage : Page
             HorizontalAlignment = HorizontalAlignment.Left,
             VerticalAlignment = VerticalAlignment.Top,
             Background = new SolidColorBrush(ThemeColors.AccentBlue),
+            // 只让当前选中的组件露出手柄：所有组件同时挂一个 8×8 蓝点，
+            // 后创建的会压在先创建的角落上，点下去改的就是另一个组件。
+            Visibility = Visibility.Collapsed,
         };
         thumb.DragDelta += ResizeThumb_DragDelta;
+        thumb.DragCompleted += (_, _) => SaveConfig();
+        // 直接把所属组件挂在手柄上：之前靠遍历 _widgets 反查，列表顺序一变
+        // 就会把尺寸改到相邻的另一个组件上去（表现为"拖这个，动的是前一个"）。
+        thumb.Tag = widget;
         widget.ResizeThumb = thumb;
         // Add resize thumb to canvas overlay
         Canvas.SetLeft(thumb, widget.X + widget.Width - 4);
@@ -723,8 +730,8 @@ public sealed partial class GameOverlayPage : Page
     private void ResizeThumb_DragDelta(object sender, DragDeltaEventArgs e)
     {
         if (sender is not Thumb thumb) return;
-        var widget = _widgets.FirstOrDefault(w => w.ResizeThumb == thumb);
-        if (widget == null) return;
+        // 手柄自带所属组件引用，不再遍历 _widgets 反查（反查会在顺序变化时改错对象）。
+        if (thumb.Tag is not DesignerWidget widget) return;
 
         widget.Width = Math.Max(30, widget.Width + e.HorizontalChange);
         widget.Height = Math.Max(16, widget.Height + e.VerticalChange);
@@ -742,8 +749,7 @@ public sealed partial class GameOverlayPage : Page
         if (PropW != null) PropW.Value = widget.Width;
         if (PropH != null) PropH.Value = widget.Height;
         _suppressEvents = false;
-
-        SaveConfig();
+        // 拖拽过程中每帧写盘会卡住 UI 线程；改到 DragCompleted 统一保存。
     }
 
     private void Canvas_PointerPressed(object sender, PointerRoutedEventArgs e)
@@ -775,7 +781,11 @@ public sealed partial class GameOverlayPage : Page
         {
             widget.Container!.BorderBrush = (Brush)Application.Current.Resources["AccentFillColorDefaultBrush"];
             if (widget.ResizeThumb != null)
+            {
                 widget.ResizeThumb.Visibility = Visibility.Visible;
+                // 手柄压在全部组件之上，点角落一定命中当前这个组件。
+                Canvas.SetZIndex(widget.ResizeThumb, 1000);
+            }
 
             CardProps.Visibility = Visibility.Visible;
             TxtCompLabel.Text = widget.Label;

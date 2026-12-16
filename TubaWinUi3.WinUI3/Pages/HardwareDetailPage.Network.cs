@@ -38,6 +38,9 @@ public sealed partial class HardwareDetailPage
         restart.Click += async (_, _) =>
         {
             restart.IsEnabled = false;
+            var originalText = restart.Content;
+            // 提权重启需要一点时间，给个明确反馈。
+            restart.Content = LocalizationService.L("Network_AdminPreparing", "正在启动管理员实例…");
             var (ok, detail) = await Task.Run(() =>
             {
                 bool success = App.TryRelaunchElevated(["--taskmgr-details"], out var message);
@@ -46,6 +49,7 @@ public sealed partial class HardwareDetailPage
             if (ok) App.RequestExit();
             else
             {
+                restart.Content = originalText;
                 restart.IsEnabled = true;
                 _netAdminBar.Message = LocalizationService.L("Network_AdminMessage",
                     "当前以普通权限运行，连接列表可用，但上下行速率无法统计。以管理员身份重新启动后即可显示实时速率。")

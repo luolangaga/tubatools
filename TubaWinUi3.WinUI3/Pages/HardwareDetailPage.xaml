@@ -463,7 +463,12 @@
                 </Grid.ColumnDefinitions>
                 <Border Style="{StaticResource SectionCardStyle}" Padding="8">
                     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                        <StackPanel x:Name="PerfRail" Spacing="6" />
+                        <Grid>
+                            <Canvas IsHitTestVisible="False">
+                                <Border x:Name="RailIndicator" CornerRadius="6" BorderThickness="1.5" />
+                            </Canvas>
+                            <StackPanel x:Name="PerfRail" Spacing="6" SizeChanged="PerfRail_SizeChanged" />
+                        </Grid>
                     </ScrollViewer>
                 </Border>
                 <Border x:Name="PerfRailSplitter" Grid.Column="1" Background="Transparent"
@@ -475,7 +480,7 @@
                     <Border Width="1" HorizontalAlignment="Center" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Opacity="0.6" />
                 </Border>
                 <Border Grid.Column="2" Style="{StaticResource SectionCardStyle}" Padding="0">
-                    <ScrollViewer x:Name="PerfScroll" VerticalScrollBarVisibility="Auto" Padding="18,14,14,18" VerticalContentAlignment="Stretch">
+                    <ScrollViewer x:Name="PerfScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" Padding="18,14,14,18" VerticalContentAlignment="Stretch">
                         <Grid x:Name="PerfBody" RowSpacing="10">
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto" />

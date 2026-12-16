@@ -93,6 +93,7 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage, Monitor
         {
             if (!_pageAlive) return;
             RefreshProcessTheme();
+            UpdateRailIndicator(false);
             StopRealtimeMonitor();
             InitRealtimeMonitor();
             if (_lastDetailData is not null)
@@ -115,7 +116,13 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage, Monitor
             AttachSettingsListener();
             // 硬件详情只在真正进入“硬件参数”页时加载：15 路 WMI 会拉起几十个线程和
             // 大量 COM/XAML 原生内存，进程页默认视图不需要它。右侧配置先给轻量摘要。
-            UiGuard.Run("配置摘要", RefreshConfigSummary);
+            // 配置摘要要同步走一批 WMI 查询，放在 Loaded 里会把这部分时间直接算进
+            // 打开窗口的耗时；排到空闲队列，让首帧先画出来。
+            DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (!_pageAlive) return;
+                UiGuard.Run("配置摘要", RefreshConfigSummary);
+            });
             var inTaskManagerWindow = TaskManagerWindow.IsHosting(this);
             // 任务管理器窗口有自己的 48px 标题栏，不能再套工具箱内置窗口的页头/padding 逻辑。
             var inWindow = !inTaskManagerWindow && BuiltinToolWindow.IsInToolWindow(this);

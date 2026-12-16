@@ -146,6 +146,9 @@ public sealed class CoreAnalysisPanel : UserControl
         relaunch.Click += async (_, _) =>
         {
             relaunch.IsEnabled = false;
+            // 提权重启需要一点时间，不换文案的话这段时间看着像“点了没反应”。
+            var original = relaunch.Content;
+            relaunch.Content = "正在启动管理员实例…";
             var (ok, detail) = await Task.Run(() =>
             {
                 bool success = App.TryRelaunchElevated(Array.Empty<string>(), out var d);
@@ -154,6 +157,7 @@ public sealed class CoreAnalysisPanel : UserControl
             if (ok) App.RequestExit();
             else
             {
+                relaunch.Content = original;
                 relaunch.IsEnabled = true;
                 _status.Text = $"提权失败：{detail}";
             }
