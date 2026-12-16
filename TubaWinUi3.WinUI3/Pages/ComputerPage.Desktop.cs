@@ -51,9 +51,10 @@ public sealed partial class ComputerPage
         presenter.IsMaximizable = presenter.IsMinimizable = presenter.IsResizable = false;
         host.AppWindow.SetPresenter(presenter);
         host.AppWindow.IsShownInSwitchers = false;
-        host.SystemBackdrop = new WidgetBackdrop();
         var root = new Grid();
         host.Content = root;
+        host.SystemBackdrop = new WidgetBackdrop();
+        DesktopWidgetHost.InitializeDetail(WinRT.Interop.WindowNative.GetWindowHandle(host));
         host.AppWindow.Closing += (_, args) =>
         {
             if (_closing || App.IsExiting) return;
@@ -84,7 +85,21 @@ public sealed partial class ComputerPage
     private void ReleaseDetailHost()
     {
         if (_shadeParent == null || _detailHost == null) return;
-        _detailHost.AppWindow.Hide();
+        // Hiding immediately freezes the last presented surface. Let XAML publish
+        // the empty root first, or the next widget briefly shows the old content.
+        var host = _detailHost;
+        bool submitted = false;
+        void HideClearedHost(object? sender, object args)
+        {
+            if (host == _detailHost && _openDesktopWidget == null && !submitted)
+            {
+                submitted = true;
+                return;
+            }
+            CompositionTarget.Rendering -= HideClearedHost;
+            if (host == _detailHost && _openDesktopWidget == null) host.AppWindow.Hide();
+        }
+        if (!_closing) CompositionTarget.Rendering += HideClearedHost;
         ((Grid)_detailHost.Content).Children.Remove(Shade);
         _shadeParent.Children.Add(Shade);
         _shadeParent = null;
@@ -121,12 +136,17 @@ public sealed partial class ComputerPage
         try
         {
             var saved = JsonSerializer.Deserialize<string[]>(AppSettings.Get("Computer.Pins") ?? "[]") ?? [];
+            if (StartupTiming.IsEnabled) StartupTiming.Mark($"Widgets: restoring {saved.Length}");
             foreach (var id in saved.Distinct())
             {
                 if (!ComputerLayout.Available().Any(c => c.Id == Kind(id)) &&
                     !BuiltinToolRegistry.Tools.OfType<Services.Plugins.PluginXamlTool>().Any(p => p.Definition.ShowOnDashboard && p.Id == Kind(id))) continue;
                 try { Pin(id); }
-                catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine(ex);
+                    if (StartupTiming.IsEnabled) StartupTiming.Mark($"Widgets: {ex.GetType().Name} {ex.Message}");
+                }
             }
         }
         catch (JsonException) { }
@@ -202,12 +222,14 @@ public sealed partial class ComputerPage
                 ? DesktopWidgetLayout.Place(request, area, OtherBounds(id)) : null;
             var bounds = vacancy ?? DesktopWidgetHost.Fit(request);
             app.MoveAndResize(bounds);
+            bool attached = false;
             WindowsById.Add(id, window);
             window.Closed += (_, _) =>
             {
                 if (Kind(id) is "Folder" or "Locks") Win32DropHelper.Uninstall(hwnd);
                 WindowsById.Remove(id);
-                if (!_closing && !App.IsExiting) SavePins();
+                // A failed attachment must not overwrite the saved pins with a partial restore.
+                if (attached && !_closing && !App.IsExiting) SavePins();
             };
             var page = new ComputerPage(id);
             window.Content = page;
@@ -217,6 +239,7 @@ public sealed partial class ComputerPage
             page.SaveCompactSize();
             AppSettings.Set(key + ".X", bounds.X);
             AppSettings.Set(key + ".Y", bounds.Y);
+            attached = true;
         }
         catch
         {

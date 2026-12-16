@@ -4,8 +4,10 @@
 
 SDK 2.2 起可以额外调用 `IPluginHost.RegisterOpen` 注册可选的「打开」入口：注册后插件页显示绿色「打开」按钮并执行插件代码，不注册的插件继续显示「已安装」。SDK 2.3 起可以通过 `IPluginServices.GetService<IPluginIconService>()` 修改内置工具、侧栏菜单与消息对话框图标（清单需声明 `icons` 能力）。
 
+SDK 2.4 起，在注册工具时设置 `PluginToolDefinition.ShowOnDashboard = true`，用户即可在支持该功能的工具箱中通过「小组件 → 添加小组件」添加快捷卡片。宿主使用工具名称、简介和原有打开操作生成卡片，自定义界面仍在工具页中展示。
+
 ```xml
-<PackageReference Include="TubaWinUi3.PluginSdk" Version="2.3.0" PrivateAssets="all" ExcludeAssets="runtime" />
+<PackageReference Include="TubaWinUi3.PluginSdk" Version="2.4.0" PrivateAssets="all" ExcludeAssets="runtime" />
 ```
 
 - 目标框架：`net10.0`，无 WinUI 依赖，普通 XAML 插件可直接编译。

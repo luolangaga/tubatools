@@ -3,10 +3,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>2.3.0</Version>
+    <Version>2.4.0</Version>
     <AssemblyVersion>2.0.0.0</AssemblyVersion>
     <Description>图吧工具箱插件契约（API v2）</Description>
-    <PackageReleaseNotes>2.3.0：新增可选的 IPluginHost.RegisterOpen 插件「打开」入口（插件页显示绿色「打开」按钮）与 IPluginIconService 图标定制（清单声明 icons 能力）；程序集版本保持 2.0.0.0，旧插件无需重新编译。</PackageReleaseNotes>
+    <PackageReleaseNotes>2.4.0 新增 PluginToolDefinition.ShowOnDashboard。设为 true 可在支持该功能的宿主中提供小组件快捷入口。默认关闭，程序集版本保持 2.0.0.0。</PackageReleaseNotes>
     <PackageTags>TubaWinUi3;SDK;plugin</PackageTags>
     <PackageId>TubaWinUi3.PluginSdk</PackageId>
     <Authors>图吧工具箱</Authors>

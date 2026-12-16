@@ -95,8 +95,29 @@ Tools for a new PC, from first-boot checks and benchmarks to drivers, cleanup an
 | [Getting Started](docs/guide/en/getting-started.md) | System requirements, installation (Releases / Winget / Scoop / Store), building from source |
 | [Architecture](docs/guide/en/architecture.md) | Directory layout, module notes and implementation details |
 | [FAQ](docs/guide/en/faq.md) | UAC, antivirus flags, portable use, log locations and more |
+| [Build a plugin with AI](#build-a-plugin-with-ai) | Two prompts to install the skill and build a plugin |
 | [Plugin Development](docs/development/插件开发文档.md) | Add tools through plugins (API v2); the SDK ships as a NuGet package ([online](https://tubawinui3.cn/dev/plugin)) |
 | [Community & Links](docs/guide/en/community.md) | QQ group, contributors, links and project analytics |
+
+---
+
+## Build a plugin with AI
+
+### 1. Ask AI to install the skill
+
+Send this prompt to Codex, DeepSeek Harness, OpenCode or another coding assistant with access to local files.
+
+```text
+Install the Tuba Toolbox plugin development skill from https://github.com/luolangaga/tuba-plugin-skill
+```
+
+### 2. Ask AI to write your plugin
+
+Replace the example in brackets with your idea and send the full prompt.
+
+```text
+Use tuba-plugin to build a Tuba Toolbox plugin that [lists Steam games installed on the user’s PC and adds a widget to showcase their games]. Ask me a few questions first, then write the code and package it.
+```
 
 ---
 

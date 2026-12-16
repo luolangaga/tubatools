@@ -2,9 +2,18 @@ namespace TubaWinUi3.Services;
 
 internal static class WidgetShortcutIcon
 {
+    // Bound the lock count even when users import thousands of shortcuts.
+    private static readonly Lock[] CacheLocks = Enumerable.Range(0, 32).Select(_ => new Lock()).ToArray();
+
     // Publish completed PNGs only. A reader must never observe a partial encoder
     // output, even when two separate UI threads populate the cache together.
     internal static byte[]? Read(string link, bool rebuild = false)
+    {
+        int slot = StringComparer.OrdinalIgnoreCase.GetHashCode(link) & (CacheLocks.Length - 1);
+        lock (CacheLocks[slot]) return ReadCore(link, rebuild);
+    }
+
+    private static byte[]? ReadCore(string link, bool rebuild)
     {
         var directory = Path.Combine(Path.GetDirectoryName(link)!, "Icons");
         string png = Path.Combine(directory, Path.GetFileName(link) + ".png");

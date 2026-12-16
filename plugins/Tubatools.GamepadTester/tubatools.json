@@ -1,0 +1,10 @@
+{
+  "apiVersion": 2,
+  "assembly": "plugin/Tubatools.GamepadTester.dll",
+  "entryType": "Tubatools.GamepadTester.GamepadTesterPlugin",
+  "name": "手柄测试",
+  "description": "XInput 手柄的按键、摇杆漂移与圆度、扳机行程、震动与回报率测试，并查看其他 HID 手柄的原始数据",
+  "author": "图吧工具箱",
+  "website": "https://github.com/luolangaga/tubawinui3",
+  "icon": "assets/icon.svg"
+}

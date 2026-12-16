@@ -204,6 +204,24 @@ internal sealed class GameMonitorService : IDisposable
         return (hwnd, pid, proc);
     }
 
+    // Widgets pause only for a full monitor, not an ordinary maximized work area.
+    internal static bool IsFullscreenApp()
+    {
+        var hwnd = WinApi.GetForegroundWindow();
+        if (hwnd == 0 || !WinApi.IsWindowVisible(hwnd) || WinApi.IsIconic(hwnd) ||
+            IsShellWindowClass(hwnd) || IsWindowCloaked(hwnd) ||
+            !WinApi.GetWindowRect(hwnd, out var rect)) return false;
+        var monitor = WinApi.MonitorFromWindow(hwnd, WinApi.MONITOR_DEFAULTTONEAREST);
+        var info = new WinApi.MONITORINFO { cbSize = (uint)Marshal.SizeOf<WinApi.MONITORINFO>() };
+        return monitor != 0 && WinApi.GetMonitorInfoW(monitor, ref info) &&
+            CoversScreen(rect, info.rcMonitor, (WinApi.GetWindowStyle(hwnd) & WinApi.WS_CAPTION) != 0);
+    }
+
+    internal static bool CoversScreen(WinApi.RECT window, WinApi.RECT screen, bool caption) =>
+        !caption && screen.Right > screen.Left && screen.Bottom > screen.Top &&
+        window.Left <= screen.Left + 1 && window.Top <= screen.Top + 1 &&
+        window.Right >= screen.Right - 1 && window.Bottom >= screen.Bottom - 1;
+
     /// <summary>
     /// 前台窗口是否接近全屏：≥93% 显示器面积（独占全屏/无边框），或 ≥97% 工作区面积
     /// （任务栏自动隐藏/置顶场景下的无边框窗口）。

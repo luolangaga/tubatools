@@ -115,7 +115,7 @@ public sealed partial class ComputerPage
         if (_expanded != id) return;
         if (_pin != null)
         {
-            _detailHost!.AppWindow.Show(false);
+            DesktopWidgetHost.PositionDetail(DetailHandle, _largeBounds, show: true);
             WatchOutside();
         }
         if (_pin == null) CloseZoom.Focus(FocusState.Programmatic);
@@ -276,7 +276,11 @@ public sealed partial class ComputerPage
         _expanded = null;
         _opening = _closingDetail = false;
         StopZoom();
-        if (_tiles.TryGetValue(id, out var card)) card.Opacity = 1;
+        if (_tiles.TryGetValue(id, out var card))
+        {
+            card.Opacity = 1;
+            if (_pin != null) Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(card).Opacity = 1;
+        }
         _liveDetails = _detailPrimary = _detailBoot = _detailEnergy = null;
         _largeTrace = null;
         _previewSources.Clear();

@@ -13,6 +13,19 @@ public class GameMonitorBackendTests
 {
     // ================= 配置双开关（功能隔离的契约） =================
 
+    [Theory]
+    [InlineData(-1920, 1080, false, true)]
+    [InlineData(-1919, 1079, false, true)]
+    [InlineData(-1920, 1040, false, false)]
+    [InlineData(-1920, 1080, true, false)]
+    [InlineData(0, 1080, false, false)]
+    public void WidgetPauseRequiresFullMonitor(int left, int bottom, bool caption, bool expected)
+    {
+        var screen = new WinApi.RECT { Left = -1920, Right = 0, Bottom = 1080 };
+        var window = new WinApi.RECT { Left = left, Right = left + 1920, Bottom = bottom };
+        Assert.Equal(expected, GameMonitorService.CoversScreen(window, screen, caption));
+    }
+
     [Fact]
     public void BackendConfig_Defaults_KeepInterceptCompatible()
     {

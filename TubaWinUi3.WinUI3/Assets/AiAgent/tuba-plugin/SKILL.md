@@ -5,11 +5,13 @@ description: 为图吧工具箱开发 API v2 插件：从需求、XAML 页面、
 
 # 图吧工具箱插件开发（API v2，陪跑版）
 
-先读同目录 `plugin-api.md`（当前 API v2 契约）。SDK 优先从 nuget.org 的 `TubaWinUi3.PluginSdk` 包获取（当前 2.3.0）；仅当 NuGet 无法访问或宿主 SDK 尚未发布时，才回退引用工作区 `sdk/` 副本（由宿主维护，不要修改）。不要从网上找猜测的旧 SDK 包。API v1 已移除，`RegisterTool` 的旧多参数回调不存在。
+先读同目录 `plugin-api.md`（当前 API v2 契约）。SDK 优先从 nuget.org 的 `TubaWinUi3.PluginSdk` 包获取（本仓库目标版本 2.4.0）；仅当 NuGet 无法访问或宿主 SDK 尚未发布时，才回退引用工作区 `sdk/` 副本（由宿主维护，不要修改）。不要从网上找猜测的旧 SDK 包。API v1 已移除，`RegisterTool` 的旧多参数回调不存在。
 
 工作方式：用户可能完全不懂编程。每一步都先用一句人话说明“要做什么、为什么”，再执行；做完告诉用户“会看到什么”，等反馈，不要一口气丢十条命令。**没有实际构建/安装/验证前，不要声称插件已经可用。**
 
 发布细节以 `plugin-api.md` 的「发布到 NuGet（小白版，统一网页上传）」为准；本技能第 4 节是给用户的陪跑流程。
+
+SDK 2.4.0 支持在 PluginToolDefinition 中设置 `ShowOnDashboard = true` 提供工具快捷卡片。确认宿主和实际编译引用均支持该属性后再使用。2.3.0 不含此属性。自定义列表和交互放在工具页，快捷卡片由宿主绘制。
 
 ## 0. 先问清楚，再动手
 
@@ -135,7 +137,7 @@ public sealed class Entry : ITubaPlugin
     <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
   </PropertyGroup>
   <ItemGroup>
-    <PackageReference Include="TubaWinUi3.PluginSdk" Version="2.3.0" PrivateAssets="all" ExcludeAssets="runtime" />
+    <PackageReference Include="TubaWinUi3.PluginSdk" Version="2.4.0" PrivateAssets="all" ExcludeAssets="runtime" />
     <None Include="tubatools.json" Pack="true" PackagePath="/" />
     <None Include="assets/**/*" Pack="true" PackagePath="%(Identity)" />
     <None Include="$(OutputPath)$(AssemblyName).dll" Pack="true" PackagePath="plugin/" />

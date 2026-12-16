@@ -111,13 +111,33 @@ public sealed partial class ComputerPage
         foreach (var scan in _scans.Values.ToArray()) scan.Cancel();
     }
 
+    // All board and pinned sample loops resume on the same UI dispatcher.
+    private static long _nextScreenCheck;
+    private static bool _fullscreen;
+    private static bool PauseSampling()
+    {
+        long now = Environment.TickCount64;
+        if (now >= _nextScreenCheck)
+        {
+            _fullscreen = Services.ActiveIntercept.Runtime.GameMonitor.GameMonitorService.IsFullscreenApp();
+            _nextScreenCheck = now + 500;
+        }
+        return _fullscreen;
+    }
+
     private async Task SampleAsync(CancellationToken token)
     {
         try
         {
-            var startup = _sessions.Count != 0 ? Task.Run(ReadBootSeconds, token) : Task.FromResult<double?>(null);
+            Task<double?>? startup = null;
             while (!token.IsCancellationRequested)
             {
+                if (PauseSampling())
+                {
+                    await Task.Delay(1500, token);
+                    continue;
+                }
+                if (_sessions.Count != 0) startup ??= Task.Run(ReadBootSeconds, token);
                 // Keep the source and destination on the same sample until the handoff.
                 if (_opening || _closingDetail)
                 {
@@ -126,7 +146,7 @@ public sealed partial class ComputerPage
                 }
                 var uptime = TimeSpan.FromMilliseconds(Environment.TickCount64);
                 _clock = $"{(long)uptime.TotalHours:00}:{uptime.Minutes:00}:{uptime.Seconds:00}";
-                if (startup.IsCompletedSuccessfully && startup.Result is double seconds)
+                if (startup?.IsCompletedSuccessfully == true && startup.Result is double seconds)
                     _boot = $"{Caption("Boot")}   {seconds:0.0} s";
                 UpdateTime();
                 if (_charts.Count == 0 && _sessions.Count == 0 && !_readouts.Keys.Any(k => Kind(k) is "Network" or "Temperature" or "Battery"))
@@ -136,7 +156,7 @@ public sealed partial class ComputerPage
                 }
                 var s = await Task.Run(() => LiteMonitorService.Instance.Read(), token);
                 if (token.IsCancellationRequested) return;
-                if (_opening || _closingDetail) continue;
+                if (_opening || _closingDetail || PauseSampling()) continue;
                 UpdateReadouts(s);
                 double manual = AppSettings.GetDouble("Computer.Watts");
                 if (s.CpuPower >= 0 || s.GpuPower >= 0)

@@ -204,10 +204,28 @@ public sealed partial class ComputerPage
             }
         }
 
+        // Switch both surfaces in the same compositor frame. Waiting for the UI
+        // batch callback can leave a desktop frame blank or double-tinted.
+        var previewVisual = ElementCompositionPreview.GetElementVisual(_tiles[id]);
+        void Handoff(Visual visual, float from, float to)
+        {
+            var animation = compositor.CreateScalarKeyFrameAnimation();
+            animation.Duration = duration;
+            animation.InsertKeyFrame(0, from);
+            animation.InsertKeyFrame(.999f, from, linear);
+            animation.InsertKeyFrame(1, to, linear);
+            visual.StartAnimation("Opacity", animation);
+        }
+
         void Play()
         {
             var batch = _cardBatch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
             foreach (var track in tracks) track();
+            if (_pin != null && finish == 0)
+            {
+                Handoff(previewVisual, 0, 1);
+                Handoff(root, 1, 0);
+            }
             batch.Completed += (_, _) =>
             {
                 if (_cardBatch != batch || _expanded != id) return;
@@ -232,6 +250,13 @@ public sealed partial class ComputerPage
         _resetAnimation = () =>
         {
             _cardBatch = null;
+            if (_pin != null && finish == 0)
+            {
+                previewVisual.StopAnimation("Opacity");
+                previewVisual.Opacity = 1;
+                root.StopAnimation("Opacity");
+                root.Opacity = 0;
+            }
             root.Clip = oldClip;
             foreach (var (visual, opacity) in visuals)
             {
@@ -246,7 +271,8 @@ public sealed partial class ComputerPage
         };
         root.Clip = clip;
         MotionBounds.IsHitTestVisible = false;
-        _tiles[id].Opacity = 0;
+        if (_pin == null) _tiles[id].Opacity = 0;
+        else previewVisual.Opacity = 0;
         Details.Opacity = Scrim.Opacity = CloseZoom.Opacity = EditZoom.Opacity = 1;
         Play();
         MotionBounds.Opacity = 1;

@@ -97,8 +97,29 @@
 | [快速开始](docs/guide/getting-started.md) | 系统要求、安装方式（Releases / Winget / Scoop / Store）、从源码构建 |
 | [架构](docs/guide/architecture.md) | 目录结构、模块说明与实现细节 |
 | [常见问题](docs/guide/faq.md) | UAC、杀毒误报、便携使用、日志位置等 |
+| [用 AI 开发插件](#用-ai-开发插件) | 复制两段提示词，让 AI 安装技能、编写插件 |
 | [插件开发](docs/development/插件开发文档.md) | 通过插件新增工具（API v2），SDK 以 NuGet 包分发（[在线版](https://tubawinui3.cn/dev/plugin)） |
 | [交流与链接](docs/guide/community.md) | QQ 群、贡献者、相关链接、项目数据 |
+
+---
+
+## 用 AI 开发插件
+
+### 1. 让 AI 安装技能
+
+把这段话发给 Codex、DeepSeek Harness、OpenCode 等能操作本地文件的 AI 编程助手。
+
+```text
+帮我安装图吧工具箱插件开发技能 https://github.com/luolangaga/tuba-plugin-skill
+```
+
+### 2. 让 AI 写插件
+
+把【】里的示例换成你的想法，再把整段发给 AI。
+
+```text
+用 tuba-plugin 帮我写个图吧工具箱插件，【能查看用户电脑上的 Steam 游戏，并添加一张卡片展示玩家的游戏】。先问我几个问题，确认需求后写好并打包。
+```
 
 ---
 

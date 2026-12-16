@@ -67,11 +67,11 @@ public sealed partial class ComputerPage
     {
         var text = _readouts[id] = new TextBlock { Tag = "primary", Text = "—", Foreground = Ink(id), FontSize = Kind(id) == "Drives" ? 15 : 21,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis };
-        if (Kind(id) == "Drives") _ = LoadDrivesAsync();
+        if (Kind(id) == "Drives" && !PauseSampling()) _ = LoadDrivesAsync();
         return text;
     }
 
-    private long _lastDriveUpdate;
+    private long _lastDriveUpdate = -60000;
     private async Task LoadDrivesAsync()
     {
         _lastDriveUpdate = Environment.TickCount64;

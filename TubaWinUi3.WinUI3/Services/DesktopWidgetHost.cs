@@ -83,18 +83,73 @@ internal static class DesktopWidgetHost
             noMove | noZOrder | noActivate)) throw new Win32Exception(Marshal.GetLastWin32Error());
     }
 
-    internal static void PositionDetail(nint hwnd, RectInt32 bounds)
+    private delegate nint SubclassProc(nint hwnd, uint message, nuint wParam, nint lParam, nuint id, nuint data);
+    private static readonly SubclassProc DetailProc = OnDetailMessage;
+
+    internal static void InitializeDetail(nint hwnd)
     {
-        const int exStyle = -20, toolWindow = 0x80, noActivate = 0x08000000, noRedirection = 0x00200000;
-        SetWindowLongW(hwnd, exStyle, GetWindowLongW(hwnd, exStyle) | toolWindow | noActivate | noRedirection);
+        if (!SetWindowSubclass(hwnd, DetailProc, 1, 0)) throw new Win32Exception();
+        int disable = 1;
+        DwmSetWindowAttribute(hwnd, 3, ref disable, sizeof(int)); // DWMWA_TRANSITIONS_FORCEDISABLED
+        int none = -2; // DWMWA_COLOR_NONE
+        DwmSetWindowAttribute(hwnd, 34, ref none, sizeof(int)); // DWMWA_BORDER_COLOR
+        DwmSetWindowAttribute(hwnd, 33, ref disable, sizeof(int)); // DWMWCP_DONOTROUND
+        DwmSetWindowAttribute(hwnd, 2, ref disable, sizeof(int)); // DWMNCRP_DISABLED
+        ConfigureAlpha(hwnd);
+    }
+
+    private static void ConfigureAlpha(nint hwnd)
+    {
+        // Enable per-pixel composition without blurring the desktop behind the card.
+        var blur = new BlurBehind { Flags = 3, Enabled = 1, Region = CreateRectRgn(-2, -2, -1, -1) };
+        if (blur.Region == 0) return;
+        try
+        {
+            DwmExtendFrameIntoClientArea(hwnd, new int[4]);
+            DwmEnableBlurBehindWindow(hwnd, ref blur);
+        }
+        finally { DeleteObject(blur.Region); }
+    }
+
+    private static nint OnDetailMessage(nint hwnd, uint message, nuint wParam, nint lParam, nuint id, nuint data)
+    {
+        // A white GDI erase makes the entire destination rectangle visible before XAML paints.
+        if (message == 0x85) return 0; // WM_NCPAINT: no native frame around the transparent host
+        if (message == 0x14 && GetClientRect(hwnd, out var client))
+            return FillRect((nint)wParam, ref client, GetStockObject(4)); // BLACK_BRUSH, zero alpha
+        if (message == 0x31E) ConfigureAlpha(hwnd); // WM_DWMCOMPOSITIONCHANGED
+        if (message == 0x82) RemoveWindowSubclass(hwnd, DetailProc, id);
+        return DefSubclassProc(hwnd, message, wParam, lParam);
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct BlurBehind { public int Flags, Enabled; public nint Region; public int Transition; }
+    [DllImport("comctl32.dll")] private static extern bool SetWindowSubclass(nint hwnd, SubclassProc proc, nuint id, nuint data);
+    [DllImport("comctl32.dll")] private static extern bool RemoveWindowSubclass(nint hwnd, SubclassProc proc, nuint id);
+    [DllImport("comctl32.dll")] private static extern nint DefSubclassProc(nint hwnd, uint msg, nuint w, nint l);
+    [DllImport("user32.dll")] private static extern int FillRect(nint dc, ref Rect rect, nint brush);
+    [DllImport("gdi32.dll")] private static extern nint GetStockObject(int index);
+    [DllImport("gdi32.dll")] private static extern nint CreateRectRgn(int left, int top, int right, int bottom);
+    [DllImport("dwmapi.dll")] private static extern int DwmExtendFrameIntoClientArea(nint hwnd, int[] margins);
+    [DllImport("dwmapi.dll")] private static extern int DwmEnableBlurBehindWindow(nint hwnd, ref BlurBehind blur);
+    [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(nint hwnd, int attr, ref int value, int size);
+
+    internal static void PositionDetail(nint hwnd, RectInt32 bounds, bool show = false)
+    {
         var frame = Frame(hwnd);
         var desktop = Desktop();
         var above = GetWindow(desktop, 3); // GW_HWNDPREV, below ordinary application windows
         if (above == hwnd) above = GetWindow(hwnd, 3);
         if (!SetWindowPos(hwnd, above, bounds.X - frame.X, bounds.Y - frame.Y,
-            bounds.Width + frame.Width, bounds.Height + frame.Height, 0x10 | 0x20))
+            bounds.Width + frame.Width, bounds.Height + frame.Height, show ? 0x10u | 0x40 : 0x10u))
             throw new Win32Exception(Marshal.GetLastWin32Error());
-        Round(hwnd, 0, 0, bounds.Width, bounds.Height);
+        // Clip the WinUI presenter inset once, before showing. Only XAML moves during the animation.
+        if (!show)
+        {
+            var client = Frame(hwnd);
+            var region = CreateRectRgn(client.X, client.Y, client.X + bounds.Width, client.Y + bounds.Height);
+            if (region != 0 && SetWindowRgn(hwnd, region, false) == 0) DeleteObject(region);
+        }
     }
 
     [DllImport("user32.dll")] private static extern nint GetWindow(nint hwnd, uint command);
