@@ -23,7 +23,7 @@ using Path = Microsoft.UI.Xaml.Shapes.Path;
 namespace TubaWinUi3.Pages;
 
 /// <summary>
-/// 原生 WinUI3 网速测试：调用浙大测速节点（speedtest.zju.edu.cn）API，
+/// 原生 WinUI3 网速测试：支持国内自动选点和手动选点，
 /// 支持延迟/抖动、多线程并发下载/上传，圆形仪表 + 实时速率曲线的精美界面。
 /// </summary>
 public sealed partial class SpeedTestPage : Page
@@ -43,7 +43,9 @@ public sealed partial class SpeedTestPage : Page
     private bool _running;
     private double _lastTickSec;
 
-    private SpeedTestNode _node = SpeedTestNodes.Default;
+    private sealed record NodeOption(string Name, SpeedTestNode? Node);
+    private static string ServerName(SpeedTestNode node) => LocalizationService.L("SpeedTest_" + node.Id, node.Name);
+    private static string NodeHeader => LocalizationService.L("SpeedTest_Node", "测速节点");
     private bool _useBytesPerSec;  // false = Mbps（比特），true = MB/s（字节）
     private bool _loadingUi;       // 初始化填充 ComboBox 时屏蔽 SelectionChanged
 
@@ -99,18 +101,23 @@ public sealed partial class SpeedTestPage : Page
 
         // 节点 / 单位下拉框：恢复上次选择
         _loadingUi = true;
-        NodeBox.ItemsSource = SpeedTestNodes.All;
-        NodeBox.DisplayMemberPath = nameof(SpeedTestNode.Name);
+        SpeedHeader.Subtitle = LocalizationService.L("SpeedTest_Subtitle", SpeedHeader.Subtitle);
+        NodeBox.Header = NodeHeader;
+        ToolTipService.SetToolTip(NodeBox, LocalizationService.L("SpeedTest_Tip", "国内自动选点"));
+        var options = SpeedTestNodes.All.Select(n => new NodeOption(ServerName(n), n))
+            .Prepend(new NodeOption(LocalizationService.L("SpeedTest_Auto", "国内自动选点"), null)).ToArray();
+        NodeBox.ItemsSource = options;
+        NodeBox.DisplayMemberPath = nameof(NodeOption.Name);
         UnitBox.ItemsSource = new[] { "Mbps", "MB/s" };
-        _node = SpeedTestNodes.ById(AppSettings.Get("SpeedTest_Node")) ?? SpeedTestNodes.Default;
-        NodeBox.SelectedItem = _node;
+        var saved = SpeedTestNodes.ById(AppSettings.Get("SpeedTest_Node"));
+        NodeBox.SelectedItem = options.First(o => o.Node == saved);
         _useBytesPerSec = AppSettings.GetBool("SpeedTest_UnitBytes");
         UnitBox.SelectedIndex = _useBytesPerSec ? 1 : 0;
         _loadingUi = false;
 
         // 按所选节点重建引擎（同时规避 Unloaded 时已 Dispose 的实例被复用）
         _engine.Dispose();
-        _engine = new SpeedTestEngine(_node);
+        _engine = new SpeedTestEngine(saved);
 
         SetChipsIdle();
         SetButtonReady();
@@ -150,9 +157,10 @@ public sealed partial class SpeedTestPage : Page
 
     private void NodeBox_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (_loadingUi || NodeBox.SelectedItem is not SpeedTestNode node) return;
-        _node = node;
-        AppSettings.Set("SpeedTest_Node", node.Id);
+        if (_loadingUi || NodeBox.SelectedItem is not NodeOption option) return;
+        NodeBox.Header = NodeHeader;
+        var node = option.Node;
+        AppSettings.Set("SpeedTest_Node", node?.Id ?? "auto");
 
         // 重建引擎以切换节点；测速进行中下拉框已禁用，这里只会出现在空闲态
         _engine.Dispose();
@@ -413,13 +421,24 @@ public sealed partial class SpeedTestPage : Page
         {
             // 1) 本机 IP
             StatusText.Text = "正在连接测速节点…";
+            if (NodeBox.SelectedItem is NodeOption { Node: null })
+            {
+                NodeBox.Header = NodeHeader;
+                var selected = await SpeedTestNodes.SelectDomesticAsync(ct);
+                ct.ThrowIfCancellationRequested();
+                _engine.Dispose();
+                _engine = new SpeedTestEngine(selected);
+                NodeBox.Header = $"{NodeHeader} · {ServerName(selected)}";
+            }
             try
             {
                 IpText.Text = "本机 IP：…";
-                var ip = await _engine.GetPublicIpAsync(ct);
+                using var ipTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                ipTimeout.CancelAfter(TimeSpan.FromSeconds(2));
+                var ip = await _engine.GetPublicIpAsync(ipTimeout.Token);
                 IpText.Text = "本机 IP：" + ip;
             }
-            catch (OperationCanceledException) { throw; }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch { IpText.Text = "本机 IP：--"; }
 
             // 2) 延迟 / 抖动

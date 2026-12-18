@@ -63,7 +63,7 @@ public sealed partial class ComputerPage
     {
         if (!IsLoaded || !_tiles.TryGetValue(id, out var tile) ||
             tile.Background is not ImageBrush { ImageSource: WriteableBitmap bitmap, RelativeTransform: MatrixTransform transform }) return;
-        double x, y, width, height, aw, ah;
+        double x, y, width, height, aw, ah, tileScale = 1;
         if (_pin != null)
         {
             var rect = desktop ?? _smallBounds ?? DesktopWidgetHost.Bounds(WidgetHandle);
@@ -79,10 +79,13 @@ public sealed partial class ComputerPage
             x = pos.X; y = pos.Y;
             width = tile.ActualWidth; height = tile.ActualHeight;
             aw = ComputerPanel.ActualWidth; ah = ComputerPanel.ActualHeight;
+            tileScale = CardZoom;
         }
         if (width <= 0 || height <= 0 || aw <= 0 || ah <= 0) return;
         double fill = Math.Max(aw / bitmap.PixelWidth, ah / bitmap.PixelHeight);
         double w = bitmap.PixelWidth * fill, h = bitmap.PixelHeight * fill;
-        transform.Matrix = new Matrix(w / width, 0, 0, h / height, ((aw - w) / 2 - x) / width, ((ah - h) / 2 - y) / height);
+        double inv = 1 / tileScale;
+        transform.Matrix = new Matrix(w * inv / width, 0, 0, h * inv / height,
+            (((aw - w) / 2 - x) * inv) / width, (((ah - h) / 2 - y) * inv) / height);
     }
 }

@@ -345,7 +345,7 @@ public sealed class GameOverlayAutoService
     // ═══════════ 配置解析 ═══════════
 
     /// <summary>解析 GameOverlay_Layout JSON → 覆盖层组件（字段与 GameOverlayPage.SerializeLayout 一致）。</summary>
-    private static List<Pages.GameOverlayWindow.WidgetInstance> ParseLayout(string json)
+    internal static List<Pages.GameOverlayWindow.WidgetInstance> ParseLayout(string json)
     {
         var list = new List<Pages.GameOverlayWindow.WidgetInstance>();
         if (string.IsNullOrEmpty(json)) return list;
@@ -379,7 +379,9 @@ public sealed class GameOverlayAutoService
                         ColorArgb = item.TryGetProperty("color", out var cl) && cl.TryGetUInt32(out var cc) ? cc : 0xFF00A0FF,
                         TextColorArgb = item.TryGetProperty("tcolor", out var tc) && tc.TryGetUInt32(out var tcv) ? tcv : 0xFFFFFFFFu,
                         IsChart = type is Pages.OverlayWidgetType.FpsChart
-                            or Pages.OverlayWidgetType.CpuTempChart,
+                            or Pages.OverlayWidgetType.CpuTempChart
+                            or Pages.OverlayWidgetType.FpsLow1Chart or Pages.OverlayWidgetType.FpsLow01Chart
+                            or Pages.OverlayWidgetType.FpsTimeChart or Pages.OverlayWidgetType.FpsRenderLatencyChart,
                     });
                 }
                 catch

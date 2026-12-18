@@ -5,9 +5,56 @@ namespace TubaWinUi3.Tests;
 
 public class ComputerLayoutTests
 {
+    [Fact]
+    public void ResourceDetailsOpenTaskManagerIncludingPinnedCopies()
+    {
+        foreach (var kind in new[] { "Cpu", "Gpu", "Memory", "Disk", "Network", "Temperature", "Battery" })
+        {
+            Assert.True(ComputerLayout.OpensTaskManager(kind));
+            Assert.True(ComputerLayout.OpensTaskManager($"{kind}~{Guid.NewGuid():N}"));
+        }
+        foreach (var kind in new[] { "Folder", "GameMonitor", "Drives", "Time", "Locks", "plugin:example" })
+            Assert.False(ComputerLayout.OpensTaskManager(kind));
+    }
+
+    [Fact]
+    public void FolderBatchKeepsDropOrderAndMakesRoomBeforeArrivals()
+    {
+        string[] previous = ["t:still-loading", "f:old.lnk"];
+        var next = ComputerLayout.PrependFolderItems(previous, ["f:A.lnk", "f:B.url", "f:C.lnk"]);
+        Assert.Equal(["f:A.lnk", "f:B.url", "f:C.lnk", "t:still-loading", "f:old.lnk"], next);
+        Assert.Equal(3, ComputerLayout.FolderInsertCount(previous, next));
+        Assert.Equal(0, ComputerLayout.FolderInsertCount(previous, previous.Reverse().ToArray()));
+        Assert.Equal(0, ComputerLayout.FolderInsertCount(previous, previous.Append("f:last.lnk").ToArray()));
+        Assert.Equal(3, ComputerLayout.FolderInsertCount(Array.Empty<string>(), next.Take(3).ToArray()));
+        Assert.Equal(TimeSpan.Zero, ComputerLayout.FolderArrivalDelay(0, false));
+        var first = ComputerLayout.FolderArrivalDelay(0, true);
+        Assert.Equal(TimeSpan.FromMilliseconds(ComputerLayout.FolderMoveMs), first);
+        Assert.Equal(first + TimeSpan.FromMilliseconds(200), ComputerLayout.FolderArrivalDelay(2, true));
+    }
+
+    [Fact]
+    public void GameMonitorIsOptionalAndSharesOverlayChartDefinitions()
+    {
+        var template = Assert.Single(ComputerLayout.Available(), item => item.Id == "GameMonitor");
+        Assert.Equal((2, 2), (template.W, template.H));
+        Assert.DoesNotContain(ComputerLayout.Default(), item => item.Id == template.Id);
+        var types = Enum.GetValues<Pages.OverlayWidgetType>();
+        var layout = System.Text.Json.JsonSerializer.Serialize(types.Select(type =>
+            new { type = (int)type, x = 10.5, y = 4, w = 200, h = 80, fs = 12 }));
+        var widgets = GameOverlayAutoService.ParseLayout(layout);
+        Assert.Equal(types.Length, widgets.Count);
+        foreach (var widget in widgets)
+        {
+            Assert.Equal(10, widget.X);
+            Assert.Equal(widget.Type.ToString().EndsWith("Chart", StringComparison.Ordinal), widget.IsChart);
+        }
+    }
+
     [Theory]
     [InlineData("Folder")]
     [InlineData("Cpu")]
+    [InlineData("GameMonitor")]
     [InlineData("Session")]
     [InlineData("plugin.tools~example")]
     public void CopiesHaveStableIndependentLayoutKeys(string type)
@@ -65,6 +112,46 @@ public class ComputerLayoutTests
         Assert.Equal(tall, Assert.Single(ComputerLayout.Arrange([tall],4)));
         var result = ComputerLayout.Drop([tall, new("Cpu", 0, 0)], tall with { Y = 0 },4);
         Assert.Equal(512, result.Single(c => c.Id == "Cpu").Y);
+    }
+
+    [Theory]
+    [InlineData(1000, 10, 1.0, 4)]
+    [InlineData(1000, 10, 0.7, 6)]
+    [InlineData(1280, 10, 1.3, 3)]
+    [InlineData(2200, 10, 0.5, 8)]
+    [InlineData(2200, 10, 2.0, 2)]
+    [InlineData(500, 10, 1.0, 2)]
+    [InlineData(300, 10, 1.0, 1)]
+    public void CardScalePicksColumnsThatFitTheScaledGrid(double width, double gap, double scale, int columns)
+    {
+        Assert.Equal(columns, ComputerLayout.Columns(width, gap, scale));
+    }
+
+    [Theory]
+    [InlineData(2200, 10, 0.5)]
+    [InlineData(2200, 10, 0.8)]
+    [InlineData(2200, 10, 1.0)]
+    [InlineData(2200, 10, 1.3)]
+    [InlineData(2200, 10, 2.0)]
+    [InlineData(600, 10, 0.8)]
+    public void ScaledColumnUnitFillsTheBoardWithoutHorizontalMargins(double width, double gap, double scale)
+    {
+        int columns = ComputerLayout.Columns(width, gap, scale);
+        double unit = ComputerLayout.ColumnUnit(width, gap, columns, scale);
+        Assert.InRange(scale, 0.5, 2.0);
+        Assert.Equal(width, (columns * unit - gap) * scale, precision: 6);
+    }
+
+    [Fact]
+    public void ProjectionPacksThreeColumnsCompactly()
+    {
+        var projected = ComputerLayout.Project(ComputerLayout.Default(), 3);
+        Assert.Equal(new ComputerTile("Model", 0, 0, 2, 2), projected.Single(t => t.Id == "Model"));
+        Assert.Equal(new ComputerTile("Cpu", 2, 0), projected.Single(t => t.Id == "Cpu"));
+        Assert.Equal(new ComputerTile("Gpu", 2, 1), projected.Single(t => t.Id == "Gpu"));
+        Assert.Equal(new ComputerTile("Memory", 0, 2), projected.Single(t => t.Id == "Memory"));
+        Assert.All(projected, t => Assert.InRange(t.X + t.W, 1, 3));
+        Assert.All(projected, t => Assert.Single(projected, t.Intersects));
     }
 
     [Fact]

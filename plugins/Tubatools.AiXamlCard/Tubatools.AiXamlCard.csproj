@@ -31,7 +31,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\TubaWinUi3.PluginSdk\TubaWinUi3.PluginSdk.csproj" Private="false" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.4" ExcludeAssets="runtime;native" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.5" ExcludeAssets="runtime;native" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
     <!-- 仅编译期引用宿主，运行时由工具箱提供；用来定位 AI 助手页并把卡片挂进消息流。 -->
     <Reference Include="TubaWinUi3">

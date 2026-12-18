@@ -3,10 +3,10 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>2.4.0</Version>
+    <Version>2.5.0</Version>
     <AssemblyVersion>2.0.0.0</AssemblyVersion>
     <Description>图吧工具箱插件契约（API v2）</Description>
-    <PackageReleaseNotes>2.4.0 新增 PluginToolDefinition.ShowOnDashboard。设为 true 可在支持该功能的宿主中提供小组件快捷入口。默认关闭，程序集版本保持 2.0.0.0。</PackageReleaseNotes>
+    <PackageReleaseNotes>2.5.0 新增 RegisterWidget，支持直接嵌入 WinUI 控件和 XAML、自定义交互、暂停恢复与右键菜单。</PackageReleaseNotes>
     <PackageTags>TubaWinUi3;SDK;plugin</PackageTags>
     <PackageId>TubaWinUi3.PluginSdk</PackageId>
     <Authors>图吧工具箱</Authors>

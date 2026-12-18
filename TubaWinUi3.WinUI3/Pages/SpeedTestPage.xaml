@@ -19,10 +19,10 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <controls:ToolPageHeader ToolId="speed-test"
+        <controls:ToolPageHeader x:Name="SpeedHeader" ToolId="speed-test"
             Grid.Row="0"
             Title="网速测试"
-            Subtitle="多线程并发测速 · 浙大 / Ookla / Cloudflare 多测速节点 · 速率单位可切换"
+            Subtitle="多线程并发测速 · 教育网 / Ookla / Cloudflare · 速率单位可切换"
             Glyph="&#xE86F;" />
 
         <!-- 正文 -->
@@ -52,7 +52,6 @@
                             <StackPanel>
 
                                 <ComboBox Header="测速节点" HorizontalAlignment="Stretch" x:Name="NodeBox" MinWidth="200" FontSize="14"
-                                          ToolTipService.ToolTip="浙江大学：境内教育网节点，低延迟稳定；苏州移动 / 上海电信 / 新加坡 Singtel：Ookla 测速点（多线路对照）；Cloudflare：境外节点，测国际出口带宽"
                                           SelectionChanged="NodeBox_SelectionChanged" />
                             </StackPanel>
                             <StackPanel Grid.Column="1">

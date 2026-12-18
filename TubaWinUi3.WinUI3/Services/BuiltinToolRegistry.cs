@@ -101,6 +101,7 @@ public static class BuiltinToolRegistry
         Register(new AiAssistantTool());
         Register(new DriverStoreTool());
         Register(new WindowManagerTool());
+        Register(new TaskManagerTool());
     }
 
     public static IReadOnlyList<string> GetCategories()

@@ -7,12 +7,13 @@ using System.Text.Json;
 using System.Xml.Linq;
 using TubaWinUi3.Services;
 using Windows.Foundation;
+using GameMonitor = TubaWinUi3.Services.ActiveIntercept.Runtime.GameMonitor.GameMonitorService;
 
 namespace TubaWinUi3.Pages;
 
 public sealed partial class ComputerPage
 {
-    private sealed record Trace(TextBlock Value, Polyline Line, Polygon Area, Queue<double> Samples);
+    private sealed record Trace(TextBlock Value, Polyline Line, Polygon Area, Queue<double> Samples, TextBlock? Secondary = null);
     private readonly Dictionary<string, Trace> _charts = [];
     private readonly Dictionary<string, (TextBlock Clock, TextBlock Boot, TextBlock Energy)> _sessions = [];
     private string _clock = "—", _boot = "—", _energy = "—";
@@ -23,12 +24,24 @@ public sealed partial class ComputerPage
     private Grid Chart(string id)
     {
         var grid = new Grid();
-        var value = new TextBlock { Tag = "primary", HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Foreground = Ink(id), Text = "—", FontSize = 32, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
-        var line = new Polyline { Stroke = Ink(id), StrokeThickness = 2.5, StrokeLineJoin = PenLineJoin.Round,
+        var value = new TextBlock { Tag = "primary", HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top, Foreground = Ink(id), Text = "—", FontSize = 29, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+        var line = new Polyline { Stroke = Ink(id), StrokeThickness = 2, StrokeLineJoin = PenLineJoin.Round,
             Margin = new(0,43,0,3), Stretch = Stretch.None };
-        var area = new Polygon { Fill = line.Stroke, Opacity = .13, Margin = line.Margin, Stretch = Stretch.None };
-        var trace = _charts[id] = new(value, line, area, new());
+        var area = new Polygon { Fill = AreaGradient(Ink(id).Color), Opacity = .25, Margin = line.Margin, Stretch = Stretch.None };
+        var secondary = new TextBlock { FontSize = 12, Opacity = .78, TextTrimming = TextTrimming.CharacterEllipsis,
+            HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new(79, 13, 2, 0) };
+        var trace = _charts[id] = new(value, line, area, new(), secondary);
+        var guides = new Grid { Margin = line.Margin };
+        for (int i = 0; i < 3; i++)
+        {
+            guides.RowDefinitions.Add(new());
+            var rule = new Border { Background = Ink(id), Opacity = .12, Height = 1, VerticalAlignment = VerticalAlignment.Top };
+            Grid.SetRow(rule, i);
+            guides.Children.Add(rule);
+        }
+        grid.Children.Add(guides);
         grid.Children.Add(area);
+        grid.Children.Add(secondary);
         grid.Children.Add(value);
         grid.Children.Add(line);
         grid.SizeChanged += (_, _) => Plot(trace, grid);
@@ -38,15 +51,17 @@ public sealed partial class ComputerPage
     private static void Plot(Trace trace, Grid grid)
     {
         var points = new PointCollection();
+        // The lane is the area left after the value label reserved by the line margin.
+        double lane = Math.Max(0, grid.ActualHeight - trace.Line.Margin.Top - trace.Line.Margin.Bottom);
         int i = 60 - trace.Samples.Count;
         foreach (double n in trace.Samples)
             points.Add(new Point(2 + i++ * Math.Max(0, grid.ActualWidth - 4) / 59,
-                2 + (1 - n / 100) * Math.Max(0, grid.ActualHeight - 50)));
+                2 + (1 - n / 100) * Math.Max(0, lane - 4)));
         trace.Line.Points = points;
         var area = new PointCollection();
         if (points.Count > 1)
         {
-            double bottom = Math.Max(2, grid.ActualHeight - 48);
+            double bottom = Math.Max(2, lane - 2);
             area.Add(new Point(points[0].X, bottom));
             foreach (var point in points) area.Add(point);
             area.Add(new Point(points[points.Count - 1].X, bottom));
@@ -56,15 +71,16 @@ public sealed partial class ComputerPage
 
     private StackPanel SessionInfo(string id)
     {
-        var panel = new StackPanel { Spacing = 10 };
+        var panel = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center };
         var clock = new TextBlock() { Tag = "primary", HorizontalAlignment = HorizontalAlignment.Left, Foreground = Ink(id), FontSize = 28, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
-        var boot = new TextBlock() { Tag = "boot", Text = Caption("Boot") + "   —", FontSize = 12 };
-        var energy = new TextBlock() { Tag = "energy", Text = Caption("Energy") + "   —", FontSize = 12 };
+        var boot = new TextBlock() { Tag = "boot", Text = "—", FontSize = 12 };
+        var energy = new TextBlock() { Tag = "energy", Text = "—", FontSize = 12 };
         _sessions[id] = (clock, boot, energy);
         ToolTipService.SetToolTip(energy, Caption("Estimate"));
         panel.Children.Add(clock);
-        panel.Children.Add(boot);
-        panel.Children.Add(energy);
+        panel.Children.Add(new Border { Height = 1, Background = Ink(id), Opacity = .18, Margin = new(0, 1, 0, 2) });
+        panel.Children.Add(StatRow(Caption("Boot"), boot));
+        panel.Children.Add(StatRow(Caption("Energy"), energy));
         return panel;
     }
 
@@ -89,8 +105,16 @@ public sealed partial class ComputerPage
 
     private void StartBoard()
     {
-        if (!IsLoaded || _boardHidden) return;
-        if (_charts.Count == 0 && _sessions.Count == 0 && _readouts.Count == 0) StopSampling();
+        if (!IsLoaded) return;
+        WatchCoverage();
+        ApplyCoverage(_cover);
+        if (PauseSampling()) return;
+        StartSampling();
+    }
+
+    private void StartSampling()
+    {
+        if (_charts.Count == 0 && _sessions.Count == 0 && _readouts.Count == 0 && _gameCards.Count == 0) StopSampling();
         else if (_sampling == null)
         {
             _sampling = new();
@@ -111,33 +135,67 @@ public sealed partial class ComputerPage
         foreach (var scan in _scans.Values.ToArray()) scan.Cancel();
     }
 
-    // All board and pinned sample loops resume on the same UI dispatcher.
-    private static long _nextScreenCheck;
-    private static bool _fullscreen;
-    private static bool PauseSampling()
+    // One UI timer for all windows, including plugin-only pages without sensors.
+    private static readonly HashSet<ComputerPage> WatchedPages = [];
+    private static DispatcherTimer? _coverageTimer;
+    private static GameMonitor.WidgetCover _cover;
+    private bool _covered;
+    private Task<double?>? _bootReading;
+
+    private void WatchCoverage()
     {
-        long now = Environment.TickCount64;
-        if (now >= _nextScreenCheck)
+        if (!WatchedPages.Add(this) || _coverageTimer != null) return;
+        _cover = GameMonitor.GetWidgetCover();
+        _coverageTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+        _coverageTimer.Tick += CheckCoverage;
+        _coverageTimer.Start();
+    }
+
+    private void StopWatchingCoverage()
+    {
+        WatchedPages.Remove(this);
+        if (WatchedPages.Count != 0 || _coverageTimer == null) return;
+        _coverageTimer.Stop();
+        _coverageTimer.Tick -= CheckCoverage;
+        _coverageTimer = null;
+        _cover = default;
+    }
+
+    private static void CheckCoverage(object? sender, object e)
+    {
+        _cover = GameMonitor.GetWidgetCover();
+        foreach (var page in WatchedPages.ToArray())
         {
-            _fullscreen = Services.ActiveIntercept.Runtime.GameMonitor.GameMonitorService.IsFullscreenApp();
-            _nextScreenCheck = now + 500;
+            if (!page.IsLoaded) continue;
+            bool paused = page.PauseSampling();
+            page.ApplyCoverage(_cover);
+            if (paused && !page.PauseSampling()) page.StartSampling();
         }
-        return _fullscreen;
+    }
+
+    private bool PauseSampling() => _boardHidden || _covered;
+
+    private void ApplyCoverage(GameMonitor.WidgetCover cover)
+    {
+        var window = _pin == null ? App.MainWindow : WindowsById.GetValueOrDefault(_pin);
+        bool hidden = window != null && cover.Hides(WinRT.Interop.WindowNative.GetWindowHandle(window));
+        if (_covered != hidden)
+        {
+            _covered = hidden;
+            if (hidden) StopSampling();
+        }
+        UpdateWidgetActivity();
     }
 
     private async Task SampleAsync(CancellationToken token)
     {
+        GameOverlayWindow.CardRenderer? renderer = null;
         try
         {
-            Task<double?>? startup = null;
             while (!token.IsCancellationRequested)
             {
-                if (PauseSampling())
-                {
-                    await Task.Delay(1500, token);
-                    continue;
-                }
-                if (_sessions.Count != 0) startup ??= Task.Run(ReadBootSeconds, token);
+                if (PauseSampling()) return;
+                if (_sessions.Count != 0) _bootReading ??= Task.Run(ReadBootSeconds);
                 // Keep the source and destination on the same sample until the handoff.
                 if (_opening || _closingDetail)
                 {
@@ -146,17 +204,34 @@ public sealed partial class ComputerPage
                 }
                 var uptime = TimeSpan.FromMilliseconds(Environment.TickCount64);
                 _clock = $"{(long)uptime.TotalHours:00}:{uptime.Minutes:00}:{uptime.Seconds:00}";
-                if (startup?.IsCompletedSuccessfully == true && startup.Result is double seconds)
-                    _boot = $"{Caption("Boot")}   {seconds:0.0} s";
+                if (_bootReading?.IsCompletedSuccessfully == true && _bootReading.Result is double seconds)
+                    _boot = $"{seconds:0.0} s";
                 UpdateTime();
-                if (_charts.Count == 0 && _sessions.Count == 0 && !_readouts.Keys.Any(k => Kind(k) is "Network" or "Temperature" or "Battery"))
+                if (_gameCards.Count != 0)
+                {
+                    renderer ??= new();
+                    renderer.ReadSettings();
+                    if (renderer.Empty || renderer.NeedsFirstFrame)
+                    {
+                        await UpdateGameFrameAsync(renderer, null, token);
+                        if (token.IsCancellationRequested || PauseSampling()) return;
+                    }
+                }
+                bool sample = _charts.Count != 0 || _sessions.Count != 0 || renderer?.NeedsSample == true ||
+                    _readouts.Keys.Any(k => Kind(k) is "Network" or "Temperature" or "Battery");
+                var s = sample ? await Task.Run(() => LiteMonitorService.Instance.Read(renderer?.NeedsFps == true), token) : null;
+                if (token.IsCancellationRequested) return;
+                if (_opening || _closingDetail || PauseSampling()) continue;
+                if (renderer is { NeedsSample: true } && s != null)
+                {
+                    await UpdateGameFrameAsync(renderer, s, token);
+                    if (token.IsCancellationRequested || PauseSampling()) return;
+                }
+                if (s == null)
                 {
                     await Task.Delay(1000, token);
                     continue;
                 }
-                var s = await Task.Run(() => LiteMonitorService.Instance.Read(), token);
-                if (token.IsCancellationRequested) return;
-                if (_opening || _closingDetail || PauseSampling()) continue;
                 UpdateReadouts(s);
                 double manual = AppSettings.GetDouble("Computer.Watts");
                 if (s.CpuPower >= 0 || s.GpuPower >= 0)
@@ -167,9 +242,9 @@ public sealed partial class ComputerPage
                 if (_readings > 0 || manual > 0)
                 {
                     var wh = (manual > 0 ? manual : _watts / _readings) * uptime.TotalHours;
-                    _energy = Caption("Energy") + (wh >= 1000 ? $"   ≈ {wh / 1000:0.00} kWh" : $"   ≈ {wh:0.0} Wh");
+                    _energy = wh >= 1000 ? $"≈ {wh / 1000:0.00} kWh" : $"≈ {wh:0.0} Wh";
                 }
-                else _energy = Caption("Energy") + "   —";
+                else _energy = "—";
                 foreach (var session in _sessions.Values)
                 {
                     session.Clock.Text = _clock;
@@ -183,6 +258,15 @@ public sealed partial class ComputerPage
                         "Cpu" => s.CpuLoad, "Gpu" => s.GpuLoad, "Memory" => s.MemLoad,
                         _ => s.DiskPerf.Select(d => d.ActivityPercent).DefaultIfEmpty(-1).Max()
                     };
+                    if (trace.Secondary is { } info)
+                        info.Text = Kind(id) switch
+                        {
+                            "Cpu" => s.CpuTemp >= 0 ? Metric(s.CpuTemp, "°C") : Metric(s.CpuClock / 1000, "GHz"),
+                            "Gpu" => s.GpuTemp >= 0 ? Metric(s.GpuTemp, "°C") : Metric(s.GpuVramUsedGB, "GB"),
+                            "Memory" => Metric(s.MemUsedGB, "GB"),
+                            _ => Metric(s.DiskReadMBs >= 0 || s.DiskWriteMBs >= 0
+                                ? Math.Max(0, s.DiskReadMBs) + Math.Max(0, s.DiskWriteMBs) : -1, "MB/s")
+                        };
                     bool valid = n >= 0 && double.IsFinite(n);
                     n = Math.Min(100, n);
                     trace.Value.Text = valid ? $"{n:0}%" : "—";
@@ -197,5 +281,6 @@ public sealed partial class ComputerPage
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) { if (!token.IsCancellationRequested) ShowStatus(Caption("LoadFailed"), ex.Message, InfoBarSeverity.Warning); }
+        finally { renderer?.Dispose(); }
     }
 }

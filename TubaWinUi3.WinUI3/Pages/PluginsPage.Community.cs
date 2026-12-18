@@ -11,7 +11,7 @@ using Windows.UI;
 namespace TubaWinUi3.Pages;
 
 /// <summary>
-/// 插件页的「社区工具」标签：社区仓库里的第三方工具（GitCode 镜像优先，GitHub 回退）。
+/// 插件页的「社区工具」标签：社区仓库里的第三方工具（默认 GitHub）。
 /// 列表沿用「发现」页的 Store 行版式（图标 + 标题/元信息/描述 + 右侧动作），
 /// 安装走全局下载队列，进度直接回写卡片上的状态药丸与主按钮。
 /// </summary>
@@ -689,9 +689,7 @@ public sealed partial class PluginsPage
     {
         if (!_sourceReady || CommunitySourceSelector.SelectedIndex < 0) return;
 
-        var source = CommunitySourceSelector.SelectedIndex == 1
-            ? CommunityDataSource.GitHub
-            : CommunityDataSource.GitCode;
+        var source = CommunityToolService.Sources[CommunitySourceSelector.SelectedIndex];
         if (source == CommunityToolService.CurrentSource) return;
 
         CommunityToolService.CurrentSource = source;
@@ -704,8 +702,8 @@ public sealed partial class PluginsPage
     {
         if (CommunitySourceSelector is null) return;
         _sourceReady = false;
-        CommunitySourceSelector.SelectedIndex =
-            CommunityToolService.CurrentSource == CommunityDataSource.GitHub ? 1 : 0;
+        CommunitySourceSelector.ItemsSource ??= CommunityToolService.Sources.Select(CommunityToolService.SourceName).ToArray();
+        CommunitySourceSelector.SelectedItem = CommunityToolService.CurrentSourceName;
         _sourceReady = true;
     }
 

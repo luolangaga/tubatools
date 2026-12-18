@@ -89,6 +89,9 @@ internal static class DesktopWidgetHost
     internal static void InitializeDetail(nint hwnd)
     {
         if (!SetWindowSubclass(hwnd, DetailProc, 1, 0)) throw new Win32Exception();
+        // Pointer activation can originate in the XAML island, bypassing WM_MOUSEACTIVATE.
+        const int extendedStyle = -20, noActivate = 0x08000000;
+        SetWindowLongW(hwnd, extendedStyle, GetWindowLongW(hwnd, extendedStyle) | noActivate);
         int disable = 1;
         DwmSetWindowAttribute(hwnd, 3, ref disable, sizeof(int)); // DWMWA_TRANSITIONS_FORCEDISABLED
         int none = -2; // DWMWA_COLOR_NONE
@@ -114,6 +117,9 @@ internal static class DesktopWidgetHost
     private static nint OnDetailMessage(nint hwnd, uint message, nuint wParam, nint lParam, nuint id, nuint data)
     {
         // A white GDI erase makes the entire destination rectangle visible before XAML paints.
+        // Keep mouse interaction in the desktop layer. Activating this top-level
+        // host on an inner click lets Explorer cover it before the reverse animation.
+        if (message == 0x21) return 3; // WM_MOUSEACTIVATE / MA_NOACTIVATE, still deliver the click
         if (message == 0x85) return 0; // WM_NCPAINT: no native frame around the transparent host
         if (message == 0x14 && GetClientRect(hwnd, out var client))
             return FillRect((nint)wParam, ref client, GetStockObject(4)); // BLACK_BRUSH, zero alpha
@@ -133,6 +139,19 @@ internal static class DesktopWidgetHost
     [DllImport("dwmapi.dll")] private static extern int DwmExtendFrameIntoClientArea(nint hwnd, int[] margins);
     [DllImport("dwmapi.dll")] private static extern int DwmEnableBlurBehindWindow(nint hwnd, ref BlurBehind blur);
     [DllImport("dwmapi.dll")] private static extern int DwmSetWindowAttribute(nint hwnd, int attr, ref int value, int size);
+
+    internal static void KeepDetailAboveDesktop(nint hwnd)
+    {
+        // Restore only if shell activation put the overlay behind the desktop.
+        // Never raise it over the application the user just clicked.
+        var desktop = Desktop();
+        for (var next = GetWindow(desktop, 2); next != 0; next = GetWindow(next, 2))
+        {
+            if (next != hwnd) continue;
+            SetWindowPos(hwnd, GetWindow(desktop, 3), 0, 0, 0, 0, 0x1 | 0x2 | 0x10);
+            break;
+        }
+    }
 
     internal static void PositionDetail(nint hwnd, RectInt32 bounds, bool show = false)
     {

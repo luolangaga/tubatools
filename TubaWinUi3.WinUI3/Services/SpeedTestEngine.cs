@@ -10,7 +10,7 @@ namespace TubaWinUi3.Services;
 /// <summary>测速服务端协议类型。</summary>
 public enum SpeedServerKind
 {
-    /// <summary>LibreSpeed 协议（浙江大学 speedtest.zju.edu.cn）。</summary>
+    /// <summary>LibreSpeed 协议（中国教育网）。</summary>
     LibreSpeed,
     /// <summary>Cloudflare 官方测速端点（speed.cloudflare.com，境外）。</summary>
     Cloudflare,
@@ -26,22 +26,24 @@ public sealed record SpeedTestNode(string Id, string Name, string BaseUrl, Speed
 
 public static class SpeedTestNodes
 {
-    /// <summary>浙大测速节点（LibreSpeed，境内，默认）。</summary>
-    public static readonly SpeedTestNode Zju =
-        new("zju", "浙江大学", "https://speedtest.zju.edu.cn", SpeedServerKind.LibreSpeed);
+    // 中国教育网测速站公布的 LibreSpeed 后端，路径包含 /backend。
+    private static SpeedTestNode Cernet(string code, string city) =>
+        new($"cernet-{code}", $"教育网 · {city}", $"http://speedtest-{code}-001.sec.edu.cn/backend", SpeedServerKind.LibreSpeed);
+
+    private static readonly SpeedTestNode[] CernetNodes =
+    [
+        Cernet("bj", "北京"),
+        Cernet("sh", "上海"),
+        Cernet("gz", "广州"),
+        Cernet("wh", "武汉"),
+        Cernet("cd", "成都"),
+        Cernet("xa", "西安"),
+        Cernet("sy", "沈阳"),
+    ];
 
     /// <summary>Cloudflare 官方测速端点（境外，测国际出口带宽）。</summary>
     public static readonly SpeedTestNode Cloudflare =
         new("cloudflare", "Cloudflare（境外）", "https://speed.cloudflare.com", SpeedServerKind.Cloudflare);
-
-    // ── Ookla 节点（来源 heiok.com/speedtest.html 收录列表，2026-09 逐个 curl 实测筛选）──
-    // 同页其余节点（南京电信5G 5396 / 杭州电信 59386 / 上海联通5G 24447 / 澳门CTM 33794 / 香港CSL 13538）
-    // 实测不可达或时通时不通，未收录。
-
-    /// <summary>苏州移动 Ookla 节点：用 canonical 域名而非裸 IP，服务器换 IP 时域名跟随。</summary>
-    public static readonly SpeedTestNode SuzhouMobile =
-        new("ookla-16204", "苏州移动（Ookla 16204）",
-            "http://server-16204.prod.hosts.ooklaserver.net:8080", SpeedServerKind.Ookla);
 
     /// <summary>上海电信 Ookla 节点：直连 IP 会被 307 到不可解析的 *.online.sh.cn，请求须改写 Host 头。</summary>
     public static readonly SpeedTestNode ShanghaiTelecom =
@@ -53,17 +55,54 @@ public static class SpeedTestNodes
         new("ookla-13623", "新加坡 Singtel（Ookla 13623）",
             "https://server-13623.prod.hosts.ooklaserver.net:8080", SpeedServerKind.Ookla);
 
-    public static readonly SpeedTestNode Default = Zju;
-    public static readonly SpeedTestNode[] All = { Zju, SuzhouMobile, ShanghaiTelecom, SingaporeSingtel, Cloudflare };
+    public static readonly SpeedTestNode Default = CernetNodes[0];
+    public static readonly SpeedTestNode[] All = [.. CernetNodes, ShanghaiTelecom, SingaporeSingtel, Cloudflare];
+
+    // 并行发送小包，优先选择能完成上传并返回二进制下载流的节点。教育网整体不可用时走上海电信。
+    public static async Task<SpeedTestNode> SelectDomesticAsync(CancellationToken ct)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        timeout.CancelAfter(TimeSpan.FromSeconds(4));
+        var token = timeout.Token;
+        using var client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false });
+        var pending = CernetNodes.Select(ProbeAsync).ToList();
+        while (pending.Count > 0)
+        {
+            var completed = await Task.WhenAny(pending).ConfigureAwait(false);
+            pending.Remove(completed);
+            ct.ThrowIfCancellationRequested();
+            if (await completed.ConfigureAwait(false) is { } node)
+            {
+                timeout.Cancel();
+                return node;
+            }
+        }
+        return ShanghaiTelecom;
+
+        async Task<SpeedTestNode?> ProbeAsync(SpeedTestNode node)
+        {
+            try
+            {
+                using var body = new ByteArrayContent(new byte[128]);
+                using var upload = await client.PostAsync(node.BaseUrl + "/empty.php", body, token).ConfigureAwait(false);
+                if (!upload.IsSuccessStatusCode || upload.Content.Headers.ContentLength != 0) return null;
+                using var download = await client.GetAsync($"{node.BaseUrl}/garbage.php?ckSize=1&r={Guid.NewGuid():N}",
+                    HttpCompletionOption.ResponseHeadersRead, token).ConfigureAwait(false);
+                return download.IsSuccessStatusCode && download.Content.Headers.ContentType?.MediaType == "application/octet-stream"
+                    ? node : null;
+            }
+            catch (Exception ex) when (ex is HttpRequestException or OperationCanceledException) { return null; }
+        }
+    }
 
     public static SpeedTestNode? ById(string? id) =>
         string.IsNullOrEmpty(id) ? null : All.FirstOrDefault(n => n.Id == id);
 }
 
 /// <summary>
-/// 多节点网络测速引擎，节点协议两套：
-/// ── LibreSpeed（浙大 speedtest.zju.edu.cn，与网页端 speedtest_worker.min.js 保持一致）──
-///   IP   : GET  /getIP.php                  -> 纯文本公网 IP
+/// 多节点网络测速引擎，支持三种节点协议：
+/// ── LibreSpeed（中国教育网）──
+///   IP   : GET  /getIP.php                  -> JSON processedString 或纯文本 IP
 ///   延迟 : GET  /empty.php?cors=true&amp;r=xxx    逐个测量 RTT
 ///   下载 : GET  /garbage.php?ckSize=N       N MiB 随机数据，多路并行
 ///   上传 : POST /empty.php                  随机数据体（服务器丢弃），多路并行
@@ -82,9 +121,9 @@ public static class SpeedTestNodes
 /// </summary>
 public sealed class SpeedTestEngine : IDisposable
 {
-    private const string ZjuGetIpPath = "/getIP.php";
-    private const string ZjuEmptyPath = "/empty.php";
-    private const string ZjuGarbagePath = "/garbage.php";
+    private const string LibreGetIpPath = "/getIP.php";
+    private const string LibreEmptyPath = "/empty.php";
+    private const string LibreGarbagePath = "/garbage.php";
     private const string CfDownPath = "/__down";
     private const string CfUpPath = "/__up";
     private const string CfMetaPath = "/meta";
@@ -166,9 +205,15 @@ public sealed class SpeedTestEngine : IDisposable
         if (_node.Kind != SpeedServerKind.Cloudflare)
         {
             using var resp = await SendWithHeaderTimeoutAsync(
-                new HttpRequestMessage(HttpMethod.Get, _baseUrl + ZjuGetIpPath), ct, PingHeaderTimeoutMs).ConfigureAwait(false);
+                new HttpRequestMessage(HttpMethod.Get, _baseUrl + LibreGetIpPath), ct, PingHeaderTimeoutMs).ConfigureAwait(false);
             resp.EnsureSuccessStatusCode();
-            return (await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false)).Trim();
+            var value = (await resp.Content.ReadAsStringAsync(ct).ConfigureAwait(false)).Trim();
+            if (value.StartsWith('{'))
+            {
+                using var doc = JsonDocument.Parse(value);
+                value = doc.RootElement.GetProperty("processedString").GetString() ?? "";
+            }
+            return IPAddress.TryParse(value, out var address) ? address.ToString() : "--";
         }
 
         // Cloudflare：优先 /meta（JSON clientIp），被 WAF 拒绝（实测 403）时回退 /cdn-cgi/trace
@@ -237,7 +282,7 @@ public sealed class SpeedTestEngine : IDisposable
         {
             SpeedServerKind.Cloudflare => $"{_baseUrl}{CfDownPath}?bytes=0&r={Guid.NewGuid():N}",
             SpeedServerKind.Ookla => $"{_baseUrl}{OoklaLatencyPath}?x={Guid.NewGuid():N}",
-            _ => $"{_baseUrl}{ZjuEmptyPath}?cors=true&r={Guid.NewGuid():N}"
+            _ => $"{_baseUrl}{LibreEmptyPath}?cors=true&r={Guid.NewGuid():N}"
         };
 
     public async Task<(double PingMs, double JitterMs)> MeasureLatencyAsync(
@@ -258,7 +303,9 @@ public sealed class SpeedTestEngine : IDisposable
                 using var req = NewRequest(HttpMethod.Get, url);
                 using var resp = await SendWithHeaderTimeoutAsync(req, ct, PingHeaderTimeoutMs)
                     .ConfigureAwait(false);
-                _ = resp.StatusCode; // 任何响应均视为链路可达
+                resp.EnsureSuccessStatusCode();
+                if (_node.Kind == SpeedServerKind.LibreSpeed && resp.Content.Headers.ContentLength > 0)
+                    throw new HttpRequestException();
             }
             // 用户主动取消（OCE 且 ct 已取消）向上传播；其余失败（含单次头超时）跳过并退避
             catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
@@ -309,7 +356,7 @@ public sealed class SpeedTestEngine : IDisposable
         {
             SpeedServerKind.Cloudflare => $"{_baseUrl}{CfDownPath}?bytes={CloudflareDownloadBytes}",
             SpeedServerKind.Ookla => $"{_baseUrl}/speedtest/random{ooklaSize}x{ooklaSize}.jpg?x={Guid.NewGuid():N}",
-            _ => $"{_baseUrl}{ZjuGarbagePath}?ckSize={DownloadChunkMiB}"
+            _ => $"{_baseUrl}{LibreGarbagePath}?ckSize={DownloadChunkMiB}"
         };
 
     public async Task<double> MeasureDownloadAsync(SpeedCallback? live, CancellationToken ct)
@@ -354,7 +401,7 @@ public sealed class SpeedTestEngine : IDisposable
                 using var req = NewRequest(HttpMethod.Get, target);
                 using var resp = await SendWithHeaderTimeoutAsync(req, ct, DownloadHeaderTimeoutMs)
                     .ConfigureAwait(false);
-                if (!resp.IsSuccessStatusCode)
+                if (!resp.IsSuccessStatusCode || resp.Content.Headers.ContentType?.MediaType == "text/html")
                 {
                     consecutiveFailures++; // 例如节点对请求尺寸返回 403
                     if (_node.Kind == SpeedServerKind.Ookla && sizeIdx < OoklaDownloadSizes.Length - 1)
@@ -395,7 +442,7 @@ public sealed class SpeedTestEngine : IDisposable
         {
             SpeedServerKind.Cloudflare => _baseUrl + CfUpPath,
             SpeedServerKind.Ookla => _baseUrl + OoklaUploadPath,
-            _ => _baseUrl + ZjuEmptyPath
+            _ => _baseUrl + LibreEmptyPath
         };
 
     public async Task<double> MeasureUploadAsync(SpeedCallback? live, CancellationToken ct)
@@ -447,7 +494,7 @@ public sealed class SpeedTestEngine : IDisposable
                     using var req = NewRequest(HttpMethod.Post, target);
                     req.Content = content;
                     using var resp = await _client.SendAsync(req, ct).ConfigureAwait(false);
-                    _ = resp.StatusCode;
+                    resp.EnsureSuccessStatusCode();
                     consecutiveFailures = 0;
                 }
                 catch (OperationCanceledException) when (!stopNewCt.IsCancellationRequested)

@@ -669,9 +669,32 @@ public static class PluginManager
         Directory.Delete(full);
     }
 
+    internal sealed record WidgetRegistration(string PackageId, PluginWidgetDefinition Definition)
+    {
+        internal string Id => $"plugin:{PackageId.ToLowerInvariant()}:{Definition.Id.ToLowerInvariant()}";
+    }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, WidgetRegistration[]> Widgets =
+        new(StringComparer.OrdinalIgnoreCase);
+    internal static IEnumerable<WidgetRegistration> AvailableWidgets =>
+        Widgets.Values.SelectMany(items => items).Where(item => IsPackageVisible(item.PackageId));
+
     internal sealed class RegistrationHost(string packageId, string packageRoot, PluginManifest manifest) : IPluginHost
     {
         private readonly List<IBuiltinTool> _pending = [];
+        private readonly List<WidgetRegistration> _widgets = [];
+        public void RegisterWidget(PluginWidgetDefinition widget)
+        {
+            if (_committed) throw new InvalidOperationException("只能在 Register 期间注册小组件。");
+            ArgumentNullException.ThrowIfNull(widget);
+            PluginPackageRules.Segment(widget.Id);
+            ArgumentException.ThrowIfNullOrWhiteSpace(widget.Name);
+            if ((widget.CreateView == null) == (widget.CreateContent == null))
+                throw new ArgumentException("请提供 CreateContent 或 CreateView 其中之一。");
+            var entry = new WidgetRegistration(packageId, widget);
+            if (_widgets.Any(w => w.Id == entry.Id)) throw new ArgumentException(widget.Id);
+            _widgets.Add(entry);
+        }
         private PluginOpenHandler? _open;
         private bool _committed;
         public int ApiVersion => 2;
@@ -702,7 +725,10 @@ public static class PluginManager
         public void Commit()
         {
             if (_committed) throw new InvalidOperationException("注册已提交。");
+            if (_widgets.Any(w => _pending.Any(t => t.Id == w.Id))) throw new ArgumentException("小组件与工具 ID 重复。");
             BuiltinToolRegistry.ReplacePluginTools(packageId, _pending);
+            Widgets[packageId] = _widgets.ToArray();
+            _widgets.Clear();
             // 打开入口与工具同批提交：新版本没再注册就自动清除，旧委托不会残留。
             SetOpenEntry(packageId, _open, packageRoot, manifest);
             _committed = true;

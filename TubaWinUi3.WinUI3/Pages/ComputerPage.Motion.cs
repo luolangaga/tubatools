@@ -16,17 +16,39 @@ public sealed partial class ComputerPage
     private Rect RelativeBounds(FrameworkElement element) => element.TransformToVisual(_pin != null && element.XamlRoot != XamlRoot ? Shade : this)
         .TransformBounds(new Rect(0, 0, element.ActualWidth, element.ActualHeight));
 
+    private static bool IsPartTag(string? tag) =>
+        tag is "overflow" or "title" or "primary" or "energy" or "boot" ||
+        (tag?.StartsWith("hw:", StringComparison.Ordinal) ?? false) || (tag?.StartsWith("icon:", StringComparison.Ordinal) ?? false);
+
     private static IEnumerable<FrameworkElement> Parts(DependencyObject root)
     {
-        if (root is FrameworkElement element && element.Tag is string tag &&
-            (tag is "overflow" or "title" or "primary" or "energy" or "boot" || tag.StartsWith("hw:") ||
-             tag.StartsWith("icon:")))
+        if (root is FrameworkElement element && IsPartTag(element.Tag as string))
         {
             yield return element;
             yield break;
         }
         for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); ++i)
             foreach (var part in Parts(VisualTreeHelper.GetChild(root, i))) yield return part;
+    }
+
+    private static FrameworkElement? FindTagged(DependencyObject root, string tag)
+    {
+        if (root is FrameworkElement element && (element.Tag as string) == tag) return element;
+        for (int i = 0, count = VisualTreeHelper.GetChildrenCount(root); i < count; i++)
+            if (FindTagged(VisualTreeHelper.GetChild(root, i), tag) is { } found) return found;
+        return null;
+    }
+
+    private static IEnumerable<FrameworkElement> WidgetParts(DependencyObject root)
+    {
+        if (root is FrameworkElement { Tag: string key } part &&
+            (key.StartsWith("widget:shared:", StringComparison.Ordinal) || key == "widget:reveal"))
+        {
+            yield return part;
+            yield break;
+        }
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            foreach (var child in WidgetParts(VisualTreeHelper.GetChild(root, i))) yield return child;
     }
 
     private static double Smooth(double x)
@@ -41,11 +63,19 @@ public sealed partial class ComputerPage
     private void AnimateZoom(string id, bool reverse)
     {
         var card = _tiles[id];
+        if (!reverse && _pin != null)
+        {
+            // The overlay is reparented between XamlRoots. Reset the current visual
+            // even when system animations were turned off after the last close.
+            var visual = Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(MotionBounds);
+            visual.StopAnimation("Opacity");
+            visual.Opacity = 1;
+        }
         if (!Motion)
         {
             _opening = false;
             card.Opacity = 0;
-            Details.Opacity = MotionBounds.Opacity = Scrim.Opacity = 1;
+            Details.Opacity = Scrim.Opacity = 1;
             return;
         }
         _duration = DurationMs(id, reverse);

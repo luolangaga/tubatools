@@ -10,21 +10,41 @@ public class CommunitySourceAndHintTests : IDisposable
 {
     public void Dispose()
     {
+        CommunityToolService.CurrentSource = CommunityDataSource.GitHub;
         AppSettings.Remove("CommunityToolSource");
         AppSettings.Remove(CommunityInstallHint.SuppressKey);
-        CommunityToolService.CurrentSource = CommunityDataSource.GitCode;
+    }
+
+    [Theory]
+    [InlineData(CommunityDataSource.GitHub, "raw.githubusercontent.com")]
+    [InlineData(CommunityDataSource.JsDelivr, "cdn.jsdelivr.net")]
+    [InlineData(CommunityDataSource.JsDelivrFastly, "fastly.jsdelivr.net")]
+    [InlineData(CommunityDataSource.GhProxy, "gh-proxy.com")]
+    public void SelectedSource_ControlsIndexAndPackage(CommunityDataSource source, string host)
+    {
+        CommunityToolService.CurrentSource = source;
+        Assert.Equal(host, new Uri(CommunityToolService.ResolveAssetUrl("plugins-index.json")).Host);
+        var urls = CommunityToolService.GetAllDownloadUrls(new TubaWinUi3.Models.CommunityTool
+        {
+            Id = "test", Name = "test", Category = "test", RepoPath = "plugins/test", File = "a #.zip"
+        });
+        Assert.Equal(host, new Uri(urls[0].Url).Host);
+        Assert.EndsWith("/plugins/test/a%20%23.zip", urls[0].Url);
+        Assert.Equal(source == CommunityDataSource.GitHub ? "gitcode.com" : "raw.githubusercontent.com",
+            new Uri(urls[1].Url).Host);
     }
 
     [Fact]
-    public void CurrentSource_DefaultsToGitCode()
+    public void CurrentSource_DefaultsToGitHub()
     {
         AppSettings.Remove("CommunityToolSource");
-        Assert.Equal(CommunityDataSource.GitCode, CommunityToolService.LoadSource());
+        Assert.Equal(CommunityDataSource.GitHub, CommunityToolService.LoadSource());
     }
 
     [Fact]
     public void CurrentSource_PersistsSelection()
     {
+        CommunityToolService.CurrentSource = CommunityDataSource.GitCode;
         AppSettings.Remove("CommunityToolSource");
         CommunityToolService.CurrentSource = CommunityDataSource.GitHub;
 
@@ -41,7 +61,7 @@ public class CommunitySourceAndHintTests : IDisposable
     public void CurrentSource_IgnoresUnknownStoredValue()
     {
         AppSettings.Set("CommunityToolSource", "gitee");
-        Assert.Equal(CommunityDataSource.GitCode, CommunityToolService.LoadSource());
+        Assert.Equal(CommunityDataSource.GitHub, CommunityToolService.LoadSource());
     }
 
     [Fact]

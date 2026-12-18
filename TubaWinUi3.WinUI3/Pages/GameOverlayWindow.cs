@@ -11,7 +11,7 @@ namespace TubaWinUi3.Pages;
 /// Uses GDI for rendering — compatible with fullscreen exclusive games.
 /// Pattern follows AntiMotionSicknessOverlay.
 /// </summary>
-public sealed class GameOverlayWindow : IDisposable
+public sealed partial class GameOverlayWindow : IDisposable
 {
     private static GameOverlayWindow? _instance;
 

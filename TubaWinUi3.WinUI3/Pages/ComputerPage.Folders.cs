@@ -105,7 +105,11 @@ public sealed partial class ComputerPage
         grid.Tag = new FolderState(layout, entries);
         if (Kind(id) == "Folder" && previous != null && previous.Layout == layout && !sameItems &&
             ReorderFolder(grid, previous.Entries, entries, layout, full)) return;
-        if (!sameItems)
+        int inserted = Kind(id) == "Folder" && previous != null && !sameItems
+            ? ComputerLayout.FolderInsertCount(previous.Entries, entries) : 0;
+        bool animateInsert = inserted > 0 && grid.IsLoaded && !_opening && !_closingDetail && Motion;
+        if (inserted > 0 && full) DetailsScroll.ChangeView(null, 0, null, true);
+        if (!sameItems && (inserted == 0 || previous!.Entries.Count == 0))
         {
             grid.Children.Clear();
             grid.ColumnDefinitions.Clear();
@@ -135,11 +139,9 @@ public sealed partial class ComputerPage
                 var buttons = grid.Children.OfType<Button>()
                     .OrderBy(b => Grid.GetRow(b) * previous.Layout.Columns + Grid.GetColumn(b)).ToArray();
                 for (int i = keep; i < buttons.Length; i++) grid.Children.Remove(buttons[i]);
+                bool animate = grid.IsLoaded && !_opening && !_closingDetail && Motion;
                 for (int i = 0; i < keep; i++)
-                {
-                    Grid.SetColumn(buttons[i], i % columns);
-                    Grid.SetRow(buttons[i], i / columns);
-                }
+                    MoveFolderButton(buttons[i], i, previous.Layout, layout, animate);
             }
         }
         while (grid.ColumnDefinitions.Count > columns) grid.ColumnDefinitions.RemoveAt(grid.ColumnDefinitions.Count - 1);
@@ -148,8 +150,28 @@ public sealed partial class ComputerPage
             foreach (var column in grid.ColumnDefinitions) column.Width = new GridLength(layout.SlotWidth);
         while (grid.RowDefinitions.Count > rows) grid.RowDefinitions.RemoveAt(grid.RowDefinitions.Count - 1);
         while (grid.RowDefinitions.Count < rows) grid.RowDefinitions.Add(new() { Height = new GridLength(layout.SlotHeight) });
+        // Keep decoded icons and their handlers. The last preview slot may become a mosaic.
+        int retained = 0;
+        if (inserted > 0 && previous!.Entries.Count > 0)
+        {
+            int visible = !full && count < entries.Count ? count - 1 : count;
+            var buttons = grid.Children.OfType<Button>()
+                .OrderBy(b => Grid.GetRow(b) * previous.Layout.Columns + Grid.GetColumn(b)).ToArray();
+            foreach (var old in buttons)
+            {
+                int destination = inserted + retained;
+                if (destination >= visible || (!full && previous.Entries.Count > previous.Layout.Capacity && retained == previous.Layout.Capacity - 1))
+                    grid.Children.Remove(old);
+                else
+                {
+                    MoveFolderButton(old, destination, previous.Layout, layout, animateInsert);
+                    retained++;
+                }
+            }
+        }
         for (int i = keep; i < count; i++)
         {
+            if (i >= inserted && i < inserted + retained) continue;
             var entry = entries[i];
             bool more = !full && i == count - 1 && count < entries.Count;
             string label = more ? $"+{entries.Count - i}" : entry.Name;
@@ -193,6 +215,8 @@ public sealed partial class ComputerPage
             Grid.SetColumn(button, i % columns);
             Grid.SetRow(button, i / columns);
             grid.Children.Add(button);
+            if (animateInsert && i < inserted && !more)
+                FlyInFolderItem(button, stack, ComputerLayout.FolderArrivalDelay(i, retained > 0));
         }
     }
 
@@ -343,9 +367,10 @@ public sealed partial class ComputerPage
         var root = LinksRoot;
         Directory.CreateDirectory(root);
         var added = new List<string>();
-        try
+        var failures = new List<string>();
+        foreach (string path in paths)
         {
-            foreach (string path in paths)
+            try
             {
                 bool shortcut = IsShortcut(path);
                 string name = shortcut ? Path.GetFileNameWithoutExtension(path) : Path.GetFileName(path);
@@ -356,6 +381,7 @@ public sealed partial class ComputerPage
                 if (shortcut)
                 {
                     File.Copy(path, link);
+                    added.Add("f:" + Path.GetFileName(link));
                     if (extension.Equals(".url", StringComparison.OrdinalIgnoreCase))
                     {
                         // Resolve relative IconFile paths before losing the original directory.
@@ -363,18 +389,20 @@ public sealed partial class ComputerPage
                         await Task.Run(() => CommunityIconExtractor.ExtractToPng(path, png, 96));
                     }
                 }
-                else WindowsSearchIndexService.CreateShortcut(link, path, Path.GetDirectoryName(path) ?? "", name);
-                added.Add("f:" + Path.GetFileName(link));
+                else
+                {
+                    WindowsSearchIndexService.CreateShortcut(link, path, Path.GetDirectoryName(path) ?? "", name);
+                    added.Add("f:" + Path.GetFileName(link));
+                }
             }
-        }
-        finally
-        {
-            if (added.Count > 0)
+            catch (Exception ex)
             {
-                // Keep saved tools even when the catalog is still loading.
-                SaveFolderKeys(id, FolderKeys(id).Concat(added));
+                failures.Add($"{Path.GetFileName(path)} — {ex.Message}");
             }
         }
+        // Read the latest saved keys after async icon extraction, including tools still loading.
+        if (added.Count > 0) SaveFolderKeys(id, ComputerLayout.PrependFolderItems(FolderKeys(id), added));
+        if (failures.Count > 0) ShowStatus(Caption("WidgetError"), string.Join(Environment.NewLine, failures), InfoBarSeverity.Warning);
     }
 
     private async Task EditEntriesAsync(string id)

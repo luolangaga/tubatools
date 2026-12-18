@@ -36,8 +36,8 @@ public static class TelemetryService
     private const string SerializerConnectionString =
         "InstrumentationKey=ff9e238f-9642-4aa9-a217-734434e79872";
 
-    /// <summary>心跳间隔：在线用户 = 最近 15 分钟内有心跳/启动事件的设备数。</summary>
-    private static readonly TimeSpan HeartbeatInterval = TimeSpan.FromMinutes(10);
+    /// <summary>心跳间隔：在线用户 = 最近 45 分钟内有心跳/启动事件的设备数（30 分钟心跳 + 15 分钟缓冲）。</summary>
+    internal static readonly TimeSpan HeartbeatInterval = TimeSpan.FromMinutes(30);
 
     private const int MaxReportsPerFingerprint = 3;
     private const int MaxExceptionReportsPerSession = 30;
@@ -265,10 +265,9 @@ public static class TelemetryService
         try { _channel?.Flush(); } catch { }
     }
 
-    /// <summary>停止采集并释放资源（关闭开关、退出时调用）。</summary>
+    /// <summary>停止采集并释放资源（关闭开关、退出时调用）。渠道停止时会自行 Flush，避免重复等待。</summary>
     public static void Shutdown()
     {
-        try { Flush(); } catch { }
         Stop(discardPending: false);
     }
 

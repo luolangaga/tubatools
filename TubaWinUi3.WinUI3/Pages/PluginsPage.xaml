@@ -488,7 +488,7 @@
                     </StackPanel>
                 </Grid>
 
-                <!-- 社区工具：数据源 = tools/plugins 仓库（GitCode 镜像优先，GitHub 回退），
+                <!-- 社区工具：数据源 = tools/plugins 仓库（默认 GitHub），
                      卡片与「发现」页同一套 Store 行版式，操作按钮在右侧。 -->
                 <Grid x:Name="CommunityPane" Visibility="Collapsed">
                     <Grid.RowDefinitions>
@@ -525,10 +525,7 @@
                         <ComboBox x:Name="CommunitySourceSelector" Grid.Column="3" MinWidth="104" Height="32"
                                   AutomationProperties.AutomationId="PluginsCommunitySource"
                                   SelectionChanged="CommunitySource_SelectionChanged"
-                                  VerticalAlignment="Center">
-                            <ComboBoxItem Content="GitCode"/>
-                            <ComboBoxItem Content="GitHub"/>
-                        </ComboBox>
+                                  VerticalAlignment="Center"/>
                         <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <Button x:Name="CommunitySubmitButton" Content="提交工具" l:Uids.Uid="Plugins_SubmitTool"
                                     AutomationProperties.AutomationId="PluginsCommunitySubmit"

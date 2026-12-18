@@ -54,10 +54,11 @@
                 HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
             <Border x:Name="ZoomTint" CornerRadius="20"/>
         </Border>
-        <Grid x:Name="Zoom" Padding="26,20,26,22" RowSpacing="16" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent">
+        <Grid x:Name="Zoom" Padding="26,20,26,22" RowSpacing="16" HorizontalAlignment="Center" VerticalAlignment="Center" Background="Transparent" Tapped="OpenMonitorTaskManager">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition/></Grid.RowDefinitions>
-            <Grid ColumnSpacing="12">
+            <Grid x:Name="ZoomHeader" Canvas.ZIndex="1" ColumnSpacing="12">
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Image x:Name="ZoomIcon" Width="28" Height="28" VerticalAlignment="Center" HorizontalAlignment="Left" IsHitTestVisible="False"/>
                 <TextBlock x:Name="ZoomTitle" Tag="title" FontWeight="SemiBold" FontSize="23" VerticalAlignment="Center"
                            HorizontalAlignment="Left" TextTrimming="CharacterEllipsis"/>
                 <Button x:Name="EditZoom" Grid.Column="1" Click="EditZoom_Click" CornerRadius="10" Padding="14,7"/>

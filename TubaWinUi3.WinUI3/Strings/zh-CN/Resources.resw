@@ -2301,7 +2301,49 @@
     <value>服务网点查询</value>
   </data>
   <data name="Builtin_speed-test_Desc" xml:space="preserve">
-    <value>原生测试网络延迟、下载与上传速度，支持浙大 / Ookla / Cloudflare 多测速节点切换</value>
+    <value>测试网络延迟、下载与上传速度，支持国内自动选点和手动切换节点</value>
+  </data>
+  <data name="SpeedTest_Auto" xml:space="preserve">
+    <value>国内自动选点</value>
+  </data>
+  <data name="SpeedTest_Tip" xml:space="preserve">
+    <value>自动测试各地教育网节点，均不可用时尝试上海电信。也可手动选择国内或境外节点。</value>
+  </data>
+  <data name="SpeedTest_Subtitle" xml:space="preserve">
+    <value>多线程并发测速 · 教育网 / Ookla / Cloudflare · 速率单位可切换</value>
+  </data>
+  <data name="SpeedTest_Node" xml:space="preserve">
+    <value>测速节点</value>
+  </data>
+  <data name="SpeedTest_ookla-3633" xml:space="preserve">
+    <value>上海电信（Ookla 3633）</value>
+  </data>
+  <data name="SpeedTest_ookla-13623" xml:space="preserve">
+    <value>新加坡 Singtel（Ookla 13623）</value>
+  </data>
+  <data name="SpeedTest_cloudflare" xml:space="preserve">
+    <value>Cloudflare（境外）</value>
+  </data>
+  <data name="SpeedTest_cernet-bj" xml:space="preserve">
+    <value>教育网 · 北京</value>
+  </data>
+  <data name="SpeedTest_cernet-sh" xml:space="preserve">
+    <value>教育网 · 上海</value>
+  </data>
+  <data name="SpeedTest_cernet-gz" xml:space="preserve">
+    <value>教育网 · 广州</value>
+  </data>
+  <data name="SpeedTest_cernet-wh" xml:space="preserve">
+    <value>教育网 · 武汉</value>
+  </data>
+  <data name="SpeedTest_cernet-cd" xml:space="preserve">
+    <value>教育网 · 成都</value>
+  </data>
+  <data name="SpeedTest_cernet-xa" xml:space="preserve">
+    <value>教育网 · 西安</value>
+  </data>
+  <data name="SpeedTest_cernet-sy" xml:space="preserve">
+    <value>教育网 · 沈阳</value>
   </data>
   <data name="Builtin_speed-test_Name" xml:space="preserve">
     <value>网速测试</value>
@@ -2317,6 +2359,12 @@
   </data>
   <data name="Builtin_stress-test_Name" xml:space="preserve">
     <value>CPU / GPU 烤机</value>
+  </data>
+  <data name="Builtin_task-manager_Desc" xml:space="preserve">
+    <value>查看实时性能、进程、启动项、服务与硬件详细信息，一键打开任务管理器窗口。</value>
+  </data>
+  <data name="Builtin_task-manager_Name" xml:space="preserve">
+    <value>任务管理器</value>
   </data>
   <data name="Builtin_phone-link_Desc" xml:space="preserve">
     <value>手机端通过局域网（二维码 / 配对码 / IP）连接电脑，实时查看硬件监控与屏幕截图，远程执行 PowerShell、winget 安装软件，并与电脑互传文字、图片和文件。</value>
@@ -5597,6 +5645,8 @@ else then stroke=#888888 visible=true
   <data name="Dashboard_Energy" xml:space="preserve"><value>估算用电</value></data>
   <data name="Dashboard_Estimate" xml:space="preserve"><value>按本次开机时长乘以手动设置的平均功率估算。自动模式仅统计有读数的 CPU、GPU。</value></data>
   <data name="Dashboard_EmptyHistory" xml:space="preserve"><value>启动工具后显示在这里</value></data>
+  <data name="Dashboard_CardScale" xml:space="preserve"><value>卡片缩放</value></data>
+  <data name="Dashboard_CardSpacing" xml:space="preserve"><value>卡片留白</value></data>
   <data name="Dashboard_Opacity" xml:space="preserve"><value>卡片不透明度</value></data>
   <data name="Dashboard_Accent" xml:space="preserve"><value>主题色</value></data>
   <data name="Dashboard_Wallpaper" xml:space="preserve"><value>选择背景图片</value></data>
@@ -5627,6 +5677,13 @@ else then stroke=#888888 visible=true
   <data name="Dashboard_Network" xml:space="preserve"><value>网络速率</value></data>
   <data name="Dashboard_Temperature" xml:space="preserve"><value>硬件温度</value></data>
   <data name="Dashboard_Battery" xml:space="preserve"><value>电池</value></data>
+  <data name="Dashboard_GameMonitor" xml:space="preserve"><value>游戏监控</value></data>
+  <data name="Dashboard_OpenTaskManager" xml:space="preserve"><value>打开任务管理器</value></data>
+  <data name="Dashboard_EditGameLayout" xml:space="preserve"><value>在游戏监控中编辑布局</value></data>
+  <data name="Dashboard_GameLayoutError" xml:space="preserve"><value>布局加载失败，请在游戏监控中检查配置</value></data>
+  <data name="Dashboard_Download" xml:space="preserve"><value>下载</value></data>
+  <data name="Dashboard_Upload" xml:space="preserve"><value>上传</value></data>
+  <data name="Dashboard_ToggleClock" xml:space="preserve"><value>切换 12 / 24 小时制</value></data>
   <data name="Dashboard_Time" xml:space="preserve"><value>本地时间</value></data>
   <data name="Dashboard_Drives" xml:space="preserve"><value>磁盘空间</value></data>
   <data name="Dashboard_Free" xml:space="preserve"><value>可用空间</value></data>
@@ -5643,6 +5700,15 @@ else then stroke=#888888 visible=true
   <data name="Dashboard_Processes" xml:space="preserve"><value>占用进程</value></data>
   <data name="Dashboard_ScanError" xml:space="preserve"><value>检查失败，请打开文件占用查看工具</value></data>
   <data name="Dashboard_OpenLock" xml:space="preserve"><value>打开文件占用查看工具</value></data>
+  <data name="Dashboard_StatClock" xml:space="preserve"><value>频率</value></data>
+  <data name="Dashboard_StatTemp" xml:space="preserve"><value>温度</value></data>
+  <data name="Dashboard_StatPower" xml:space="preserve"><value>功耗</value></data>
+  <data name="Dashboard_StatVram" xml:space="preserve"><value>显存</value></data>
+  <data name="Dashboard_StatUsed" xml:space="preserve"><value>已用</value></data>
+  <data name="Dashboard_StatTotal" xml:space="preserve"><value>总量</value></data>
+  <data name="Dashboard_StatDiskTemp" xml:space="preserve"><value>硬盘温度</value></data>
+  <data name="Dashboard_StatRead" xml:space="preserve"><value>读取</value></data>
+  <data name="Dashboard_StatWrite" xml:space="preserve"><value>写入</value></data>
   <data name="Dashboard_Edit" xml:space="preserve"><value>编辑内容</value></data>
   <data name="Dashboard_Close" xml:space="preserve"><value>关闭</value></data>
   <data name="Dashboard_Expand" xml:space="preserve"><value>展开详情</value></data>

@@ -38,6 +38,11 @@ public sealed partial class ComputerPage
         {
             if (only != null && only != id) continue;
             var color = WidgetColor(id);
+            if (_charts.TryGetValue(id, out var chart) && chart.Area.Fill is LinearGradientBrush gradient)
+            {
+                gradient.GradientStops[0].Color = color;
+                gradient.GradientStops[1].Color = Color.FromArgb(16, color.R, color.G, color.B);
+            }
             byte gray = ActualTheme == ElementTheme.Dark ? (byte)34 : (byte)255;
             byte Tint(byte channel) => (byte)(gray * .93 + channel * .07);
             int opacity = AppSettings.GetInt("Computer.Opacity." + id, AppSettings.GetInt("Computer.Opacity", 90));
@@ -45,7 +50,15 @@ public sealed partial class ComputerPage
                 Tint(color.R), Tint(color.G), Tint(color.B));
             if (MaterialMode(id) == 0 || card.Background is not ImageBrush) card.Background = new SolidColorBrush(tint);
             QueueMaterial(id);
-            if (_expanded == id) ZoomTint.Background = card.Background;
+            if (_expanded == id)
+            {
+                ZoomTint.Background = card.Background;
+                if (_largeTrace?.Area.Fill is LinearGradientBrush large)
+                {
+                    large.GradientStops[0].Color = color;
+                    large.GradientStops[1].Color = Color.FromArgb(16, color.R, color.G, color.B);
+                }
+            }
             _titles[id].Text = TitleFor(id);
             if (_expanded == id) ZoomTitle.Text = _titles[id].Text;
         }
@@ -56,6 +69,16 @@ public sealed partial class ComputerPage
         if (_pin == null && key is AutoStartService.EnabledSettingKey or CloseToTrayService.EnabledSettingKey or HintDismissedKey)
         {
             DispatcherQueue.TryEnqueue(RefreshResidentHint);
+            return;
+        }
+        if (key == SpacingKey)
+        {
+            DispatcherQueue.TryEnqueue(UpdateSpacing);
+            return;
+        }
+        if (key == CardScaleKey)
+        {
+            DispatcherQueue.TryEnqueue(UpdateCardScale);
             return;
         }
         if (!key.StartsWith("Computer.")) return;
@@ -92,7 +115,7 @@ public sealed partial class ComputerPage
             var item = new MenuFlyoutItem { Text = Caption(label) };
             item.Click += (_, _) => DispatcherQueue.TryEnqueue(() =>
             {
-                if (_pin != null && label is "Edit" or "Customize")
+                if (_pin != null && (label == "Customize" || label == "Edit" && IsFolder(id)))
                 {
                     Expand(id, action);
                 }
@@ -101,6 +124,7 @@ public sealed partial class ComputerPage
             menu.Items.Add(item);
         }
         Option("Expand", () => Expand(id));
+        if (Kind(id) == "GameMonitor") Option("Edit", () => _ = LaunchAsync("game-monitor"));
         Option("Customize", () => _ = EditStyleAsync(id));
         if (Kind(id) == "Folder")
             Option("Add", () => _ = ShowAddToolAsync(_tiles[id], id));

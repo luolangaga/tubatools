@@ -26,7 +26,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\TubaWinUi3.PluginSdk\TubaWinUi3.PluginSdk.csproj" Private="false" PrivateAssets="all" />
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.4" ExcludeAssets="runtime;native" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.5" ExcludeAssets="runtime;native" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4022.49" ExcludeAssets="runtime;native" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
     <PackageReference Include="HtmlAgilityPack" Version="1.12.4" />

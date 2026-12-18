@@ -3,6 +3,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Media.Imaging;
 using Microsoft.UI.Xaml.Shapes;
 using TubaWinUi3.Services;
 using Windows.Graphics;
@@ -27,6 +28,14 @@ public sealed partial class ComputerPage
     {
         _startRects.Clear();
         _previewSources.Clear();
+        if (_expanded is { } id && _widgets.ContainsKey(Kind(id)))
+        {
+            if (!UsesFullSurface(id)) _startRects["title"] = RelativeBounds(_titles[id]);
+            if (_widgetViews.TryGetValue(id, out var view) && view.Content is FrameworkElement { Tag: "widget:motion" } source)
+                foreach (var part in WidgetParts(source))
+                    _startRects.TryAdd((string)part.Tag, RelativeBounds(part));
+            return;
+        }
         foreach (var part in Parts(card))
         {
             var tag = (string)part.Tag;
@@ -34,10 +43,12 @@ public sealed partial class ComputerPage
             if (part is Controls.ToolIconPresenter { DisplayedSource: { } source } && tag.StartsWith("icon:"))
                 _previewSources[tag[5..]] = source;
         }
+        if (FindTagged(card, "widgeticon") is { } icon && icon.ActualWidth > 0)
+            _startRects["widgeticon"] = RelativeBounds(icon);
     }
     private static bool Motion => new Windows.UI.ViewManagement.UISettings().AnimationsEnabled;
 
-    private Action? _afterExpand;
+    private Action? _afterExpand, _afterDesktopClose;
 
     private void RunAfterExpand()
     {
@@ -54,7 +65,15 @@ public sealed partial class ComputerPage
         if (_expanded != null || !_tiles.TryGetValue(id, out var card) || !IsLoaded) return;
         if (_pin != null)
         {
-            _openDesktopWidget?.CloseDetail(false);
+            if (_openDesktopWidget is { } previous && previous != this)
+            {
+                previous._afterDesktopClose = () =>
+                {
+                    if (!_closing && _openDesktopWidget == null) Expand(id, afterExpand);
+                };
+                previous.CloseDetail(true);
+                return;
+            }
             _openDesktopWidget = this;
         }
         _afterExpand = afterExpand;
@@ -62,7 +81,7 @@ public sealed partial class ComputerPage
         _opening = true;
         _sourceRect = RelativeBounds(card);
         CapturePreview(card);
-        MotionBounds.Opacity = 0;
+        Shade.Opacity = 0;
         Scrim.Opacity = 0;
         if (_pin != null)
         {
@@ -94,9 +113,21 @@ public sealed partial class ComputerPage
         if (Motion) Details.Opacity = 0;
         Shade.Visibility = Visibility.Visible;
         Scrim.Visibility = _pin == null ? Visibility.Visible : Visibility.Collapsed;
+        bool fullSurface = UsesFullSurface(id);
+        Zoom.Padding = fullSurface ? new(0) : new(26, 20, 26, 22);
+        ZoomHeader.Margin = fullSurface ? new(0, 10, 10, 0) : new(0);
+        ZoomTitle.Visibility = fullSurface ? Visibility.Collapsed : Visibility.Visible;
+        Grid.SetRow(DetailsScroll, fullSurface ? 0 : 1);
+        Grid.SetRowSpan(DetailsScroll, fullSurface ? 2 : 1);
         ZoomTitle.Text = TitleFor(id);
-        EditZoom.Visibility = IsFolder(id) ? Visibility.Visible : Visibility.Collapsed;
-        EditZoom.Content = Caption(Kind(id) == "Folder" ? "Add" : "Edit");
+        bool icon = !fullSurface && HasWidgetIcon(Kind(id));
+        ZoomIcon.Visibility = icon ? Visibility.Visible : Visibility.Collapsed;
+        ZoomIcon.Source = icon ? new SvgImageSource(new Uri($"ms-appx:///Assets/WidgetIcons/{Kind(id)}.svg")) : null;
+        ZoomTitle.Margin = icon ? new Thickness(38, 0, 0, 0) : new Thickness(0);
+        EditZoom.Visibility = HasDetailAction(id) ? Visibility.Visible : Visibility.Collapsed;
+        bool resource = ComputerLayout.OpensTaskManager(id);
+        EditZoom.Content = Caption(resource ? "OpenTaskManager" : Kind(id) == "Folder" ? "Add" : "Edit");
+        ToolTipService.SetToolTip(DetailsScroll, resource ? EditZoom.Content : null);
         if (_pin != null) ZoomSurface.Background = null;
         ZoomTint.Background = card.Background;
         ZoomSurface.BorderBrush = card.BorderBrush;
@@ -113,9 +144,18 @@ public sealed partial class ComputerPage
         }
         AnimateZoom(id, false);
         if (_expanded != id) return;
+        // XAML gates the whole overlay during measurement. MotionBounds belongs
+        // to the compositor, including the last-frame desktop handoff.
+        Shade.Opacity = 1;
         if (_pin != null)
         {
-            DesktopWidgetHost.PositionDetail(DetailHandle, _largeBounds, show: true);
+            try { DesktopWidgetHost.PositionDetail(DetailHandle, _largeBounds, show: true); }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                System.Diagnostics.Debug.WriteLine(ex);
+                CloseDetail(false);
+                return;
+            }
             WatchOutside();
         }
         if (_pin == null) CloseZoom.Focus(FocusState.Programmatic);
@@ -127,10 +167,19 @@ public sealed partial class ComputerPage
         double width = Math.Min(maxWidth, Kind(id) == "Model" ? 730 : 640);
         double height = Kind(id) switch
         {
-            "Session" => 352, "Model" => 510, "Locks" => 360,
-            "Cpu" or "Gpu" or "Memory" or "Disk" => 436,
+            "Session" => 300, "Model" => 510, "Locks" => 368,
+            "GameMonitor" => _gameFrame is { } frame
+                ? Math.Clamp((width - 52) * frame.PixelHeight / frame.PixelWidth + 94, 300, maxHeight < 300 ? 300 : maxHeight)
+                : 420,
+            "Cpu" or "Gpu" or "Disk" => 472,
+            "Memory" => 440,
+            "Network" => 288,
+            "Temperature" => 300,
+            "Battery" => 268,
+            "Time" => 276,
             _ => 328
         };
+        if (_widgets.ContainsKey(Kind(id))) height = 520;
         if (IsFolder(id))
         {
             var size = ComputerLayout.ExpandedFolder(_sourceRect.Width, _sourceRect.Height,
@@ -147,12 +196,20 @@ public sealed partial class ComputerPage
             new Size(_largeBounds.Width / XamlRoot.RasterizationScale, _largeBounds.Height / XamlRoot.RasterizationScale);
         Zoom.Width = ZoomSurface.Width = size.Width;
         Zoom.Height = ZoomSurface.Height = size.Height;
+        if (_gameDetail != null) _gameDetail.Height = Math.Max(1, size.Height - 94);
+        if (_expandedView != null && Details.Children.FirstOrDefault() is FrameworkElement body)
+            body.Height = UsesFullSurface(_expanded) ? size.Height : Math.Max(1, size.Height - 94);
     }
+
+    private static bool HasDetailAction(string id) =>
+        IsFolder(id) || Kind(id) == "GameMonitor" || ComputerLayout.OpensTaskManager(id);
 
     private async void EditZoom_Click(object sender, RoutedEventArgs e)
     {
         if (_expanded is string folder && Kind(folder) == "Folder") await ShowAddToolAsync(EditZoom, folder);
         else if (_expanded is string id && IsFolder(id)) await EditEntriesAsync(id);
+        else if (_expanded is string current && HasDetailAction(current))
+            await LaunchAsync(Kind(current) == "GameMonitor" ? "game-monitor" : "task-manager");
     }
 
     private void PopulateDetails(string id)
@@ -162,6 +219,27 @@ public sealed partial class ComputerPage
         Details.Spacing = 16;
         _liveDetails = _detailPrimary = _detailBoot = _detailEnergy = null;
         _largeTrace = null;
+        _detailSlots.Clear();
+        _detailClock = null;
+        _detailDrives = null;
+        _detailDiskList = null;
+        _detailBatteryBar = null;
+        _detailDiskRows.Clear();
+        if (Kind(id) == "GameMonitor")
+        {
+            _gameDetail = GameCard(id, true);
+            _gameDetail.Height = Math.Max(1, Zoom.Height - 94);
+            Details.Children.Add(_gameDetail);
+            return;
+        }
+        if (_widgets.TryGetValue(Kind(id), out var widget))
+        {
+            var body = new Grid { Children = { CreateWidget(id, widget, true) } };
+            body.Height = widget.Definition.FullBleed ? Zoom.Height : Math.Max(1, Zoom.Height - 94);
+            Details.Children.Add(body);
+            UpdateWidgetActivity();
+            return;
+        }
         if (IsFolder(id))
         {
             var grid = FolderPanel(id, true);
@@ -176,53 +254,38 @@ public sealed partial class ComputerPage
             return;
         }
         Details.Spacing = 16;
-        _detailPrimary = new TextBlock { FontSize = 38, Tag = "primary", HorizontalAlignment = HorizontalAlignment.Left,
-            FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = Ink(id), TextWrapping = TextWrapping.Wrap };
-        if (_charts.TryGetValue(id, out var trace))
+        switch (Kind(id))
         {
-            _detailPrimary.Text = trace.Value.Text;
-            var grid = new Grid { Height = 204, Tag = "plot" };
-            var line = new Polyline { Stroke = Ink(id), StrokeThickness = 3, StrokeLineJoin = PenLineJoin.Round,
-                Margin = new(0,43,0,3), Stretch = Stretch.None };
-            var area = new Polygon { Fill = Ink(id), Opacity = .12, Margin = line.Margin, Stretch = Stretch.None };
-            _largeTrace = new(_detailPrimary, line, area, trace.Samples);
-            for (int i = 0; i <= 3; i++)
-                grid.Children.Add(new Border { Background = Ink(id), Height = 1, Opacity = .12,
-                    VerticalAlignment = VerticalAlignment.Top, Margin = new(0,48 + i * 50,0,0) });
-            grid.Children.Add(area);
-            grid.Children.Add(line);
-            grid.Children.Add(_detailPrimary);
-            grid.SizeChanged += (_, _) => UpdateExpandedChart(trace);
-            Details.Children.Add(grid);
-        }
-        else if (Kind(id) == "Session")
-        {
-            _detailPrimary.Text = _clock;
-            _detailBoot = new TextBlock { Text = _boot, Tag = "boot", FontSize = 17 };
-            _detailEnergy = new TextBlock { Text = _energy, Tag = "energy", FontSize = 17 };
-            Details.Children.Add(_detailPrimary);
-            Details.Children.Add(_detailBoot);
-            Details.Children.Add(_detailEnergy);
-        }
-        else if (_readouts.TryGetValue(id, out var readout))
-        {
-            _detailPrimary.FontSize = Kind(id) == "Drives" ? 18 : 28;
-            _detailPrimary.Text = readout.Text;
-            Details.Children.Add(_detailPrimary);
-        }
-        _liveDetails = new TextBlock { Text = Kind(id) == "Session" ? Caption("Estimate") :
-            _more.GetValueOrDefault(id) ?? _plugins.GetValueOrDefault(Kind(id))?.Description ?? (Kind(id) == "Locks" ? Caption("DropLock") : "—"),
-            TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true, FontSize = 15, LineHeight = 25 };
-        Details.Children.Add(new Border { CornerRadius = new(14), Padding = new(16,12,16,12),
-            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(24,128,128,128)), Child = _liveDetails });
-        if (Kind(id) == "Locks")
-        {
-            var open = new Button { Content = Caption("OpenLock"), CornerRadius = new(10) };
-            open.Click += (_, _) =>
-            {
-                BuiltinToolWindow.Show(typeof(FileLockPage), _lockPaths.GetValueOrDefault(id), Caption("Locks"));
-            };
-            Details.Children.Add(open);
+            case "Cpu" or "Gpu" or "Memory" or "Disk":
+                Details.Children.Add(DetailChart(id));
+                Details.Children.Add(DetailChartStats(id));
+                if (_lastSample != null) UpdateDetailCards(_lastSample);
+                break;
+            case "Session":
+                Details.Children.Add(DetailSession(id));
+                break;
+            case "Time":
+                Details.Children.Add(DetailClock(id));
+                break;
+            case "Drives":
+                Details.Children.Add(DetailDrives());
+                if (_lastDrives != null) FillDetailDrives(id, _lastDrives);
+                if (_lastDrives == null || Environment.TickCount64 - _lastDriveUpdate >= 60000) _ = LoadDrivesAsync();
+                break;
+            case "Battery":
+                Details.Children.Add(DetailBattery(id));
+                if (_lastSample != null) UpdateDetailCards(_lastSample);
+                break;
+            case "Network" or "Temperature":
+                Details.Children.Add(DetailMetric(id));
+                if (_lastSample != null) UpdateDetailCards(_lastSample);
+                break;
+            case "Locks":
+                Details.Children.Add(DetailLocks(id));
+                break;
+            default:
+                Details.Children.Add(DetailFallback(id));
+                break;
         }
     }
 
@@ -230,7 +293,17 @@ public sealed partial class ComputerPage
     {
         if (_largeTrace?.Line.Parent is not Grid grid) return;
         _largeTrace.Value.Text = trace.Value.Text;
+        if (_largeTrace.Secondary != null && trace.Secondary != null) _largeTrace.Secondary.Text = trace.Secondary.Text;
         Plot(_largeTrace, grid);
+    }
+
+    private async void OpenMonitorTaskManager(object sender, TappedRoutedEventArgs e)
+    {
+        if (_opening || _closingDetail || _expanded is not string id || !ComputerLayout.OpensTaskManager(id)) return;
+        for (var node = e.OriginalSource as DependencyObject; node != null && node != Zoom; node = VisualTreeHelper.GetParent(node))
+            if (node is Button) return;
+        e.Handled = true;
+        await LaunchAsync("task-manager");
     }
 
     private void Shade_PointerPressed(object sender, PointerRoutedEventArgs e)
@@ -259,6 +332,11 @@ public sealed partial class ComputerPage
         {
             if (_closingDetail) return;
             _closingDetail = true;
+            if (_pin != null && _detailHost != null)
+            {
+                try { DesktopWidgetHost.KeepDetailAboveDesktop(DetailHandle); }
+                catch (InvalidOperationException ex) { System.Diagnostics.Debug.WriteLine(ex); }
+            }
             if (_opening)
             {
                 _reverseAnimation?.Invoke();
@@ -271,9 +349,13 @@ public sealed partial class ComputerPage
             AnimateZoom(id, true);
             return;
         }
-        MotionBounds.Opacity = 0;
+        Shade.Opacity = 0;
         _afterExpand = null;
         _expanded = null;
+        _gameDetail = null;
+        ReleaseView(_expandedView);
+        _expandedView = null;
+        UpdateWidgetActivity();
         _opening = _closingDetail = false;
         StopZoom();
         if (_tiles.TryGetValue(id, out var card))
@@ -283,6 +365,12 @@ public sealed partial class ComputerPage
         }
         _liveDetails = _detailPrimary = _detailBoot = _detailEnergy = null;
         _largeTrace = null;
+        _detailSlots.Clear();
+        _detailClock = null;
+        _detailDrives = null;
+        _detailDiskList = null;
+        _detailBatteryBar = null;
+        _detailDiskRows.Clear();
         _previewSources.Clear();
         Details.Children.Clear();
         Shade.Visibility = Visibility.Collapsed;
@@ -291,5 +379,8 @@ public sealed partial class ComputerPage
         _smallBounds = null;
         StopWatchingOutside();
         PositionTiles();
+        var next = _afterDesktopClose;
+        _afterDesktopClose = null;
+        next?.Invoke();
     }
 }

@@ -11,7 +11,7 @@ namespace TubaWinUi3.Pages;
 public sealed partial class ComputerPage
 {
     private sealed record Gesture(uint Pointer, Point Start, int Columns, List<ComputerTile> Source,
-        ComputerTile Original, bool Resize, double Unit);
+        ComputerTile Original, bool Resize, double Unit, double Scale);
     private Gesture? _gesture;
     private List<ComputerTile>? _preview;
     private readonly Border _placeholder = new() { CornerRadius = new(20), Opacity = .18, IsHitTestVisible = false };
@@ -37,8 +37,8 @@ public sealed partial class ComputerPage
         var delta = _lastPointer.Y < 60 ? _lastPointer.Y - 60 :
             Math.Max(0, _lastPointer.Y - Scroller.ActualHeight + 60);
         if (delta == 0) return;
-        if (delta > 0 && Scroller.ScrollableHeight - Scroller.VerticalOffset < Row)
-            Board.Height += Row;
+        if (delta > 0 && Scroller.ScrollableHeight - Scroller.VerticalOffset < Row * g.Scale)
+            Board.Height += Row * g.Scale;
         Scroller.ChangeView(null, Math.Max(0, Scroller.VerticalOffset + Math.Clamp(delta / 4, -15, 15)), null, true);
         UpdateDrag(g, Scroller.TransformToVisual(Board).TransformPoint(_lastPointer));
     }
@@ -78,13 +78,13 @@ public sealed partial class ComputerPage
             if (_gesture != null || !point.Properties.IsLeftButtonPressed || !handle.CapturePointer(e.Pointer)) return;
             var source = ViewLayout();
             _gesture = new(point.PointerId, point.Position, Columns, source, source.Single(t => t.Id == id),
-                resize, (Board.ActualWidth + Gap) / Columns);
+                resize, ComputerLayout.ColumnUnit(Board.ActualWidth, Gap, Columns, CardZoom), CardZoom);
             e.Handled = true;
         };
         handle.PointerMoved += (_, e) =>
         {
             if (_gesture is not { } g || g.Pointer != e.Pointer.PointerId) return;
-            if (Columns != g.Columns || Math.Abs(Board.ActualWidth + Gap - g.Unit * g.Columns) > 1) { EndDrag(false); return; }
+            if (Columns != g.Columns || Math.Abs(ComputerLayout.ColumnUnit(Board.ActualWidth, Gap, Columns, CardZoom) - g.Unit) > 1 || Math.Abs(CardZoom - g.Scale) > .001) { EndDrag(false); return; }
             _lastPointer = e.GetCurrentPoint(Scroller).Position;
             UpdateDrag(g, e.GetCurrentPoint(Board).Position);
             e.Handled = true;
@@ -115,11 +115,12 @@ public sealed partial class ComputerPage
             _placeholder.Background = Ink(t.Id);
             Board.Children.Insert(0, _placeholder);
             Canvas.SetZIndex(card, 10);
-            card.RenderTransform = null;
+            ResetTileTransform(card, g.Scale);
             card.Opacity = .9;
             card.BorderBrush = Ink(t.Id);
         }
-        int x = (int)Math.Round(dx / g.Unit), y = (int)Math.Round(dy / Row);
+        const double left = 0;
+        int x = (int)Math.Round(dx / (g.Unit * g.Scale)), y = (int)Math.Round(dy / (Row * g.Scale));
         var target = g.Resize
             ? t with { W = Math.Clamp(t.W + x, 1, g.Columns - t.X), H = Math.Max(t.H + y, 1) }
             : t with { X = Math.Clamp(t.X + x, 0, g.Columns - t.W),
@@ -128,21 +129,22 @@ public sealed partial class ComputerPage
         {
             _preview = ComputerLayout.Drop(g.Source, target, g.Columns);
             PositionTiles();
-            _placeholder.Width = target.W * g.Unit - Gap;
-            _placeholder.Height = target.H * Row - Gap;
-            Canvas.SetLeft(_placeholder, target.X * g.Unit);
-            Canvas.SetTop(_placeholder, target.Y * Row);
+            _placeholder.CornerRadius = new CornerRadius(20 * g.Scale);
+            _placeholder.Width = (target.W * g.Unit - Gap) * g.Scale;
+            _placeholder.Height = (target.H * Row - Gap) * g.Scale;
+            Canvas.SetLeft(_placeholder, left + target.X * g.Unit * g.Scale);
+            Canvas.SetTop(_placeholder, target.Y * Row * g.Scale);
         }
         if (g.Resize)
         {
-            card.Width = Math.Clamp(t.W * g.Unit + dx, g.Unit, (g.Columns - t.X) * g.Unit) - Gap;
-            card.Height = Math.Max(t.H * (double)Row + dy, Row) - Gap;
+            card.Width = Math.Clamp(t.W * g.Unit + dx / g.Scale, g.Unit, (g.Columns - t.X) * g.Unit) - Gap;
+            card.Height = Math.Max(t.H * Row + dy / g.Scale, Row) - Gap;
             ConstrainFolder(t.Id, card);
         }
         else
         {
-            Canvas.SetLeft(card, Math.Clamp(t.X * g.Unit + dx, 0, (g.Columns - t.W) * g.Unit));
-            Canvas.SetTop(card, Math.Max(0, t.Y * Row + dy));
+            Canvas.SetLeft(card, Math.Clamp(left + t.X * g.Unit * g.Scale + dx, left, left + (g.Columns - t.W) * g.Unit * g.Scale));
+            Canvas.SetTop(card, Math.Max(0, t.Y * Row * g.Scale + dy));
             PositionMaterial(t.Id);
         }
     }
@@ -167,6 +169,6 @@ public sealed partial class ComputerPage
         PositionTiles();
         _moving = false;
         if (commit && g.Resize && WindowsById.TryGetValue(g.Original.Id, out var window) && window.Content is ComputerPage desktop)
-            desktop.SyncDesktopSize(card);
+            desktop.SyncDesktopSize(card.Width * g.Scale, card.Height * g.Scale);
     }
 }

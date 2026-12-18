@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using Microsoft.ApplicationInsights.Channel;
+using Microsoft.ApplicationInsights.DataContracts;
 using TubaWinUi3.Services.Agent;
 
 namespace TubaWinUi3.Services.Telemetry;
@@ -10,6 +11,7 @@ namespace TubaWinUi3.Services.Telemetry;
 /// 与进程随时退出都是常态，因此：
 /// <list type="bullet">
 /// <item>Send 永不阻塞、永不抛出，队列有上限，满了丢弃新条目（保内存）。</item>
+/// <item>普通事件按 <see cref="UploadInterval"/> 合并上传；异常与退出 Flush 立即唤醒发送线程。</item>
 /// <item>上传失败（临时故障）时把已序列化的批次落盘，下次启动或下一轮继续补传。</item>
 /// <item>落盘目录同样有上限，超出丢最旧，避免长期离线把磁盘写满。</item>
 /// </list>
@@ -19,12 +21,17 @@ internal sealed class TelemetryChannel : ITelemetryChannel
     private const int MaxInMemoryItems = 2000;
     private const int MaxBatchItems = 100;
     private const int MaxSpoolFiles = 20;
-    private const int MaxSpoolDrainPerCycle = 3;
+    internal const int MaxSpoolDrainPerCycle = 1;
     private const long MaxSpoolBytes = 4 * 1024 * 1024;
 
-    private static readonly TimeSpan SendInterval = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan FlushWait = TimeSpan.FromSeconds(6);
     private static readonly TimeSpan UploadTimeout = TimeSpan.FromSeconds(30);
+
+    /// <summary>普通事件合并上传的周期；异常与退出 Flush 会立即唤醒发送线程。</summary>
+    internal static readonly TimeSpan UploadInterval = TimeSpan.FromMinutes(2);
+
+    /// <summary>上传失败后的退避时间，避免网络不通时频繁重试。</summary>
+    internal static readonly TimeSpan RetryDelay = TimeSpan.FromMinutes(5);
 
     private readonly ConcurrentQueue<ITelemetry> _queue = new();
     private readonly SemaphoreSlim _wake = new(0, 1);
@@ -69,7 +76,8 @@ internal sealed class TelemetryChannel : ITelemetryChannel
         }
 
         _queue.Enqueue(item);
-        Signal();
+        // 错误需要及时上报；普通事件不立即唤醒，留到下一个上传周期合并发送。
+        if (item is ExceptionTelemetry) Signal();
     }
 
     /// <summary>尽力发送完当前队列（有界等待），供退出前调用。</summary>
@@ -109,7 +117,7 @@ internal sealed class TelemetryChannel : ITelemetryChannel
             {
                 try
                 {
-                    await _wake.WaitAsync(SendInterval, ct).ConfigureAwait(false);
+                    await _wake.WaitAsync(UploadInterval, ct).ConfigureAwait(false);
                 }
                 catch (OperationCanceledException)
                 {
@@ -175,7 +183,7 @@ internal sealed class TelemetryChannel : ITelemetryChannel
             if (result == TelemetrySendResult.RetryLater)
             {
                 Spool(transmission.Content);
-                _retryNotBeforeUtc = DateTime.UtcNow.AddMinutes(1);
+                _retryNotBeforeUtc = DateTime.UtcNow.Add(RetryDelay);
             }
         }
         catch (Exception ex)
@@ -225,7 +233,7 @@ internal sealed class TelemetryChannel : ITelemetryChannel
             var result = await _transport.PostAsync(payload, "gzip", "application/x-json-stream", ct).ConfigureAwait(false);
             if (result == TelemetrySendResult.RetryLater)
             {
-                _retryNotBeforeUtc = DateTime.UtcNow.AddMinutes(1);
+                _retryNotBeforeUtc = DateTime.UtcNow.Add(RetryDelay);
                 return; // 网络仍不通：本轮停止，保留文件待下次
             }
 

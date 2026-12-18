@@ -8,7 +8,10 @@ namespace TubaWinUi3.Services;
 public enum CommunityDataSource
 {
     GitCode,
-    GitHub
+    GitHub,
+    JsDelivr,
+    JsDelivrFastly,
+    GhProxy
 }
 
 public static class CommunityToolService
@@ -43,12 +46,24 @@ public static class CommunityToolService
         }
     }
 
-    public static string CurrentSourceName => _currentSource == CommunityDataSource.GitCode ? "GitCode" : "GitHub";
+    public static IReadOnlyList<CommunityDataSource> Sources { get; } =
+        [CommunityDataSource.GitHub, CommunityDataSource.GitCode, CommunityDataSource.JsDelivr,
+         CommunityDataSource.JsDelivrFastly, CommunityDataSource.GhProxy];
+
+    public static string SourceName(CommunityDataSource source) => source switch
+    {
+        CommunityDataSource.JsDelivr => "jsDelivr",
+        CommunityDataSource.JsDelivrFastly => "jsDelivr (Fastly)",
+        CommunityDataSource.GhProxy => "gh-proxy.com",
+        _ => source.ToString()
+    };
+
+    public static string CurrentSourceName => SourceName(CurrentSource);
 
     internal static CommunityDataSource LoadSource() =>
-        Enum.TryParse<CommunityDataSource>(AppSettings.Get(SourceSettingKey), ignoreCase: true, out var source)
+        Enum.TryParse<CommunityDataSource>(AppSettings.Get(SourceSettingKey), ignoreCase: true, out var source) && Enum.IsDefined(source)
             ? source
-            : CommunityDataSource.GitCode;
+            : CommunityDataSource.GitHub;
 
     private static string ApiBase => CurrentSource == CommunityDataSource.GitCode ? GitCodeApiBase : GitHubApiBase;
 
@@ -299,8 +314,7 @@ public static class CommunityToolService
             return Encoding.UTF8.GetString(Convert.FromBase64String(base64));
         }
 
-        return await GetStringAsync(
-            $"https://raw.githubusercontent.com/{UpstreamOwner}/{UpstreamRepo}/main/{PluginIndexFile}", ct);
+        return await GetStringAsync(ResolveAssetUrl(PluginIndexFile), ct);
     }
 
     /// <summary>
@@ -411,34 +425,27 @@ public static class CommunityToolService
         }
     }
 
-    private static string BuildGitCodeRawUrl(string relativePath)
+    public static string ResolveAssetUrl(string relativePath) => BuildAssetUrl(CurrentSource, relativePath);
+
+    private static string BuildAssetUrl(CommunityDataSource source, string relativePath)
     {
-        var segments = relativePath.Split('/');
-        var encoded = segments.Select(s => Uri.EscapeDataString(s));
-        return $"{GitCodeRawBase}/{string.Join('/', encoded)}";
+        var path = string.Join('/', relativePath.Split('/').Select(Uri.EscapeDataString));
+        var github = $"https://raw.githubusercontent.com/{UpstreamOwner}/{UpstreamRepo}/main/{path}";
+        const string cdnPath = $"gh/{UpstreamOwner}/{UpstreamRepo}@main";
+        return source switch
+        {
+            CommunityDataSource.GitCode => $"{GitCodeRawBase}/{path}",
+            CommunityDataSource.JsDelivr => $"https://cdn.jsdelivr.net/{cdnPath}/{path}",
+            CommunityDataSource.JsDelivrFastly => $"https://fastly.jsdelivr.net/{cdnPath}/{path}",
+            CommunityDataSource.GhProxy => $"https://gh-proxy.com/{github}",
+            _ => github
+        };
     }
 
-    private static string BuildGitHubRawUrl(string relativePath)
-    {
-        var segments = relativePath.Split('/');
-        var encoded = segments.Select(s => Uri.EscapeDataString(s));
-        return $"https://raw.githubusercontent.com/{UpstreamOwner}/{UpstreamRepo}/main/{string.Join('/', encoded)}";
-    }
-
-    /// <summary>按当前数据源解析仓库内静态资源（图标等）的直链，图标与数据源不再错配。</summary>
-    public static string ResolveAssetUrl(string relativePath) =>
-        CurrentSource == CommunityDataSource.GitCode ? BuildGitCodeRawUrl(relativePath) : BuildGitHubRawUrl(relativePath);
-
-    /// <summary>图标候选地址：GitHub raw 为主，两个 GitHub 代理兜底；GitCode 源下代理优先。</summary>
-    private static IReadOnlyList<string> BuildIconUrls(string relativePath)
-    {
-        var github = BuildGitHubRawUrl(relativePath);
-        var proxyNet = $"https://ghproxy.net/{github}";
-        var proxyCom = $"https://gh-proxy.com/{github}";
-        return CurrentSource == CommunityDataSource.GitCode
-            ? [proxyNet, proxyCom, github]
-            : [github, proxyNet, proxyCom];
-    }
+    private static IReadOnlyList<string> BuildIconUrls(string relativePath) =>
+        Sources.Prepend(CurrentSource).Distinct()
+            .Where(source => source != CommunityDataSource.GitCode)
+            .Select(source => BuildAssetUrl(source, relativePath)).ToArray();
 
     public static List<(string Name, string Url)> GetAllDownloadUrls(CommunityTool tool)
     {
@@ -447,15 +454,14 @@ public static class CommunityToolService
         var communityFile = tool.File;
         if (!string.IsNullOrWhiteSpace(communityFile) && !string.IsNullOrWhiteSpace(tool.RepoPath))
         {
-            if (!string.IsNullOrWhiteSpace(tool.FileSha))
-                urls.Add(("GitCode 镜像",
-                    $"https://raw.gitcode.com/{GitCodeOwner}/{GitCodeRepo}/blobs/{tool.FileSha}/{Uri.EscapeDataString(communityFile)}"));
-            else
-                urls.Add(("GitCode 镜像",
-                    BuildGitCodeRawUrl($"{tool.RepoPath}/{communityFile}")));
-
-            urls.Add(("GitHub 直连",
-                $"https://raw.githubusercontent.com/{UpstreamOwner}/{UpstreamRepo}/main/{tool.RepoPath}/{communityFile}"));
+            var path = $"{tool.RepoPath}/{communityFile}";
+            foreach (var source in Sources.Prepend(CurrentSource).Distinct())
+            {
+                var url = source == CommunityDataSource.GitCode && !string.IsNullOrWhiteSpace(tool.FileSha)
+                    ? $"https://raw.gitcode.com/{GitCodeOwner}/{GitCodeRepo}/blobs/{tool.FileSha}/{Uri.EscapeDataString(communityFile)}"
+                    : BuildAssetUrl(source, path);
+                urls.Add((SourceName(source), url));
+            }
         }
         else if (!string.IsNullOrWhiteSpace(tool.DownloadUrl))
         {
@@ -942,9 +948,7 @@ public static class CommunityToolService
 
             if (!string.IsNullOrWhiteSpace(tool.Icon) && !string.IsNullOrWhiteSpace(tool.RepoPath))
             {
-                // 图标主备地址：GitCode 的 /-/raw/main 返回的是 HTML 查看页（不是图片字节），
-                // blobs 地址又必须带文件 sha，拿不到就只能整片空白；所以图标统一走 GitHub raw，
-                // 再挂 ghproxy / gh-proxy 两个代理做兜底，按数据源调整优先级。
+                // GitCode 的 raw 地址可能返回 HTML，图标只使用 GitHub 及其镜像。
                 tool.IconPaths = BuildIconUrls($"{tool.RepoPath}/{tool.Icon}");
             }
 

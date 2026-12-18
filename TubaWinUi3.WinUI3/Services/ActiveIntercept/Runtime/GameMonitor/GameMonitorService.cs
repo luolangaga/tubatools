@@ -204,21 +204,37 @@ internal sealed class GameMonitorService : IDisposable
         return (hwnd, pid, proc);
     }
 
-    // Widgets pause only for a full monitor, not an ordinary maximized work area.
-    internal static bool IsFullscreenApp()
+    // Widget visibility is independent of the game detector's coverage thresholds.
+    internal readonly record struct WidgetCover(nint Window, WinApi.RECT Bounds, bool FullScreen)
+    {
+        internal bool Hides(nint target)
+        {
+            if (target == 0) return false;
+            if (WinApi.IsIconic(target) || !WinApi.IsWindowVisible(target)) return true;
+            if (Window == 0 || Window == target) return false;
+            return WinApi.GetWindowRect(target, out var widget) && CoversArea(Bounds, widget);
+        }
+    }
+
+    internal static WidgetCover GetWidgetCover()
     {
         var hwnd = WinApi.GetForegroundWindow();
         if (hwnd == 0 || !WinApi.IsWindowVisible(hwnd) || WinApi.IsIconic(hwnd) ||
             IsShellWindowClass(hwnd) || IsWindowCloaked(hwnd) ||
-            !WinApi.GetWindowRect(hwnd, out var rect)) return false;
+            !WinApi.GetWindowRect(hwnd, out var rect)) return default;
         var monitor = WinApi.MonitorFromWindow(hwnd, WinApi.MONITOR_DEFAULTTONEAREST);
         var info = new WinApi.MONITORINFO { cbSize = (uint)Marshal.SizeOf<WinApi.MONITORINFO>() };
-        return monitor != 0 && WinApi.GetMonitorInfoW(monitor, ref info) &&
-            CoversScreen(rect, info.rcMonitor, (WinApi.GetWindowStyle(hwnd) & WinApi.WS_CAPTION) != 0);
+        if (monitor == 0 || !WinApi.GetMonitorInfoW(monitor, ref info)) return default;
+        bool fullscreen = CoversScreen(rect, info.rcMonitor, (WinApi.GetWindowStyle(hwnd) & WinApi.WS_CAPTION) != 0);
+        return fullscreen || WinApi.IsZoomed(hwnd) || CoversArea(rect, info.rcWork)
+            ? new WidgetCover(hwnd, rect, fullscreen) : default;
     }
 
     internal static bool CoversScreen(WinApi.RECT window, WinApi.RECT screen, bool caption) =>
-        !caption && screen.Right > screen.Left && screen.Bottom > screen.Top &&
+        !caption && CoversArea(window, screen);
+
+    internal static bool CoversArea(WinApi.RECT window, WinApi.RECT screen) =>
+        screen.Right > screen.Left && screen.Bottom > screen.Top &&
         window.Left <= screen.Left + 1 && window.Top <= screen.Top + 1 &&
         window.Right >= screen.Right - 1 && window.Bottom >= screen.Bottom - 1;
 
@@ -409,6 +425,9 @@ internal static class WinApi
 
     [DllImport("user32.dll")]
     public static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern bool IsZoomed(IntPtr hWnd);
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode)]
     public static extern int GetClassNameW(IntPtr hWnd, StringBuilder lpClassName, int nMaxCount);

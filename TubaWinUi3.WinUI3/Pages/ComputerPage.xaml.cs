@@ -63,6 +63,8 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
 
     internal void DetachFromTab()
     {
+        StopWatchingCoverage();
+        ReleaseWidgetViews();
         Win32DropHelper.WindowFilesDropped -= OnWidgetDrop;
         if (_dropIsland != 0) Win32DropHelper.Uninstall(_dropIsland);
         _dropHost = _dropIsland = 0;
@@ -90,6 +92,9 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
         foreach (var plugin in BuiltinToolRegistry.Tools.OfType<PluginXamlTool>())
             if (plugin.Definition.ShowOnDashboard && _plugins.TryAdd(plugin.Id, plugin))
                 _available.Add(new(plugin.Id, 0, 3));
+        _widgets.Clear();
+        foreach (var widget in PluginManager.AvailableWidgets)
+            if (_widgets.TryAdd(widget.Id, widget)) _available.Add(new(widget.Id, 0, 4));
         List<ComputerTile>? saved = null;
         try { saved = JsonSerializer.Deserialize<List<ComputerTile>>(AppSettings.Get(LayoutKey) ?? "null"); }
         catch (JsonException) { }
@@ -101,7 +106,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
 
     private string TitleFor(string id) => AppSettings.Get("Computer.Name." + id) ?? TypeTitle(Kind(id));
 
-    private string TypeTitle(string id) => _plugins.GetValueOrDefault(id)?.Name ??
+    private string TypeTitle(string id) => _widgets.GetValueOrDefault(id)?.Definition.Name ?? _plugins.GetValueOrDefault(id)?.Name ??
         (id is "Cpu" or "Gpu" ? id.ToUpperInvariant() : Caption(id));
 
     private void Add_Click(object sender, RoutedEventArgs e)
@@ -129,9 +134,15 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
         BuildBoard(update: true);
     }
 
-    private void WidgetMenu(FrameworkElement button, string id)
+    private async void WidgetMenu(FrameworkElement button, string id)
     {
         var menu = new MenuFlyout();
+        if (_widgetViews.TryGetValue(id, out var view))
+        {
+            try { await view.PopulateMenuAsync(menu); }
+            catch (Exception ex) { ShowStatus(Caption("WidgetError"), ex.Message, InfoBarSeverity.Error); }
+            if (!button.IsLoaded || _widgetViews.GetValueOrDefault(id) != view) return;
+        }
         AddActions(menu, id);
         bool pinned = WindowsById.ContainsKey(id);
         var pin = new MenuFlyoutItem { Text = Caption(pinned ? "Unpin" : "Pin"), Icon = new SymbolIcon(pinned ? Symbol.UnPin : Symbol.Pin) };
@@ -140,7 +151,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
             try
             {
                 if (WindowsById.TryGetValue(id, out var window)) window.Close();
-                else Pin(id, _tiles[id].Width, _tiles[id].Height);
+                else Pin(id, _tiles[id].Width * CardZoom, _tiles[id].Height * CardZoom);
                 SavePins();
             }
             catch (Exception ex) { ShowStatus(Caption("WidgetError"), ex.Message, InfoBarSeverity.Error); }

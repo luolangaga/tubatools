@@ -19,11 +19,24 @@ public class GameMonitorBackendTests
     [InlineData(-1920, 1040, false, false)]
     [InlineData(-1920, 1080, true, false)]
     [InlineData(0, 1080, false, false)]
-    public void WidgetPauseRequiresFullMonitor(int left, int bottom, bool caption, bool expected)
+    public void FullScreenClassificationRequiresFullMonitor(int left, int bottom, bool caption, bool expected)
     {
         var screen = new WinApi.RECT { Left = -1920, Right = 0, Bottom = 1080 };
         var window = new WinApi.RECT { Left = left, Right = left + 1920, Bottom = bottom };
         Assert.Equal(expected, GameMonitorService.CoversScreen(window, screen, caption));
+    }
+
+    [Theory]
+    [InlineData(-1900, 1040, true)]
+    [InlineData(-1900, 1041, true)]
+    [InlineData(-1900, 1042, false)]
+    [InlineData(-100, 900, false)]
+    [InlineData(100, 900, false)]
+    public void MaximizedWindowPausesOnlyCoveredWidgets(int left, int bottom, bool covered)
+    {
+        var work = new WinApi.RECT { Left = -1920, Right = 0, Bottom = 1040 };
+        var widget = new WinApi.RECT { Left = left, Right = left + 300, Top = 500, Bottom = bottom };
+        Assert.Equal(covered, GameMonitorService.CoversArea(work, widget));
     }
 
     [Fact]

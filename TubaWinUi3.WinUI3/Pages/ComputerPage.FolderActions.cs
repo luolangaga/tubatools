@@ -1,3 +1,4 @@
+using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Hosting;
 using System.Numerics;
@@ -29,6 +30,65 @@ public sealed partial class ComputerPage
     private static void SaveFolderKeys(string id, IEnumerable<string> keys) =>
         AppSettings.Set(ItemsKey(id), JsonSerializer.Serialize(keys));
 
+    // Let layout track the pointer. Only compensate for jumps between cells.
+    private static void MoveFolderButton(Button button, int index,
+        ComputerLayout.FolderLayout before, ComputerLayout.FolderLayout after, bool animate)
+    {
+        int column = index % after.Columns, row = index / after.Columns;
+        int oldColumn = Grid.GetColumn(button), oldRow = Grid.GetRow(button);
+        if (oldColumn != column || oldRow != row)
+        {
+            Grid.SetColumn(button, column);
+            Grid.SetRow(button, row);
+        }
+        else if (before.Columns == after.Columns || before.SlotWidth == after.SlotWidth) return;
+        // A new column also shifts the centers of items that stay in the first row.
+        if (!animate) return;
+
+        // Offset belongs to Grid. Add the change in cell centers to the current
+        // compositor translation so a reversal continues from the displayed point.
+        var delta = new Vector3((oldColumn + .5f) * before.SlotWidth - (column + .5f) * after.SlotWidth,
+            oldRow * before.SlotHeight - row * after.SlotHeight, 0);
+        ElementCompositionPreview.SetIsTranslationEnabled(button, true);
+        var visual = ElementCompositionPreview.GetElementVisual(button);
+        var compositor = visual.Compositor;
+        var slide = compositor.CreateVector3KeyFrameAnimation();
+        slide.Duration = TimeSpan.FromMilliseconds(ComputerLayout.FolderMoveMs);
+        slide.SetVector3Parameter("delta", delta);
+        slide.InsertExpressionKeyFrame(0, "this.StartingValue + delta");
+        slide.InsertKeyFrame(1, Vector3.Zero, compositor.CreateCubicBezierEasingFunction(
+            new Vector2(.18f, .68f), new Vector2(.32f, 1)));
+        visual.StartAnimation("Translation", slide);
+    }
+
+    private static void FlyInFolderItem(Button button, StackPanel content, TimeSpan delay)
+    {
+        // Animate the content so layout can independently reposition the button during a resize.
+        ElementCompositionPreview.SetIsTranslationEnabled(content, true);
+        var visual = ElementCompositionPreview.GetElementVisual(content);
+        var compositor = visual.Compositor;
+        var lift = compositor.CreateVector3KeyFrameAnimation();
+        lift.DelayTime = delay;
+        lift.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+        lift.Duration = TimeSpan.FromMilliseconds(300);
+        lift.InsertKeyFrame(0, new Vector3(0, 36, 0));
+        lift.InsertKeyFrame(.72f, new Vector3(0, -3, 0), compositor.CreateCubicBezierEasingFunction(
+            new Vector2(.15f, .75f), new Vector2(.25f, 1)));
+        lift.InsertKeyFrame(1, Vector3.Zero);
+        var fade = compositor.CreateScalarKeyFrameAnimation();
+        fade.DelayTime = delay;
+        fade.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+        fade.Duration = TimeSpan.FromMilliseconds(110);
+        fade.InsertKeyFrame(0, 0);
+        fade.InsertKeyFrame(1, 1);
+        button.IsHitTestVisible = false;
+        var batch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
+        batch.Completed += (_, _) => button.IsHitTestVisible = true;
+        visual.StartAnimation("Opacity", fade);
+        visual.StartAnimation("Translation", lift);
+        batch.End();
+    }
+
     private static bool ReorderFolder(Grid grid, List<Entry> before, List<Entry> after,
         ComputerLayout.FolderLayout layout, bool full)
     {
@@ -45,26 +105,9 @@ public sealed partial class ComputerPage
         var a = buttons.FirstOrDefault(b => Equals(b.Tag, before[first].Key));
         var b = buttons.FirstOrDefault(b => Equals(b.Tag, before[second].Key));
         if (a == null || b == null) return false;
-        void Move(Button button, int to)
-        {
-            int row = to / layout.Columns, column = to % layout.Columns;
-            int dx = (Grid.GetColumn(button) - column) * layout.SlotWidth;
-            int dy = (Grid.GetRow(button) - row) * layout.SlotHeight;
-            Grid.SetColumn(button, column);
-            Grid.SetRow(button, row);
-            if (!Motion || !grid.IsLoaded) return;
-            ElementCompositionPreview.SetIsTranslationEnabled(button, true);
-            var visual = ElementCompositionPreview.GetElementVisual(button);
-            var compositor = visual.Compositor;
-            var slide = compositor.CreateVector3KeyFrameAnimation();
-            slide.Duration = TimeSpan.FromMilliseconds(190);
-            slide.InsertKeyFrame(0, new Vector3(dx, dy, 0));
-            slide.InsertKeyFrame(1, Vector3.Zero, compositor.CreateCubicBezierEasingFunction(
-                new Vector2(.2f, 0), new Vector2(0, 1)));
-            visual.StartAnimation("Translation", slide);
-        }
-        Move(a, second);
-        Move(b, first);
+        bool animate = grid.IsLoaded && Motion;
+        MoveFolderButton(a, second, layout, layout, animate);
+        MoveFolderButton(b, first, layout, layout, animate);
         return true;
     }
 

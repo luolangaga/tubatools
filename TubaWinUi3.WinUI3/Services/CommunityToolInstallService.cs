@@ -181,7 +181,7 @@ public static class CommunityToolInstallService
         {
             if (isFileBased)
             {
-                // 文件型：GitCode 镜像直链（索引命中时带 sha，确定性地址）；失败由 fallbackUrl 兜底 GitHub
+                // 文件型：优先使用所选源，失败后由队列尝试第二个地址
                 var (_, url) = sources[0];
                 return new ResolvedDownloadUrl(url, communityFile!);
             }

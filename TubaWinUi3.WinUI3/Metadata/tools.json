@@ -1928,6 +1928,14 @@
       "categories": [
         "\u7F51\u7EDC\u5DE5\u5177"
       ]
+    },
+    {
+      "match": "\u4EFB\u52A1\u7BA1\u7406\u5668",
+      "builtin": "task-manager",
+      "categories": [
+        "\u7CFB\u7EDF\u5DE5\u5177",
+        "\u5176\u4ED6\u5DE5\u5177"
+      ]
     }
   ]
 }

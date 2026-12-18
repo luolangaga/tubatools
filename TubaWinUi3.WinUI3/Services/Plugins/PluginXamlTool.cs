@@ -47,14 +47,16 @@ internal static class PluginToolRules
             tool.Category.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0 || tool.Category is "." or "..") throw new ArgumentException("工具名称和分类无效。");
         var modes = (tool.Xaml is not null ? 1 : 0) + (tool.XamlPath is not null ? 1 : 0) + (tool.CreateContent is not null ? 1 : 0) + (tool.ExecuteAsync is not null ? 1 : 0);
         if (modes != 1) throw new ArgumentException("每个工具必须且只能提供 Xaml、XamlPath、CreateContent 或 ExecuteAsync 之一。");
-        if ((loadedXaml ?? tool.Xaml) is { } xaml)
-        {
-            using var reader = XmlReader.Create(new StringReader(xaml), new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
-            var document = XDocument.Load(reader);
-            if (document.Root is null || document.Root.Name.NamespaceName != "http://schemas.microsoft.com/winfx/2006/xaml/presentation")
-                throw new InvalidDataException("自定义 XAML 需要一个 WinUI 根元素与默认 xmlns。");
-            if (document.Descendants().Attributes().Any(a => a.Name == XName.Get("Class", "http://schemas.microsoft.com/winfx/2006/xaml") || a.Value.Contains("{x:Bind", StringComparison.Ordinal)))
-                throw new InvalidDataException("运行时 XAML 不支持 x:Class 或 x:Bind，请在 InitializeAsync 中使用 BindClick/BindValueChanged 绑定事件。");
-        }
+        if ((loadedXaml ?? tool.Xaml) is { } xaml) ValidateXaml(xaml);
+    }
+
+    internal static void ValidateXaml(string xaml)
+    {
+        using var reader = XmlReader.Create(new StringReader(xaml), new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit, XmlResolver = null });
+        var document = XDocument.Load(reader);
+        if (document.Root is null || document.Root.Name.NamespaceName != "http://schemas.microsoft.com/winfx/2006/xaml/presentation")
+            throw new InvalidDataException("自定义 XAML 需要一个 WinUI 根元素与默认 xmlns。");
+        if (document.Descendants().Attributes().Any(a => a.Name == XName.Get("Class", "http://schemas.microsoft.com/winfx/2006/xaml") || a.Value.Contains("{x:Bind", StringComparison.Ordinal)))
+            throw new InvalidDataException("运行时 XAML 不支持 x:Class 或 x:Bind，请在 InitializeAsync 中使用 BindClick/BindValueChanged 绑定事件。");
     }
 }

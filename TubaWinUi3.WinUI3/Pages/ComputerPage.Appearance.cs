@@ -85,6 +85,33 @@ public sealed partial class ComputerPage
         };
         panel.Children.Add(material);
         panel.Children.Add(opacity);
+        int scaleValue = Math.Clamp(AppSettings.GetInt(CardScaleKey, DefaultCardScale), MinCardScale, MaxCardScale);
+        var scalePercent = new TextBlock { Text = $"{scaleValue}%", HorizontalAlignment = HorizontalAlignment.Right, Opacity = .65 };
+        var scaleHeader = new Grid();
+        scaleHeader.ColumnDefinitions.Add(new());
+        scaleHeader.ColumnDefinitions.Add(new() { Width = GridLength.Auto });
+        scaleHeader.Children.Add(new TextBlock { Text = Caption("CardScale") });
+        Grid.SetColumn(scalePercent, 1);
+        scaleHeader.Children.Add(scalePercent);
+        var cardScale = new Slider
+        {
+            Header = scaleHeader, Minimum = MinCardScale, Maximum = MaxCardScale,
+            StepFrequency = 5, Value = scaleValue
+        };
+        cardScale.ValueChanged += (_, args) =>
+        {
+            int value = Math.Clamp((int)Math.Round(args.NewValue), MinCardScale, MaxCardScale);
+            scalePercent.Text = $"{value}%";
+            AppSettings.Set(CardScaleKey, value);
+        };
+        panel.Children.Add(cardScale);
+        var spacing = new Slider
+        {
+            Header = Caption("CardSpacing"), Minimum = MinSpacing, Maximum = MaxSpacing,
+            StepFrequency = 1, Value = Gap
+        };
+        spacing.ValueChanged += (_, args) => AppSettings.Set(SpacingKey, (int)args.NewValue);
+        panel.Children.Add(spacing);
         var watts = new NumberBox { Header = Caption("Watts"), Minimum = 0, Maximum = 10000,
             Value = AppSettings.GetDouble("Computer.Watts"), SpinButtonPlacementMode = NumberBoxSpinButtonPlacementMode.Compact };
         watts.ValueChanged += (_, args) => AppSettings.Set("Computer.Watts", double.IsFinite(args.NewValue) ? args.NewValue : 0);

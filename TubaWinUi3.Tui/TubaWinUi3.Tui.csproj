@@ -21,6 +21,8 @@
     <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler" ILCompilerPackVersion="8.0.34" />
     <PackageReference Include="Spectre.Console" Version="0.57.2" />
     <Compile Include="..\TubaWinUi3.WinUI3\Services\FurMarkLaunchPath.cs" Link="Services\FurMarkLaunchPath.cs" />
+    <Compile Include="..\TubaWinUi3.WinUI3\Services\FurMarkBenchmarkLog.cs" Link="Services\FurMarkBenchmarkLog.cs" />
+    <Compile Include="..\TubaWinUi3.WinUI3\Models\GpuBenchmarkResult.cs" Link="Models\GpuBenchmarkResult.cs" />
   </ItemGroup>
   <ItemGroup>
     <Compile Include="..\Shared\*.cs" Link="Storage\%(Filename)%(Extension)" />

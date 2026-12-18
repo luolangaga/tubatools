@@ -14,12 +14,28 @@ internal static class ComputerLayout
         id.Length > 33 && id[^33] == '~' && Guid.TryParseExact(id.AsSpan(id.Length - 32), "N", out _)
             ? id[..^33] : id;
 
+    internal static bool OpensTaskManager(string id) => Kind(id) is
+        "Cpu" or "Gpu" or "Memory" or "Disk" or "Network" or "Temperature" or "Battery";
+
     internal static ComputerTile NewInstance(ComputerTile template, IEnumerable<string> occupied) =>
         occupied.Contains(template.Id)
             ? template with { Id = $"{template.Id}~{Guid.NewGuid():N}" }
             : template;
 
     internal readonly record struct FolderLayout(int Columns, int Rows, int SlotWidth, int SlotHeight, int Capacity);
+
+    internal static List<string> PrependFolderItems(IEnumerable<string> existing, IEnumerable<string> incoming) =>
+        [.. incoming, .. existing];
+
+    internal static int FolderInsertCount<T>(IReadOnlyList<T> before, IReadOnlyList<T> after)
+    {
+        int added = after.Count - before.Count;
+        return added > 0 && after.Skip(added).SequenceEqual(before) ? added : 0;
+    }
+
+    internal const int FolderMoveMs = 135;
+    internal static TimeSpan FolderArrivalDelay(int index, bool movingItems) =>
+        TimeSpan.FromMilliseconds((movingItems ? FolderMoveMs : 0) + index * 100d);
 
     public static FolderLayout Folder(double width, double height, int count, bool full)
     {
@@ -47,13 +63,46 @@ internal static class ComputerLayout
          new("Recent",2,2), new("Frequent",3,2)];
 
     public static List<ComputerTile> Available() => [.. Default(), new("Folder", 0, 3), new("Locks", 1, 3),
-        new("Network", 2, 3), new("Temperature", 3, 3), new("Drives", 0, 4, 2), new("Battery", 2, 4), new("Time", 3, 4)];
+        new("Network", 2, 3), new("Temperature", 3, 3), new("Drives", 0, 4, 2), new("Battery", 2, 4), new("Time", 3, 4),
+        new("GameMonitor", 0, 5, 2, 2)];
+
+    public static int Columns(double width, double gap, double scale)
+    {
+        int baseColumns = width >= 800 ? 4 : width >= 396 ? 2 : 1;
+        if (width <= 0 || scale <= 0 || Math.Abs(scale - 1) < 1e-9) return baseColumns;
+        double unit = (width + gap) / baseColumns;
+        int fit = (int)Math.Round((width / scale + gap + 0.01) / unit);
+        return Math.Clamp(fit, 1, 8);
+    }
+
+    /// <summary>列宽按卡片缩放后的目标密度铺满可用宽度，避免整组居中产生左右留白。</summary>
+    public static double ColumnUnit(double width, double gap, int columns, double scale) =>
+        columns > 0 && scale > 0 ? (width / scale + gap) / columns : 0;
 
     public static List<ComputerTile> Project(List<ComputerTile> source, int columns)
     {
         if (columns == 4) return source;
-        return Arrange(source.OrderBy(t => t.Y).ThenBy(t => t.X)
-            .Select(t => t with { X = t.X % columns, Y = 0 }), columns);
+        var result = new List<ComputerTile>(source.Count);
+        foreach (var item in source.OrderBy(t => t.Y).ThenBy(t => t.X))
+        {
+            var tile = item with { W = Math.Clamp(item.W, 1, columns), H = Math.Max(1, item.H) };
+            ComputerTile next = tile with { X = 0, Y = 0 };
+            for (int y = 0; ; y++)
+            {
+                bool placed = false;
+                for (int x = 0; x <= columns - tile.W; x++)
+                {
+                    var candidate = tile with { X = x, Y = y };
+                    if (result.Any(candidate.Intersects)) continue;
+                    next = candidate;
+                    placed = true;
+                    break;
+                }
+                if (placed) break;
+            }
+            result.Add(next);
+        }
+        return result;
     }
 
     public static List<ComputerTile> Drop(List<ComputerTile> source, ComputerTile target, int columns)

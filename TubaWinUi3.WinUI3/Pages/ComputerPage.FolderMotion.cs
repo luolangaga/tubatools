@@ -2,6 +2,7 @@ using Microsoft.UI.Composition;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Hosting;
+using Microsoft.UI.Xaml.Media;
 using System.Diagnostics;
 using System.Numerics;
 
@@ -79,14 +80,27 @@ public sealed partial class ComputerPage
         var surface = Target(ZoomSurface);
         Travel(surface, a.X - b.X, a.Y - b.Y);
         Vector(surface, "Scale", t => Vector3.Lerp(Scale(a.Width / b.Width, a.Height / b.Height), Vector3.One, (float)Smooth(t)));
-        if (_startRects.TryGetValue("title", out var titleRect))
+        if (!UsesFullSurface(id) && _startRects.TryGetValue("title", out var titleRect))
         {
             var title = Target(ZoomTitle);
             var origin = StartBounds(titleRect);
             var end = RelativeBounds(ZoomTitle);
             Travel(title, origin.X - end.X, origin.Y - end.Y);
-            double ratio = 15 / ZoomTitle.FontSize;
+            double ratio = 15 * CardZoom / ZoomTitle.FontSize;
             Vector(title, "Scale", t => Vector3.Lerp(Scale(ratio, ratio), Vector3.One, (float)Smooth(t)));
+        }
+        if (!UsesFullSurface(id) && ZoomIcon.Visibility == Visibility.Visible)
+        {
+            var end = RelativeBounds(ZoomIcon);
+            var icon = Target(ZoomIcon);
+            if (_startRects.TryGetValue("widgeticon", out var iconRect))
+            {
+                var origin = StartBounds(iconRect);
+                Travel(icon, origin.X - end.X, origin.Y - end.Y);
+                double ratio = iconRect.Width / Math.Max(1, end.Width);
+                Vector(icon, "Scale", t => Vector3.Lerp(Scale(ratio, ratio), Vector3.One, (float)Smooth(t)));
+            }
+            else Scalar(icon, "Opacity", t => Smooth((t - .15) / .5));
         }
         if (_pin == null) Scalar(Target(Scrim), "Opacity", Smooth);
         void HeaderAction(FrameworkElement element)
@@ -96,12 +110,40 @@ public sealed partial class ComputerPage
             Scalar(visual, "Opacity", t => Smooth((t - .20) / .65));
         }
         HeaderAction(CloseZoom);
-        if (IsFolder(id)) HeaderAction(EditZoom);
+        if (HasDetailAction(id)) HeaderAction(EditZoom);
 
         var viewport = RelativeBounds(DetailsScroll);
         double dx = a.X + 14 - viewport.X, dy = a.Y + 52 - viewport.Y;
-        Travel(Target(DetailsScroll), dx, dy);
-        if (IsFolder(id)) AnimateIcons();
+        if (UsesFullSurface(id)) { dx = a.X - viewport.X; dy = a.Y - viewport.Y; }
+        var contentVisual = Target(DetailsScroll);
+        bool shared = _expandedView?.Content is FrameworkElement { Tag: "widget:motion" } &&
+            _startRects.Keys.Any(k => k.StartsWith("widget:shared:", StringComparison.Ordinal));
+        if (!shared) Travel(contentVisual, dx, dy);
+        // Animate the viewport as one surface. Plugin controls own their visuals and tags.
+        if (_widgets.ContainsKey(Kind(id)))
+        {
+            if (shared)
+            {
+                foreach (var part in WidgetParts(Details))
+                {
+                    if (!_startRects.TryGetValue((string)part.Tag, out var compact))
+                    {
+                        Reveal(part);
+                        continue;
+                    }
+                    var from = StartBounds(compact);
+                    var end = RelativeBounds(part);
+                    if (end.Width <= 0 || end.Height <= 0) continue;
+                    var visual = Target(part);
+                    Travel(visual, from.X - end.X, from.Y - end.Y);
+                    var ratio = Scale(from.Width / end.Width, from.Height / end.Height);
+                    Vector(visual, "Scale", t => Vector3.Lerp(ratio, Vector3.One, (float)Smooth(t)));
+                }
+            }
+            else if (UsesFullSurface(id))
+                Vector(contentVisual, "Scale", t => Vector3.Lerp(Scale(a.Width / b.Width, a.Height / b.Height), Vector3.One, (float)Smooth(t)));
+        }
+        else if (IsFolder(id)) AnimateIcons();
         else AnimateReadouts();
 
         void Reveal(FrameworkElement part)
@@ -110,6 +152,19 @@ public sealed partial class ComputerPage
             double opacity = part.Opacity;
             Scalar(visual, "Opacity", t => opacity * Smooth((t - .26) / .63));
             Vector(visual, "Translation", t => Offset(0, 12 * (1 - Smooth(t))));
+        }
+
+        void RevealLoose(DependencyObject node)
+        {
+            if (node is FrameworkElement current && IsPartTag(current.Tag as string)) return;
+            if (node is FrameworkElement host && Parts(node).Any())
+            {
+                int count = VisualTreeHelper.GetChildrenCount(node);
+                for (int i = 0; i < count; i++) RevealLoose(VisualTreeHelper.GetChild(node, i));
+                if (count == 0) Reveal(host);
+                return;
+            }
+            if (node is FrameworkElement leaf) Reveal(leaf);
         }
 
         void AnimateReadouts()
@@ -131,9 +186,9 @@ public sealed partial class ComputerPage
                 Travel(visual, from.X - end.X - dx, from.Y - end.Y - dy);
                 double ratio = key switch
                 {
-                    "boot" or "energy" => 12 / text.FontSize,
-                    "primary" when _readouts.TryGetValue(id, out var readout) => readout.FontSize / text.FontSize,
-                    "primary" => (Kind(id) == "Session" ? 28 : 32) / text.FontSize,
+                    "boot" or "energy" => 12 * CardZoom / text.FontSize,
+                    "primary" when _readouts.TryGetValue(id, out var readout) => readout.FontSize * CardZoom / text.FontSize,
+                    "primary" => (Kind(id) == "Session" ? 28 : 29) * CardZoom / text.FontSize,
                     _ => 1
                 };
                 if (ratio != 1)
@@ -144,19 +199,25 @@ public sealed partial class ComputerPage
                 if (child is Grid { Tag: "plot" } plot && _charts.TryGetValue(id, out var chart))
                 {
                     foreach (var guide in plot.Children.OfType<Border>()) Reveal(guide);
-                    if (_largeTrace == null) continue;
-                    var compact = StartBounds(RelativeBounds(chart.Line));
-                    // On desktop the small card is kept at (0,0) inside the enlarged HWND.
-                    foreach (FrameworkElement path in new FrameworkElement[] { _largeTrace.Line, _largeTrace.Area })
+                    if (_largeTrace != null)
                     {
-                        var end = RelativeBounds(path);
-                        if (end.Width <= 0 || end.Height <= 0) continue;
-                        var visual = Target(path);
-                        Travel(visual, compact.X - end.X - dx, compact.Y - end.Y - dy);
-                        var ratio = Scale(compact.Width / end.Width, compact.Height / end.Height);
-                        Vector(visual, "Scale", t => Vector3.Lerp(ratio, Vector3.One, (float)Smooth(t)));
+                        var compact = StartBounds(RelativeBounds(chart.Line));
+                        // On desktop the small card is kept at (0,0) inside the enlarged HWND.
+                        foreach (FrameworkElement path in new FrameworkElement[] { _largeTrace.Line, _largeTrace.Area })
+                        {
+                            var end = RelativeBounds(path);
+                            if (end.Width <= 0 || end.Height <= 0) continue;
+                            var visual = Target(path);
+                            Travel(visual, compact.X - end.X - dx, compact.Y - end.Y - dy);
+                            var ratio = Scale(compact.Width / end.Width, compact.Height / end.Height);
+                            Vector(visual, "Scale", t => Vector3.Lerp(ratio, Vector3.One, (float)Smooth(t)));
+                        }
                     }
+                    foreach (var extra in plot.Children.OfType<FrameworkElement>())
+                        if (extra is not Border && extra != _largeTrace?.Line && extra != _largeTrace?.Area && extra is not TextBlock { Tag: "primary" })
+                            Reveal(extra);
                 }
+                else if (child.Tag is "detail") RevealLoose(child);
                 else if (child is Border or Button || child is TextBlock { Tag: null }) Reveal(child);
             }
         }
@@ -255,7 +316,7 @@ public sealed partial class ComputerPage
                 previewVisual.StopAnimation("Opacity");
                 previewVisual.Opacity = 1;
                 root.StopAnimation("Opacity");
-                root.Opacity = 0;
+                root.Opacity = 1;
             }
             root.Clip = oldClip;
             foreach (var (visual, opacity) in visuals)
@@ -275,6 +336,5 @@ public sealed partial class ComputerPage
         else previewVisual.Opacity = 0;
         Details.Opacity = Scrim.Opacity = CloseZoom.Opacity = EditZoom.Opacity = 1;
         Play();
-        MotionBounds.Opacity = 1;
     }
 }

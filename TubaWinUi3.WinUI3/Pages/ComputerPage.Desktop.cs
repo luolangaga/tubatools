@@ -114,11 +114,11 @@ public sealed partial class ComputerPage
         Canvas.SetLeft(view, x);
         Canvas.SetTop(view, y);
         if (!_moving || !double.IsFinite(left + top) || !new Windows.UI.ViewManagement.UISettings().AnimationsEnabled) return;
-        var previous = view.RenderTransform as TranslateTransform;
-        var shift = new TranslateTransform { X = left - x + (previous?.X ?? 0), Y = top - y + (previous?.Y ?? 0) };
-        view.RenderTransform = shift;
+        if (view.RenderTransform is not CompositeTransform shift) return;
+        shift.TranslateX = left - x + shift.TranslateX;
+        shift.TranslateY = top - y + shift.TranslateY;
         var story = new Storyboard();
-        foreach (var property in new[] { "X", "Y" })
+        foreach (var property in new[] { "TranslateX", "TranslateY" })
         {
             var animation = new DoubleAnimation { To = 0, Duration = TimeSpan.FromMilliseconds(145),
                 EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
@@ -140,6 +140,7 @@ public sealed partial class ComputerPage
             foreach (var id in saved.Distinct())
             {
                 if (!ComputerLayout.Available().Any(c => c.Id == Kind(id)) &&
+                    !Services.Plugins.PluginManager.AvailableWidgets.Any(w => w.Id == Kind(id)) &&
                     !BuiltinToolRegistry.Tools.OfType<Services.Plugins.PluginXamlTool>().Any(p => p.Definition.ShowOnDashboard && p.Id == Kind(id))) continue;
                 try { Pin(id); }
                 catch (Exception ex)
@@ -209,8 +210,14 @@ public sealed partial class ComputerPage
             var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
             double scale = GetDpiForWindow(hwnd) / 96d;
             var key = "Computer.Pin." + id;
-            int width = (int)Math.Round((requestedWidth ?? AppSettings.GetDouble(key + ".Width", Kind(id) == "Model" ? 410 : 288)) * scale);
-            int height = (int)Math.Round((requestedHeight ?? AppSettings.GetDouble(key + ".Height", Kind(id) == "Model" ? 330 : 202)) * scale);
+            // Width/Height 存 100% 基准尺寸；桌面卡片按全局卡片缩放应用，重启后仍保持一致。
+            double cardScale = ReadCardScale();
+            double baseWidth = requestedWidth is { } requestedW ? requestedW / cardScale
+                : AppSettings.GetDouble(key + ".Width", Kind(id) == "Model" ? 410 : 288);
+            double baseHeight = requestedHeight is { } requestedH ? requestedH / cardScale
+                : AppSettings.GetDouble(key + ".Height", Kind(id) == "Model" ? 330 : 202);
+            int width = (int)Math.Round(baseWidth * cardScale * scale);
+            int height = (int)Math.Round(baseHeight * cardScale * scale);
             var primary = DisplayArea.Primary.WorkArea;
             int offset = WindowsById.Count * 32;
             var origin = new PointInt32(AppSettings.GetInt(key + ".X", primary.X + primary.Width - width - 24 - offset),
@@ -280,7 +287,7 @@ public sealed partial class ComputerPage
         {
             var point = new PointInt32(Marshal.ReadInt32(data), Marshal.ReadInt32(data, 4));
             var hook = page._outsideHook;
-            page.DispatcherQueue.TryEnqueue(() =>
+            page.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.High, () =>
             {
                 if (hook != 0 && hook == page._outsideHook) page.CheckOutside(point);
             });
@@ -330,17 +337,18 @@ public sealed partial class ComputerPage
     private void SaveCompactSize()
     {
         var key = "Computer.Pin." + _pin;
-        AppSettings.Set(key + ".Width", Scroller.Width);
-        AppSettings.Set(key + ".Height", Scroller.Height);
+        double cardScale = ReadCardScale();
+        AppSettings.Set(key + ".Width", Scroller.Width / cardScale);
+        AppSettings.Set(key + ".Height", Scroller.Height / cardScale);
     }
 
-    private void SyncDesktopSize(Border tile)
+    private void SyncDesktopSize(double width, double height)
     {
         _openDesktopWidget?.CloseDetail(false);
         var old = DesktopWidgetHost.Bounds(WidgetHandle);
         double scale = XamlRoot.RasterizationScale;
         var bounds = DesktopWidgetHost.Fit(new(old.X, old.Y,
-            (int)Math.Round(tile.Width * scale), (int)Math.Round(tile.Height * scale)));
+            (int)Math.Round(width * scale), (int)Math.Round(height * scale)));
         SetCompactSize(bounds, scale);
         DesktopWidgetHost.Move(WidgetHandle, bounds);
         SaveCompactSize();
@@ -388,7 +396,7 @@ public sealed partial class ComputerPage
         {
             if (pointer != null || !e.GetCurrentPoint(header).Properties.IsLeftButtonPressed || !GetCursorPos(out start)) return;
             if (_expanded != null) return;
-            _openDesktopWidget?.CloseDetail(false);
+            _openDesktopWidget?.CloseDetail(true);
             moved = false;
             if (!resize) neighbours = OtherBounds(_pin!, padding: false);
             last = bounds = DesktopWidgetHost.Bounds(WidgetHandle);

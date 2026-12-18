@@ -26,7 +26,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\TubaWinUi3.PluginSdk\TubaWinUi3.PluginSdk.csproj" Private="false" PrivateAssets="all" />
     <!-- 仅使用 WinUI 编译引用；运行时类型由宿主提供，禁止把框架 DLL 打进插件包。 -->
-    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.4" ExcludeAssets="runtime;native" />
+    <PackageReference Include="Microsoft.WindowsAppSDK" Version="2.6.5" ExcludeAssets="runtime;native" />
     <PackageReference Include="SteamKit2" Version="3.5.0" />
     <PackageReference Include="QRCoder" Version="1.6.0" />
   </ItemGroup>

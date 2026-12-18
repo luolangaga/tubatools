@@ -2285,7 +2285,49 @@ Permissions
     <value>Service Centers</value>
   </data>
   <data name="Builtin_speed-test_Desc" xml:space="preserve">
-    <value>Natively measure latency, download, and upload speed with switchable Zhejiang University / Ookla / Cloudflare test nodes</value>
+    <value>Measure latency, download and upload speeds with automatic server selection in China or manual selection.</value>
+  </data>
+  <data name="SpeedTest_Auto" xml:space="preserve">
+    <value>Auto (China)</value>
+  </data>
+  <data name="SpeedTest_Tip" xml:space="preserve">
+    <value>Checks CERNET servers and falls back to Shanghai Telecom. You can also select a server manually.</value>
+  </data>
+  <data name="SpeedTest_Subtitle" xml:space="preserve">
+    <value>Multi-stream speed test · CERNET / Ookla / Cloudflare · Switchable speed units</value>
+  </data>
+  <data name="SpeedTest_Node" xml:space="preserve">
+    <value>Test server</value>
+  </data>
+  <data name="SpeedTest_ookla-3633" xml:space="preserve">
+    <value>Shanghai Telecom (Ookla 3633)</value>
+  </data>
+  <data name="SpeedTest_ookla-13623" xml:space="preserve">
+    <value>Singapore Singtel (Ookla 13623)</value>
+  </data>
+  <data name="SpeedTest_cloudflare" xml:space="preserve">
+    <value>Cloudflare (International)</value>
+  </data>
+  <data name="SpeedTest_cernet-bj" xml:space="preserve">
+    <value>CERNET · Beijing</value>
+  </data>
+  <data name="SpeedTest_cernet-sh" xml:space="preserve">
+    <value>CERNET · Shanghai</value>
+  </data>
+  <data name="SpeedTest_cernet-gz" xml:space="preserve">
+    <value>CERNET · Guangzhou</value>
+  </data>
+  <data name="SpeedTest_cernet-wh" xml:space="preserve">
+    <value>CERNET · Wuhan</value>
+  </data>
+  <data name="SpeedTest_cernet-cd" xml:space="preserve">
+    <value>CERNET · Chengdu</value>
+  </data>
+  <data name="SpeedTest_cernet-xa" xml:space="preserve">
+    <value>CERNET · Xi’an</value>
+  </data>
+  <data name="SpeedTest_cernet-sy" xml:space="preserve">
+    <value>CERNET · Shenyang</value>
   </data>
   <data name="Builtin_speed-test_Name" xml:space="preserve">
     <value>Speed Test</value>
@@ -2301,6 +2343,12 @@ Permissions
   </data>
   <data name="Builtin_stress-test_Name" xml:space="preserve">
     <value>CPU / GPU Stress Test</value>
+  </data>
+  <data name="Builtin_task-manager_Desc" xml:space="preserve">
+    <value>Open the Task Manager window for real-time performance, processes, startup items, services, and detailed hardware information.</value>
+  </data>
+  <data name="Builtin_task-manager_Name" xml:space="preserve">
+    <value>Task Manager</value>
   </data>
   <data name="Builtin_phone-link_Desc" xml:space="preserve">
     <value>Connect the Android companion app over LAN (QR code / pairing code / IP) to monitor hardware, view screenshots, run PowerShell, install apps via winget and chat / transfer files.</value>
@@ -5581,6 +5629,8 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Dashboard_Energy" xml:space="preserve"><value>Est. energy</value></data>
   <data name="Dashboard_Estimate" xml:space="preserve"><value>Uptime times the specified average power. Auto mode includes only CPU and GPU sensors with readings.</value></data>
   <data name="Dashboard_EmptyHistory" xml:space="preserve"><value>Launch a tool to see it here</value></data>
+  <data name="Dashboard_CardScale" xml:space="preserve"><value>Card scale</value></data>
+  <data name="Dashboard_CardSpacing" xml:space="preserve"><value>Card spacing</value></data>
   <data name="Dashboard_Opacity" xml:space="preserve"><value>Card opacity</value></data>
   <data name="Dashboard_Accent" xml:space="preserve"><value>Accent color</value></data>
   <data name="Dashboard_Wallpaper" xml:space="preserve"><value>Choose background</value></data>
@@ -5611,6 +5661,13 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Dashboard_Network" xml:space="preserve"><value>Network</value></data>
   <data name="Dashboard_Temperature" xml:space="preserve"><value>Temperatures</value></data>
   <data name="Dashboard_Battery" xml:space="preserve"><value>Battery</value></data>
+  <data name="Dashboard_GameMonitor" xml:space="preserve"><value>Game monitor</value></data>
+  <data name="Dashboard_OpenTaskManager" xml:space="preserve"><value>Open Task Manager</value></data>
+  <data name="Dashboard_EditGameLayout" xml:space="preserve"><value>Edit layout in Game Monitor</value></data>
+  <data name="Dashboard_GameLayoutError" xml:space="preserve"><value>Could not load the layout. Check Game Monitor settings.</value></data>
+  <data name="Dashboard_Download" xml:space="preserve"><value>Download</value></data>
+  <data name="Dashboard_Upload" xml:space="preserve"><value>Upload</value></data>
+  <data name="Dashboard_ToggleClock" xml:space="preserve"><value>Switch between 12-hour and 24-hour time</value></data>
   <data name="Dashboard_Time" xml:space="preserve"><value>Local time</value></data>
   <data name="Dashboard_Drives" xml:space="preserve"><value>Storage</value></data>
   <data name="Dashboard_Free" xml:space="preserve"><value>Free space</value></data>
@@ -5627,6 +5684,15 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Dashboard_Processes" xml:space="preserve"><value>Locking processes</value></data>
   <data name="Dashboard_ScanError" xml:space="preserve"><value>Check failed. Open File Locks for details.</value></data>
   <data name="Dashboard_OpenLock" xml:space="preserve"><value>Open File Locks</value></data>
+  <data name="Dashboard_StatClock" xml:space="preserve"><value>Clock</value></data>
+  <data name="Dashboard_StatTemp" xml:space="preserve"><value>Temperature</value></data>
+  <data name="Dashboard_StatPower" xml:space="preserve"><value>Power</value></data>
+  <data name="Dashboard_StatVram" xml:space="preserve"><value>VRAM</value></data>
+  <data name="Dashboard_StatUsed" xml:space="preserve"><value>Used</value></data>
+  <data name="Dashboard_StatTotal" xml:space="preserve"><value>Total</value></data>
+  <data name="Dashboard_StatDiskTemp" xml:space="preserve"><value>Drive temperature</value></data>
+  <data name="Dashboard_StatRead" xml:space="preserve"><value>Read</value></data>
+  <data name="Dashboard_StatWrite" xml:space="preserve"><value>Write</value></data>
   <data name="Dashboard_Edit" xml:space="preserve"><value>Edit contents</value></data>
   <data name="Dashboard_Close" xml:space="preserve"><value>Close</value></data>
   <data name="Dashboard_Expand" xml:space="preserve"><value>Expand details</value></data>

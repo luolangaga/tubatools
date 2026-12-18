@@ -16,6 +16,28 @@ public sealed class PluginApiV2Tests : IDisposable
     private static PluginToolDefinition Definition(string id = "suite") => new()
     { Id = id, Name = "维护工具", Xaml = "<Grid xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" />" };
     [Fact]
+    public void NativeWidgetIsIndependentFromToolCatalog()
+    {
+        var host = new PluginManager.RegistrationHost("api2-test", _root, new(2, "entry.dll", "Entry"));
+        var widget = new PluginWidgetDefinition { Id = "sample", Name = "sample", CreateContent = _ => "<Grid />" };
+        Assert.Throws<ArgumentException>(() => host.RegisterWidget(new() { Id = "empty", Name = "empty" }));
+        host.RegisterWidget(widget);
+        Assert.Throws<ArgumentException>(() => host.RegisterWidget(widget));
+        host.Commit();
+        try
+        {
+            Assert.Contains(PluginManager.AvailableWidgets, w => w.Id == "plugin:api2-test:sample");
+            Assert.DoesNotContain(BuiltinToolRegistry.AllTools, t => t.Id == "plugin:api2-test:sample");
+            Assert.Throws<InvalidOperationException>(() => host.RegisterWidget(widget));
+        }
+        finally
+        {
+            new PluginManager.RegistrationHost("api2-test", _root, new(2, "entry.dll", "Entry")).Commit();
+        }
+        Assert.DoesNotContain(PluginManager.AvailableWidgets, w => w.PackageId == "api2-test");
+    }
+
+    [Fact]
     public void XamlRegistration_HostLoadsFileAndSvg_OneToolContainsMultipleControls()
     {
         File.WriteAllText(Path.Combine(_root, "page.xaml"), """

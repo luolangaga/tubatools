@@ -1,7 +1,7 @@
 隐私政策 / Privacy Policy
 
-图吧工具箱CE  —  最后更新：2026年10月31日
-Tuba Toolbox CE  —  Last updated: October 31, 2026
+图吧工具箱CE  —  最后更新：2026年12月18日
+Tuba Toolbox CE  —  Last updated: December 18, 2026
 
 =======================================
 一、数据收集 / Data Collection
@@ -18,8 +18,8 @@ To count active users, diagnose crashes and improve the app, the app sends anony
   Runtime info: app version, Windows version and build number, CPU architecture, UI language, run mode (portable / Microsoft Store / lite), whether running as administrator
 - 匿名设备标识：由 Windows 机器 GUID 加固定盐值做 SHA-256 哈希后截断生成，无法反推出您的机器或身份，仅用于区分设备（统计活跃设备数 / 在线用户数）
   Anonymous device identifier: a truncated SHA-256 hash of the Windows machine GUID plus a fixed salt. It cannot be reverse-engineered into your machine or identity and is only used to distinguish devices (active devices / online users)
-- 使用事件：应用启动、每 10 分钟一次的运行心跳（用于统计在线与活跃设备）、启动的工具名称（工具目录名或内置工具 ID，不含文件路径）
-  Usage events: app start, a heartbeat every 10 minutes (to count online and active devices), and the name of a launched tool (folder name or built-in tool ID, never a file path)
+- 使用事件：应用启动、每 30 分钟一次的运行心跳（用于统计在线与活跃设备）、启动的工具名称（工具目录名或内置工具 ID，不含文件路径）
+  Usage events: app start, a heartbeat every 30 minutes (to count online and active devices), and the name of a launched tool (folder name or built-in tool ID, never a file path)
 - 错误日志：未处理异常的类型、消息与调用堆栈（其中的用户名与用户目录路径已在本地替换为 <用户>），以及异常来源分类
   Error logs: type, message and call stack of unhandled exceptions (usernames and user-folder paths are replaced with <user> locally before sending), plus an error source category
 

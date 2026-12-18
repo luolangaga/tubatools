@@ -17,6 +17,8 @@ public sealed partial class ComputerPage
     private readonly Dictionary<string, TextBlock> _lockLabels = [];
     private readonly Dictionary<string, CancellationTokenSource> _scans = [];
     private readonly Dictionary<string, string> _lockPaths = [];
+    private readonly Dictionary<string, LockResult> _lockResults = [];
+    private sealed record LockResult(string FileName, string Status, IReadOnlyList<(string Name, int Pid)> Entries, bool Succeeded);
 
     private FrameworkElement HardwarePanel(string id)
     {
@@ -63,12 +65,18 @@ public sealed partial class ComputerPage
         return row;
     }
 
-    private TextBlock Readout(string id)
+    private FrameworkElement Readout(string id)
     {
         var text = _readouts[id] = new TextBlock { Tag = "primary", Text = "—", Foreground = Ink(id), FontSize = Kind(id) == "Drives" ? 15 : 21,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis };
-        if (Kind(id) == "Drives" && !PauseSampling()) _ = LoadDrivesAsync();
-        return text;
+        return Kind(id) switch
+        {
+            "Drives" => DriveList(id),
+            "Battery" => BatteryPanel(id),
+            "Time" => ClockPanel(id),
+            "Network" or "Temperature" => MetricPair(id),
+            _ => text
+        };
     }
 
     private long _lastDriveUpdate = -60000;
@@ -79,11 +87,23 @@ public sealed partial class ComputerPage
         {
             var drives = await Task.Run(() => DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady)
                 .Select(d => (d.Name, d.TotalSize, d.AvailableFreeSpace, d.DriveFormat)).ToList());
+            if (PauseSampling()) { _lastDriveUpdate = -60000; return; }
+            foreach (var (id, list) in _driveLists) FillDrives(id, list, drives);
+            _lastDrives = drives;
+            if (_detailDrives != null && _expanded is { } expanded && Kind(expanded) == "Drives") FillDetailDrives(expanded, drives);
             SetReading("Drives", string.Join("\n", drives.Take(4).Select(d =>
                 $"{d.Name}     {(d.TotalSize-d.AvailableFreeSpace)/1073741824d:N0} / {d.TotalSize/1073741824d:N0} GB")),
                 string.Join("\n\n", drives.Select(d => $"{d.Name}   {d.DriveFormat}\n{Caption("Free")}   {d.AvailableFreeSpace/1073741824d:N1} / {d.TotalSize/1073741824d:N1} GB")));
         }
-        catch (Exception ex) { SetReading("Drives", "—", ex.Message); }
+        catch (Exception ex)
+        {
+            foreach (var list in _driveLists.Values)
+            {
+                list.Children.Clear();
+                list.Children.Add(new TextBlock { Text = Caption("Unavailable") });
+            }
+            SetReading("Drives", "—", ex.Message);
+        }
     }
 
     private void SetReading(string kind, string text, string more)
@@ -98,17 +118,17 @@ public sealed partial class ComputerPage
         if (text.Length > 0 && more.StartsWith(text + "\n", StringComparison.Ordinal))
             more = more[text.Length..].Trim();
         _more[id] = more;
-        if (_expanded == id && _liveDetails != null)
-        {
-            if (_detailPrimary != null && _readouts.ContainsKey(id)) _detailPrimary.Text = text;
-            _liveDetails.Text = more;
-        }
+        if (_expanded == id && _liveDetails != null) _liveDetails.Text = more;
     }
 
     private void UpdateTime()
     {
         var now = DateTimeOffset.Now;
-        SetReading("Time", $"{now:HH:mm:ss}\n{now:ddd M/d}", $"{now:F}\n{TimeZoneInfo.Local.DisplayName}\nUTC   {now.UtcDateTime:F}");
+        foreach (var (id, clock) in _clocks)
+        {
+            UpdateClock(id, clock, now);
+            SetInstanceReading(id, $"{clock.Hours.Text}\n{now:ddd M/d}", $"{now:F}\n{TimeZoneInfo.Local.DisplayName}\nUTC   {now.UtcDateTime:F}");
+        }
         if (_readouts.Keys.Any(key => Kind(key) == "Drives") && Environment.TickCount64 - _lastDriveUpdate >= 60000) _ = LoadDrivesAsync();
         if (_expanded != null && Kind(_expanded) == "Session" && _detailPrimary != null)
         {
@@ -116,6 +136,7 @@ public sealed partial class ComputerPage
             if (_detailBoot != null) _detailBoot.Text = _boot;
             if (_detailEnergy != null) _detailEnergy.Text = _energy;
         }
+        if (_detailClock != null && _expanded is { } timeId && Kind(timeId) == "Time") UpdateClock(timeId, _detailClock, now);
     }
 
     private static string Metric(float value, string unit) => value >= 0 && float.IsFinite(value) ? $"{value:0.#} {unit}" : "—";
@@ -128,11 +149,26 @@ public sealed partial class ComputerPage
         string battery = Metric(s.BatPercent, "%") + "\n" + Metric(s.BatPower, "W");
         SetReading("Network", net, net + $"\n\n↓  {Metric(s.NetDownMBs*8,"Mbps")}\n↑  {Metric(s.NetUpMBs*8,"Mbps")}");
         SetReading("Temperature", temp, temp + $"\n{Caption("Drives")}   {Metric(s.DiskTemp,"°C")}");
+        foreach (var (id, pair) in _metricPairs)
+        {
+            bool network = Kind(id) == "Network";
+            pair.First.Text = network ? Metric(s.NetDownMBs, "MB/s") : Metric(s.CpuTemp, "°C");
+            pair.Second.Text = network ? Metric(s.NetUpMBs, "MB/s") : Metric(s.GpuTemp, "°C");
+        }
+        foreach (var view in _batteryViews.Values)
+        {
+            bool valid = float.IsFinite(s.BatPercent) && s.BatPercent >= 0;
+            view.Level.Text = Metric(s.BatPercent, "%");
+            view.Bar.Value = valid ? Math.Clamp(s.BatPercent, 0, 100) : 0;
+            view.State.Text = Caption(!valid ? "Unavailable" : s.BatCharging ? "Charging" : "OnBattery");
+            view.Power.Text = Metric(s.BatPower, "W");
+        }
         SetReading("Battery", battery, s.BatPercent >= 0 ? Caption(s.BatCharging ? "Charging" : "OnBattery") : Caption("Unavailable"));
         SetReading("Cpu", "", $"{s.CpuName}\n{Metric(s.CpuLoad,"%")}     {Metric(s.CpuClock,"MHz")}     {Metric(s.CpuTemp,"°C")}     {Metric(s.CpuPower,"W")}");
         SetReading("Gpu", "", $"{s.GpuName}\n{Metric(s.GpuLoad,"%")}     {Metric(s.GpuTemp,"°C")}     {Metric(s.GpuPower,"W")}\nVRAM   {Metric(s.GpuVramUsedGB,"GB")} / {Metric(s.GpuVramTotalGB,"GB")}");
         SetReading("Memory", "", $"{Metric(s.MemLoad,"%")}    {Metric(s.MemUsedGB,"GB")} / {Metric(s.MemTotalGB,"GB")}");
         SetReading("Disk", "", string.Join("\n", s.DiskPerf.Select(d => $"{d.Name}    {d.ActivityPercent:0}%    ↓ {d.ReadMBs:0.0} MB/s    ↑ {d.WriteMBs:0.0} MB/s")));
+        UpdateDetailCards(s);
     }
 
     private FrameworkElement LockPanel(string id)
@@ -140,7 +176,27 @@ public sealed partial class ComputerPage
         var label = _lockLabels[id] = new TextBlock { Text = Caption("DropLock"), TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextTrimming = TextTrimming.CharacterEllipsis };
         var choose = new Button { Content = Caption("ChooseFile"), Foreground = Ink(id), CornerRadius = new(10) };
         choose.Click += async (_, _) => await PickAsync(id);
-        return new StackPanel { Spacing = 10, Children = { label, choose } };
+        label.TextAlignment = TextAlignment.Center;
+        label.FontSize = 13;
+        choose.HorizontalAlignment = HorizontalAlignment.Center;
+        var panel = new StackPanel { Spacing = 9, Padding = new(6), VerticalAlignment = VerticalAlignment.Center, Children = { label, choose } };
+        return new Grid
+        {
+            Margin = new(0, 0, 0, 5),
+            Children =
+            {
+                new Microsoft.UI.Xaml.Shapes.Rectangle
+                {
+                    RadiusX = 12, RadiusY = 12, Fill = Ink(id), Opacity = .055
+                },
+                new Microsoft.UI.Xaml.Shapes.Rectangle
+                {
+                    RadiusX = 12, RadiusY = 12, Stroke = Ink(id), Opacity = .42,
+                    StrokeDashArray = new DoubleCollection { 4, 3 }, StrokeThickness = 1
+                },
+                panel
+            }
+        };
     }
 
     private async Task CheckLocksAsync(string id, string path)
@@ -149,7 +205,9 @@ public sealed partial class ComputerPage
         _scans.GetValueOrDefault(id)?.Cancel();
         using var request = _scans[id] = new();
         _lockPaths[id] = path;
+        _lockResults.Remove(id);
         label.Text = Caption("Scanning");
+        if (_expanded == id) PopulateDetails(id);
         try
         {
             var result = await FileLockService.ScanAsync(path, request.Token);
@@ -157,6 +215,7 @@ public sealed partial class ComputerPage
             string status = result.Succeeded ? $"{Caption("Processes")}   {result.Entries.Count}" : Caption("ScanError");
             label.Text = System.IO.Path.GetFileName(path) + "\n" + status;
             _more[id] = path + "\n" + status + "\n" + string.Join("\n", result.Entries.Select(p => $"{p.ProcessName}    PID {p.ProcessId}"));
+            _lockResults[id] = new(System.IO.Path.GetFileName(path), status, result.Entries.Select(p => (p.ProcessName, p.ProcessId)).ToList(), result.Succeeded);
             if (_expanded == id) PopulateDetails(id);
         }
         catch (OperationCanceledException) { }

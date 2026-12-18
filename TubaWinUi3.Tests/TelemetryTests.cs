@@ -231,5 +231,14 @@ namespace TubaWinUi3.Tests
             => Assert.Equal(
                 TelemetryService.BuildFingerprint(new Exception(new string('x', 1000))),
                 TelemetryService.BuildFingerprint(new Exception(new string('x', 200) + "yyyy")));
+
+        [Fact]
+        public void TelemetryCadence_IsThrottled()
+        {
+            Assert.Equal(TimeSpan.FromMinutes(30), TelemetryService.HeartbeatInterval);
+            Assert.Equal(TimeSpan.FromMinutes(2), TelemetryChannel.UploadInterval);
+            Assert.Equal(TimeSpan.FromMinutes(5), TelemetryChannel.RetryDelay);
+            Assert.Equal(1, TelemetryChannel.MaxSpoolDrainPerCycle);
+        }
     }
 }
