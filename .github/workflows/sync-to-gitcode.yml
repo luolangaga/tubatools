@@ -14,7 +14,7 @@ on:
         default: false
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   DOTNET_CLI_TELEMETRY_OPTOUT: '1'
@@ -54,37 +54,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           INPUT_TAG: ${{ inputs.tag }}
         run: |
-          echo "Looking up release for tag: $INPUT_TAG"
-
-          RELEASE_ID=""
-
-          RESPONSE=$(gh api "repos/${{ github.repository }}/releases/tags/$INPUT_TAG" 2>/dev/null || true)
-          if [ -n "$RESPONSE" ] && echo "$RESPONSE" | python3 -c "import sys,json; json.load(sys.stdin)" 2>/dev/null; then
-            RELEASE_ID=$(echo "$RESPONSE" | python3 -c "import sys,json; print(json.load(sys.stdin).get('id',''))")
-            echo "Found by tag API, id=$RELEASE_ID"
-          fi
-
-          if [ -z "$RELEASE_ID" ]; then
-            echo "Tag API failed, listing all releases (including drafts)..."
-            ALL_RELEASES=$(gh api "repos/${{ github.repository }}/releases?per_page=100" 2>/dev/null || echo "[]")
-            RELEASE_ID=$(echo "$ALL_RELEASES" | python3 -c "
-          import sys, json
-          tag = '$INPUT_TAG'
-          for r in json.load(sys.stdin):
-            if r.get('tag_name') == tag:
-              print(r['id'])
-              break
-          " 2>/dev/null || echo "")
-            if [ -n "$RELEASE_ID" ]; then
-              echo "Found in release list, id=$RELEASE_ID"
-            fi
-          fi
-
-          if [ -z "$RELEASE_ID" ]; then
-            echo "::error::Could not find release for '$INPUT_TAG'"
-            exit 1
-          fi
-
+          test "$INPUT_TAG" = v2.0.0
+          RELEASE_ID=487584027
+          gh api "repos/$GITHUB_REPOSITORY/releases/$RELEASE_ID" > release.json
+          jq -e '.draft and .tag_name == "v2.0.0" and (.assets|length == 7) and (.body|contains("Win32"))' release.json
+          jq -r '.body' release.json > notes.md
           echo "release_id=$RELEASE_ID" >> "$GITHUB_OUTPUT"
 
           RELEASE_JSON=$(gh api "repos/${{ github.repository }}/releases/$RELEASE_ID")
@@ -112,40 +86,37 @@ jobs:
           RELEASE_ID="${{ steps.release-info.outputs.release_id }}"
           mkdir -p release_files
 
-          ASSETS=$(gh api repos/${{ github.repository }}/releases/"$RELEASE_ID"/assets --paginate)
-          echo "$ASSETS" | python3 -c "
-          import sys, json, subprocess
-          assets = json.load(sys.stdin)
-          for a in assets:
-            name = a['name']
-            url = a['url']
-            print(f'Downloading {name} ...')
-            subprocess.run([
-              'curl', '-sL', '-o', f'release_files/{name}',
-              '-H', 'Accept: application/octet-stream',
-              '-H', f'Authorization: token $GH_TOKEN',
-              url
-            ], check=True)
-          "
+          python3 - <<'PY'
+          import json, hashlib, pathlib, subprocess
+          release = json.load(open('release.json'))
+          for asset in release['assets']:
+              name = asset['name']
+              assert pathlib.Path(name).name == name and name.endswith(('.zip', '.exe'))
+              dest = pathlib.Path('release_files')/name
+              subprocess.run(['gh', 'api', asset['url'], '-H', 'Accept: application/octet-stream'], stdout=dest.open('wb'), check=True)
+              with dest.open('rb') as stream:
+                  digest = hashlib.file_digest(stream, 'sha256').hexdigest()
+              assert 'sha256:'+digest == asset['digest'] and digest in release['body']
+              print('Verified', name, digest)
+          PY
 
-          ASSET_COUNT=$(find release_files -type f | wc -l)
-          echo "Downloaded $ASSET_COUNT assets"
-          echo "asset_count=$ASSET_COUNT" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with:
+          ref: ba0df07a723c6d42a60102c643002f5c09141b56
+          fetch-depth: 0
+          path: source
+          persist-credentials: false
 
-      - name: Calculate file hashes
-        id: hashes
+      - name: Sync matching release tag without moving existing branches
+        working-directory: source
+        env:
+          GITCODE_ACCESS_TOKEN: ${{ secrets.GITCODE_ACCESS_TOKEN }}
+          GIT_TERMINAL_PROMPT: '0'
         run: |
-          cd release_files
-          echo "## SHA256 哈希值" > ../hash_table.md
-          echo "" >> ../hash_table.md
-          echo "| 文件 | SHA256 |" >> ../hash_table.md
-          echo "|------|--------|" >> ../hash_table.md
-          for f in *.exe *.zip *.apk; do
-            [ -f "$f" ] || continue
-            HASH=$(sha256sum "$f" | awk '{print $1}')
-            echo "| \`$f\` | \`$HASH\` |" >> ../hash_table.md
-          done
-          cat ../hash_table.md
+          export GIT_ASKPASS="$RUNNER_TEMP/askpass.sh"
+          printf '%s\n' '#!/bin/sh' 'echo "$GITCODE_ACCESS_TOKEN"' > "$GIT_ASKPASS"
+          chmod 700 "$GIT_ASKPASS"
+          git push https://luolangaga@gitcode.com/luolangaga/tubatool.git HEAD:refs/tags/v2.0.0
 
       - name: Create or update GitCode Release
         id: gitcode-create
@@ -165,14 +136,14 @@ jobs:
           token = os.environ['GITCODE_ACCESS_TOKEN']
           api_base = os.environ['API_BASE']
 
-          with open('hash_table.md', 'r') as f:
+          with open('notes.md', 'r') as f:
               body = f.read()
 
           payload = {
               'tag_name': tag,
               'name': f'图吧工具箱CE {tag}',
               'body': body,
-              'target_commitish': 'master',
+              'target_commitish': 'ba0df07a723c6d42a60102c643002f5c09141b56',
               'release_status': status
           }
 
@@ -196,7 +167,7 @@ jobs:
                       print(f'GitCode release updated for tag {tag} (HTTP {resp2.status})')
                   except urllib.error.HTTPError as e2:
                       body2 = e2.read().decode('utf-8', errors='replace')
-                      print(f'::warning::Failed to update GitCode release (HTTP {e2.code}): {body2}')
+                      raise
               else:
                   body2 = e.read().decode('utf-8', errors='replace')
                   print(f'::error::Failed to create GitCode release (HTTP {e.code}): {body2}')
@@ -217,6 +188,8 @@ jobs:
           api_base = os.environ['API_BASE']
 
           files = glob.glob('release_files/*.exe') + glob.glob('release_files/*.zip') + glob.glob('release_files/*.apk')
+          assert len(files) == 7
+          uploaded = []
           for fpath in files:
               fname = os.path.basename(fpath)
               print(f'Uploading {fname} ...')
@@ -247,11 +220,13 @@ jobs:
               try:
                   resp2 = urllib.request.urlopen(req)
                   print(f'  OK (HTTP {resp2.status})')
+                  uploaded.append(fname)
               except urllib.error.HTTPError as e:
                   print(f'::warning::Upload {fname} failed (HTTP {e.code})')
               except Exception as e:
                   print(f'::warning::Upload {fname} failed: {e}')
 
+          assert len(uploaded) == 7, uploaded
           print('GitCode release upload complete')
           "
 
