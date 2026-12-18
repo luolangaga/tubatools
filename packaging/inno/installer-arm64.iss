@@ -15,7 +15,7 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL=https://github.com/luolangaga/tubatool
 AppSupportURL=https://github.com/luolangaga/tubatool
 AppCopyright={#MyAppCopyright}
-DefaultDirName={autopf}\TubaWinUi3
+DefaultDirName={code:TubaDefaultDir}
 DefaultGroupName={#MyAppName}
 AllowNoIcons=yes
 LicenseFile=..\..\docs\legal\EULA.txt
@@ -33,7 +33,7 @@ ArchitecturesInstallIn64BitMode=arm64
 LanguageDetectionMethod=locale
 ShowLanguageDialog=no
 UpdateUninstallLogAppName=yes
-UsePreviousAppDir=yes
+UsePreviousAppDir=no
 UsePreviousGroup=yes
 UsePreviousSetupType=yes
 UsePreviousTasks=no
@@ -75,8 +75,8 @@ SelectLanguageLabel=选择安装过程中使用的语言：
 CreateTuiIcon=创建「图吧工具箱 TUI 兼容版」开始菜单快捷方式
 
 [Tasks]
-Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
-Name: "tuishortcut"; Description: "{cm:CreateTuiIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
+Name: "tuishortcut"; Description: "{cm:CreateTuiIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
 Source: "..\..\publish_arm64_installer\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs restartreplace
@@ -86,7 +86,8 @@ Source: "..\..\TubaWinUi3.Tui\Assets\{#MyTuiIconName}"; DestDir: "{app}"; Flags:
 Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"
 Name: "{group}\{#MyAppName} TUI 兼容版"; Filename: "{app}\{#MyTuiExeName}"; IconFilename: "{app}\{#MyTuiIconName}"; Tasks: tuishortcut; Check: TuiShortcutAvailable
 Name: "{group}\{cm:UninstallProgram,{#MyAppName}}"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon
+Name: "{userdesktop}\{#MyAppName} (Win32)"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; Check: TubaHasPrivateShortcut
+Name: "{commondesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: desktopicon; Check: not TubaHasPrivateShortcut
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#MyAppName}}"; Flags: nowait postinstall skipifsilent
@@ -101,8 +102,7 @@ begin
   Result := FileExists(ExpandConstant('{app}\{#MyTuiExeName}'));
 end;
 
-var
-  CustomPrevPath: String;
+#include "installer-defaults.iss"
 
 // AppMutex 检查发生在 InitializeSetup 之后：这里先给用户一个「关闭并继续」的机会，
 // 避免只弹一句“请关闭程序”然后把用户丢回任务管理器。
@@ -153,20 +153,6 @@ begin
   begin
     Result := False;
     Exit;
-  end;
-  CustomPrevPath := '';
-  if not RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{DA3D64F4-winui3-Tuba-arm64-2025}_is1',
-    'InstallLocation', CustomPrevPath) then
-    RegQueryStringValue(HKLM, 'SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\{DA3D64F4-winui3-Tuba-arm64-2025}_is1',
-    'Inno Setup: App Path', CustomPrevPath);
-end;
-
-procedure CurWizardChanged(CurPageID: Integer);
-begin
-  if (CurPageID = wpSelectDir) and (CustomPrevPath <> '') then
-  begin
-    WizardForm.DirEdit.Text := CustomPrevPath;
-    CustomPrevPath := '';
   end;
 end;
 
@@ -228,7 +214,8 @@ begin
   begin
     SaveStringToFile(ExpandConstant('{app}\.installed'), 'installed', False);
     TubaSetShortcutRunAs(ExpandConstant('{group}\{#MyAppName}.lnk'));
-    TubaSetShortcutRunAs(ExpandConstant('{autodesktop}\{#MyAppName}.lnk'));
+    if WizardIsTaskSelected('desktopicon') and not TubaHasPrivateShortcut then
+      TubaSetShortcutRunAs(ExpandConstant('{commondesktop}\{#MyAppName}.lnk'));
     if not FileExists(ExpandConstant('{app}\TubaWinUi3.PluginSdk.dll')) then
       MsgBox('安装文件不完整：缺少 TubaWinUi3.PluginSdk.dll。' + #13#10 +
         '请把安装目录加入杀毒软件白名单后重新运行安装程序。', mbError, MB_OK);
