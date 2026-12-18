@@ -5710,4 +5710,6 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Dashboard_Frosted" xml:space="preserve"><value>Frosted glass</value></data>
   <data name="Dashboard_Mica" xml:space="preserve"><value>Mica style</value></data>
   <data name="Dashboard_InheritMaterial" xml:space="preserve"><value>Use global setting</value></data>
+  <data name="Settings_NoUac_Title" xml:space="preserve"><value>Launch without a UAC prompt</value></data>
+  <data name="Settings_NoUac_Desc" xml:space="preserve"><value>Use a scheduled task to run the toolbox with elevated privileges. Launching the toolbox or its Task Manager replacement will skip the UAC prompt. The task runs on demand only and can be disabled at any time.</value></data>
 </root>

@@ -611,16 +611,7 @@ public sealed class TaskManagerUsersView
         var manage = new MenuFlyoutItem { Text = L("Users_ManageAccounts", "管理用户账户") };
         manage.Click += (_, _) => Process.Start(new ProcessStartInfo("ms-settings:otherusers") { UseShellExecute = true });
         var copy = new MenuFlyoutItem { Text = L("Users_CopyName", "复制用户名") };
-        copy.Click += (_, _) =>
-        {
-            try
-            {
-                var package = new Windows.ApplicationModel.DataTransfer.DataPackage();
-                package.SetText(row.UserName);
-                Windows.ApplicationModel.DataTransfer.Clipboard.SetContent(package);
-            }
-            catch { }
-        };
+        copy.Click += (_, _) => ClipboardService.TrySetText(row.UserName);
         var refresh = new MenuFlyoutItem { Text = L("Refresh", "刷新") };
         refresh.Click += (_, _) => { _sessionsAt = DateTime.MinValue; };
         flyout.Items.Add(disconnect);

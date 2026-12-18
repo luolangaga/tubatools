@@ -5726,4 +5726,6 @@ else then stroke=#888888 visible=true
   <data name="Dashboard_Frosted" xml:space="preserve"><value>毛玻璃</value></data>
   <data name="Dashboard_Mica" xml:space="preserve"><value>Mica 风格</value></data>
   <data name="Dashboard_InheritMaterial" xml:space="preserve"><value>跟随全局</value></data>
+  <data name="Settings_NoUac_Title" xml:space="preserve"><value>免 UAC 启动</value></data>
+  <data name="Settings_NoUac_Desc" xml:space="preserve"><value>通过计划任务以最高权限运行工具箱。启用后，启动工具箱或接管任务管理器时不再弹出 UAC 提示。任务只在需要时运行，不会随系统启动，可随时关闭。</value></data>
 </root>

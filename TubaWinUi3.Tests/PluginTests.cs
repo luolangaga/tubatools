@@ -286,6 +286,7 @@ public sealed class PluginTests : IDisposable
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
     private static void ReleaseTestContexts(string id)
     {
+        PluginManager.ClearOpenEntry(id);
         var flags = System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static;
         var loaded = (System.Collections.IDictionary)typeof(PluginManager).GetField("Loaded", flags)!.GetValue(null)!;
         if (loaded[id] is System.Runtime.Loader.AssemblyLoadContext context) context.Unload();
@@ -323,9 +324,7 @@ public sealed class PluginTests : IDisposable
             // 测试隔离：还原全局静态注册表与加载上下文。
             var tools = (List<IBuiltinTool>)typeof(BuiltinToolRegistry).GetField("_tools", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
             tools.RemoveAll(t => t.Id == "plugin:tubatools.hello:hello");
-            var loaded = (System.Collections.IDictionary)typeof(PluginManager).GetField("Loaded", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)!.GetValue(null)!;
-            if (loaded["Tubatools.Hello"] is System.Runtime.Loader.AssemblyLoadContext context) context.Unload();
-            loaded.Remove("Tubatools.Hello");
+            ReleaseTestContexts("Tubatools.Hello");
         }
     }
 }

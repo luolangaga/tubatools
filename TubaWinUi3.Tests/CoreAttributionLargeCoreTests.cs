@@ -17,7 +17,7 @@ public class CoreAttributionLargeCoreTests
         svc.Start(128);
         var snap = svc.SnapshotDetailed(128);
         Assert.Equal(128, snap.Length);
-        Assert.All(snap, a => Assert.Equal("—", a.Name));
+        Assert.All(snap, a => Assert.Equal("空闲", a.Name));
     }
 
     [Fact]

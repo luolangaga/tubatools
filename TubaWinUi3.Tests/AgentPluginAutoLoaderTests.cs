@@ -167,17 +167,21 @@ public sealed class AgentPluginAutoLoaderTests : IDisposable
         Assert.Equal(path, Assert.Single(installed));
     }
 
-    /// <summary>产物目录自身是联接时仍然拒绝扫描，避免从任意位置加载包。</summary>
     [Fact]
-    public async Task LinkedArtifactsDirectory_IsStillRejected()
+    public async Task LinkedArtifactsDirectory_ResolvesTargetAndSkipsExistingPackages()
     {
         var outside = Path.Combine(_root, "outside");
         Directory.CreateDirectory(outside);
         var artifacts = Path.Combine(_root, "work", "artifacts");
         Directory.CreateDirectory(Path.GetDirectoryName(artifacts)!);
         Junction(artifacts, outside);
-        var error = await Assert.ThrowsAsync<IOException>(() =>
-            AgentPluginAutoLoader.CaptureAsync([], default, artifacts, (_, _) => Task.CompletedTask));
-        Assert.Contains("不能是链接", error.Message);
+        var old = Package(directory: outside);
+        var installed = new List<string>();
+        var loader = await AgentPluginAutoLoader.CaptureAsync([], default, artifacts,
+            (p, _) => { installed.Add(p); return Task.CompletedTask; });
+        Assert.Empty(await loader.LoadAsync(Messages(old), _ => { }, default));
+        var fresh = Package("1.0.1", directory: outside);
+        Assert.True(Assert.Single(await loader.LoadAsync(Messages(fresh), _ => { }, default)).Success);
+        Assert.Equal(fresh, Assert.Single(installed));
     }
 }
