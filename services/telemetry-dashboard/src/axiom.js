@@ -35,11 +35,12 @@ const launches = `${events} | where name == "tool_launch" | summarize arg_max(_t
 // Windows 工具名大小写无关。先归组再计算设备数，保留最近一次上报的名称拼写。
 const toolUsage = `${launches} | where _time > ago(7d) and isnotempty(tool) | summarize uses = count(), devices = dcount(user_Id), arg_max(_time, tool) by toolKey = tolower(tool)`;
 const alive = 'name in ("heartbeat", "app_start")';
+// 客户端心跳每 30 分钟一次；在线窗口取 45 分钟（心跳间隔 + 15 分钟缓冲），在线趋势按 1 小时聚合。
 export const PANELS = {
-  online: { rangeSeconds: 900, ttl: 30, query: `${events} | where _time > ago(15m) and ${alive} | summarize online = dcount(user_Id)` },
+  online: { rangeSeconds: 2700, ttl: 30, query: `${events} | where _time > ago(45m) and ${alive} | summarize online = dcount(user_Id)` },
   actives: { rangeSeconds: 2592000, ttl: 300, query: `${events} | where ${alive} | summarize dau = dcountif(user_Id, _time > ago(1d)), wau = dcountif(user_Id, _time > ago(7d)), mau = dcountif(user_Id, _time > ago(30d)), total = dcount(user_Id)` },
   crashes24h: { rangeSeconds: 86400, ttl: 30, query: `${exceptions} | where _time > ago(24h) | summarize crashes = count(), devices = dcount(user_Id)` },
-  onlineSeries: { rangeSeconds: 86400, ttl: 300, query: `${events} | where _time > ago(24h) and ${alive} | summarize devices = dcount(user_Id) by timestamp = bin(_time, 30m) | order by timestamp asc | project timestamp, devices` },
+  onlineSeries: { rangeSeconds: 86400, ttl: 300, query: `${events} | where _time > ago(24h) and ${alive} | summarize devices = dcount(user_Id) by timestamp = bin(_time, 1h) | order by timestamp asc | project timestamp, devices` },
   dailySeries: { rangeSeconds: 2592000, ttl: 300, query: `${events} | where ${alive} | summarize devices = dcount(user_Id) by timestamp = bin(_time, 1d) | order by timestamp asc | project timestamp, devices` },
   hourlyStarts: { rangeSeconds: 86400, ttl: 300, query: `${starts} | where _time > ago(24h) | summarize starts = count() by timestamp = bin(_time, 1h) | order by timestamp asc | project timestamp, starts` },
   crashSeries: { rangeSeconds: 2592000, ttl: 300, query: `${exceptions} | summarize crashes = count(), devices = dcount(user_Id) by timestamp = bin(_time, 1d) | order by timestamp asc | project timestamp, crashes, devices` },

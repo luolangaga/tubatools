@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decodeTable, queryAxiom } from '../src/axiom.js';
+import { PANELS, decodeTable, queryAxiom } from '../src/axiom.js';
 
 test('Axiom column-oriented output becomes row-oriented dashboard data', () => {
   assert.deepEqual(decodeTable({ tables: [{ fields: [{ name: 'timestamp' }, { name: 'devices' }], columns: [['day1', 'day2'], [12, 34]] }] }),
@@ -25,4 +25,9 @@ test('query uses a bounded time range and keeps credentials out of the request U
   });
   await queryAxiom({ AXIOM_QUERY_TOKEN: 'query-only' }, "['tuba-telemetry'] | count",
     { startTime: '2026-10-01T00:00:00Z', endTime: '2026-10-02T00:00:00Z' });
+});
+test('online query window matches the 30-minute client heartbeat', () => {
+  assert.equal(PANELS.online.rangeSeconds, 2700);
+  assert.match(PANELS.online.query, /ago\(45m\)/);
+  assert.match(PANELS.onlineSeries.query, /bin\(_time, 1h\)/);
 });

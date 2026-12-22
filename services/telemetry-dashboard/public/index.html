@@ -354,7 +354,7 @@
 
   <section class="cards">
     <article class="card">
-      <header><h2>在线设备</h2><span class="tag">近 24 小时 · 30 分钟粒度</span></header>
+      <header><h2>在线设备</h2><span class="tag">近 24 小时 · 1 小时粒度</span></header>
       <div class="chart" id="c-online"></div>
     </article>
 
@@ -691,7 +691,7 @@
     document.getElementById('btn-lock').classList.toggle('hidden', !isFull);
 
     var items = [
-      { label: '在线设备', value: fmt(online), hint: '最近 15 分钟', icon: 'pulse' },
+      { label: '在线设备', value: fmt(online), hint: '最近 45 分钟', icon: 'pulse' },
       { label: '今日活跃', value: fmt(actives[0]), hint: '最近 24 小时', icon: 'users' },
       { label: '7 日活跃', value: fmt(actives[1]), hint: '最近 7 天', icon: 'users' },
       { label: '30 日活跃', value: fmt(actives[2]), hint: '最近 30 天', icon: 'users' },
