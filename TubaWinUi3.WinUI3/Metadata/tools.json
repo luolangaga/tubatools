@@ -523,7 +523,7 @@
         "\u5065\u5EB7\u68C0\u6D4B"
       ],
       "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/HDTune",
-      "version": 1,
+      "version": 2,
       "dir": "HDTune",
       "launch": {
         "x64": "HDTune/HDTune.exe"
