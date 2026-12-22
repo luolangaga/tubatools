@@ -16,6 +16,21 @@ public sealed class PluginApiV2Tests : IDisposable
     private static PluginToolDefinition Definition(string id = "suite") => new()
     { Id = id, Name = "维护工具", Xaml = "<Grid xmlns=\"http://schemas.microsoft.com/winfx/2006/xaml/presentation\" />" };
     [Fact]
+    public void HiddenStartupRequiresExplicitOptInBeforeLoaded()
+    {
+        var manifest = new PluginManifest(2, "entry.dll", "Entry");
+        Assert.False(manifest.CanStart(false, true));
+        Assert.True(manifest.CanStart(true, false));
+        File.WriteAllText(Path.Combine(_root, "entry.dll"), "");
+        File.WriteAllText(Path.Combine(_root, "tubatools.json"),
+            """{"apiVersion":2,"assembly":"entry.dll","entryType":"Entry","startWhenHidden":true}""");
+        var optedIn = PluginPackageRules.ReadManifest(_root);
+        Assert.True(optedIn.CanStart(false, true));
+        Assert.False(optedIn.CanStart(false, false));
+        Assert.True(optedIn.CanStart(true, true));
+    }
+
+    [Fact]
     public void NativeWidgetIsIndependentFromToolCatalog()
     {
         var host = new PluginManager.RegistrationHost("api2-test", _root, new(2, "entry.dll", "Entry"));

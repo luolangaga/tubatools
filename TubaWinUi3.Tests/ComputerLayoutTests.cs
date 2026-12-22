@@ -6,6 +6,18 @@ namespace TubaWinUi3.Tests;
 public class ComputerLayoutTests
 {
     [Fact]
+    public void FolderRemovalOnlyReusesButtonsForOneDeletionInOrder()
+    {
+        string[] before = ["a", "b", "c"];
+        Assert.Equal(0, ComputerLayout.FolderRemovalIndex(before, ["b", "c"]));
+        Assert.Equal(1, ComputerLayout.FolderRemovalIndex(before, ["a", "c"]));
+        Assert.Equal(2, ComputerLayout.FolderRemovalIndex(before, ["a", "b"]));
+        Assert.Equal(0, ComputerLayout.FolderRemovalIndex<string>(["a"], []));
+        Assert.Equal(-1, ComputerLayout.FolderRemovalIndex(before, ["c", "a"]));
+        Assert.Equal(-1, ComputerLayout.FolderRemovalIndex(before, ["a"]));
+    }
+
+    [Fact]
     public void ResourceDetailsOpenTaskManagerIncludingPinnedCopies()
     {
         foreach (var kind in new[] { "Cpu", "Gpu", "Memory", "Disk", "Network", "Temperature", "Battery" })
@@ -18,15 +30,75 @@ public class ComputerLayoutTests
     }
 
     [Fact]
+    public void FolderDropUsesPointerCellAndReservesOverflow()
+    {
+        var compact = ComputerLayout.Folder(390, 162, 17, false);
+        Assert.Equal(0, ComputerLayout.FolderDropIndex(compact, 0, false, 200, 110));
+        Assert.Equal(8, ComputerLayout.FolderDropIndex(compact, 17, false, 150, 55));
+        Assert.Equal(17, ComputerLayout.FolderDropIndex(compact, 17, false, 385, 161));
+        Assert.Equal(16, ComputerLayout.FolderDropIndex(compact, 18, false, 385, 161));
+        Assert.Equal(0, ComputerLayout.FolderDropIndex(compact, 18, false, -5, -10));
+        var full = ComputerLayout.Folder(300, 200, 9, true);
+        Assert.Equal(9, ComputerLayout.FolderDropIndex(full, 9, true, 20, 301));
+    }
+
+    [Fact]
+    public void FolderMoveShiftsAcrossRowsAndPreservesUnloadedKeys()
+    {
+        string[] visible = ["a", "b", "c", "d", "e"];
+        List<string> keys = ["a", "unloaded", "b", "c", "d", "e"];
+        Assert.True(ComputerLayout.MoveFolderItem(keys, visible, 1, 4));
+        Assert.Equal(["a", "unloaded", "c", "d", "e", "b"], keys);
+        Assert.True(ComputerLayout.MoveFolderItem(keys, ["a", "c", "d", "e", "b"], 4, 1));
+        Assert.Equal(["a", "unloaded", "b", "c", "d", "e"], keys);
+        Assert.False(ComputerLayout.MoveFolderItem(keys, visible, 1, 1));
+        Assert.False(ComputerLayout.MoveFolderItem(keys, visible, 0, 5));
+        Assert.False(ComputerLayout.MoveFolderItem(keys, ["a", "missing", "b"], 0, 2));
+        Assert.Equal(["a", "unloaded", "b", "c", "d", "e"], keys);
+    }
+
+    [Fact]
+    public void FolderMoveUsesLastRealSlotEvenWhenCompactCardIsFull()
+    {
+        var layout = ComputerLayout.Folder(180, 108, 6, false);
+        Assert.Equal(5, ComputerLayout.FolderMoveIndex(layout, 6, false, 178, 99));
+        Assert.Equal(4, ComputerLayout.FolderMoveIndex(layout, 7, false, 178, 99));
+        Assert.Equal(2, ComputerLayout.FolderMoveIndex(layout, 3, false, 178, 99));
+        Assert.Equal(0, ComputerLayout.FolderMoveIndex(layout, 6, false, 1, 1));
+    }
+
+    [Fact]
+    public void FolderReleaseKeepsThePreviewAndNeverDefaultsToPrepend()
+    {
+        var layout = ComputerLayout.Folder(390, 162, 17, false);
+        Assert.Equal(8, ComputerLayout.ResolveFolderDrop(layout, 17, false, 8, 0, 0));
+        Assert.Equal(17, ComputerLayout.ResolveFolderDrop(layout, 17, false, 17, null, null));
+        Assert.Equal(8, ComputerLayout.ResolveFolderDrop(layout, 17, false, null, 150, 55));
+        Assert.Equal(17, ComputerLayout.ResolveFolderDrop(layout, 17, false, null, null, null));
+        Assert.Equal(0, ComputerLayout.ResolveFolderDrop(layout, 17, false, 0, 150, 55));
+    }
+
+    [Fact]
+    public void FolderDropPreservesHiddenKeysAndBatchOrder()
+    {
+        string[] keys = ["a", "hidden", "b", "c"];
+        var next = ComputerLayout.InsertFolderItems([.. keys], ["one", "two"], "b");
+        Assert.Equal(["a", "hidden", "one", "two", "b", "c"], next);
+        Assert.Equal((2, 2), ComputerLayout.FolderInsertion(keys, next));
+        Assert.Equal((0, 0), ComputerLayout.FolderInsertion(keys, ["a", "x", "hidden", "c", "b"]));
+        Assert.Equal(["a", "b"], ComputerLayout.InsertFolderItems(["a"], ["b"], null));
+    }
+
+    [Fact]
     public void FolderBatchKeepsDropOrderAndMakesRoomBeforeArrivals()
     {
         string[] previous = ["t:still-loading", "f:old.lnk"];
-        var next = ComputerLayout.PrependFolderItems(previous, ["f:A.lnk", "f:B.url", "f:C.lnk"]);
+        var next = ComputerLayout.InsertFolderItems([.. previous], ["f:A.lnk", "f:B.url", "f:C.lnk"], previous[0]);
         Assert.Equal(["f:A.lnk", "f:B.url", "f:C.lnk", "t:still-loading", "f:old.lnk"], next);
-        Assert.Equal(3, ComputerLayout.FolderInsertCount(previous, next));
-        Assert.Equal(0, ComputerLayout.FolderInsertCount(previous, previous.Reverse().ToArray()));
-        Assert.Equal(0, ComputerLayout.FolderInsertCount(previous, previous.Append("f:last.lnk").ToArray()));
-        Assert.Equal(3, ComputerLayout.FolderInsertCount(Array.Empty<string>(), next.Take(3).ToArray()));
+        Assert.Equal((0, 3), ComputerLayout.FolderInsertion(previous, next));
+        Assert.Equal((0, 0), ComputerLayout.FolderInsertion(previous, previous.Reverse().ToArray()));
+        Assert.Equal((2, 1), ComputerLayout.FolderInsertion(previous, previous.Append("f:last.lnk").ToArray()));
+        Assert.Equal((0, 3), ComputerLayout.FolderInsertion(Array.Empty<string>(), next.Take(3).ToArray()));
         Assert.Equal(TimeSpan.Zero, ComputerLayout.FolderArrivalDelay(0, false));
         var first = ComputerLayout.FolderArrivalDelay(0, true);
         Assert.Equal(TimeSpan.FromMilliseconds(ComputerLayout.FolderMoveMs), first);

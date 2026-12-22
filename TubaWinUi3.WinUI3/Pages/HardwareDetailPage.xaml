@@ -396,6 +396,9 @@
                                         </DataTemplate>
                                     </ListView.ItemTemplate>
                                 </ListView>
+                                <TextBlock x:Name="ProcEmptyHint" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                           Text="没有匹配的进程" l:Uids.Uid="HwDetail_NoMatchingProcesses" Visibility="Collapsed" />
                             </Grid>
                         </ScrollViewer>
                     </Grid>

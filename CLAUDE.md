@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-TubaWinUi3 ("图吧工具箱") is a Windows desktop app that catalogs and launches third-party diagnostic/stress-test executables from a bundled `Tools/` folder, shows WMI/LibreHardwareMonitor hardware info, and ships 52 built-in utility tools. The UI is Chinese-first, with a partial English localization layer (see "Localization").
+TubaWinUi3 ("图吧工具箱") is a Windows desktop app that catalogs and launches third-party diagnostic/stress-test executables from a bundled `Tools/` folder, shows WMI/LibreHardwareMonitor hardware info, and ships 53 built-in utility tools. The UI is Chinese-first, with a partial English localization layer (see "Localization").
 
 Verified toolchain facts (re-check them whenever the SDK or csproj changes):
 
@@ -62,7 +62,7 @@ App.xaml.cs          → creates MainWindow, calls LocalizationService.Initializ
 MainWindow.xaml.cs   → TitleBar + NavigationView (x:Name="NavView") with Frame; nav is built from ToolCatalog categories
 Pages/               → UI pages (mostly XAML + code-behind pairs; a few code-only pages)
 Services/            → all business logic (static classes, no DI)
-  BuiltinTools/      → 52 IBuiltinTool implementations
+  BuiltinTools/      → 54 IBuiltinTool implementations (53 registered by default)
   ToolCatalog        → scans Tools/ for launchable files (.exe .bat .cmd .lnk .msc .ps1 .vbs) and caches categories
   ToolMetadataService→ merges tools.json metadata + FileVersionInfo + readme.txt
   ToolIconService    → extracts .exe/.lnk icons into %LocalAppData%/TubaWinUi3/IconCache/

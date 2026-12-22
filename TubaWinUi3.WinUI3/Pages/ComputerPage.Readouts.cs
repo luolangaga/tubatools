@@ -30,10 +30,11 @@ public sealed partial class ComputerPage
 
     private async Task LoadHardwareAsync(string id, StackPanel panel)
     {
+        var token = PickerToken;
         try
         {
-            var sections = HardwareInfoService.GetCachedDisplaySections() ?? await HardwareInfoService.LoadAsync();
-            if (panel != _hardwarePanels.GetValueOrDefault(id)) return;
+            var sections = HardwareInfoService.GetCachedDisplaySections() ?? await HardwareInfoService.LoadAsync().WaitAsync(token);
+            if (token.IsCancellationRequested || panel != _hardwarePanels.GetValueOrDefault(id)) return;
             string[] order = ["处理器","显卡","内存","主板","硬盘","显示器","操作系统","设备型号"];
             _hardware = sections.SelectMany(s => s.Items).Where(i => !i.IsPending && !i.IsFailed && !string.IsNullOrWhiteSpace(i.Value))
                 .DistinctBy(i => (i.Label, i.Value))
@@ -41,6 +42,7 @@ public sealed partial class ComputerPage
             RenderHardware(id, panel);
             if (_expanded == id) PopulateDetails(id);
         }
+        catch (Exception) when (token.IsCancellationRequested) { }
         catch (Exception ex) { panel.Children.Clear(); panel.Children.Add(new TextBlock { Text = ex.Message, TextWrapping = TextWrapping.Wrap }); }
     }
 
@@ -82,11 +84,13 @@ public sealed partial class ComputerPage
     private long _lastDriveUpdate = -60000;
     private async Task LoadDrivesAsync()
     {
+        var token = PickerToken;
         _lastDriveUpdate = Environment.TickCount64;
         try
         {
             var drives = await Task.Run(() => DriveInfo.GetDrives().Where(d => d.DriveType == DriveType.Fixed && d.IsReady)
-                .Select(d => (d.Name, d.TotalSize, d.AvailableFreeSpace, d.DriveFormat)).ToList());
+                .Select(d => (d.Name, d.TotalSize, d.AvailableFreeSpace, d.DriveFormat)).ToList()).WaitAsync(token);
+            if (token.IsCancellationRequested) return;
             if (PauseSampling()) { _lastDriveUpdate = -60000; return; }
             foreach (var (id, list) in _driveLists) FillDrives(id, list, drives);
             _lastDrives = drives;
@@ -95,6 +99,7 @@ public sealed partial class ComputerPage
                 $"{d.Name}     {(d.TotalSize-d.AvailableFreeSpace)/1073741824d:N0} / {d.TotalSize/1073741824d:N0} GB")),
                 string.Join("\n\n", drives.Select(d => $"{d.Name}   {d.DriveFormat}\n{Caption("Free")}   {d.AvailableFreeSpace/1073741824d:N1} / {d.TotalSize/1073741824d:N1} GB")));
         }
+        catch (Exception) when (token.IsCancellationRequested) { }
         catch (Exception ex)
         {
             foreach (var list in _driveLists.Values)

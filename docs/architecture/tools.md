@@ -1,5 +1,11 @@
 # 格式转换、游戏、系统镜像、清理、时间与驱动
 
+## 网络测速（SpeedTestPage）
+
+- `Services/SpeedTestEngine.cs` 中的教育网节点来自 [CERNET 测速站](http://speedtest.sec.edu.cn/) 的服务器列表。保留域名后的 `/backend`，公网 IP 取 `getIP.php` 返回的 JSON 字段 `processedString`。
+- 页面将 `SpeedTest_Node` 为空、`auto` 或已下线 ID 的情况视为国内自动选点。开始测速时并发探测小包上传和下载响应头，4 秒内无可用教育网节点时尝试上海电信。手选节点不参与切换。
+- 更新节点时分别验证延迟、二进制下载和上传，注意排除重定向、验证页和返回 HTTP 200 的错误页。回归时检查自动模式显示实际节点、手选记忆、停止测速及公网 IP 查询超时后仍可测速。
+
 [返回开发指南](../../AGENTS.md)
 
 ## 格式转换（FormatConverterPage）— 多引擎批量转换架构

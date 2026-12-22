@@ -15,14 +15,42 @@ internal static class DesktopWidgetHost
     internal static nint ContentIsland(nint hwnd) =>
         FindWindowExW(hwnd, 0, "Microsoft.UI.Content.DesktopChildSiteBridge", null);
 
-    private static nint Desktop()
+    internal static nint FindDesktop()
     {
         nint parent = FindWindowW("Progman", null);
         if (parent != 0 && FindWindowExW(parent, 0, "SHELLDLL_DefView", null) != 0) return parent;
         for (nint worker = 0; (worker = FindWindowExW(0, worker, "WorkerW", null)) != 0;)
             if (FindWindowExW(worker, 0, "SHELLDLL_DefView", null) != 0) return worker;
-        throw new InvalidOperationException(LocalizationService.L("Dashboard_NoDesktop", "未找到资源管理器桌面。"));
+        return 0;
     }
+
+    private static nint Desktop()
+    {
+        var desktop = FindDesktop();
+        if (desktop == 0) throw new InvalidOperationException(LocalizationService.L("Dashboard_NoDesktop", "未找到资源管理器桌面。"));
+        return desktop;
+    }
+
+    internal static bool IsAttached(nint hwnd, nint desktop) =>
+        desktop != 0 && GetParent(hwnd) == desktop && IsWindowVisible(hwnd);
+
+    [DllImport("user32.dll")] private static extern bool IsWindowVisible(nint hwnd);
+
+    // Explorer can destroy a child HWND without closing its managed WinUI Window.
+    // Never call Window.Close on a dead handle or one reused by another process.
+    internal static bool PrepareForClose(nint hwnd)
+    {
+        if (GetWindowThreadProcessId(hwnd, out var process) == 0 || process != Environment.ProcessId) return false;
+        if ((GetWindowLongW(hwnd, Style) & Child) == 0) return true;
+        ShowWindow(hwnd, 0); // SW_HIDE before removing the cross-process parent
+        if (SetParent(hwnd, 0) == 0 && Marshal.GetLastWin32Error() != 0)
+            return false;
+        SetWindowLongW(hwnd, Style, (GetWindowLongW(hwnd, Style) & ~Child) | Popup);
+        return GetWindowThreadProcessId(hwnd, out process) != 0 && process == Environment.ProcessId;
+    }
+
+    [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hwnd, out uint process);
+    [DllImport("user32.dll")] private static extern bool ShowWindow(nint hwnd, int command);
 
     internal static void Attach(nint hwnd, RectInt32 bounds)
     {
@@ -85,6 +113,25 @@ internal static class DesktopWidgetHost
 
     private delegate nint SubclassProc(nint hwnd, uint message, nuint wParam, nint lParam, nuint id, nuint data);
     private static readonly SubclassProc DetailProc = OnDetailMessage;
+    private static readonly SubclassProc DesktopProc = OnDesktopMessage;
+    private const nuint DesktopSubclassId = 2;
+
+    // Windows 10 lets Explorer composite the XAML island over the desktop surface.
+    // The shared WinUI window class erases with COLOR_WINDOW (white) before the first
+    // XAML frame, leaving a white block behind translucent cards. Skip that erase
+    // before the window is shown so the wallpaper already on the desktop surface stays.
+    internal static void InitializeDesktop(nint hwnd)
+    {
+        if (OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return;
+        if (!SetWindowSubclass(hwnd, DesktopProc, DesktopSubclassId, 0)) throw new Win32Exception();
+    }
+
+    private static nint OnDesktopMessage(nint hwnd, uint message, nuint wParam, nint lParam, nuint id, nuint data)
+    {
+        if (message == 0x14) return 1; // WM_ERASEBKGND: keep Explorer's wallpaper underneath
+        if (message == 0x82) RemoveWindowSubclass(hwnd, DesktopProc, id); // WM_NCDESTROY
+        return DefSubclassProc(hwnd, message, wParam, lParam);
+    }
 
     internal static void InitializeDetail(nint hwnd)
     {

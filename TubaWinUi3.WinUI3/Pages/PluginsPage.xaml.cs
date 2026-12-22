@@ -70,6 +70,8 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
     {
         base.OnNavigatedTo(e);
         _showDocs = e.Parameter is "docs";
+        if (e.Parameter is NuGetPluginSource.WidgetQuery)
+            SearchBox.Text = NuGetPluginSource.WidgetQuery;
         if (e.Parameter is SearchNavigationTarget { HighlightCommunityToolName: { Length: > 0 } communityName })
             _pendingCommunitySearch = communityName;
     }
@@ -221,7 +223,9 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
             UpdateEmptyState();
             UpdateHero();
             if (!append && _packages.Count == 0)
-                AvailableEmptyHint.Text = L("Empty", "未找到插件。插件需要在 NuGet 上标记 Tubatools，且已完成索引。");
+                AvailableEmptyHint.Text = NuGetPluginSource.IsWidgetQuery(SearchBox.Text)
+                    ? L("WidgetsEmpty", "暂未找到小组件。NuGet 收录同时带有 Tubatools 和 tubatoolcard 标签的插件后，会在这里显示。")
+                    : L("Empty", "未找到插件。插件需要在 NuGet 上标记 Tubatools，且已完成索引。");
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)

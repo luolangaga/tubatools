@@ -14,6 +14,12 @@ public sealed class ToolIconPresenter : UserControl
     // Folder previews and their expanded buttons use the same already decoded source.
     internal bool ShareImageSource { get; init; }
     internal ImageSource? DisplayedSource => _image.Source;
+    internal void FinishResolving()
+    {
+        if (_loaded) Refresh();
+        Opacity = 1;
+    }
+
     private bool _loaded;
     private bool _refreshQueued;
     private string? _displayedPath;

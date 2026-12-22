@@ -353,8 +353,10 @@ public static class PluginManager
             window.DispatcherQueue.TryEnqueue(StartPlugins);
             return;
         }
-        if (window.Content is not Microsoft.UI.Xaml.FrameworkElement windowRoot || !windowRoot.IsLoaded) return;
-        foreach (var id in Startups.Keys.ToList()) StartPlugin(id);
+        bool loaded = window.Content is Microsoft.UI.Xaml.FrameworkElement { IsLoaded: true };
+        foreach (var (id, registration) in Startups.ToArray())
+            if (registration.Manifest.CanStart(loaded, App.IsHiddenStartup) && IsPackageVisible(id))
+                StartPlugin(id);
     }
 
     private static void StartPlugin(string id)

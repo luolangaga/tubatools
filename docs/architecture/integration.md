@@ -33,6 +33,7 @@
 ## 硬件详细信息（HardwareDetailPage）— 瀑布流参数卡片
 
 - 「硬件信息」页 →「详细信息」= `Pages/HardwareDetailPage`：15 个信息分区（系统/设备/处理器/主板/内存/显卡/NPU/硬盘/显示器/声卡/网卡/电池/安全/USB/其他设备），由 `Controls/CardBoard`（自制瀑布流面板）排布；空分区自动隐藏（台机无电池、无 NPU 就不显示）。
+- **内置入口「任务管理器」**：`task-manager`（`Services/BuiltinTools/TaskManagerTool.cs`）执行时直接调用 `TaskManagerWindow.ShowOrActivate()`，始终打开同一个任务管理器窗口，不跟随「内置工具在独立窗口打开」设置套 `BuiltinToolWindow`。它在 `BuiltinToolRegistry.RegisterDefaults()` 注册、`Metadata/tools.json` 有 `builtin` 挂载（含「其他工具」分类，收藏键与分类卡片互通），图标为 `Assets/BuiltinIcons/task-manager.svg`。
 - **布局数学是纯函数**：`Controls/CardLayoutMath`（列数解析/最短列/堆叠排布/`DistributeFill` 铺满补偿）与界面无关，`HardwareDetailTests` 覆盖极端输入。`CardBoard` 每次测量都按自然高度重新贪心分列（没有「钉住的列」），任何内容变化后列高都保持均衡。
 - **完全铺满（唯一策略）**：页面按「视口高度 − 页头/实时区」算出 `CardBoard.FillHeight`，内容比它矮时把每列缺口平均补给该列的**单列卡片**（`DistributeFill`，跨列卡不动）并重排一次——各列底部对齐、填满窗口；内容更高时照常滚动。宽度方向由 `MaxColumns=6` + 无最大宽度限制实现「宽屏自动更多列」。
 - **不提供手动排布（重要，勿加回来）**：按产品要求删除了拖动换列/换位、边缘缩放、右键选宽度、布局持久化（`HwDetailLayout`）与「重置布局」按钮。历史教训：拖拽/缩放依赖小组件命中（无背景的 Grid、3px 圆点手柄）反复被反馈「拖不动 / 改不了大小」，手动交互的收益远低于维护成本。排布完全交给默认策略：分区定义顺序 + 默认跨度 + 贪心最短列 + 铺满对齐；要调布局就改这里的默认值，而不是加交互。

@@ -4996,6 +4996,7 @@ else then stroke=#888888 visible=true
   <data name="Plugins_AlreadyInstalled" xml:space="preserve"><value>已安装</value></data>
   <data name="Plugins_Install" xml:space="preserve"><value>安装 / 更新</value></data>
   <data name="Plugins_Empty" xml:space="preserve"><value>未找到插件。插件需要在 NuGet 上标记 Tubatools，且已完成索引。</value></data>
+  <data name="Plugins_WidgetsEmpty" xml:space="preserve"><value>暂未找到小组件。NuGet 收录同时带有 Tubatools 和 tubatoolcard 标签的插件后，会在这里显示。</value></data>
   <data name="Plugins_Disable" xml:space="preserve"><value>停用</value></data>
   <data name="Plugins_Enable" xml:space="preserve"><value>启用</value></data>
   <data name="Plugins_Uninstall" xml:space="preserve"><value>卸载</value></data>
@@ -5493,6 +5494,7 @@ else then stroke=#888888 visible=true
   <data name="GameOverlay_AutoStartHint_EnabledBody" xml:space="preserve"><value>登录 Windows 后工具箱会静默驻留系统托盘，游戏覆盖层随时可用。可在「设置 → 开机自启」中关闭。</value></data>
   <data name="GameOverlay_AutoStartHint_FailedTitle" xml:space="preserve"><value>开机自启设置失败</value></data>
   <data name="HwDetail_SearchPlaceholder" xml:space="preserve"><value>搜索进程名称或 PID</value></data>
+  <data name="HwDetail_NoMatchingProcesses" xml:space="preserve"><value>没有匹配的进程</value></data>
   <data name="HwDetail_Pause" xml:space="preserve"><value>暂停</value></data>
   <data name="HwDetail_Resume" xml:space="preserve"><value>继续</value></data>
   <data name="HwDetail_ModeProcesses" xml:space="preserve"><value>进程</value></data>
@@ -5657,7 +5659,20 @@ else then stroke=#888888 visible=true
 
   <data name="Dashboard_ImageError" xml:space="preserve"><value>无法打开背景图片</value></data>
   <data name="Dashboard_Watts" xml:space="preserve"><value>平均功率（W，填 0 自动采样）</value></data>
+  <data name="Dashboard_PickerAdd" xml:space="preserve"><value>添加</value></data>
+  <data name="Dashboard_PickerPreview" xml:space="preserve"><value>实时预览</value></data>
+  <data name="Dashboard_PickerSearch" xml:space="preserve"><value>搜索小组件</value></data>
+  <data name="Dashboard_PickerCategory" xml:space="preserve"><value>分类</value></data>
+  <data name="Dashboard_PickerAll" xml:space="preserve"><value>全部</value></data>
+  <data name="Dashboard_PickerHardware" xml:space="preserve"><value>硬件监控</value></data>
+  <data name="Dashboard_PickerUtilities" xml:space="preserve"><value>实用工具</value></data>
+  <data name="Dashboard_PickerPlugins" xml:space="preserve"><value>插件</value></data>
+  <data name="Dashboard_PickerEmpty" xml:space="preserve"><value>未找到匹配的小组件</value></data>
+  <data name="Dashboard_PickerDiscover" xml:space="preserve"><value>查找更多小组件</value></data>
+  <data name="Dashboard_PickerDevelop" xml:space="preserve"><value>开发插件</value></data>
   <data name="Dashboard_AddWidget" xml:space="preserve"><value>添加小组件</value></data>
+  <data name="Dashboard_FindWidgets" xml:space="preserve"><value>想找更多小组件？</value></data>
+  <data name="Dashboard_DevelopPlugin" xml:space="preserve"><value>想自己开发插件？</value></data>
   <data name="Dashboard_RemoveWidget" xml:space="preserve"><value>移除小组件</value></data>
   <data name="Dashboard_Pin" xml:space="preserve"><value>固定到桌面</value></data>
   <data name="Dashboard_Unpin" xml:space="preserve"><value>从桌面取消固定</value></data>
@@ -5691,7 +5706,14 @@ else then stroke=#888888 visible=true
   <data name="Dashboard_OnBattery" xml:space="preserve"><value>未充电</value></data>
   <data name="Dashboard_DropLock" xml:space="preserve"><value>拖入文件或目录检查占用</value></data>
   <data name="Dashboard_DropFiles" xml:space="preserve"><value>拖入文件或快捷方式</value></data>
-  <data name="Dashboard_RenameEntry" xml:space="preserve"><value>重命名</value></data>
+  <data name="Dashboard_WindowsFileMenu" xml:space="preserve"><value>Windows 右键菜单</value></data>
+  <data name="Dashboard_CollectShortcut" xml:space="preserve"><value>收纳桌面快捷方式</value></data>
+  <data name="Dashboard_RestoreDesktopShortcut" xml:space="preserve"><value>移回桌面</value></data>
+  <data name="Dashboard_RevealSource" xml:space="preserve"><value>打开文件所在位置</value></data>
+  <data name="Dashboard_CopySource" xml:space="preserve"><value>复制文件或文件夹</value></data>
+  <data name="Dashboard_CopySourcePath" xml:space="preserve"><value>复制路径</value></data>
+  <data name="Dashboard_SourceProperties" xml:space="preserve"><value>属性</value></data>
+  <data name="Dashboard_RenameEntry" xml:space="preserve"><value>重命名组件内的图标</value></data>
   <data name="Dashboard_EarlierEntry" xml:space="preserve"><value>向前移动</value></data>
   <data name="Dashboard_LaterEntry" xml:space="preserve"><value>向后移动</value></data>
   <data name="Dashboard_RemoveEntry" xml:space="preserve"><value>从文件夹移除</value></data>

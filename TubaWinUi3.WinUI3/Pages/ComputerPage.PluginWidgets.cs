@@ -28,19 +28,22 @@ public sealed partial class ComputerPage
     private FrameworkElement CreateWidget(string id, PluginManager.WidgetRegistration registration, bool expanded)
     {
         IPluginWidgetView? view = null;
+        PluginWidgetContext? context = null;
         try
         {
             var directory = new PluginSettingsStore(registration.PackageId).DirectoryPath;
             Directory.CreateDirectory(directory);
-            var context = new PluginWidgetContext(id, directory, expanded)
+            // Keep the preview distinct from a live instance of the same plugin.
+            var instanceId = _pickerPreview ? $"{id}~{Guid.Empty:N}" : id;
+            context = new PluginWidgetContext(instanceId, directory, expanded)
             {
                 IsDesktop = _pin != null,
-                Expand = () =>
+                Expand = _pickerPreview ? static () => { } : () =>
                 {
                     if (!expanded && view != null && _widgetViews.GetValueOrDefault(id) == view && !_moving && _gesture == null)
                         Expand(id);
                 },
-                Collapse = () =>
+                Collapse = _pickerPreview ? static () => { } : () =>
                 {
                     if (expanded && view != null && _expandedView == view && !_opening && !_closingDetail)
                         CloseDetail(true);
@@ -65,6 +68,11 @@ public sealed partial class ComputerPage
         }
         catch (Exception ex)
         {
+            if (view == null && context?.Closed is { } close)
+            {
+                try { close(); }
+                catch (Exception cleanupError) { System.Diagnostics.Debug.WriteLine(cleanupError); }
+            }
             ReleaseView(view);
             return new TextBlock { Text = ex.Message, TextWrapping = TextWrapping.Wrap };
         }

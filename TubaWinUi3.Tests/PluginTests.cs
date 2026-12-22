@@ -92,6 +92,20 @@ public sealed class PluginTests : IDisposable
     }
 
     [Fact]
+    public void WidgetSearch_RequiresBothExactTags_IgnoresCase()
+    {
+        const string json = """
+            {"data":[
+              {"id":"Widget","version":"1.0.0","tags":["TubaToolCard","Tubatools"]},
+              {"id":"Other","version":"1.0.0","tags":["Tubatools","tubatoolcardExtra"]},
+              {"id":"Unrelated","version":"1.0.0","tags":["tubatoolcard"]}
+            ]}
+            """;
+        Assert.Equal("Widget", Assert.Single(NuGetPluginSource.ParseSearch(json, widgetsOnly: true)).Id);
+        Assert.Equal(2, NuGetPluginSource.ParseSearch(json).Count);
+    }
+
+    [Fact]
     public void Search_ParsesCommunityMetadata()
     {
         var packages = NuGetPluginSource.ParseSearch("""

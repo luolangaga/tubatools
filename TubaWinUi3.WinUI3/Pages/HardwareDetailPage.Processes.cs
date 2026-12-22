@@ -1642,10 +1642,15 @@ public partial class HardwareDetailPage
                 netByPid[c.ProcessId] = (cur.In + c.SpeedIn, cur.Out + c.SpeedOut);
             }
 
-        var stats = proc.Processes
+        var allStats = proc.Processes
             .Select(s => netByPid.TryGetValue(s.Pid, out var n) ? s with { NetInRate = n.In, NetOutRate = n.Out } : s)
             .ToList();
-        bool searching = !string.IsNullOrWhiteSpace(SearchBox.Text);
+        string search = SearchBox.Text.Trim();
+        bool searching = search.Length > 0;
+        // 搜索框按进程名称 / PID 真正过滤列表（此前 searching 只把列表摊平，没有筛选）。
+        var stats = searching
+            ? allStats.Where(s => ProcessMonitorLogic.MatchesSearch(s, search)).ToList()
+            : allStats;
 
         double cpuMax = stats.Count > 0 ? stats.Max(s => s.CpuPercent) : 0;
         double memMax = stats.Count > 0 ? stats.Max(s => s.WorkingSet) : 0;
@@ -1680,11 +1685,15 @@ public partial class HardwareDetailPage
         ProcessCountText.Text = string.Format(L("ProcessCountFormat", "{0} 个进程"), stats.Count);
         UpdateProcHeaderTotals();
         var target = new List<object>(stats.Count + 2);
-        var live = new HashSet<int>(stats.Count);
+        // 被搜索过滤掉的进程只是不显示、不是退出：live 记录全量 PID，
+        // 避免 RemoveDeadModels 误删模型与展开状态，清空搜索后可直接复用。
+        var live = new HashSet<int>(allStats.Select(s => s.Pid));
+        if (ProcEmptyHint is not null)
+            ProcEmptyHint.Visibility = searching && stats.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
         if (stats.Count == 0)
         {
-            // 空列表只保留标题，不伪造行。
+            // 空列表只保留标题，不伪造行；搜索无结果由 ProcEmptyHint 提示。
         }
         else if (searching)
         {

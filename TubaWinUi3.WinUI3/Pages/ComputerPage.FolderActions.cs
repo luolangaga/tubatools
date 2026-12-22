@@ -15,9 +15,11 @@ public sealed partial class ComputerPage
 
     private static string NamesKey(string id) => id == "Folder" ? FolderNamesKey : FolderNamesKey + "." + id;
 
-    private static Dictionary<string, string> FolderNames(string id)
+    private static Dictionary<string, string> FolderNames(string id) => FolderNamesFromKey(NamesKey(id));
+
+    private static Dictionary<string, string> FolderNamesFromKey(string key)
     {
-        try { return JsonSerializer.Deserialize<Dictionary<string, string>>(AppSettings.Get(NamesKey(id)) ?? "{}") ?? []; }
+        try { return JsonSerializer.Deserialize<Dictionary<string, string>>(AppSettings.Get(key) ?? "{}") ?? []; }
         catch (JsonException) { return []; }
     }
 
@@ -31,8 +33,8 @@ public sealed partial class ComputerPage
         AppSettings.Set(ItemsKey(id), JsonSerializer.Serialize(keys));
 
     // Let layout track the pointer. Only compensate for jumps between cells.
-    private static void MoveFolderButton(Button button, int index,
-        ComputerLayout.FolderLayout before, ComputerLayout.FolderLayout after, bool animate)
+    private static void MoveFolderButton(FrameworkElement button, int index,
+        ComputerLayout.FolderLayout before, ComputerLayout.FolderLayout after, bool animate, Vector3 offset = default)
     {
         int column = index % after.Columns, row = index / after.Columns;
         int oldColumn = Grid.GetColumn(button), oldRow = Grid.GetRow(button);
@@ -41,13 +43,13 @@ public sealed partial class ComputerPage
             Grid.SetColumn(button, column);
             Grid.SetRow(button, row);
         }
-        else if (before.Columns == after.Columns || before.SlotWidth == after.SlotWidth) return;
+        else if (offset == Vector3.Zero && (before.Columns == after.Columns || before.SlotWidth == after.SlotWidth)) return;
         // A new column also shifts the centers of items that stay in the first row.
         if (!animate) return;
 
         // Offset belongs to Grid. Add the change in cell centers to the current
         // compositor translation so a reversal continues from the displayed point.
-        var delta = new Vector3((oldColumn + .5f) * before.SlotWidth - (column + .5f) * after.SlotWidth,
+        var delta = offset + new Vector3((oldColumn + .5f) * before.SlotWidth - (column + .5f) * after.SlotWidth,
             oldRow * before.SlotHeight - row * after.SlotHeight, 0);
         ElementCompositionPreview.SetIsTranslationEnabled(button, true);
         var visual = ElementCompositionPreview.GetElementVisual(button);
@@ -59,6 +61,94 @@ public sealed partial class ComputerPage
         slide.InsertKeyFrame(1, Vector3.Zero, compositor.CreateCubicBezierEasingFunction(
             new Vector2(.18f, .68f), new Vector2(.32f, 1)));
         visual.StartAnimation("Translation", slide);
+    }
+
+    private static void FlyFromFolderPreview(Button button, StackPanel stack, ComputerLayout.FolderLayout before,
+        ComputerLayout.FolderLayout after, int index, int removed)
+    {
+        int last = before.Capacity - 1;
+        int Thumbnail(int destination) => destination + (removed >= 0 && destination >= removed ? 1 : 0) - last;
+        static Vector3 Corner(int n) => n is >= 0 and < 4
+            ? new Vector3(n % 2 == 0 ? -7.5f : 7.5f, n < 2 ? -7.5f : 7.5f, 0)
+            : Vector3.Zero;
+
+        var origin = new Vector3(
+            (last % before.Columns + .5f) * before.SlotWidth - (index % after.Columns + .5f) * after.SlotWidth,
+            last / before.Columns * before.SlotHeight - index / after.Columns * after.SlotHeight, 0);
+        var compositor = ElementCompositionPreview.GetElementVisual(button).Compositor;
+        var ease = compositor.CreateCubicBezierEasingFunction(new(.28f, .12f), new(.20f, 1));
+        var duration = TimeSpan.FromMilliseconds(320);
+
+        void Travel(UIElement target, Vector3 offset, int delay)
+        {
+            ElementCompositionPreview.SetIsTranslationEnabled(target, true);
+            var slide = compositor.CreateVector3KeyFrameAnimation();
+            slide.DelayTime = TimeSpan.FromMilliseconds(delay);
+            slide.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+            slide.Duration = duration;
+            slide.InsertKeyFrame(0, offset);
+            slide.InsertKeyFrame(1, Vector3.Zero, ease);
+            ElementCompositionPreview.GetElementVisual(target).StartAnimation("Translation", slide);
+        }
+
+        void Reveal(UIElement target, int delay)
+        {
+            var fade = compositor.CreateScalarKeyFrameAnimation();
+            fade.DelayTime = TimeSpan.FromMilliseconds(delay);
+            fade.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+            fade.Duration = TimeSpan.FromMilliseconds(120);
+            fade.InsertKeyFrame(0, 0);
+            fade.InsertKeyFrame(1, 1);
+            ElementCompositionPreview.GetElementVisual(target).StartAnimation("Opacity", fade);
+        }
+
+        // Move the whole button across cells. Its template can clip translated content.
+        // Keep the remaining thumbnails at their old corners until the preview moves.
+        int thumb = Thumbnail(index);
+        if (stack.Children[0] is Grid mosaic)
+        {
+            Travel(button, origin, 0);
+            for (int j = 0; j < mosaic.Children.Count; j++)
+            {
+                int old = Thumbnail(index + j);
+                if (old is >= 0 and < 4)
+                    Travel(mosaic.Children[j], Corner(old) - Corner(j), 0);
+                else
+                    Reveal(mosaic.Children[j], 170);
+            }
+            Reveal(stack.Children[1], 190);
+            return;
+        }
+
+        int delay = Math.Clamp(thumb, 0, 4) * 42;
+        Travel(button, origin + Corner(thumb), delay);
+        var icon = ElementCompositionPreview.GetElementVisual(stack.Children[0]);
+        icon.CenterPoint = new Vector3(15, 15, 0);
+        var grow = compositor.CreateVector3KeyFrameAnimation();
+        grow.DelayTime = TimeSpan.FromMilliseconds(delay);
+        grow.DelayBehavior = AnimationDelayBehavior.SetInitialValueBeforeDelay;
+        grow.Duration = duration;
+        grow.InsertKeyFrame(0, new Vector3(13f / 30, 13f / 30, 1));
+        grow.InsertKeyFrame(1, Vector3.One, ease);
+        icon.StartAnimation("Scale", grow);
+        if (thumb >= 4) Reveal(stack, delay);
+        Reveal(stack.Children[1], delay + 190);
+    }
+
+    private static async Task AnimateFolderRemovalAsync(Button button)
+    {
+        if (!button.IsLoaded || !Motion) return;
+        button.IsHitTestVisible = false;
+        var visual = ElementCompositionPreview.GetElementVisual(button);
+        visual.CenterPoint = new Vector3((float)button.ActualWidth / 2, (float)button.ActualHeight / 2, 0);
+        var shrink = visual.Compositor.CreateVector3KeyFrameAnimation();
+        var fade = visual.Compositor.CreateScalarKeyFrameAnimation();
+        shrink.Duration = fade.Duration = TimeSpan.FromMilliseconds(145);
+        shrink.InsertKeyFrame(1, new Vector3(.45f, .45f, 1));
+        fade.InsertKeyFrame(1, 0);
+        visual.StartAnimation("Scale", shrink);
+        visual.StartAnimation("Opacity", fade);
+        await Task.Delay(shrink.Duration);
     }
 
     private static void FlyInFolderItem(Button button, StackPanel content, TimeSpan delay)
@@ -93,63 +183,67 @@ public sealed partial class ComputerPage
         ComputerLayout.FolderLayout layout, bool full)
     {
         if (before.Count != after.Count) return false;
-        int first = 0;
-        while (first < before.Count && before[first] == after[first]) first++;
-        int second = first + 1;
-        if (second >= before.Count || before[first] != after[second] || before[second] != after[first] ||
-            !before.Skip(second + 1).SequenceEqual(after.Skip(second + 1))) return false;
-        // The overflow tile has its own mosaic. Rebuild it if a thumbnail changes.
-        if (!full && before.Count > layout.Capacity && second >= layout.Capacity - 1) return false;
-
-        var buttons = grid.Children.OfType<Button>();
-        var a = buttons.FirstOrDefault(b => Equals(b.Tag, before[first].Key));
-        var b = buttons.FirstOrDefault(b => Equals(b.Tag, before[second].Key));
-        if (a == null || b == null) return false;
+        int visible = !full && before.Count > layout.Capacity ? layout.Capacity - 1 : before.Count;
+        // The mosaic can only be retained if its contents have not changed.
+        if (!before.Skip(visible).SequenceEqual(after.Skip(visible))) return false;
+        var slots = after.Take(visible).Select((entry, index) => (entry, index))
+            .ToDictionary(p => p.entry.Key);
+        if (before.Take(visible).Any(e => !slots.TryGetValue(e.Key, out var target) || target.entry != e))
+            return false;
         bool animate = grid.IsLoaded && Motion;
-        MoveFolderButton(a, second, layout, layout, animate);
-        MoveFolderButton(b, first, layout, layout, animate);
+        foreach (var button in grid.Children.OfType<Button>())
+            if (button.Tag is string key && slots.TryGetValue(key, out var target))
+                MoveFolderButton(button, target.index, layout, layout, animate);
         return true;
     }
 
     private void BindFolderActions(string id, Button button, Entry entry)
     {
+        BindFolderMove(id, button, entry);
         void ShowMenu()
         {
             var menu = new MenuFlyout();
-            void Add(string label, Action action, bool enabled = true)
+            void Add(string label, string glyph, Action action, bool enabled = true)
             {
-                var item = new MenuFlyoutItem { Text = Caption(label), IsEnabled = enabled };
+                var icon = new FontIcon { Glyph = glyph };
+                if (label == "RemoveEntry")
+                    icon.Foreground = new Microsoft.UI.Xaml.Media.SolidColorBrush(
+                        button.ActualTheme == ElementTheme.Dark ? Windows.UI.Color.FromArgb(255, 255, 126, 129)
+                            : Windows.UI.Color.FromArgb(255, 196, 43, 28));
+                var item = new MenuFlyoutItem { Text = Caption(label), IsEnabled = enabled, Icon = icon };
                 item.Click += (_, _) => action();
                 menu.Items.Add(item);
             }
             var visible = Entries(id);
             int index = visible.FindIndex(e => e.Key == entry.Key);
             if (index < 0) return;
+            AddFileMenu(menu, id, entry);
             void Move(int offset)
             {
                 var keys = FolderKeys(id);
-                int from = keys.IndexOf(entry.Key);
-                int to = keys.IndexOf(visible[index + offset].Key);
-                if (from < 0 || to < 0) return;
-                (keys[from], keys[to]) = (keys[to], keys[from]);
-                SaveFolderKeys(id, keys);
+                if (ComputerLayout.MoveFolderItem(keys, visible.Select(e => e.Key).ToArray(), index, index + offset))
+                    SaveFolderKeys(id, keys);
             }
-            Add("RenameEntry", () =>
+            Add("RenameEntry", "\uE8AC", () =>
             {
                 void Begin() => DispatcherQueue.TryEnqueue(() => RenameFolderEntry(id, button, entry));
                 if (menu.IsOpen) menu.Closed += (_, _) => Begin();
                 else Begin();
             });
-            Add("EarlierEntry", () => Move(-1), index > 0);
-            Add("LaterEntry", () => Move(1), index + 1 < visible.Count);
+            Add("EarlierEntry", "\uE72B", () => Move(-1), index > 0);
+            Add("LaterEntry", "\uE72A", () => Move(1), index + 1 < visible.Count);
             menu.Items.Add(new MenuFlyoutSeparator());
-            Add("RemoveEntry", () =>
+            bool stored = StoredShortcut(id, entry.Key);
+            Add(stored ? "RestoreDesktopShortcut" : "RemoveEntry", stored ? "\uE7F8" : "\uE74D", async () =>
             {
-                var keys = FolderKeys(id);
-                keys.RemoveAll(k => string.Equals(k, entry.Key, StringComparison.OrdinalIgnoreCase));
-                SaveFolderKeys(id, keys);
-                var names = FolderNames(id);
-                if (names.Remove(entry.Key)) AppSettings.Set(NamesKey(id), JsonSerializer.Serialize(names));
+                try
+                {
+                    if (StoredShortcut(id, entry.Key) && File.Exists(FilePath(entry.Key)))
+                        DesktopFolderSources.Restore(FilePath(entry.Key), FolderNamesFromKey(SourcePathsKey(id))[entry.Key], keepLink: false);
+                    await AnimateFolderRemovalAsync(button);
+                    ForgetFolderEntry(id, entry.Key);
+                }
+                catch (Exception ex) { ShowStatus(Caption("WidgetError"), ex.Message, InfoBarSeverity.Warning); }
             });
             menu.ShowAt(button);
         }
@@ -160,6 +254,17 @@ public sealed partial class ComputerPage
             if (args.Key == VirtualKey.F2) { args.Handled = true; RenameFolderEntry(id, button, entry); }
             if (args.Key == VirtualKey.Application) { args.Handled = true; ShowMenu(); }
         };
+    }
+
+    private static void ForgetFolderEntry(string id, string key)
+    {
+        var keys = FolderKeys(id);
+        keys.RemoveAll(k => string.Equals(k, key, StringComparison.OrdinalIgnoreCase));
+        SaveFolderKeys(id, keys);
+        var names = FolderNames(id);
+        if (names.Remove(key)) AppSettings.Set(NamesKey(id), JsonSerializer.Serialize(names));
+        var sources = FolderNamesFromKey(SourcePathsKey(id));
+        if (sources.Remove(key)) AppSettings.Set(SourcePathsKey(id), JsonSerializer.Serialize(sources));
     }
 
     private void RenameFolderEntry(string id, Button button, Entry entry)

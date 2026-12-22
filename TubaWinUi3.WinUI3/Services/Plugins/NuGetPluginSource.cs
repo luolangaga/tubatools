@@ -5,6 +5,8 @@ namespace TubaWinUi3.Services.Plugins;
 
 public static class NuGetPluginSource
 {
+    private const string WidgetTag = "tubatoolcard";
+    public const string WidgetQuery = "tags:" + WidgetTag;
     public const string IndexUrl = "https://api.nuget.org/v3/index.json";
     public const string UploadUrl = "https://www.nuget.org/packages/manage/upload";
     private static (string Search, string Content)? _endpoints;
@@ -20,22 +22,29 @@ public static class NuGetPluginSource
         return (_endpoints = (Find("SearchQueryService"), Find("PackageBaseAddress/"))).Value;
     }
 
+    internal static bool IsWidgetQuery(string query) => string.Equals(query.Trim(), WidgetQuery, StringComparison.OrdinalIgnoreCase);
+
     public static async Task<(IReadOnlyList<PluginPackage> Packages, bool HasMore)> SearchAsync(string query, int page, CancellationToken ct)
     {
         var endpoints = await EndpointsAsync(ct);
-        var url = $"{endpoints.Search}?q={Uri.EscapeDataString("tags:Tubatools " + query)}&skip={page * 30}&take=30&prerelease=false&semVerLevel=2.0.0";
+        var widgetsOnly = IsWidgetQuery(query);
+        var search = widgetsOnly ? WidgetQuery : "tags:Tubatools " + query;
+        var url = $"{endpoints.Search}?q={Uri.EscapeDataString(search)}&skip={page * 30}&take=30&prerelease=false&semVerLevel=2.0.0";
         using var http = ProxyService.CreateClient(TimeSpan.FromSeconds(30));
         var json = await http.GetStringAsync(url, ct);
         using var doc = JsonDocument.Parse(json);
-        return (ParseSearch(json), (long)(page + 1) * 30 < doc.RootElement.GetProperty("totalHits").GetInt64());
+        return (ParseSearch(json, widgetsOnly), (long)(page + 1) * 30 < doc.RootElement.GetProperty("totalHits").GetInt64());
     }
 
-    internal static IReadOnlyList<PluginPackage> ParseSearch(string json)
+    internal static IReadOnlyList<PluginPackage> ParseSearch(string json, bool widgetsOnly = false)
     {
+        static bool HasTag(JsonElement tags, string tag) =>
+            tags.EnumerateArray().Any(t => string.Equals(t.GetString(), tag, StringComparison.OrdinalIgnoreCase));
+
         using var doc = JsonDocument.Parse(json);
         return doc.RootElement.GetProperty("data").EnumerateArray()
-            .Where(p => p.TryGetProperty("tags", out var tags) && tags.EnumerateArray()
-                .Any(t => string.Equals(t.GetString(), "Tubatools", StringComparison.OrdinalIgnoreCase)))
+            .Where(p => p.TryGetProperty("tags", out var tags) && HasTag(tags, "Tubatools") &&
+                (!widgetsOnly || HasTag(tags, WidgetTag)))
             .Select(p => new PluginPackage(p.GetProperty("id").GetString()!, p.GetProperty("version").GetString()!,
                 Text(p, "description"),
                 p.TryGetProperty("authors", out var a) ? JoinAuthors(a) : "",

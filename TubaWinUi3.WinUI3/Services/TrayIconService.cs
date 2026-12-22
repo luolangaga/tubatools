@@ -229,7 +229,10 @@ public static class TrayIconService
     /// <summary>持有委托，防止 GC 回收后原生窗口过程回调到野指针。</summary>
     private static WndProcDelegate? _wndProc;
 
-    private static void EnsureWindow()
+    internal static event Action? TaskbarCreated;
+
+    // Desktop widgets also need shell broadcasts when no tray icon is shown.
+    internal static void EnsureWindow()
     {
         if (_hwnd != IntPtr.Zero) return;
 
@@ -261,6 +264,8 @@ public static class TrayIconService
 
         // explorer.exe 重启后托盘会被清空，需要收到 TaskbarCreated 重新添加
         _taskbarCreatedMessage = RegisterWindowMessageW("TaskbarCreated");
+        if (_taskbarCreatedMessage != 0)
+            ChangeWindowMessageFilterEx(_hwnd, _taskbarCreatedMessage, 1 /* MSGFLT_ALLOW */, IntPtr.Zero);
     }
 
     private static IntPtr WindowProc(IntPtr hwnd, uint msg, IntPtr wParam, IntPtr lParam)
@@ -287,6 +292,7 @@ public static class TrayIconService
         {
             _iconAdded = false;
             UpdateIcon();
+            App.MainWindow?.DispatcherQueue.TryEnqueue(() => TaskbarCreated?.Invoke());
             return IntPtr.Zero;
         }
 
@@ -659,6 +665,9 @@ public static class TrayIconService
 
     [DllImport("user32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
     private static extern uint RegisterWindowMessageW(string lpString);
+
+    [DllImport("user32.dll")]
+    private static extern bool ChangeWindowMessageFilterEx(IntPtr hwnd, uint message, uint action, IntPtr filter);
 
     [DllImport("user32.dll")]
     private static extern bool PostMessageW(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);

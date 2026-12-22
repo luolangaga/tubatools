@@ -83,11 +83,8 @@ public sealed partial class ComputerPage
         return brush;
     }
 
-    private void BuildBoard(bool update = false)
+    private void RemoveTiles(bool update)
     {
-        EndDrag(false);
-        if (!update) { StopBoard(); Gap = ReadSpacing(); _cardScale = ReadCardScale(); }
-        else if ((_sessions.Count > 0) != _positions.Any(t => Kind(t.Id) == "Session")) StopSampling();
         foreach (var id in _tiles.Keys.ToArray())
         {
             if (update && _positions.Any(t => t.Id == id)) continue;
@@ -117,9 +114,17 @@ public sealed partial class ComputerPage
             _readouts.Remove(id);
             _hardwarePanels.Remove(id);
         }
+    }
+
+    private void BuildBoard(bool update = false)
+    {
+        EndDrag(false);
+        if (!update) { StopBoard(); Gap = ReadSpacing(); _cardScale = ReadCardScale(); }
+        else if ((_sessions.Count > 0) != _positions.Any(t => Kind(t.Id) == "Session")) StopSampling();
+        RemoveTiles(update);
         Empty.Visibility = _positions.Count == 0 && _pin == null ? Visibility.Visible : Visibility.Collapsed;
         ApplyPalette();
-        if (_pin == null && !update) SetWallpaper(AppSettings.Get("Computer.Image"));
+        if (!_pickerPreview && _pin == null && !update) SetWallpaper(AppSettings.Get("Computer.Image"));
         foreach (var tile in _positions)
         {
             var id = tile.Id;
@@ -147,6 +152,7 @@ public sealed partial class ComputerPage
             options.Click += (_, _) => WidgetMenu(options, id);
             panel.Children.Add(options);
             FrameworkElement body;
+            FrameworkElement moveHandle = header;
             bool bleed = false;
             if (_widgets.TryGetValue(Kind(id), out var widget))
             {
@@ -180,6 +186,13 @@ public sealed partial class ComputerPage
                 header.Height = 12;
                 header.VerticalAlignment = VerticalAlignment.Top;
                 header.Margin = new(0, -14, 30, 0);
+                if (UsesMediaDragStrip(_widgets.GetValueOrDefault(Kind(id))))
+                {
+                    // Keep the existing header's layout contribution, but route pointer
+                    // input to the transparent layer above the media and below Options.
+                    header.IsHitTestVisible = false;
+                    moveHandle = AddMediaDragStrip(panel, body, options, title);
+                }
             }
             else panel.Children.Add(body);
             var grip = new Border { Width = 24, Height = 24, Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
@@ -188,21 +201,26 @@ public sealed partial class ComputerPage
                 HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Bottom };
             Grid.SetRow(grip, 1);
             panel.Children.Add(grip);
-            if (_pin == null)
+            if (_pickerPreview) grip.Visibility = Visibility.Collapsed;
+            else if (_pin == null)
             {
-                BindDrag(header, id, false);
+                BindDrag(moveHandle, id, false);
                 BindDrag(grip, id, true);
             }
             else
             {
                 BindDesktopMove(grip, true);
-                BindDesktopMove(header);
+                BindDesktopMove(moveHandle);
             }
             var card = new Border { Background = _surface, BorderBrush = _pin == null ? new SolidColorBrush(Color.FromArgb(36,128,128,128)) : null,
                 BorderThickness = new(_pin == null ? 1 : 0),
                 CornerRadius = new(DesktopWidgetHost.CornerRadiusDip),
                 Padding = _pin == null ? new(18,15,18,15) : new(19,16,19,16), Child = panel };
             if (!bleed) ApplySpacing(card, panel, grip);
+            card.SizeChanged += (_, _) => PositionMaterial(id);
+            Board.Children.Add(card);
+            _tiles.Add(id, card);
+            if (_pickerPreview) continue;
             card.RightTapped += (_, e) => { WidgetMenu(options, id); e.Handled = true; };
             if (Kind(id) == "Folder")
             {
@@ -225,9 +243,6 @@ public sealed partial class ComputerPage
                 Expand(id);
             };
             if (Kind(id) is "Folder" or "Locks") EnableDrop(card, id);
-            card.SizeChanged += (_, _) => PositionMaterial(id);
-            Board.Children.Add(card);
-            _tiles.Add(id, card);
         }
         ApplyCardColors();
         _ = LoadLinksAsync();
@@ -243,6 +258,15 @@ public sealed partial class ComputerPage
     private void PositionTiles()
     {
         if (_tiles.Count == 0) { Board.Height = 0; return; }
+        if (_pickerPreview)
+        {
+            var id = _positions[0].Id;
+            var card = _tiles[id];
+            card.Width = Width;
+            card.Height = Board.Height = Height;
+            ConstrainFolder(id, card);
+            return;
+        }
         if (Board.ActualWidth <= 0) return;
         if (_pin != null)
         {

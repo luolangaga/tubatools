@@ -20,10 +20,21 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
 
     public ComputerPage() : this(null) { }
 
-    internal ComputerPage(string? pin)
+    internal ComputerPage(string? pin) : this(pin, false) { }
+
+    private ComputerPage(string? pin, bool pickerPreview)
     {
         _pin = pin;
         InitializeComponent();
+        _pickerPreview = pickerPreview;
+        if (pickerPreview)
+        {
+            Toolbar.Visibility = Visibility.Collapsed;
+            ComputerPanel.Padding = new(0);
+            Scroller.VerticalScrollBarVisibility = ScrollBarVisibility.Disabled;
+            ActualThemeChanged += (_, _) => ApplyPalette();
+            return;
+        }
         EnableDrop(Zoom, "Folder", expandedOnly: true);
         if (pin != null)
         {
@@ -53,6 +64,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
                     Win32DropHelper.EnsureInstalled(_dropIsland);
                 }
                 Win32DropHelper.WindowFilesDropped += OnWidgetDrop;
+                if ((_pin == null || Kind(_pin) == "Folder") && App.IsRunningAsAdmin()) WatchFolderDrag();
             }
             LaunchHistoryService.HistoryChanged += HistoryChanged;
             AppSettings.SettingChanged += WidgetSettingChanged;
@@ -65,6 +77,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
     {
         StopWatchingCoverage();
         ReleaseWidgetViews();
+        StopFolderDrag();
         Win32DropHelper.WindowFilesDropped -= OnWidgetDrop;
         if (_dropIsland != 0) Win32DropHelper.Uninstall(_dropIsland);
         _dropHost = _dropIsland = 0;
@@ -77,6 +90,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
 
     public void ApplyLocalization()
     {
+        if (_pickerPreview) return;
         ComputerTitle.Text = Caption("Computer");
         HostName.Text = Environment.MachineName;
         AddText.Text = Caption("AddWidget");
@@ -109,25 +123,6 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
     private string TypeTitle(string id) => _widgets.GetValueOrDefault(id)?.Definition.Name ?? _plugins.GetValueOrDefault(id)?.Name ??
         (id is "Cpu" or "Gpu" ? id.ToUpperInvariant() : Caption(id));
 
-    private void Add_Click(object sender, RoutedEventArgs e)
-    {
-        var menu = new MenuFlyout();
-        foreach (var item in _available)
-        {
-            var option = new MenuFlyoutItem { Text = TypeTitle(item.Id) };
-            option.Click += (_, _) =>
-            {
-                var instance = ComputerLayout.NewInstance(item, _positions.Select(t => t.Id).Concat(WindowsById.Keys));
-                _positions.Add(ComputerLayout.FirstFree(_positions, instance));
-                SaveBoard();
-                DispatcherQueue.TryEnqueue(() => _tiles.GetValueOrDefault(instance.Id)?.StartBringIntoView());
-            };
-            menu.Items.Add(option);
-        }
-        if (menu.Items.Count == 0) menu.Items.Add(new MenuFlyoutItem { Text = Caption("AllAdded"), IsEnabled = false });
-        menu.ShowAt(Add);
-    }
-
     private void SaveBoard()
     {
         AppSettings.Set(LayoutKey, JsonSerializer.Serialize(_positions));
@@ -144,15 +139,24 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
             if (!button.IsLoaded || _widgetViews.GetValueOrDefault(id) != view) return;
         }
         AddActions(menu, id);
-        bool pinned = WindowsById.ContainsKey(id);
+        bool pinned = PinnedIds.Contains(id);
         var pin = new MenuFlyoutItem { Text = Caption(pinned ? "Unpin" : "Pin"), Icon = new SymbolIcon(pinned ? Symbol.UnPin : Symbol.Pin) };
         pin.Click += (_, _) =>
         {
             try
             {
-                if (WindowsById.TryGetValue(id, out var window)) window.Close();
-                else Pin(id, _tiles[id].Width * CardZoom, _tiles[id].Height * CardZoom);
-                SavePins();
+                if (PinnedIds.Remove(id))
+                {
+                    SavePins();
+                    ReleaseUnusedFolder(id);
+                    CloseWidget(id);
+                }
+                else
+                {
+                    Pin(id, _tiles[id].Width * CardZoom, _tiles[id].Height * CardZoom);
+                    PinnedIds.Add(id);
+                    SavePins();
+                }
             }
             catch (Exception ex) { ShowStatus(Caption("WidgetError"), ex.Message, InfoBarSeverity.Error); }
         };
@@ -160,7 +164,12 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
         if (_pin == null)
         {
             var remove = new MenuFlyoutItem { Text = Caption("RemoveWidget"), Icon = new SymbolIcon(Symbol.Delete) };
-            remove.Click += (_, _) => { _positions.RemoveAll(t => t.Id == id); SaveBoard(); };
+            remove.Click += (_, _) =>
+            {
+                _positions.RemoveAll(t => t.Id == id);
+                SaveBoard();
+                ReleaseUnusedFolder(id);
+            };
             menu.Items.Add(remove);
         }
         menu.ShowAt(button);
@@ -179,12 +188,16 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
 
     private async Task LoadLinksAsync()
     {
+        var token = PickerToken;
         try
         {
-            if (_links.Count > 0)
-                _catalog ??= await ToolCatalog.GetAllToolsAsync();
+            if (_links.Count == 0) return;
+            var catalog = _catalog ?? await ToolCatalog.GetAllToolsAsync().WaitAsync(token);
+            if (token.IsCancellationRequested) return;
+            _catalog = catalog;
             if (IsLoaded) RefreshShortcuts();
         }
+        catch (Exception) when (token.IsCancellationRequested) { }
         catch (Exception ex) { ShowStatus(Caption("WidgetError"), ex.Message, InfoBarSeverity.Warning); }
     }
 

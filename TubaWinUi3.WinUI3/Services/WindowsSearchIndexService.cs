@@ -413,7 +413,7 @@ internal static class WindowsSearchIndexService
             $"快捷方式写入校验失败：目标路径未被正确写入（期望「{expectedTarget}」，实际「{actual}」）。");
     }
 
-    private static string ReadShortcutTargetOnSta(string shortcutPath)
+    internal static string ReadShortcutTargetOnSta(string shortcutPath)
     {
         var shellType = Type.GetTypeFromProgID("WScript.Shell");
         if (shellType is null)

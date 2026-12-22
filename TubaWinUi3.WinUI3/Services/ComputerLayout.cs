@@ -24,13 +24,72 @@ internal static class ComputerLayout
 
     internal readonly record struct FolderLayout(int Columns, int Rows, int SlotWidth, int SlotHeight, int Capacity);
 
-    internal static List<string> PrependFolderItems(IEnumerable<string> existing, IEnumerable<string> incoming) =>
-        [.. incoming, .. existing];
+    internal static int FolderMoveIndex(FolderLayout layout, int count, bool full, double x, double y)
+    {
+        int visible = !full && count > layout.Capacity ? layout.Capacity - 1 : count;
+        return visible == 0 ? -1 : FolderDropIndex(layout, visible - 1, true, x, y);
+    }
 
-    internal static int FolderInsertCount<T>(IReadOnlyList<T> before, IReadOnlyList<T> after)
+    internal static int FolderMoveSlot(int index, int from, int to) =>
+        index == from ? to :
+        index > from && index <= to ? index - 1 :
+        index >= to && index < from ? index + 1 : index;
+
+    // Only permute visible keys. Unresolved catalog entries retain their saved slots.
+    internal static bool MoveFolderItem(List<string> keys, IReadOnlyList<string> visible, int from, int to)
+    {
+        if (from == to || (uint)from >= visible.Count || (uint)to >= visible.Count) return false;
+        int first = Math.Min(from, to), last = Math.Max(from, to);
+        var slots = new int[last - first + 1];
+        for (int i = first; i <= last; i++)
+        {
+            int slot = keys.IndexOf(visible[i]);
+            if (slot < 0 || (i > first && slot <= slots[i - first - 1])) return false;
+            slots[i - first] = slot;
+        }
+        for (int i = first; i <= last; i++)
+            keys[slots[FolderMoveSlot(i, from, to) - first]] = visible[i];
+        return true;
+    }
+
+    internal static int ResolveFolderDrop(FolderLayout layout, int count, bool full,
+        int? previewIndex, double? x, double? y)
+    {
+        if (previewIndex is >= 0) return Math.Min(previewIndex.Value, count);
+        return x.HasValue && y.HasValue ? FolderDropIndex(layout, count, full, x.Value, y.Value) : count;
+    }
+
+    internal static int FolderDropIndex(FolderLayout layout, int count, bool full, double x, double y)
+    {
+        int column = Math.Clamp((int)(x / Math.Max(1, layout.SlotWidth)), 0, layout.Columns - 1);
+        int row = Math.Max(0, (int)(y / layout.SlotHeight));
+        // Reserve the mosaic when a compact card would overflow.
+        int last = full || count < layout.Capacity ? count : Math.Max(0, layout.Capacity - 2);
+        return Math.Min(last, row * layout.Columns + column);
+    }
+
+    internal static List<string> InsertFolderItems(List<string> keys, IEnumerable<string> incoming, string? before)
+    {
+        int index = before == null ? -1 : keys.IndexOf(before);
+        keys.InsertRange(index < 0 ? keys.Count : index, incoming);
+        return keys;
+    }
+
+    internal static (int Start, int Count) FolderInsertion<T>(IReadOnlyList<T> before, IReadOnlyList<T> after)
     {
         int added = after.Count - before.Count;
-        return added > 0 && after.Skip(added).SequenceEqual(before) ? added : 0;
+        if (added <= 0) return default;
+        int start = 0;
+        while (start < before.Count && EqualityComparer<T>.Default.Equals(before[start], after[start])) start++;
+        return after.Skip(start + added).SequenceEqual(before.Skip(start)) ? (start, added) : default;
+    }
+
+    internal static int FolderRemovalIndex<T>(IReadOnlyList<T> before, IReadOnlyList<T> after)
+    {
+        if (before.Count != after.Count + 1) return -1;
+        int i = 0;
+        while (i < after.Count && EqualityComparer<T>.Default.Equals(before[i], after[i])) i++;
+        return before.Skip(i + 1).SequenceEqual(after.Skip(i)) ? i : -1;
     }
 
     internal const int FolderMoveMs = 135;

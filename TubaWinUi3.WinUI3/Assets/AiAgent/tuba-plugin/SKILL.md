@@ -59,6 +59,8 @@ winget install --id Microsoft.DotNet.SDK.10 -e --source winget --accept-package-
 
 可参考 [MoreCard 源码](https://github.com/luolangaga/tubatools-morecard) 的 MoreCardPlugin.cs、Ui/WidgetViews.cs 和 Ui/WidgetMenu.cs，学习注册、暂停与媒体导入。先核对分支是否已经迁移到 RegisterWidget。若看到 WidgetPatcher 或 fullTrust 启动钩子，跳过旧版注入逻辑。禁止通过反射读写宿主私有字段、轮询控件树或模拟点击展开。
 
+提供小组件（`RegisterWidget`）或工具快捷卡片（`ShowOnDashboard = true`）的插件，发布到 NuGet 时请保留 `Tubatools` 并加上 `tubatoolcard`，例如 `<PackageTags>Tubatools;tubatoolcard</PackageTags>`。这样用户就能从「添加小组件 → 想找更多小组件？」找到插件。没有卡片的插件无需添加此标签。
+
 独立小组件必须使用支持 RegisterWidget 的 SDK 和宿主（从 2.5.0 开始）。需要自定义界面时，优先让 CreateContent 返回 WinUI 控件或 XAML，按 IsExpanded 分别实现大小卡。FullBleed 可铺满内容区，关闭 ExpandOnTap 后可用自己的按钮调用 Expand 和 Collapse。要处理 ActivityChanged 和 Closed，复杂控件可改用 CreateView 和 IPluginWidgetView。2.4.0 的 ShowOnDashboard 只能生成工具快捷入口。先检查实际包与宿主能力。
 
 ## 1. 最小插件骨架

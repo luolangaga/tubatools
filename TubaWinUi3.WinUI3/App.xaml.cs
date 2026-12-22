@@ -604,8 +604,7 @@ public partial class App : Application
 
     /// <summary>
     /// 后台插件加载完成后的收尾：刷新导航分类，（插件工具的 --open-builtin）补做首次导航。
-    /// 插件启动钩子只在主窗口内容已 Loaded 后调用——提前调用会因 NavigationView
-    /// 还没有视觉父级而让主题类插件抛异常（与原本的 Loaded 门控保持一致）。
+    /// 隐藏自启时只有声明 startWhenHidden 的后台插件可提前启动，主题类插件仍等 Loaded。
     /// </summary>
     private async Task CompletePluginLoadingAsync(Task pluginLoad, LaunchIntent? deferredIntent)
     {
@@ -619,7 +618,7 @@ public partial class App : Application
             try { window.RefreshToolCategories(); } catch { }
             try
             {
-                if (window.Content is FrameworkElement root && root.IsLoaded)
+                if (IsHiddenStartup || window.Content is FrameworkElement { IsLoaded: true })
                     Services.Plugins.PluginManager.StartPlugins();
             }
             catch { }

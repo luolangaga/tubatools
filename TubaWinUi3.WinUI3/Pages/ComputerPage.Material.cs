@@ -14,6 +14,7 @@ public sealed partial class ComputerPage
     private readonly record struct SurfaceKey(int Mode, string? Image, Color Accent, bool Dark);
     private static readonly Dictionary<SurfaceKey, Task<WriteableBitmap?>> Surfaces = [];
     private readonly Dictionary<string, SurfaceKey> _materials = [];
+    private ImageBrush? _desktopBackdrop;
 
     private static int MaterialMode(string id) => MaterialOverride(id) is >= 0 and var mode
         ? mode : Math.Clamp(AppSettings.GetInt(GlobalMaterial, 2), 0, 2);
@@ -61,6 +62,7 @@ public sealed partial class ComputerPage
     // Move the sampling rectangle, never decode or rasterize on pointer movement.
     private void PositionMaterial(string id, RectInt32? desktop = null)
     {
+        PositionDesktopBackdrop(desktop);
         if (!IsLoaded || !_tiles.TryGetValue(id, out var tile) ||
             tile.Background is not ImageBrush { ImageSource: WriteableBitmap bitmap, RelativeTransform: MatrixTransform transform }) return;
         double x, y, width, height, aw, ah, tileScale = 1;
@@ -87,5 +89,21 @@ public sealed partial class ComputerPage
         double inv = 1 / tileScale;
         transform.Matrix = new Matrix(w * inv / width, 0, 0, h * inv / height,
             (((aw - w) / 2 - x) * inv) / width, (((ah - h) / 2 - y) * inv) / height);
+    }
+
+    private void PositionDesktopBackdrop(RectInt32? desktop = null)
+    {
+        if (_desktopBackdrop?.ImageSource is not BitmapImage { PixelWidth: > 0, PixelHeight: > 0 } bitmap ||
+            _desktopBackdrop.RelativeTransform is not MatrixTransform transform || _pin == null) return;
+        var rect = desktop ?? _smallBounds ?? DesktopWidgetHost.Bounds(WidgetHandle);
+        var area = DisplayArea.GetFromPoint(new(rect.X + rect.Width / 2, rect.Y + rect.Height / 2),
+            DisplayAreaFallback.Nearest).OuterBounds;
+        double x = rect.X - area.X, y = rect.Y - area.Y, width = rect.Width, height = rect.Height;
+        double aw = area.Width, ah = area.Height;
+        if (width <= 0 || height <= 0 || aw <= 0 || ah <= 0) return;
+        double fill = Math.Max(aw / bitmap.PixelWidth, ah / bitmap.PixelHeight);
+        double w = bitmap.PixelWidth * fill, h = bitmap.PixelHeight * fill;
+        transform.Matrix = new Matrix(w / width, 0, 0, h / height,
+            ((aw - w) / 2 - x) / width, ((ah - h) / 2 - y) / height);
     }
 }

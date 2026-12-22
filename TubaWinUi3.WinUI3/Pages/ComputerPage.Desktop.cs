@@ -3,20 +3,27 @@ using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using Microsoft.UI.Xaml.Media.Animation;
+using Microsoft.UI.Xaml.Media.Imaging;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using TubaWinUi3.Services;
 using Windows.Graphics;
+using Windows.UI;
 
 namespace TubaWinUi3.Pages;
 
 public sealed partial class ComputerPage
 {
     private static readonly Dictionary<string, Window> WindowsById = [];
+    // Explorer owns the parent HWND. Losing a child window is not an unpin.
+    private static readonly HashSet<string> PinnedIds = [];
+    private static readonly DesktopWidgetRecovery Recovery = new();
     private static bool _restored, _closing;
     internal static void CloseWidgets()
     {
         _closing = true;
+        TrayIconService.TaskbarCreated -= ScheduleRecovery;
+        Recovery.Cancel();
         _openDesktopWidget?.CloseDetail(false);
         if (_detailHost != null)
         {
@@ -24,15 +31,23 @@ public sealed partial class ComputerPage
             _detailHost.Close();
             _detailHost = null;
         }
-        foreach (var window in WindowsById.Values.ToArray())
+        foreach (var id in WindowsById.Keys.ToArray()) CloseWidget(id);
+    }
+
+    private static void CloseWidget(string id)
+    {
+        if (!WindowsById.TryGetValue(id, out var window)) return;
+        try { (window.Content as ComputerPage)?.DetachFromTab(); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+        if (WindowsById.GetValueOrDefault(id) != window) return;
+        WindowsById.Remove(id);
+        try
         {
-            try
-            {
-                (window.Content as ComputerPage)?.DetachFromTab();
-                window.Close();
-            }
-            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+            var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
+            if (Kind(id) is "Folder" or "Locks") Win32DropHelper.Uninstall(hwnd);
+            if (DesktopWidgetHost.PrepareForClose(hwnd)) window.Close();
         }
+        catch (Exception ex) { LogService.Warn(LogService.App, $"[桌面小组件] 关闭 {id} 失败 {ex.Message}"); }
     }
 
     // A child of Explorer clips its icon view even where XAML is transparent.
@@ -133,27 +148,90 @@ public sealed partial class ComputerPage
     {
         if (_restored) return;
         _restored = true;
+        TrayIconService.TaskbarCreated += ScheduleRecovery;
         try
         {
             var saved = JsonSerializer.Deserialize<string[]>(AppSettings.Get("Computer.Pins") ?? "[]") ?? [];
             if (StartupTiming.IsEnabled) StartupTiming.Mark($"Widgets: restoring {saved.Length}");
-            foreach (var id in saved.Distinct())
-            {
-                if (!ComputerLayout.Available().Any(c => c.Id == Kind(id)) &&
-                    !Services.Plugins.PluginManager.AvailableWidgets.Any(w => w.Id == Kind(id)) &&
-                    !BuiltinToolRegistry.Tools.OfType<Services.Plugins.PluginXamlTool>().Any(p => p.Definition.ShowOnDashboard && p.Id == Kind(id))) continue;
-                try { Pin(id); }
-                catch (Exception ex)
-                {
-                    System.Diagnostics.Debug.WriteLine(ex);
-                    if (StartupTiming.IsEnabled) StartupTiming.Mark($"Widgets: {ex.GetType().Name} {ex.Message}");
-                }
-            }
+            PinnedIds.UnionWith(saved.Where(id => !string.IsNullOrWhiteSpace(id)));
+            if (PinnedIds.Count == 0) return;
+            TrayIconService.EnsureWindow();
+            if (!RestoreMissingWidgets()) ScheduleRecovery();
         }
         catch (JsonException) { }
     }
 
-    private static void SavePins() => AppSettings.Set("Computer.Pins", JsonSerializer.Serialize(WindowsById.Keys.ToArray()));
+    private static void SavePins() => AppSettings.Set("Computer.Pins", JsonSerializer.Serialize(PinnedIds.ToArray()));
+
+    private static async void ScheduleRecovery()
+    {
+        if (_closing || App.IsExiting || PinnedIds.Count == 0) return;
+        try { await Recovery.RunAsync(RestoreMissingWidgets, Task.Delay); }
+        catch (Exception ex) { LogService.Warn(LogService.App, $"[桌面小组件] 恢复异常 {ex.Message}"); }
+    }
+
+    private static bool RestoreMissingWidgets()
+    {
+        if (_closing || App.IsExiting || PinnedIds.Count == 0) return true;
+        var desktop = DesktopWidgetHost.FindDesktop();
+        if (desktop == 0) return false;
+        bool complete = true;
+        foreach (var id in PinnedIds.ToArray())
+        {
+            if (_closing || App.IsExiting) return true;
+            if (!PinnedIds.Contains(id)) continue;
+            if (WindowsById.TryGetValue(id, out var old))
+            {
+                try
+                {
+                    if (DesktopWidgetHost.IsAttached(WinRT.Interop.WindowNative.GetWindowHandle(old), desktop)) continue;
+                }
+                catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+                CloseWidget(id);
+            }
+            try
+            {
+                if (!ComputerLayout.Available().Any(c => c.Id == Kind(id)) &&
+                    !Services.Plugins.PluginManager.AvailableWidgets.Any(w => w.Id == Kind(id)) &&
+                    !BuiltinToolRegistry.Tools.OfType<Services.Plugins.PluginXamlTool>().Any(p => p.Definition.ShowOnDashboard && p.Id == Kind(id))) continue;
+                Pin(id);
+            }
+            catch (Exception ex)
+            {
+                complete = false;
+                LogService.Warn(LogService.App, $"[桌面小组件] 挂载 {id} 失败 {ex.Message}");
+                if (StartupTiming.IsEnabled) StartupTiming.Mark($"Widgets: {ex.GetType().Name} {ex.Message}");
+            }
+        }
+        return complete;
+    }
+
+    // Windows 10 composites the XAML island over the desktop surface. The window-class
+    // white erase is suppressed in DesktopWidgetHost, but a child of Explorer cannot use
+    // DwmEnableBlurBehindWindow; cover the page with the aligned desktop wallpaper so no
+    // surface color can show through the translucent card on Windows 10.
+    private void EnableDesktopBackdrop()
+    {
+        if (_pin == null || OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return;
+        byte gray = ActualTheme == ElementTheme.Dark ? (byte)28 : (byte)128;
+        PageRoot.Background = new SolidColorBrush(Color.FromArgb(255, gray, gray, gray));
+        string? path = DesktopWallpaperService.CurrentPath();
+        if (path == null) return;
+        try
+        {
+            var image = new BitmapImage { DecodePixelWidth = 1920 };
+            image.ImageOpened += (_, _) =>
+            {
+                if (_desktopBackdrop != null) return;
+                var brush = new ImageBrush { ImageSource = image, Stretch = Stretch.Fill, RelativeTransform = new MatrixTransform() };
+                _desktopBackdrop = brush;
+                PositionDesktopBackdrop();
+                PageRoot.Background = brush;
+            };
+            image.UriSource = new Uri(path);
+        }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+    }
 
     private sealed class WidgetBackdrop : SystemBackdrop
     {
@@ -197,6 +275,7 @@ public sealed partial class ComputerPage
 
     private static void Pin(string id, double? requestedWidth = null, double? requestedHeight = null)
     {
+        TrayIconService.EnsureWindow();
         _openDesktopWidget?.CloseDetail(false);
         var window = new Window { Title = Caption("Computer") };
         var app = window.AppWindow;
@@ -208,6 +287,9 @@ public sealed partial class ComputerPage
             app.SetPresenter(presenter);
             app.IsShownInSwitchers = false;
             var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
+            // Install before the window is first shown: Windows 10 must never paint
+            // the white class background onto the desktop surface under the widget.
+            DesktopWidgetHost.InitializeDesktop(hwnd);
             double scale = GetDpiForWindow(hwnd) / 96d;
             var key = "Computer.Pin." + id;
             // Width/Height 存 100% 基准尺寸；桌面卡片按全局卡片缩放应用，重启后仍保持一致。
@@ -233,16 +315,18 @@ public sealed partial class ComputerPage
             WindowsById.Add(id, window);
             window.Closed += (_, _) =>
             {
+                if (WindowsById.GetValueOrDefault(id) != window) return;
                 if (Kind(id) is "Folder" or "Locks") Win32DropHelper.Uninstall(hwnd);
                 WindowsById.Remove(id);
-                // A failed attachment must not overwrite the saved pins with a partial restore.
-                if (attached && !_closing && !App.IsExiting) SavePins();
+                if (attached && PinnedIds.Contains(id)) ScheduleRecovery();
             };
             var page = new ComputerPage(id);
             window.Content = page;
             window.SystemBackdrop = new WidgetBackdrop();
+            page.EnableDesktopBackdrop();
             page.SetCompactSize(bounds, scale);
             DesktopWidgetHost.Attach(hwnd, bounds);
+            page.PositionDesktopBackdrop(bounds);
             page.SaveCompactSize();
             AppSettings.Set(key + ".X", bounds.X);
             AppSettings.Set(key + ".Y", bounds.Y);
@@ -250,7 +334,8 @@ public sealed partial class ComputerPage
         }
         catch
         {
-            window.Close();
+            if (WindowsById.GetValueOrDefault(id) == window) CloseWidget(id);
+            else if (DesktopWidgetHost.PrepareForClose(WinRT.Interop.WindowNative.GetWindowHandle(window))) window.Close();
             throw;
         }
     }
@@ -307,7 +392,7 @@ public sealed partial class ComputerPage
 
     private void CheckOutside(PointInt32 point)
     {
-        if (_closingDetail || _expanded == null || !IsLoaded) return;
+        if (_showingFileMenu || _closingDetail || _expanded == null || !IsLoaded) return;
         if (VisualTreeHelper.GetOpenPopupsForXamlRoot(DetailRoot).Count != 0) return;
         var b = _largeBounds;
         if (point.X < b.X || point.X >= b.X + b.Width || point.Y < b.Y || point.Y >= b.Y + b.Height)
@@ -351,6 +436,7 @@ public sealed partial class ComputerPage
             (int)Math.Round(width * scale), (int)Math.Round(height * scale)));
         SetCompactSize(bounds, scale);
         DesktopWidgetHost.Move(WidgetHandle, bounds);
+        PositionDesktopBackdrop(bounds);
         SaveCompactSize();
         AppSettings.Set("Computer.Pin." + _pin + ".X", bounds.X);
         AppSettings.Set("Computer.Pin." + _pin + ".Y", bounds.Y);
@@ -376,6 +462,7 @@ public sealed partial class ComputerPage
             last = next;
             SetCompactSize(last, scale);
             DesktopWidgetHost.ResizeClient(WidgetHandle, frame, last.Width, last.Height);
+            PositionDesktopBackdrop(last);
         }
 
         void FinishResize()

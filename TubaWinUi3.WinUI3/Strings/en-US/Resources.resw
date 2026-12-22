@@ -4980,6 +4980,7 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Plugins_AlreadyInstalled" xml:space="preserve"><value>Installed</value></data>
   <data name="Plugins_Install" xml:space="preserve"><value>Install / update</value></data>
   <data name="Plugins_Empty" xml:space="preserve"><value>No plugins found. Packages need the Tubatools tag and must be indexed by NuGet.</value></data>
+  <data name="Plugins_WidgetsEmpty" xml:space="preserve"><value>No widgets found. Plugins appear here once NuGet indexes them with both the Tubatools and tubatoolcard tags.</value></data>
   <data name="Plugins_Disable" xml:space="preserve"><value>Disable</value></data>
   <data name="Plugins_Enable" xml:space="preserve"><value>Enable</value></data>
   <data name="Plugins_Uninstall" xml:space="preserve"><value>Uninstall</value></data>
@@ -5477,6 +5478,7 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="GameOverlay_AutoStartHint_EnabledBody" xml:space="preserve"><value>At sign-in the toolbox will stay quietly in the system tray, so the game overlay is always available. You can turn it off in Settings → Launch at startup.</value></data>
   <data name="GameOverlay_AutoStartHint_FailedTitle" xml:space="preserve"><value>Couldn't enable startup launch</value></data>
   <data name="HwDetail_SearchPlaceholder" xml:space="preserve"><value>Search processes by name or PID</value></data>
+  <data name="HwDetail_NoMatchingProcesses" xml:space="preserve"><value>No matching processes</value></data>
   <data name="HwDetail_Pause" xml:space="preserve"><value>Pause</value></data>
   <data name="HwDetail_Resume" xml:space="preserve"><value>Resume</value></data>
   <data name="HwDetail_ModeProcesses" xml:space="preserve"><value>Processes</value></data>
@@ -5641,7 +5643,20 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
 
   <data name="Dashboard_ImageError" xml:space="preserve"><value>Cannot open background image</value></data>
   <data name="Dashboard_Watts" xml:space="preserve"><value>Average power (W, 0 for auto)</value></data>
+  <data name="Dashboard_PickerAdd" xml:space="preserve"><value>Add</value></data>
+  <data name="Dashboard_PickerPreview" xml:space="preserve"><value>Live preview</value></data>
+  <data name="Dashboard_PickerSearch" xml:space="preserve"><value>Search widgets</value></data>
+  <data name="Dashboard_PickerCategory" xml:space="preserve"><value>Category</value></data>
+  <data name="Dashboard_PickerAll" xml:space="preserve"><value>All</value></data>
+  <data name="Dashboard_PickerHardware" xml:space="preserve"><value>Hardware</value></data>
+  <data name="Dashboard_PickerUtilities" xml:space="preserve"><value>Utilities</value></data>
+  <data name="Dashboard_PickerPlugins" xml:space="preserve"><value>Plugins</value></data>
+  <data name="Dashboard_PickerEmpty" xml:space="preserve"><value>No matching widgets</value></data>
+  <data name="Dashboard_PickerDiscover" xml:space="preserve"><value>Find more widgets</value></data>
+  <data name="Dashboard_PickerDevelop" xml:space="preserve"><value>Build a plugin</value></data>
   <data name="Dashboard_AddWidget" xml:space="preserve"><value>Add widgets</value></data>
+  <data name="Dashboard_FindWidgets" xml:space="preserve"><value>Looking for more widgets?</value></data>
+  <data name="Dashboard_DevelopPlugin" xml:space="preserve"><value>Want to build your own plugin?</value></data>
   <data name="Dashboard_RemoveWidget" xml:space="preserve"><value>Remove widget</value></data>
   <data name="Dashboard_Pin" xml:space="preserve"><value>Pin to desktop</value></data>
   <data name="Dashboard_Unpin" xml:space="preserve"><value>Unpin from desktop</value></data>
@@ -5675,7 +5690,14 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Dashboard_OnBattery" xml:space="preserve"><value>Not charging</value></data>
   <data name="Dashboard_DropLock" xml:space="preserve"><value>Drop a file or folder to find locks</value></data>
   <data name="Dashboard_DropFiles" xml:space="preserve"><value>Drop files or shortcuts here</value></data>
-  <data name="Dashboard_RenameEntry" xml:space="preserve"><value>Rename</value></data>
+  <data name="Dashboard_WindowsFileMenu" xml:space="preserve"><value>Windows context menu</value></data>
+  <data name="Dashboard_CollectShortcut" xml:space="preserve"><value>Move desktop shortcut into widget</value></data>
+  <data name="Dashboard_RestoreDesktopShortcut" xml:space="preserve"><value>Move back to desktop</value></data>
+  <data name="Dashboard_RevealSource" xml:space="preserve"><value>Open file location</value></data>
+  <data name="Dashboard_CopySource" xml:space="preserve"><value>Copy file or folder</value></data>
+  <data name="Dashboard_CopySourcePath" xml:space="preserve"><value>Copy as path</value></data>
+  <data name="Dashboard_SourceProperties" xml:space="preserve"><value>Properties</value></data>
+  <data name="Dashboard_RenameEntry" xml:space="preserve"><value>Rename in widget</value></data>
   <data name="Dashboard_EarlierEntry" xml:space="preserve"><value>Move earlier</value></data>
   <data name="Dashboard_LaterEntry" xml:space="preserve"><value>Move later</value></data>
   <data name="Dashboard_RemoveEntry" xml:space="preserve"><value>Remove from folder</value></data>

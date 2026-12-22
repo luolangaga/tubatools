@@ -7,7 +7,11 @@ public sealed record PluginPackage(string Id, string Version, string Description
     long TotalDownloads = 0, string IconUrl = "");
 public sealed record PluginManifest(int ApiVersion, string Assembly, string EntryType,
     string Name = "", string Description = "", string Author = "", string Website = "", string Icon = "", bool FullTrust = false,
-    IReadOnlyList<string>? Permissions = null);
+    IReadOnlyList<string>? Permissions = null)
+{
+    public bool StartWhenHidden { get; init; }
+    internal bool CanStart(bool loaded, bool hiddenStartup) => loaded || (hiddenStartup && StartWhenHidden);
+}
 public sealed record InstalledPlugin(string Id, string Version, bool Enabled = true);
 
 internal static class PluginPackageRules
