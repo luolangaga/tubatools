@@ -24,7 +24,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     private readonly List<CompositionObject> owned = new();
     private CompositionEffectBrush? effect;
     private Compositor? compositor;
-    private bool connected, contrastSubscribed, effectsSubscribed;
+    private bool connected, contrastSubscribed, effectsSubscribed, fallbackActive;
     private bool dark;
     private double strength;
     private int lightSector = -1;
@@ -45,7 +45,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
         // Windows explicitly rejects a backdrop brush as a transformed input.
         // Never substitute a screenshot. The untransformed centre remains live.
         effect.SetSourceParameter("scene",scene);
-        effect.SetSourceParameter("ray",sample);bound=sample;SetTint();
+        effect.SetSourceParameter("ray",sample);bound=sample;
     }
     internal void LocalPlane(FrameworkElement? backing)
     {
@@ -84,7 +84,8 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     internal LiquidGlassBrush(FrameworkElement owner, FrameworkElement input, bool dark, double strength, bool liveExternal=false)
     {
         this.owner = owner; this.input = input; this.liveExternal=liveExternal; this.dark = dark; this.strength = strength;
-        FallbackColor = Fallback();
+        fallbackActive=access.HighContrast || !ui.AdvancedEffectsEnabled;
+        FallbackColor=fallbackActive?Fallback():Microsoft.UI.Colors.Transparent;
     }
 
     private Color Fallback() => access.HighContrast ? ui.GetColorValue(UIColorType.Background) :
@@ -95,7 +96,10 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     internal void Configure(bool newDark, double amount)
     {
         if (dark == newDark && Math.Abs(strength - amount) < .0001) return;
-        dark = newDark; strength = amount; FallbackColor = Fallback(); SetTint(); SetGeometry();
+        bool strengthChanged=Math.Abs(strength-amount)>=.0001;
+        dark=newDark;strength=amount;
+        if(fallbackActive)FallbackColor=Fallback();
+        if(strengthChanged){SetGeometry();ApplyLight(false);}
     }
 
     private sealed class Optics
@@ -120,19 +124,17 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
                 TransformMatrix=Matrix3x2.Identity, BorderMode=EffectBorderMode.Hard,
                 InterpolationMode=CanvasImageInterpolation.Linear};
             graph.Sources.Add(new AlphaMaskEffect {Source=ray,AlphaMask=new CompositionEffectSourceParameter("rim")});
-            graph.Sources.Add(new ColorSourceEffect {Name="Tint",Color=Color.FromArgb(0,0,0,0)});
             graph.Sources.Add(new OpacityEffect {Name="Light", Opacity=.7f, Source=new CompositionEffectSourceParameter("coat")});
-            return c.CreateEffectFactory(graph, ["Lens.TransformMatrix","Tint.Color","Light.Opacity"]);
+            return c.CreateEffectFactory(graph, ["Lens.TransformMatrix","Light.Opacity"]);
         }
         private static CompositionEffectFactory CreateLive(Compositor c)
         {
-            // External scene needs only a transparent tint and one directional
-            // coating. The real backdrop is composited independently by DWM.
-            // No ray shader, backdrop sampler or moving image transform is live.
-            var live=new CompositeEffect{Mode=CanvasComposite.SourceOver};
-            live.Sources.Add(new ColorSourceEffect{Name="Tint",Color=Color.FromArgb(0,0,0,0)});
-            live.Sources.Add(new OpacityEffect{Name="Light",Opacity=.7f,Source=new CompositionEffectSourceParameter("coat")});
-            return c.CreateEffectFactory(live,["Tint.Color","Light.Opacity"]);
+            // Exterior is only the directionally shaded rounded edge. There
+            // is intentionally no colour/tint layer, and the centre has zero
+            // alpha in both system themes. DWM shows the live wallpaper itself.
+            var coat=new OpacityEffect{Name="Light",Opacity=.64f,
+                Source=new CompositionEffectSourceParameter("coat")};
+            return c.CreateEffectFactory(coat,["Light.Opacity"]);
         }
     }
 
@@ -157,8 +159,11 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
 
     private void Rebuild()
     {
-        Cleanup(); FallbackColor=Fallback(); Failure=null;
-        if(access.HighContrast || !ui.AdvancedEffectsEnabled) return;
+        // A transient disconnected brush is transparent, not a white flash.
+        fallbackActive=access.HighContrast || !ui.AdvancedEffectsEnabled;
+        FallbackColor=fallbackActive?Fallback():Microsoft.UI.Colors.Transparent;
+        Cleanup();Failure=null;
+        if(fallbackActive)return;
         try
         {
             var c=ElementCompositionPreview.GetElementVisual(owner).Compositor;
@@ -179,27 +184,9 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
                 owned.Add(nine); owned.Add(b);
                 effect.SetSourceParameter(Optics.Names[i],nine);
             }
-            LocalPlane(localBacking);SetTint(); lightSector=-1; SetLight(2,false,false); CompositionBrush=effect;
+            LocalPlane(localBacking); lightSector=-1; SetLight(2,false,false); CompositionBrush=effect;
         }
-        catch(Exception ex) {Failure=ex.GetType().Name+": "+ex.Message; System.Diagnostics.Debug.WriteLine(Failure); Cleanup();}
-    }
-
-    private void SetTint()
-    {
-        if(effect==null) return;
-        if(liveExternal || bound==emptyRay)
-        {
-            // A secondary HWND / privacy-constrained compositor may supply no RGB.
-            // Keep text readable even over a fully black/transparent backdrop rather
-            // than replacing it with a screenshot or showing an opaque black panel.
-            byte coverage=liveExternal
-                ? (byte)Math.Clamp((dark?96:122)+40*strength,90,175)
-                : (byte)Math.Clamp((dark?135:158)+28*strength,120,200);
-            effect.Properties.InsertColor("Tint.Color",dark?Color.FromArgb(coverage,44,49,60):Color.FromArgb(coverage,237,241,248));
-            return;
-        }
-        byte a=(byte)Math.Clamp((dark?44:34)*strength,0,90);
-        effect.Properties.InsertColor("Tint.Color",dark?Color.FromArgb(a,18,25,38):Color.FromArgb(a,235,243,252));
+        catch(Exception ex) {Failure=ex.GetType().Name+": "+ex.Message; System.Diagnostics.Debug.WriteLine(Failure);fallbackActive=true;FallbackColor=Fallback();Cleanup();}
     }
 
     private void SizeChanged(object sender,SizeChangedEventArgs e){SetGeometry();LocalPlane(localBacking);}
@@ -216,10 +203,19 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     private void SetLight(int sector,bool down,bool animate)
     {
         if(effect==null||compositor==null||(sector==lightSector&&down==pressed))return;
-        lightSector=sector;pressed=down;SetGeometry();
-        float alpha=.64f+(7-sector)*.025f+(down?.15f:0);
-        if(!animate||!ui.AnimationsEnabled){effect.Properties.InsertScalar("Light.Opacity",alpha);return;}
-        using var a=compositor.CreateScalarKeyFrameAnimation();a.Duration=TimeSpan.FromMilliseconds(down?85:155);
+        lightSector=sector;pressed=down;SetGeometry();ApplyLight(animate);
+    }
+    private void ApplyLight(bool animate)
+    {
+        if(effect==null||compositor==null)return;
+        // Intensity controls only the optical edge, never the glass interior.
+        float alpha=(.46f+(7-Math.Max(0,lightSector))*.022f+(pressed?.16f:0))*(float)(.55+.45*strength);
+        if(!animate||!ui.AnimationsEnabled)
+        {
+            effect.Properties.StopAnimation("Light.Opacity");
+            effect.Properties.InsertScalar("Light.Opacity",alpha);return;
+        }
+        using var a=compositor.CreateScalarKeyFrameAnimation();a.Duration=TimeSpan.FromMilliseconds(pressed?85:155);
         a.InsertKeyFrame(1,alpha);effect.Properties.StartAnimation("Light.Opacity",a);
     }
     private int Sector(PointerRoutedEventArgs e)
