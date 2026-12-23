@@ -15,6 +15,23 @@ public sealed partial class ComputerPage
     private static readonly Dictionary<SurfaceKey, Task<WriteableBitmap?>> Surfaces = [];
     private readonly Dictionary<string, SurfaceKey> _materials = [];
     private ImageBrush? _desktopBackdrop;
+    private RectInt32 _materialMonitor;
+    private long _materialMonitorTick;
+    private RectInt32 MaterialMonitor(RectInt32 rect)
+    {
+        int x=rect.X+rect.Width/2,y=rect.Y+rect.Height/2;
+        long now=Environment.TickCount64;
+        var monitor=_materialMonitor;
+        // A gesture has a coherent monitor coordinate system. Reuse its bounds
+        // for both the wallpaper and texture for brief bursts, re-querying as
+        // soon as the pointer crosses a monitor or on the final persisted move.
+        if(_desktopDragging && now-_materialMonitorTick<500 && x>=monitor.X &&
+            x<monitor.X+monitor.Width && y>=monitor.Y && y<monitor.Y+monitor.Height)
+            return monitor;
+        _materialMonitor=DisplayArea.GetFromPoint(new(x,y),DisplayAreaFallback.Nearest).OuterBounds;
+        _materialMonitorTick=now;
+        return _materialMonitor;
+    }
 
     private static int MaterialMode(string id) => MaterialOverride(id) is >= 0 and var mode
         ? mode : Math.Clamp(AppSettings.GetInt(GlobalMaterial, 2), 0, 2);
@@ -69,8 +86,7 @@ public sealed partial class ComputerPage
         if (_pin != null)
         {
             var rect = desktop ?? _smallBounds ?? DesktopWidgetHost.Bounds(WidgetHandle);
-            var area = DisplayArea.GetFromPoint(new(rect.X + rect.Width / 2, rect.Y + rect.Height / 2),
-                DisplayAreaFallback.Nearest).OuterBounds;
+            var area = MaterialMonitor(rect);
             x = rect.X - area.X; y = rect.Y - area.Y;
             width = rect.Width; height = rect.Height;
             aw = area.Width; ah = area.Height;
@@ -96,8 +112,7 @@ public sealed partial class ComputerPage
         if (_desktopBackdrop?.ImageSource is not BitmapImage { PixelWidth: > 0, PixelHeight: > 0 } bitmap ||
             _desktopBackdrop.RelativeTransform is not MatrixTransform transform || _pin == null) return;
         var rect = desktop ?? _smallBounds ?? DesktopWidgetHost.Bounds(WidgetHandle);
-        var area = DisplayArea.GetFromPoint(new(rect.X + rect.Width / 2, rect.Y + rect.Height / 2),
-            DisplayAreaFallback.Nearest).OuterBounds;
+        var area = MaterialMonitor(rect);
         double x = rect.X - area.X, y = rect.Y - area.Y, width = rect.Width, height = rect.Height;
         double aw = area.Width, ah = area.Height;
         if (width <= 0 || height <= 0 || aw <= 0 || ah <= 0) return;

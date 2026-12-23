@@ -43,24 +43,30 @@ internal static class StackFaceRegion
         return CreatePolygonRgn(points,n,2);
     }
 
-    internal static bool Apply(nint hwnd,int x,int y,int width,int height,ReadOnlySpan<StackFacePixels> faces)
+    internal static bool Apply(nint hwnd,int x,int y,int width,int height,ReadOnlySpan<StackFacePixels> faces,bool repaint=true)
     {
-        nint all=CreateRectRgn(0,0,0,0);
-        if(all==0)return false;
+        nint all=0;
         try
         {
+            bool needsViewport=false;
             foreach(var face in faces)
             {
                 if(face.R<=face.L || face.B<=face.T)continue;
+                needsViewport|=face.Angle10!=0 || face.L<0 || face.T<0 || face.R>=width || face.B>=height;
                 var mask=Face(face,x,y);if(mask==0)return false;
+                if(all==0){all=mask;continue;}
                 try{if(CombineRgn(all,all,mask,2)==0)return false;}finally{DeleteObject(mask);}
             }
-            if(faces.Length>0)
+            if(all==0){all=CreateRectRgn(0,0,0,0);if(all==0)return false;}
+            if(needsViewport)
             {
                 var viewport=CreateRectRgn(x,y,x+width,y+height);if(viewport==0)return false;
                 try{if(CombineRgn(all,all,viewport,1)==0)return false;}finally{DeleteObject(viewport);}
             }
-            if(SetWindowRgn(hwnd,all,true)==0)return false;
+            // During a compositor animation the XAML content is already invalidated by
+            // its independent transforms. Forcing a synchronous GDI redraw for each
+            // region is redundant and can stall the UI. Final/handoff masks repaint.
+            if(SetWindowRgn(hwnd,all,repaint)==0)return false;
             all=0;return true; // USER32 owns the union; only scratch HRGNs are deleted.
         }
         finally{if(all!=0)DeleteObject(all);}

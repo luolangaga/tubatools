@@ -11,6 +11,7 @@ public sealed partial class ComputerPage
     private WidgetStack? _fan;
     private Grid? _fanSurface;
     private Storyboard? _fanMotion;
+    private Task<Microsoft.UI.Xaml.Media.Imaging.RenderTargetBitmap?>? _fanClosingImage;
     private double _fanScale, _fanStep, _fanOrigin, _fanX;
 
     // Reuse the compact views, including live charts and plugin state. Only their
@@ -22,6 +23,7 @@ public sealed partial class ComputerPage
             if (_openDesktopWidget == this) _openDesktopWidget = null;
             return;
         }
+        MarkStackAnimationUsed();
         FinishSlide(frame, group.Selected);
         _fan = group;
         try
@@ -146,6 +148,11 @@ public sealed partial class ComputerPage
             transform.Rotation = 0;
             item.Opacity = Math.Abs(slot) <= 1 ? 1 : 0;
             item.IsHitTestVisible = Math.Abs(slot) <= 1;
+            // Hidden members retain their real instances but don't participate
+            // in XAML measure/arrange/paint. Keep an outgoing face for its
+            // actual fade until this storyboard (not an interrupted one) ends.
+            item.Visibility= item.Opacity>.001 || motion && alpha>.001
+                ? Visibility.Visible : Visibility.Collapsed;
             // Keep the current image carousel interactive inside the expanded stack.
             if (item.Child is Grid layers && layers.Children[0] is Border tile)
                 tile.IsHitTestVisible = center && UsesMediaDragStrip(_widgets.GetValueOrDefault(Kind((string)item.Tag)));
@@ -170,7 +177,16 @@ public sealed partial class ComputerPage
             SlideCard(story, item, previous, transform.TranslateY, scale, transform.ScaleX,
                 angle, 0, alpha, item.Opacity, direction == 0 ? 370 : 310, false);
         }
-        if (motion) story.Begin();
+        if (motion)
+        {
+            story.Completed+=(_,_) =>
+            {
+                if(_fanMotion!=story || _fanSurface==null || _tear!=null)return;
+                foreach(Border face in _fanSurface.Children)
+                    if(face.Opacity<=.001)face.Visibility=Visibility.Collapsed;
+            };
+            story.Begin();
+        }
         cutout?.Begin(story,motion?(direction==0?370:310):0);
     }
 
@@ -184,6 +200,11 @@ public sealed partial class ComputerPage
         if (animate && Motion && _fanSurface != null)
         {
             _closingDetail = true;
+            // Capture only the selected card's own surface during the existing
+            // collapse, never the screen. It covers the compact host until the
+            // live tile has been reparented and presented in its original HWND.
+            _fanClosingImage=_pin!=null && _tiles.TryGetValue(group.Selected,out var closingTile)
+                ? Snapshot(closingTile):null;
             var story = _fanMotion = new Storyboard();
             var cutout=DesktopFanCutout();
             foreach (Border item in _fanSurface.Children)
@@ -200,6 +221,9 @@ public sealed partial class ComputerPage
             cutout?.Begin(story,210,true);
             return;
         }
+        var cover = selectedAfterTear==null && _fanClosingImage is { IsCompletedSuccessfully:true } image
+            && image.Result is {} bitmap ? CreateFanCloseCover(bitmap) : null;
+        _fanClosingImage=null;
         _closingDetail = false;
         _fan = null;
         StopWatchingOutside();
@@ -222,7 +246,7 @@ public sealed partial class ComputerPage
         }
         Shade.Visibility = Visibility.Collapsed;
         MotionBounds.Visibility = Visibility.Visible;
-        ReleaseDetailHost();
+        ReleaseDetailHost(cover);
         _smallBounds = null;
         if (_openDesktopWidget == this) _openDesktopWidget = null;
         ResetRotation(group);

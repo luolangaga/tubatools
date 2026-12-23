@@ -102,6 +102,7 @@ public sealed partial class ComputerPage
             SetWidgetActive(view, visible && id != _expanded && (selected || preview));
         }
         if (_expandedView != null) SetWidgetActive(_expandedView, visible);
+        PaintDirtyCharts();
     }
 
     private readonly HashSet<IPluginWidgetView> _activeViews = new(ReferenceEqualityComparer.Instance);

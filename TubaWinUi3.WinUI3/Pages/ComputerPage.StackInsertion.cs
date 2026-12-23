@@ -114,6 +114,7 @@ public sealed partial class ComputerPage
         var state = new Insertion(this, owner, target, stack?.Members ?? [target]);
         state.Incoming = StackFor(source)?.Members.Length ?? 1;
         if (!state.Members.All(owner._tiles.ContainsKey)) return;
+        MarkStackAnimationUsed();
         _insertPreview = owner._insertPreview = state;
         try
         {

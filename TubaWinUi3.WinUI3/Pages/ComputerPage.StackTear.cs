@@ -199,6 +199,9 @@ public sealed partial class ComputerPage
         foreach (var i in items)
         {
             i.Opacity = i == s.Item || i == anchor ? 1 : 0;
+            // The retained anchor might be a non-visible member of a five-card
+            // fan. Restore its face explicitly before handing it back to the deck.
+            i.Visibility=i==s.Item||i==anchor?Visibility.Visible:Visibility.Collapsed;
             i.IsHitTestVisible = i == s.Item;
             Canvas.SetZIndex(i, i == s.Item ? 3 : 0);
         }

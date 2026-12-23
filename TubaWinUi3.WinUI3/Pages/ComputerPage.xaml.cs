@@ -65,7 +65,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
             AppSettings.SettingChanged += WidgetSettingChanged;
             ApplyLocalization();
         };
-        Unloaded += (_, _) => { _stackStepTimer?.Stop(); _stepPending=null; FlushSelection(); DetachFromTab(); };
+        Unloaded += (_, _) => { _stepPending=null; FlushSelection(); DetachFromTab(); };
     }
 
     private void EnsureWidgetDrop()

@@ -112,6 +112,42 @@ public class WidgetStackTests
         Assert.Equal(-1, WidgetStack.Slot(0, 1, 2));
     }
 
+    [Theory]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(5)]
+    public void IndependentMouseNotchesAndTouchpadSwipesWrapWithoutHoverReset(int count)
+    {
+        string[] ids=Enumerable.Range(0,count).Select(i=>"card"+i).ToArray();
+        foreach(bool touchpad in new[]{false,true})
+        {
+            var group=new WidgetStack(ids,ids[0]);
+            var gate=new StackGestureGate();
+            long now=1000;
+            for(int step=1;step<=count*3;step++)
+            {
+                now+=360;
+                int delta=0;
+                int packets=touchpad?30:1;
+                for(int i=0;i<packets;i++)
+                    delta+=gate.Wheel(touchpad?-8:-120,now+=12,touchpad,!touchpad);
+                Assert.Equal(1,delta);
+                group=group.Step(delta);
+                Assert.Equal(ids[step%count],group.Selected);
+            }
+        }
+    }
+
+    [Fact]
+    public void OnePacketObservedByIslandAndRoutedFallbackIsNotCountedTwice()
+    {
+        var packets=new StackWheelPackets();
+        Assert.True(packets.First(1,1,100,120));
+        Assert.False(packets.First(1,1,100,120));
+        Assert.True(packets.First(1,2,101,120));
+        Assert.True(packets.First(1,2,101,-120));
+    }
+
     [Fact]
     public void UnpinLeavesTheFlyoutClickBeforeDestroyingItsOwner()
     {

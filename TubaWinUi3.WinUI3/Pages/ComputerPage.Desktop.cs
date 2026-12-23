@@ -24,10 +24,12 @@ public sealed partial class ComputerPage
         _closing = true;
         TrayIconService.TaskbarCreated -= ScheduleRecovery;
         Recovery.Cancel();
+        StopPendingPins();
         CloseRules();
         _openDesktopWidget?.CloseDetail(false);
         if (_detailHost != null)
         {
+            CancelDetailHoldover();
             Win32DropHelper.Uninstall(DetailHandle);
             _detailHost.Close();
             _detailHost = null;
@@ -67,6 +69,7 @@ public sealed partial class ComputerPage
     // Share a single transparent, non-activating detail window above the shell.
     // Pinned windows never move, resize or change their native region during zoom.
     private static Window? _detailHost;
+    private static uint _detailGeneration;
     private static nint DetailHandle => WinRT.Interop.WindowNative.GetWindowHandle(_detailHost!);
     private XamlRoot DetailRoot => Shade.XamlRoot ?? XamlRoot;
     private Grid? _shadeParent;
@@ -103,7 +106,9 @@ public sealed partial class ComputerPage
     private void PrepareDetailHost(bool cutout=false)
     {
         _detailHost ??= CreateDetailHost();
+        _detailGeneration++;
         var root = (Grid)_detailHost.Content;
+        CancelDetailHoldover();
         root.RequestedTheme = ActualTheme;
         DesktopWidgetHost.PositionDetail(DetailHandle, _largeBounds,cutout:cutout);
         _shadeParent = (Grid)Shade.Parent;
@@ -112,27 +117,36 @@ public sealed partial class ComputerPage
         if (Kind(_pin!) is "Folder" or "Locks") Win32DropHelper.EnsureInstalled(DetailHandle);
     }
 
-    private void ReleaseDetailHost()
+    private void ReleaseDetailHost(Border? cover=null)
     {
         if (_shadeParent == null || _detailHost == null) return;
         if(_fanCutout!=null)
         {
             StopFanCutout();
-            StackFaceRegion.Apply(DetailHandle,0,0,0,0,[]);
+            if(cover==null)StackFaceRegion.Apply(DetailHandle,0,0,0,0,[]);
+        }
+        if(cover!=null && !_closing)
+        {
+            BeginDetailHoldover(cover);
+            ((Grid)_detailHost.Content).Children.Remove(Shade);
+            _shadeParent.Children.Add(Shade);
+            _shadeParent=null;
+            return;
         }
         // Hiding immediately freezes the last presented surface. Let XAML publish
         // the empty root first, or the next widget briefly shows the old content.
         var host = _detailHost;
+        uint generation=_detailGeneration;
         bool submitted = false;
         void HideClearedHost(object? sender, object args)
         {
-            if (host == _detailHost && _openDesktopWidget == null && !submitted)
+            if (host == _detailHost && generation==_detailGeneration && _openDesktopWidget == null && !submitted)
             {
                 submitted = true;
                 return;
             }
             CompositionTarget.Rendering -= HideClearedHost;
-            if (host == _detailHost && _openDesktopWidget == null) host.AppWindow.Hide();
+            if (host == _detailHost && generation==_detailGeneration && _openDesktopWidget == null) host.AppWindow.Hide();
         }
         if (!_closing) CompositionTarget.Rendering += HideClearedHost;
         ((Grid)_detailHost.Content).Children.Remove(Shade);
@@ -183,19 +197,87 @@ public sealed partial class ComputerPage
     }
 
     // 插件可能晚于桌面初始化完成。只补挂仍在固定列表中的实例，避免重新读取已取消的固定项。
-    internal static void RestorePendingWidgets()
+    private static DispatcherTimer? _pendingPinTimer;
+    private static readonly Queue<string> _pendingPinRoots=[];
+    private static readonly HashSet<string> _scheduledPins=[];
+    private static readonly HashSet<string> _scheduledRefresh=[];
+    internal static void RestorePendingWidgets(string? eagerId=null)
     {
-        if (!_restored || _closing || App.IsExiting) return;
-        foreach (var group in DesktopStacks.ToArray())
+        if(!_restored || _closing || App.IsExiting)return;
+        if(eagerId!=null)
         {
-            if (WindowsById.GetValueOrDefault(group.Root)?.Content is ComputerPage { IsLoaded: true } page &&
-                group.Members.Any(id => !page._available.Any(t => t.Id == Kind(id)) &&
-                    (Services.Plugins.PluginManager.AvailableWidgets.Any(w => w.Id == Kind(id)) ||
-                     BuiltinToolRegistry.Tools.OfType<Services.Plugins.PluginXamlTool>().Any(p => p.Definition.ShowOnDashboard && p.Id == Kind(id)))))
-                page.ApplyLocalization();
+            // Tear-out has one concrete new card which must be available on release.
+            // Never synchronously start the other pending desktop HWNDs here.
+            if(PinnedIds.Contains(eagerId) && IsDesktopRoot(eagerId) && !WindowsById.ContainsKey(eagerId))
+            {
+                try{Pin(eagerId);}
+                catch(Exception ex){LogService.Warn(LogService.App,$"[Desktop.Restore] {ex.Message}");ScheduleRecovery();}
+            }
+            return;
         }
-        if (!PinnedIds.Any(id => IsDesktopRoot(id) && !WindowsById.ContainsKey(id))) return;
-        if (!RestoreMissingWidgets()) ScheduleRecovery();
+        var available=AvailablePinKinds();
+        foreach(var group in DesktopStacks)
+        {
+            if(WindowsById.GetValueOrDefault(group.Root)?.Content is ComputerPage {IsLoaded:true} page &&
+                group.Members.Any(id=>!page._available.Any(t=>t.Id==Kind(id)) && available.Contains(Kind(id))))
+                _scheduledRefresh.Add(group.Root);
+        }
+        foreach(var id in PinnedIds)
+            if(IsDesktopRoot(id) && !WindowsById.ContainsKey(id) && available.Contains(Kind(id)) && _scheduledPins.Add(id))
+                _pendingPinRoots.Enqueue(id);
+        if(_scheduledRefresh.Count==0 && _pendingPinRoots.Count==0)return;
+        if(_pendingPinTimer==null)
+        {
+            _pendingPinTimer=new(){Interval=TimeSpan.FromMilliseconds(32)};
+            _pendingPinTimer.Tick+=RestoreNextPin;
+        }
+        _pendingPinTimer.Start();
+    }
+
+    private static HashSet<string> AvailablePinKinds()=>
+        ComputerLayout.Available().Select(c=>c.Id)
+            .Concat(Services.Plugins.PluginManager.AvailableWidgets.Select(w=>w.Id))
+            .Concat(BuiltinToolRegistry.Tools.OfType<Services.Plugins.PluginXamlTool>()
+                .Where(p=>p.Definition.ShowOnDashboard).Select(p=>p.Id)).ToHashSet();
+
+    private static void RestoreNextPin(object? sender,object e)
+    {
+        if(_closing || App.IsExiting)
+        {
+            StopPendingPins();return;
+        }
+        // Never close another card's live interaction just to populate the rest
+        // of the desktop. Start at most ONE XamlRoot per dispatcher turn.
+        if(_openDesktopWidget!=null || _desktopDragging)return;
+        if(_scheduledRefresh.Count>0)
+        {
+            string root=_scheduledRefresh.First();_scheduledRefresh.Remove(root);
+            if(WindowsById.GetValueOrDefault(root)?.Content is ComputerPage {IsLoaded:true} page)
+            {
+                try{page.ApplyLocalization();}
+                catch(Exception ex){LogService.Warn(LogService.App,$"[Desktop.Refresh] {ex.Message}");}
+            }
+            return;
+        }
+        if(!_pendingPinRoots.TryDequeue(out string? id))
+        {
+            _pendingPinTimer?.Stop();return;
+        }
+        _scheduledPins.Remove(id);
+        if(!PinnedIds.Contains(id) || !IsDesktopRoot(id) || WindowsById.ContainsKey(id))return;
+        if(!AvailablePinKinds().Contains(Kind(id)))return;
+        try{Pin(id);}
+        catch(Exception ex)
+        {
+            LogService.Warn(LogService.App,$"[Desktop.Restore] {ex.GetType().Name}: {ex.Message}");
+            // Let the established shell-recovery policy retry; no busy loop.
+            ScheduleRecovery();
+        }
+    }
+
+    private static void StopPendingPins()
+    {
+        _pendingPinTimer?.Stop();_scheduledPins.Clear();_scheduledRefresh.Clear();_pendingPinRoots.Clear();
     }
 
     private static void SavePins() => AppSettings.Set("Computer.Pins", JsonSerializer.Serialize(PinnedIds.ToArray()));

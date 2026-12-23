@@ -87,6 +87,7 @@ public sealed partial class ComputerPage
             Board.Children.Add(frame.Frame);
             ResetRotation(stack);
         }
+        if(_stackFrames.Count!=0 && IsLoaded && Motion)ScheduleStackWarmup();
     }
 
     private void SizeMembers(string root, Border view)
@@ -121,22 +122,30 @@ public sealed partial class ComputerPage
         panel.ManipulationMode = ManipulationModes.None;
         UIElement? wheelRoot=null;
         Microsoft.UI.Input.InputPointerSource? islandInput=null;
+        StackWheelRoute? nativeWheel=null;
+        nint client=0;
         var packets=new StackWheelPackets();
         bool Eligible()=>panel.IsLoaded && !_closing && _insertPreview==null && !_closingDetail &&
             (_fan!=null ? panel==_fanSurface : _expanded==null && stableFrame!=null);
+        bool FeedWheel(int delta,bool horizontal,bool left,bool precise,bool mouse)
+        {
+            if(!Eligible())return false;
+            if(!left){pointer=null;axis=0;}
+            if(horizontal){horizontalUntil=Environment.TickCount64+280;return false;}
+            if (_tear!=null || (axis<0&&pointer!=null) || Environment.TickCount64<horizontalUntil)return true;
+            if(delta==0 || _moving || _desktopDragging)return false;
+            int step=wheel.Wheel(delta,Environment.TickCount64,precise,mouse);
+            if(step!=0)QueueStackStep(panel,stableFrame?.Root??root,step);
+            return true;
+        }
         bool Feed(Microsoft.UI.Input.PointerPoint p)
         {
             if(!Eligible())return false;
             var v=p.Properties;
-            if (!v.IsLeftButtonPressed){pointer=null;axis=0;}
-            if(v.IsHorizontalMouseWheel){horizontalUntil=Environment.TickCount64+280;return false;}
-            if (_tear!=null || (axis<0&&pointer!=null) || Environment.TickCount64<horizontalUntil)return true;
-            if(v.MouseWheelDelta==0 || _moving || _desktopDragging)return false;
-            if(!packets.First(p.PointerId,p.FrameId,p.Timestamp,v.MouseWheelDelta))return true;
+            if(!packets.First(p.PointerId,p.FrameId,p.Timestamp,v.MouseWheelDelta))return !v.IsHorizontalMouseWheel;
             bool identified=GetCurrentInputMessageSource(out var input);
-            int step=wheel.Wheel(v.MouseWheelDelta,Environment.TickCount64,identified&&input.Device==16,identified&&input.Device==2);
-            if(step!=0)QueueStackStep(panel,stableFrame?.Root??root,step);
-            return true;
+            return FeedWheel(v.MouseWheelDelta,v.IsHorizontalMouseWheel,v.IsLeftButtonPressed,
+                identified&&input.Device==16,identified&&input.Device==2);
         }
         bool Inside(Windows.Foundation.Point p)=>p.X>=0 && p.Y>=0 && p.X<panel.ActualWidth && p.Y<panel.ActualHeight;
         var routed=new PointerEventHandler((_,e)=>
@@ -148,23 +157,40 @@ public sealed partial class ComputerPage
         // The island sees the packet before/independently of the XAML hit target.
         // In particular, a wheel associated with a now-collapsed face is still
         // delivered without a pointer move. Do not install a global mouse hook.
+        bool HitRoot(Windows.Foundation.Point rootPoint)
+        {
+            if(!Eligible() || wheelRoot==null)return false;
+            var local=wheelRoot.TransformToVisual(panel).TransformPoint(rootPoint);
+            if(!Inside(local))return false;
+            if(_pin==null && panel!=_fanSurface)
+            {
+                var vr=wheelRoot.TransformToVisual(Scroller).TransformPoint(rootPoint);
+                if(vr.X<0 || vr.Y<0 || vr.X>=Scroller.ActualWidth || vr.Y>=Scroller.ActualHeight)return false;
+            }
+            return VisualTreeHelper.GetOpenPopupsForXamlRoot(panel.XamlRoot).Count==0;
+        }
         void AtIsland(Microsoft.UI.Input.InputPointerSource sender,Microsoft.UI.Input.PointerEventArgs e)
         {
-            if(!Eligible() || wheelRoot==null)return;
             var p=e.CurrentPoint;
-            var local=wheelRoot.TransformToVisual(panel).TransformPoint(p.Position);
-            if(!Inside(local))return;
-            if (_pin==null && panel!=_fanSurface)
-            {
-                var vr=wheelRoot.TransformToVisual(Scroller).TransformPoint(p.Position);
-                if(vr.X<0 || vr.Y<0 || vr.X>=Scroller.ActualWidth || vr.Y>=Scroller.ActualHeight)return;
-            }
-            if(VisualTreeHelper.GetOpenPopupsForXamlRoot(panel.XamlRoot).Count!=0)return;
-            if(Feed(p))e.Handled=true;
+            if(HitRoot(p.Position) && Feed(p))e.Handled=true;
+        }
+        bool AtNative(StackWheelRoute.Packet p)
+        {
+            if(client==0 || !Eligible())return false;
+            var pt=StackWheelRoute.InClient(client,p.Screen,panel.XamlRoot.RasterizationScale);
+            return HitRoot(pt) && FeedWheel(p.Delta,p.Horizontal,p.LeftDown,p.Precise,p.Mouse);
         }
         panel.Loaded+=(_,_)=>{
             if(wheelRoot!=null || panel.XamlRoot?.Content is not UIElement el)return;
             wheelRoot=el;
+            try
+            {
+                var hwnd=Microsoft.UI.Win32Interop.GetWindowFromWindowId(panel.XamlRoot.ContentIslandEnvironment.AppWindowId);
+                client=DesktopWidgetHost.ContentIsland(hwnd);
+                if(client==0)client=hwnd;
+                nativeWheel=StackWheelRoute.Attach(hwnd,AtNative);
+            }
+            catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);}
             try{islandInput=Microsoft.UI.Input.InputPointerSource.GetForIsland(panel.XamlRoot.ContentIsland);}
             catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);}
             if(islandInput!=null)islandInput.PointerWheelChanged+=AtIsland;
@@ -174,6 +200,7 @@ public sealed partial class ComputerPage
             if(islandInput!=null)islandInput.PointerWheelChanged-=AtIsland;
             else if(wheelRoot!=null && wheelRoot!=panel)wheelRoot.RemoveHandler(UIElement.PointerWheelChangedEvent,routed);
             islandInput=null;wheelRoot=null;
+            nativeWheel?.Dispose();nativeWheel=null;client=0;
         };
 
         Windows.Foundation.Point start = default;
@@ -250,31 +277,23 @@ public sealed partial class ComputerPage
         QueueStackStep(_fanSurface,f.Root,step);
         return true;
     }
-    private DispatcherTimer? _stackStepTimer;
+    private bool _stackStepQueued;
     private (Grid Panel,string Root,int Delta)? _stepPending;
-    private long _stackStepAt=-1000;
     private void QueueStackStep(Grid panel,string root,int step)
     {
-        if(_tear!=null || _tearCommitting || _closingDetail || !IsLoaded) return;
+        if(_tear!=null || _tearCommitting || _closingDetail || !IsLoaded)return;
         var old=_stepPending;
         int delta=old is { } p && p.Panel==panel && p.Root==root ? p.Delta+step : step;
         _stepPending=(panel,root,Math.Clamp(delta,-100,100));
-        if (_stackStepTimer==null)
+        if(_stackStepQueued)return;
+        _stackStepQueued=DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.High,()=>
         {
-            _stackStepTimer=new();
-            _stackStepTimer.Tick+=(_,_) =>
-            {
-                _stackStepTimer.Stop();
-                var pending=_stepPending; _stepPending=null;
-                if(pending is not { } q || !q.Panel.IsLoaded || !IsLoaded || _closing || _tear!=null || _tearCommitting ||
-                    _closingDetail || (_fan!=null && q.Panel!=_fanSurface)) return;
-                _stackStepAt=Environment.TickCount64;
-                StepStack(q.Root,q.Delta);
-            };
-        }
-        if(_stackStepTimer.IsEnabled) return;
-        _stackStepTimer.Interval=TimeSpan.FromMilliseconds(Math.Clamp(105-(Environment.TickCount64-_stackStepAt),1,105));
-        _stackStepTimer.Start();
+            _stackStepQueued=false;
+            var pending=_stepPending;_stepPending=null;
+            if(pending is not { } q || !q.Panel.IsLoaded || !IsLoaded || _closing || _tear!=null ||
+                _tearCommitting || _closingDetail || (_fan!=null && q.Panel!=_fanSurface))return;
+            StepStack(q.Root,q.Delta);
+        });
     }
     private DispatcherTimer? _stackSaveTimer;
     private void SaveSelectionSoon()
@@ -347,6 +366,19 @@ public sealed partial class ComputerPage
             StackFor(root) is not { } current) return;
         var next = current.Step(step);
         if (next.Selected == current.Selected) return;
+        MarkStackAnimationUsed();
+        var old=_tiles[current.Selected];
+        var incoming=_tiles[next.Selected];
+        static FacePose Pose(Border tile)
+        {
+            var t=(CompositeTransform)tile.RenderTransform;
+            return new(t.TranslateX,t.TranslateY,t.ScaleX,t.Rotation,tile.Opacity);
+        }
+        // Native wheel packets can interrupt a running slide. Start the next
+        // transition at the actual current transform, not the prior final slot.
+        bool interrupt=_fan==null && frame.Slide!=null;
+        var oldPose=interrupt?Pose(old):new FacePose(0,0,1,0,1);
+        FacePose? incomingPose=interrupt && incoming.Visibility==Visibility.Visible?Pose(incoming):null;
         if (frame.Slide != null) FinishSlide(frame, current.Selected);
         Stacks[Stacks.IndexOf(current)] = next;
         ResetRotation(next);
@@ -359,27 +391,22 @@ public sealed partial class ComputerPage
             return;
         }
 
-        var old = _tiles[current.Selected];
-        var incoming = _tiles[next.Selected];
         incoming.Visibility = Visibility.Visible;
         incoming.IsHitTestVisible = true;
         Canvas.SetZIndex(incoming,1);
         Canvas.SetZIndex(old,0);
         old.IsHitTestVisible = false;
         UpdateWidgetActivity();
-        void Finish()
-        {
-            old.Visibility = Visibility.Collapsed;
-            old.IsHitTestVisible = true;
-            frame.Slide?.Stop();
-            frame.Slide = null;
-        }
+        void Finish()=>FinishSlide(frame,next.Selected);
         if (!Motion) { Finish(); return; }
         var story = frame.Slide = new Storyboard();
         double travel = Math.Max(72, frame.Frame.ActualHeight * .72) * Math.Sign(step);
         // Vertical version of MoreCard's image transfer: ease out on arrival, in on departure.
-        SlideCard(story, old, 0, -travel * .92, 1, .82, 0, 5.5 * Math.Sign(step), 1, 0, 320, true);
-        SlideCard(story, incoming, travel, 0, .84, 1, -6 * Math.Sign(step), 0, 0, 1, 320, false);
+        SlideCard(story,old,oldPose.Y,-travel*.92,oldPose.Scale,.82,oldPose.Angle,
+            5.5*Math.Sign(step),oldPose.Alpha,0,320,true);
+        var arrive=incomingPose is { } p && Math.Sign(p.Y)==Math.Sign(travel) ? p
+            : new FacePose(0,travel,.84,-6*Math.Sign(step),0);
+        SlideCard(story,incoming,arrive.Y,0,arrive.Scale,1,arrive.Angle,0,arrive.Alpha,1,320,false);
         story.Completed += (_, _) => { if (frame.Slide == story) Finish(); };
         story.Begin();
     }

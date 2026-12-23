@@ -13,7 +13,39 @@ namespace TubaWinUi3.Pages;
 
 public sealed partial class ComputerPage
 {
-    private sealed record Trace(TextBlock Value, Polyline Line, Polygon Area, Queue<double> Samples, TextBlock? Secondary = null);
+    private sealed record Trace(TextBlock Value, Polyline Line, Polygon Area, Queue<double> Samples, TextBlock? Secondary = null)
+    {
+        internal bool Dirty;
+        internal string? ValueText,SecondaryText;
+    }
+    private bool ChartVisible(string id)
+    {
+        if(_expanded==id || SelectedId(id)==id)return true;
+        if(_fan is {} fan)
+        {
+            int i=Array.IndexOf(fan.Members,id);
+            if(i>=0)return Math.Abs(WidgetStack.Slot(i,Array.IndexOf(fan.Members,fan.Selected),fan.Members.Length))<=1;
+        }
+        if(_insertPreview is {} s && s.Target==this)
+        {
+            int i=Array.IndexOf(s.Members,id);
+            return i>=0 && (i==s.Index || i==s.Index-1);
+        }
+        return false;
+    }
+    private void PaintDirtyCharts()
+    {
+        if(!IsLoaded || PauseSampling())return;
+        foreach(var (id,trace) in _charts)
+            if(trace.Dirty && ChartVisible(id))PaintTrace(trace);
+    }
+    private static void PaintTrace(Trace trace)
+    {
+        if(trace.ValueText is {} value && trace.Value.Text!=value)trace.Value.Text=value;
+        if(trace.Secondary is {} label && trace.SecondaryText is {} secondary && label.Text!=secondary)label.Text=secondary;
+        if(trace.Line.Parent is Grid grid)Plot(trace,grid);
+        trace.Dirty=false;
+    }
     private readonly Dictionary<string, Trace> _charts = [];
     private readonly Dictionary<string, (TextBlock Clock, TextBlock Boot, TextBlock Energy)> _sessions = [];
     private string _clock = "—", _boot = "—", _energy = "—";
@@ -44,7 +76,7 @@ public sealed partial class ComputerPage
         grid.Children.Add(secondary);
         grid.Children.Add(value);
         grid.Children.Add(line);
-        grid.SizeChanged += (_, _) => Plot(trace, grid);
+        grid.SizeChanged += (_, _) => {if(ChartVisible(id))Plot(trace,grid);else trace.Dirty=true;};
         return grid;
     }
 
@@ -145,10 +177,12 @@ public sealed partial class ComputerPage
     private void WatchCoverage()
     {
         if (!WatchedPages.Add(this) || _coverageTimer != null) return;
-        _cover = GameMonitor.GetWidgetCover();
+        // Native foreground/DWM queries can block the XAML dispatcher. Initial
+        // coverage is sampled asynchronously using the same periodic policy.
         _coverageTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
         _coverageTimer.Tick += CheckCoverage;
         _coverageTimer.Start();
+        CheckCoverage(null,EventArgs.Empty);
     }
 
     private void StopWatchingCoverage()
@@ -161,9 +195,15 @@ public sealed partial class ComputerPage
         _cover = default;
     }
 
-    private static void CheckCoverage(object? sender, object e)
+    private static bool _coveragePending;
+    private static async void CheckCoverage(object? sender, object e)
     {
-        _cover = GameMonitor.GetWidgetCover();
+        if(_coveragePending)return;
+        _coveragePending=true;
+        try { _cover=await Task.Run(GameMonitor.GetWidgetCover); }
+        catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);return;}
+        finally{_coveragePending=false;}
+        if(_coverageTimer==null || _closing)return;
         foreach (var page in WatchedPages.ToArray())
         {
             if (!page.IsLoaded) continue;
@@ -267,8 +307,8 @@ public sealed partial class ComputerPage
                         "Cpu" => s.CpuLoad, "Gpu" => s.GpuLoad, "Memory" => s.MemLoad,
                         _ => s.DiskPerf.Select(d => d.ActivityPercent).DefaultIfEmpty(-1).Max()
                     };
-                    if (trace.Secondary is { } info)
-                        info.Text = Kind(id) switch
+                    if (trace.Secondary != null)
+                        trace.SecondaryText = Kind(id) switch
                         {
                             "Cpu" => s.CpuTemp >= 0 ? Metric(s.CpuTemp, "°C") : Metric(s.CpuClock / 1000, "GHz"),
                             "Gpu" => s.GpuTemp >= 0 ? Metric(s.GpuTemp, "°C") : Metric(s.GpuVramUsedGB, "GB"),
@@ -278,11 +318,14 @@ public sealed partial class ComputerPage
                         };
                     bool valid = n >= 0 && double.IsFinite(n);
                     n = Math.Min(100, n);
-                    trace.Value.Text = valid ? $"{n:0}%" : "—";
+                    trace.ValueText = valid ? $"{n:0}%" : "—";
                     if (!valid) trace.Samples.Clear();
                     else trace.Samples.Enqueue(n);
                     if (trace.Samples.Count > 60) trace.Samples.Dequeue();
-                    Plot(trace, (Grid)trace.Line.Parent);
+                    // Preserve each member's samples, but don't build points or
+                    // invalidate hidden stack visuals once per sensor poll.
+                    trace.Dirty=true;
+                    if(ChartVisible(id))PaintTrace(trace);
                     if (_expanded == id) UpdateExpandedChart(trace);
                 }
                 await Task.Delay(1000, token);

@@ -17,7 +17,7 @@ public sealed partial class ComputerPage
         private int _count=-1,_width=-1,_height=-1;
         private long _start;
         private int _ms;
-        private bool _easeIn;
+        private bool _easeIn,_settled;
         private Storyboard? _clock;
         private Windows.Graphics.RectInt32 _frame;
         internal void Card(FrameworkElement e,FacePose from,FacePose to)
@@ -60,9 +60,10 @@ public sealed partial class ComputerPage
                 now[n++]=StackFacePixels.At((sw/2+a.X+(b.X-a.X)*q)*dpi,(sh/2+a.Y+(b.Y-a.Y)*q)*dpi,
                     width*s,height*s,DesktopWidgetHost.CornerRadiusDip*s,a.Angle+(b.Angle-a.Angle)*q);
             }
-            if(_width==w && _height==h && n==_count && now[..n].SequenceEqual(_last.AsSpan(0,n)))return;
-            if(!StackFaceRegion.Apply(DetailHandle,_frame.X,_frame.Y,w,h,now[..n]))return;
-            now[..n].CopyTo(_last);_count=n;_width=w;_height=h;
+            bool settled=t>=1;
+            if(_width==w && _height==h && n==_count && settled==_settled && now[..n].SequenceEqual(_last.AsSpan(0,n)))return;
+            if(!StackFaceRegion.Apply(DetailHandle,_frame.X,_frame.Y,w,h,now[..n],repaint:settled))return;
+            now[..n].CopyTo(_last);_count=n;_width=w;_height=h;_settled=settled;
         }
     }
     private FanCutout? _fanCutout;

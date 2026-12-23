@@ -141,7 +141,7 @@ public sealed partial class ComputerPage
         RetainTearFrame(source.Root,newRoot,id);
         RefreshTearHost(retainRemainder:true);
         other?.RefreshTearHost();
-        if (target == null) RestorePendingWidgets();
+        if (target == null) RestorePendingWidgets(eagerId:id);
     }
 
     // Retain the visible remaining face and the navigation/input host. Only
