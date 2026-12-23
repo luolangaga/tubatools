@@ -112,85 +112,119 @@ internal sealed class Fixture: Application
     }
     [DllImport("user32.dll")] static extern bool SetWindowPos(nint hwnd,nint after,int x,int y,int w,int h,uint flags);
     [DllImport("user32.dll")] static extern bool GetWindowRect(nint hwnd,out R rect);
+    [DllImport("user32.dll")] static extern nint SendMessageTimeout(nint hwnd,uint msg,nint wParam,nint lParam,uint flags,uint timeout,out nint result);
     async Task LiveWallpaperFixture()
     {
-        // This synthetic opaque window models exactly the two alpha-composited
-        // layers of a pinned widget and wallpaper. It never reads any desktop pixels.
+        // The test window itself is opaque; only its synthetic content and our
+        // material are visible. No monitor, desktop or other process is sampled.
         root.Children.Clear();scene=new Canvas{Width=834,Height=594,Background=Color(238,30,39)};
         root.Background=Color(238,30,39);root.Children.Add(scene);
         card=new Border{Width=264,Height=172,CornerRadius=new(20)};
         Canvas.SetLeft(card,55);Canvas.SetTop(card,57);root.Children.Add(card);
         var glass=new LiquidGlassBrush(card,card,true,.9,liveExternal:true);card.Background=glass;
-        glass.LocalPlane(scene); // A live external lens must never acquire this owned image.
+        glass.LocalPlane(scene); // An external lens must not bind even this image.
         await Task.Delay(350);
-        if(!glass.OpticalPathActive || glass.HasRefractedScene)
+        if(!glass.OpticalPathActive || glass.HasRefractedScene || glass.FallbackColor.A!=0)
             throw new Exception("External glass must not bind or cache a wallpaper: "+glass.Failure);
-        await Snapshot("live-red");
-        scene.Background=Color(30,52,241);
-        await Task.Delay(220);await Snapshot("live-blue");
-        using var red=new System.Drawing.Bitmap(P.Combine(Dir,"live-red-win.png"));
-        using var blue=new System.Drawing.Bitmap(P.Combine(Dir,"live-blue-win.png"));
-        var pixelRed=red.GetPixel(187,143);var pixelBlue=blue.GetPixel(187,143);
-        // Red -> blue in the card interior (fixed card), not just outside it.
-        Log($"Live transparent samples: red={pixelRed} blue={pixelBlue}");
-        if(pixelRed.R-pixelBlue.R<65||pixelBlue.B-pixelRed.B<65)
-            throw new Exception("Live wallpaper was covered by a stale texture or opaque backdrop");
-
-        var comp=Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(scene).Compositor;
-        using var visual=comp.CreateSpriteVisual();
-        using var paint=comp.CreateColorBrush(WColor.FromArgb(255,237,43,82));
-        visual.RelativeSizeAdjustment=System.Numerics.Vector2.One;visual.Brush=paint;
-        Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.SetElementChildVisual(scene,visual);
-        using var color=comp.CreateColorKeyFrameAnimation();
-        color.InsertKeyFrame(0,WColor.FromArgb(255,237,43,82));
-        color.InsertKeyFrame(.5f,WColor.FromArgb(255,40,210,235));
-        color.InsertKeyFrame(1,WColor.FromArgb(255,237,43,82));
-        color.Duration=TimeSpan.FromMilliseconds(1000);
-        color.IterationBehavior=Microsoft.UI.Composition.AnimationIterationBehavior.Forever;
-        paint.StartAnimation("Color",color);
-        await Task.Delay(200);
-        GetWindowRect(hwnd,out var origin);
-        if(origin.Rt>=-1000 || origin.L < -30000)throw new Exception("native movement test is not offscreen");
-        var times=new List<double>();var clock=Stopwatch.StartNew();int frames=0;
-        var done=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-        void Frame(object? sender,object args)
+        foreach(bool dark in new[]{true,false})
         {
-            if(frames!=0)times.Add(clock.Elapsed.TotalMilliseconds);
-            clock.Restart();frames++;
-            // Native position-only movement in addition to the GPU wallpaper
-            // animation. No calls to update glass background, rasterization or theme.
-            if(!SetWindowPos(hwnd,0,origin.L+(int)(Math.Sin(frames*.04)*130),origin.T,0,0,0x15))
-                done.TrySetException(new Exception("SetWindowPos failed"));
-            if(frames==241)done.TrySetResult();
-        }
-        CompositionTarget.Rendering+=Frame;
-        try {await done.Task.WaitAsync(TimeSpan.FromSeconds(9));}
-        finally {CompositionTarget.Rendering-=Frame;SetWindowPos(hwnd,0,origin.L,origin.T,0,0,0x15);}
-        var sorted=times.Order().ToArray();
-        Log($" Live wallpaper compositor+native move callbacks n={sorted.Length} p50={sorted[sorted.Length/2]:F2} p95={sorted[(int)(sorted.Length*.95)]:F2} max={sorted[^1]:F2} >16.7ms={times.Count(x=>x>16.7)}");
-        if(glass.HasRefractedScene)throw new Exception("Native translation must not acquire a texture");
-        await Snapshot("live-motion-a");await Task.Delay(500);await Snapshot("live-motion-b");
-        using var first=new System.Drawing.Bitmap(P.Combine(Dir,"live-motion-a-win.png"));
-        using var second=new System.Drawing.Bitmap(P.Combine(Dir,"live-motion-b-win.png"));
-        var a=first.GetPixel(187,143);var b=second.GetPixel(187,143);
-        Log($"GPU animation while stationary after drag: {a} -> {b}");
-        if(Math.Abs(a.R-b.R)+Math.Abs(a.G-b.G)+Math.Abs(a.B-b.B)<45)
-            throw new Exception("Animated wallpaper is no longer updating beneath the lens");
-        paint.StopAnimation("Color");
-        Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.SetElementChildVisual(scene,null);
+            glass.ConfigureTheme(dark);
+            string theme=dark?"dark":"light";
+            // Deliberately choose light, dark, and strongly saturated content.
+            foreach(var c in new[]{(name:"red",r:(byte)238,g:(byte)30,b:(byte)39),
+                (name:"blue",r:(byte)30,g:(byte)52,b:(byte)241),
+                (name:"black",r:(byte)15,g:(byte)17,b:(byte)21),
+                (name:"white",r:(byte)240,g:(byte)239,b:(byte)235)})
+            {
+                scene.Background=Color(c.r,c.g,c.b);await Task.Delay(135);
+                string fn=$"clear-{theme}-{c.name}";
+                await Snapshot(fn);
+                using var bmp=new System.Drawing.Bitmap(P.Combine(Dir,fn+"-win.png"));
+                int center=0,rim=0,maxCenter=0;
+                for(int y=57;y<229;y++)
+                for(int x=55;x<319;x++)
+                {
+                    var pix=bmp.GetPixel(x,y);
+                    int delta=Math.Max(Math.Abs(pix.R-c.r),Math.Max(Math.Abs(pix.G-c.g),Math.Abs(pix.B-c.b)));
+                    if(x>=95&&x<279&&y>=86&&y<200){center++;maxCenter=Math.Max(maxCenter,delta);}
+                    else if(delta>=3)rim++;
+                }
+                Log($"{theme}/{c.name}: centre max RGB error={maxCenter}/255 over {center}, rim visible pixels={rim}");
+                if(maxCenter>1 || rim<250)throw new Exception("Clear centre or directional optical edge failed");
+            }
+            // Clear cells are still interactive, not hit-test holes.
+            var hit=VisualTreeHelper.FindElementsInHostCoordinates(new Windows.Foundation.Point(187,143),root).Contains(card);
+            GetWindowRect(hwnd,out var rect);
+            nint packed=(nint)(uint)((ushort)(rect.L+187)|((uint)(ushort)(rect.T+143)<<16));
+            nint ok=SendMessageTimeout(hwnd,0x84,0,packed,2,250,out nint result);
+            Log($"{theme}: XAML transparent center hit={hit}; native WM_NCHITTEST result={result} delivered={ok!=0}");
+            if(!hit||ok==0||result!=1)throw new Exception("Transparent card no longer participates in hit testing");
 
-        // Verify the actual optical layer retains alpha, not just the resulting
-        // opaque in-app pixels. Only RenderTargetBitmap of OUR card is read.
+            var comp=Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.GetElementVisual(scene).Compositor;
+            using var visual=comp.CreateSpriteVisual();
+            using var paint=comp.CreateColorBrush(WColor.FromArgb(255,237,43,82));
+            visual.RelativeSizeAdjustment=System.Numerics.Vector2.One;visual.Brush=paint;
+            Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.SetElementChildVisual(scene,visual);
+            using var color=comp.CreateColorKeyFrameAnimation();
+            color.InsertKeyFrame(0,WColor.FromArgb(255,237,43,82));
+            color.InsertKeyFrame(.5f,WColor.FromArgb(255,40,210,235));
+            color.InsertKeyFrame(1,WColor.FromArgb(255,237,43,82));
+            color.Duration=TimeSpan.FromMilliseconds(1100);
+            color.IterationBehavior=Microsoft.UI.Composition.AnimationIterationBehavior.Forever;
+            paint.StartAnimation("Color",color);
+            await Task.Delay(200);
+            GetWindowRect(hwnd,out var origin);
+            if(origin.Rt>=-1000 || origin.L < -30000)throw new Exception("native movement test is not offscreen");
+            var times=new List<double>();var clock=Stopwatch.StartNew();int frames=0;
+            var done=new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            void Frame(object? sender,object args)
+            {
+                if(frames!=0)times.Add(clock.Elapsed.TotalMilliseconds);clock.Restart();frames++;
+                if(!SetWindowPos(hwnd,0,origin.L+(int)(Math.Sin(frames*.04)*130),origin.T,0,0,0x15))
+                    done.TrySetException(new Exception("SetWindowPos failed"));
+                if(frames==241)done.TrySetResult();
+            }
+            CompositionTarget.Rendering+=Frame;
+            try {await done.Task.WaitAsync(TimeSpan.FromSeconds(12));}
+            finally {CompositionTarget.Rendering-=Frame;SetWindowPos(hwnd,0,origin.L,origin.T,0,0,0x15);}
+            var sorted=times.Order().ToArray();
+            Log($"{theme} wallpaper compositor/native movement n={sorted.Length} p50={sorted[sorted.Length/2]:F2} p95={sorted[(int)(sorted.Length*.95)]:F2} max={sorted[^1]:F2} >16.7ms={times.Count(x=>x>16.7)}");
+            if(glass.HasRefractedScene)throw new Exception("Native translation must not acquire a texture");
+            // A symmetric looping colour animation can have the same value
+            // half a period apart. Verify the range across several phases,
+            // rather than a brittle comparison of only two arbitrary frames.
+            var colors=new List<System.Drawing.Color>();
+            for(int frame=0;frame<5;frame++)
+            {
+                string name=$"clear-motion-{theme}-{frame}";
+                await Snapshot(name);
+                using var bmp=new System.Drawing.Bitmap(P.Combine(Dir,name+"-win.png"));
+                var interior=bmp.GetPixel(187,143);var exterior=bmp.GetPixel(360,143);
+                if(interior!=exterior)throw new Exception("Animation has a colour veil");
+                colors.Add(interior);
+                await Task.Delay(183);
+            }
+            int range=colors.Max(a=>colors.Max(b=>Math.Abs(a.R-b.R)+Math.Abs(a.G-b.G)+Math.Abs(a.B-b.B)));
+            Log($"{theme} GPU animation after moving: max RGB range={range} across {colors.Count} observations");
+            if(range<65)throw new Exception("Animated wallpaper is no longer updating beneath the lens");
+            paint.StopAnimation("Color");
+            Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.SetElementChildVisual(scene,null);
+        }
         root.Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         root.Children.Remove(scene);
-        var rt=new RenderTargetBitmap();
-        await Task.Delay(160);await rt.RenderAsync(card);
-        byte[] rgba=(await rt.GetPixelsAsync()).ToArray();
-        int i=4*((rt.PixelHeight/2)*rt.PixelWidth+rt.PixelWidth/2);
-        byte coverage=rgba[i+3];
-        Log($"External card raw centre alpha={coverage}/255");
-        if(coverage<70||coverage>205)throw new Exception("External card must carry real per-pixel alpha");
-
+        foreach(bool dark in new[]{true,false})
+        {
+            glass.ConfigureTheme(dark);
+            var rt=new RenderTargetBitmap();await Task.Delay(150);await rt.RenderAsync(card);
+            byte[] rgba=(await rt.GetPixelsAsync()).ToArray();
+            int i=4*((rt.PixelHeight/2)*rt.PixelWidth+rt.PixelWidth/2);
+            int max=0,lit=0;
+            for(int y=25;y<rt.PixelHeight-25;y++)for(int x=25;x<rt.PixelWidth-25;x++)
+                max=Math.Max(max,rgba[4*(y*rt.PixelWidth+x)+3]);
+            for(int j=3;j<rgba.Length;j+=4)if(rgba[j]>=20)lit++;
+            Log($"{(dark?"dark":"light")} raw centre alpha={rgba[i+3]}, max alpha interior={max}, directional rim pixels={lit}");
+            if(max!=0||lit<200)throw new Exception("Raw optical layer has an interior white veil or a missing edge");
+        }
     }
 
     async Task Showcase()
@@ -228,6 +262,12 @@ internal sealed class Fixture: Application
         var fx=(Microsoft.UI.Composition.CompositionEffectBrush)typeof(LiquidGlassBrush).GetField("effect",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(glass)!;
         fx.Properties.InsertMatrix3x2("Lens.TransformMatrix",System.Numerics.Matrix3x2.Identity);
         await Task.Delay(240);await Snapshot("LiquidGlass-Neutral");
+        // Same opaque test scene with the external live material used by pinned
+        // widgets; no third-party background or desktop screenshot is involved.
+        glass=new LiquidGlassBrush(card,card,true,.9,liveExternal:true);card.Background=glass;
+        await Task.Delay(220);await Snapshot("LiquidGlass-ClearDesktop");
+        card.Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        await Task.Delay(220);await Snapshot("LiquidGlass-DesktopBaseline");
     }
     void MakeBoard(int phase,bool light){
         root.Children.Clear();scene=new Canvas{Width=900,Height=650};root.Children.Add(scene);
