@@ -214,8 +214,14 @@ begin
   begin
     SaveStringToFile(ExpandConstant('{app}\.installed'), 'installed', False);
     TubaSetShortcutRunAs(ExpandConstant('{group}\{#MyAppName}.lnk'));
-    if WizardIsTaskSelected('desktopicon') and not TubaHasPrivateShortcut then
-      TubaSetShortcutRunAs(ExpandConstant('{commondesktop}\{#MyAppName}.lnk'));
+    if WizardIsTaskSelected('desktopicon') then
+    begin
+      // Keep the Store shortcut untouched. Elevate whichever Win32 link [Icons] created.
+      if TubaHasPrivateShortcut then
+        TubaSetShortcutRunAs(ExpandConstant('{userdesktop}\{#MyAppName} (Win32).lnk'))
+      else
+        TubaSetShortcutRunAs(ExpandConstant('{commondesktop}\{#MyAppName}.lnk'));
+    end;
     if not FileExists(ExpandConstant('{app}\TubaWinUi3.PluginSdk.dll')) then
       MsgBox('安装文件不完整：缺少 TubaWinUi3.PluginSdk.dll。' + #13#10 +
         '请把安装目录加入杀毒软件白名单后重新运行安装程序。', mbError, MB_OK);

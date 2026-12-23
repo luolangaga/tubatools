@@ -214,8 +214,14 @@ begin
   begin
     SaveStringToFile(ExpandConstant('{app}\.installed'), 'installed', False);
     TubaSetShortcutRunAs(ExpandConstant('{group}\{#MyAppName}.lnk'));
-    if WizardIsTaskSelected('desktopicon') and not TubaHasPrivateShortcut then
-      TubaSetShortcutRunAs(ExpandConstant('{commondesktop}\{#MyAppName}.lnk'));
+    if WizardIsTaskSelected('desktopicon') then
+    begin
+      // Keep the Store shortcut untouched. Elevate whichever Win32 link [Icons] created.
+      if TubaHasPrivateShortcut then
+        TubaSetShortcutRunAs(ExpandConstant('{userdesktop}\{#MyAppName} (Win32).lnk'))
+      else
+        TubaSetShortcutRunAs(ExpandConstant('{commondesktop}\{#MyAppName}.lnk'));
+    end;
     // 被占用的文件（如 AIDA64 驱动 .sys）已由 restartreplace 安排重启替换；
     // 这里只做完整性校验，避免杀软/权限问题静默留下不完整安装（#265）。
     if not FileExists(ExpandConstant('{app}\TubaWinUi3.PluginSdk.dll')) then
