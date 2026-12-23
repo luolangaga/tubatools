@@ -45,7 +45,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
         // Windows explicitly rejects a backdrop brush as a transformed input.
         // Never substitute a screenshot. The untransformed centre remains live.
         effect.SetSourceParameter("scene",wallpaperBase?sample:scene);
-        effect.SetSourceParameter("ray",sample);bound=sample;
+        effect.SetSourceParameter("ray",sample);bound=sample;SetTint();
     }
     internal void LocalPlane(FrameworkElement? backing)
     {
@@ -242,6 +242,15 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     private void SetTint()
     {
         if(effect==null) return;
+        if(bound==emptyRay)
+        {
+            // A secondary HWND / privacy-constrained compositor may supply no RGB.
+            // Keep text readable even over a fully black/transparent backdrop rather
+            // than replacing it with a screenshot or showing an opaque black panel.
+            byte coverage=(byte)Math.Clamp((dark?135:158)+28*strength,120,200);
+            effect.Properties.InsertColor("Tint.Color",dark?Color.FromArgb(coverage,44,49,60):Color.FromArgb(coverage,237,241,248));
+            return;
+        }
         byte a=(byte)Math.Clamp((dark?44:34)*strength,0,90);
         effect.Properties.InsertColor("Tint.Color",dark?Color.FromArgb(a,18,25,38):Color.FromArgb(a,235,243,252));
     }
