@@ -46,10 +46,25 @@ public sealed partial class MainWindow
     }
 
     /// <summary>把 NavigationView 当前的菜单项（含插件定制后的顺序/标题/可见性）复制到图标栏。</summary>
+    private sealed record RailSource(string Tag,string Text, IconElement? Icon,bool Footer);
+    private RailSource[]? _lastRailSources;
+    private ElementTheme _lastRailTheme;
+    private bool _lastRailContrast;
     private void RefreshNavRail()
     {
         if (NavRail.Visibility != Visibility.Visible) return;
 
+        var snapshot = new List<RailSource>();
+        foreach (var item in NavView.MenuItems.OfType<NavigationViewItem>())
+            if (item.Tag is string tag && item.Visibility == Visibility.Visible)
+                snapshot.Add(new(tag,item.Content?.ToString() ?? tag,item.Icon,false));
+        if (NavView.IsSettingsVisible && NavView.SettingsItem is NavigationViewItem footerSource)
+            snapshot.Add(new("settings",footerSource.Content?.ToString() ?? LocalizationService.L("MainWindow_NavSettings","设置"),footerSource.Icon,true));
+        if (_lastRailSources is not null && _lastRailTheme == NavRail.ActualTheme && _lastRailContrast == _navigationHighContrast && snapshot.SequenceEqual(_lastRailSources))
+        {
+            UpdateNavRailSelection();
+            return;
+        }
         var items = new List<NavRail.NavRailItem>();
         foreach (var item in NavView.MenuItems.OfType<NavigationViewItem>())
         {
@@ -70,6 +85,7 @@ public sealed partial class MainWindow
         }
 
         NavRail.SetItems(items, footer, CurrentNavTag());
+        _lastRailSources=snapshot.ToArray(); _lastRailTheme=NavRail.ActualTheme; _lastRailContrast=_navigationHighContrast;
 
         // 启动阶段活动标签可能晚于图标栏建立；排队再同步一次，避免第一屏“没有任何项选中”。
         DispatcherQueue.TryEnqueue(UpdateNavRailSelection);

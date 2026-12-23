@@ -997,8 +997,30 @@ public sealed partial class MainWindow : Window
     }
     private readonly List<NavigationViewItem> _dynamicMenuItems = [];
 
+    private sealed record DynamicMenuInput(string Tag, string Text, string Glyph, object? Source);
+    private DynamicMenuInput[]? _lastDynamicInputs;
+    private bool _lastMenuContrast, _hadNavigationOverrides, _dynamicMenuBuilt;
+    private string? _lastMenuLanguage;
+    private bool CanReuseDefaultCategoryMenu(IReadOnlyList<string> categories)
+    {
+        // Check model values, not just category count. Custom navigation must still read live overrides.
+        var next = new List<DynamicMenuInput>(categories.Count);
+        foreach (var key in categories) next.Add(new(key, LocalizationService.GetCategoryDisplayName(key), GetCategoryGlyphStatic(key), null));
+        if (!RuntimeHelper.IsPackagedContext)
+            foreach (var tool in BuiltinToolRegistry.Tools.Where(tool => tool.ShowInSidebar))
+                next.Add(new("plugin-page:" + tool.Id, tool.Name, tool.Glyph, tool));
+        var same = _lastMenuContrast == _navigationHighContrast && _lastMenuLanguage == LocalizationService.CurrentLanguage &&
+            _lastDynamicInputs is not null && next.SequenceEqual(_lastDynamicInputs);
+        if (!same) _lastDynamicInputs = next.ToArray();
+        _lastMenuContrast = _navigationHighContrast;
+        _lastMenuLanguage = LocalizationService.CurrentLanguage;
+        return same && _dynamicMenuBuilt && !_hadNavigationOverrides && !Services.Plugins.PluginNavigationStore.HasUserFile;
+    }
+
     private void PopulateCategories(IReadOnlyList<string> categories)
     {
+        if (CanReuseDefaultCategoryMenu(categories)) return;
+        _dynamicMenuBuilt = false;
         foreach (var old in _dynamicMenuItems) NavView.MenuItems.Remove(old);
         _dynamicMenuItems.Clear();
         void AddDynamic(NavigationViewItem item) { NavView.MenuItems.Add(item); _dynamicMenuItems.Add(item); }
@@ -1037,6 +1059,7 @@ public sealed partial class MainWindow : Window
                 });
             }
         if (!TryApplyPluginNavigationCustomization()) RefreshNavRail();
+        _dynamicMenuBuilt = true;
     }
 
     private async Task LaunchPluginPageAsync(PluginXamlTool plugin)

@@ -6,6 +6,7 @@ namespace TubaWinUi3.Services.Plugins;
 internal static class PluginNavigationStore
 {
     private static string FilePath => Path.Combine(ConfigManager.GetDataDir(), "PluginCustomization", "navigation.json");
+    internal static bool HasUserFile => File.Exists(FilePath);
     internal static IReadOnlyList<PluginNavigationChange> Read()
     {
         var changes = File.Exists(FilePath) ? JsonSerializer.Deserialize<PluginNavigationChange[]>(File.ReadAllText(FilePath)) ?? [] : [];

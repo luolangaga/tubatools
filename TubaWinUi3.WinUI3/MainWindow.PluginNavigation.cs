@@ -65,6 +65,7 @@ public sealed partial class MainWindow
         IReadOnlyList<PluginNavigationChange> changes;
         try { changes = PluginNavigationStore.Read(); }
         catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[PluginNavigation] " + ex.GetType().Name); return false; }
+        _hadNavigationOverrides = changes.Count != 0;
         var data = PluginNavigationStore.Apply(NavigationDefaults(), changes);
         var items = NavView.MenuItems.OfType<NavigationViewItem>().Where(n => n.Tag is string)
             .ToDictionary(n => PluginNavigationId((string)n.Tag), StringComparer.Ordinal);
