@@ -1,40 +1,33 @@
-/* reveal.css —— 滚动入场（配合 v-reveal 指令）
-   基础样式绝不隐藏内容：只有 JS 加上的 .rv-pending 才隐藏，
-   动画只用 backwards 且 keyframes 只写 from，结束后把 transform 交还给普通样式，
-   不会锁死卡片 hover 的位移。 */
+/* 滚动入场样式：与 src/site/directives/reveal.ts 的 .rv-pending / .rv-in 精确对应 */
+.rv-pending,
+.rv-in {
+  transition-property: opacity, transform;
+  transition-duration: 0.26s;
+  transition-timing-function: cubic-bezier(0.1, 0.9, 0.2, 1);
+  /* 错峰延迟封顶在第 6 个元素（144ms），长列表后排元素不会慢吞吞才出现 */
+  transition-delay: calc(var(--rv-base-delay, 0ms) + min(var(--rv-index, 0), 6) * var(--rv-stagger, 24ms));
+  will-change: opacity, transform;
+}
 
 .rv-pending {
   opacity: 0;
+  transform: translateY(var(--rv-y, 8px));
+}
+
+.rv-pending.rv-fade {
+  transform: none;
 }
 
 .rv-in {
-  animation: rv-rise var(--slow-duration, 0.333s) var(--ease-decelerate, cubic-bezier(0.1, 0.9, 0.2, 1)) backwards;
-  animation-delay: calc(var(--rv-base-delay, 80ms) + min(var(--rv-index, 0), 8) * var(--rv-stagger, 40ms));
-}
-
-@keyframes rv-rise {
-  from {
-    opacity: 0;
-    transform: translateY(var(--rv-y, 12px));
-  }
-}
-
-@keyframes rv-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-.rv-fade.rv-in {
-  animation-name: rv-fade;
+  opacity: 1;
+  transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rv-pending {
-    opacity: 1;
-  }
-
+  .rv-pending,
   .rv-in {
-    animation: none;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }

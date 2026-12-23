@@ -1,24 +1,25 @@
 /**
- * 官网 GitCode 发布数据代理
+ * 图吧工具箱CE 官网 Cloudflare Worker
  *
- * 背景：api.gitcode.com 的匿名调用被平台统一计入 p_repoRobot 账号，每小时
- * 10 万次额度被打满后整站 429；而 GitCode 站点自身使用的 web-api.gitcode.com
- * 不受该额度影响，未登录也能取到发行版与附件列表。
- *
- * 默认走 web-api，并做 5 分钟边缘缓存；若配置了 GITCODE_TOKEN（只读令牌），
- * 则改用带鉴权的官方 v5 API（令牌独立配额）。
+ * 职责：
+ * 1. /api/* 数据代理：GitCode / GitHub Releases 与站点统计（边缘缓存 + stale 兜底，避免浏览器端限流 403）
+ * 2. 静态资源分发：带 hash 的 /assets/* 一年 immutable 强缓存；视频/图片缓存与 Range 透传；安全响应头
+ * 3. 页面路由与真实 404：合法 SPA 路由回退 index.html（200），未知路径返回 404.html 与 HTTP 404，
+ *    缺失的静态文件（JS/CSS/图片等）返回真 404，杜绝软 404 与发版后旧 chunk 返回 HTML 导致的白屏。
  */
 
-const WEB_API =
-  'https://web-api.gitcode.com/api/v2/projects/luolangaga%2Ftubatool/releases' +
-  '?repoId=luolangaga%252Ftubatool&page=1&per_page=100';
+import routesManifest from './routes.json';
+import {
+  loadGitCodeFromToken,
+  loadGitCodeFromWebApi,
+  loadGitHubReleases,
+  enrichGithubAssets,
+  loadSiteStats,
+  loadLeaderboardData,
+  getFallbackReleases,
+  pickLatest,
+} from './upstream.mjs';
 
-const TOKEN_API =
-  'https://api.gitcode.com/api/v5/repos/luolangaga/tubatool/releases' +
-  '?per_page=100&direction=desc';
-
-const FRESH_KEY = 'https://tubawinui3.cn/__cache/gitcode-releases-fresh-v2';
-const STALE_KEY = 'https://tubawinui3.cn/__cache/gitcode-releases-stale-v2';
 const FRESH_TTL = 300;
 const STALE_TTL = 3600;
 
@@ -28,7 +29,16 @@ const CORS = {
   'Access-Control-Allow-Headers': 'Content-Type',
 };
 
-function jsonResponse(body, { status = 200, ttl = FRESH_TTL, source = 'web-api' } = {}) {
+const SECURITY_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'strict-origin-when-cross-origin',
+  'X-Frame-Options': 'SAMEORIGIN',
+  'Strict-Transport-Security': 'max-age=31536000; includeSubDomains',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy': "frame-ancestors 'self'; base-uri 'self'",
+};
+
+function jsonResponse(body, { status = 200, ttl = FRESH_TTL, source = 'edge' } = {}) {
   return new Response(JSON.stringify(body), {
     status,
     headers: {
@@ -36,151 +46,333 @@ function jsonResponse(body, { status = 200, ttl = FRESH_TTL, source = 'web-api' 
       'Cache-Control': `public, max-age=${ttl}`,
       'X-Source': source,
       ...CORS,
+      ...SECURITY_HEADERS,
     },
   });
 }
 
-/** web-api 发行版对象 → 官方 v5 API 兼容结构（官网现有解析逻辑无需修改） */
-function normalizeWebApi(payload) {
-  const content = Array.isArray(payload?.content) ? payload.content : [];
-
-  const releases = content
-    .filter(r => r && r.tag_name)
-    .map(r => ({
-      tag_name: r.tag_name,
-      name: r.name || r.tag_name,
-      body: r.description || '',
-      draft: false,
-      prerelease: false,
-      created_at: r.created_at || '',
-      published_at: r.created_at || '',
-      assets: (Array.isArray(r.assets?.links) ? r.assets.links : []).map(l => ({
-        name: l.name,
-        size: (Number(l.size) || 0) * 1024, // web-api 的 size 单位是 KB，这里归一化为字节
-        browser_download_url: l.url,
-        sha256: l.sha256 || null,
-        type: 'asset',
-      })),
-    }));
-
-  releases.sort((a, b) => Date.parse(b.published_at) - Date.parse(a.published_at));
-  return releases;
-}
-
-function pickLatest(releases) {
-  if (!Array.isArray(releases) || releases.length === 0) return null;
-  return releases.reduce((newest, r) =>
-    Date.parse(r.published_at) > Date.parse(newest.published_at) ? r : newest
-  );
-}
-
-async function loadFromToken(env) {
-  const resp = await fetch(TOKEN_API, {
-    headers: {
-      Accept: 'application/json',
-      Authorization: `Bearer ${env.GITCODE_TOKEN}`,
-      'PRIVATE-TOKEN': env.GITCODE_TOKEN,
-    },
-    signal: AbortSignal.timeout(8000),
+function withHeaders(response, extra = {}) {
+  const headers = new Headers(response.headers);
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) headers.set(k, v);
+  for (const [k, v] of Object.entries(extra)) headers.set(k, v);
+  return new Response(response.body, {
+    status: response.status,
+    statusText: response.statusText,
+    headers,
   });
-  if (!resp.ok) throw new Error(`token api ${resp.status}`);
-  const data = await resp.json();
-  return Array.isArray(data) ? data : [];
 }
 
-async function loadFromWebApi() {
-  const resp = await fetch(WEB_API, {
-    headers: {
-      Accept: 'application/json',
-      'User-Agent': 'TubaWinUi3-Site/1.0 (+https://tubawinui3.cn)',
-    },
-    cf: { cacheTtl: FRESH_TTL, cacheEverything: true },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!resp.ok) throw new Error(`web-api ${resp.status}`);
-  return normalizeWebApi(await resp.json());
-}
-
-async function getReleases(env, ctx) {
+/** 带边缘缓存与过期兜底的通用 JSON 接口加载器 */
+async function serveCachedJson(env, ctx, { freshUrl, staleUrl, load, fallback, sourceLabel, ttl = FRESH_TTL }) {
   const cache = caches.default;
+  const freshKey = new Request(freshUrl, { method: 'GET' });
 
-  const fresh = await cache.match(FRESH_KEY);
+  const fresh = await cache.match(freshKey);
   if (fresh) {
-    const hit = new Response(fresh.body, fresh);
-    hit.headers.set('X-Cache', 'HIT');
-    return hit;
+    return withHeaders(fresh, { 'X-Cache': 'HIT', ...CORS });
   }
 
-  let releases = [];
-  let source = env.GITCODE_TOKEN ? 'token' : 'web-api';
-
   try {
-    releases = env.GITCODE_TOKEN ? await loadFromToken(env) : await loadFromWebApi();
-    if (!Array.isArray(releases) || releases.length === 0) throw new Error('empty releases');
+    const data = await load();
+    if (data == null || (Array.isArray(data) && data.length === 0)) {
+      throw new Error('empty payload');
+    }
+
+    const freshResp = jsonResponse(data, { source: sourceLabel, ttl });
+    freshResp.headers.set('X-Cache', 'MISS');
+    const staleResp = jsonResponse(data, { ttl: STALE_TTL, source: `${sourceLabel}-stale` });
+
+    ctx.waitUntil(cache.put(freshKey, freshResp.clone()));
+    ctx.waitUntil(cache.put(new Request(staleUrl), staleResp));
+
+    return freshResp;
   } catch (err) {
-    const stale = await cache.match(STALE_KEY);
-    if (stale) return stale;
+    const stale = await cache.match(new Request(staleUrl));
+    if (stale) {
+      return withHeaders(stale, { 'X-Cache': 'STALE', ...CORS });
+    }
+    if (fallback !== undefined) {
+      return jsonResponse(fallback, { status: 200, ttl: 60, source: 'fallback-snapshot' });
+    }
+    return jsonResponse({ error: String(err?.message || err) }, { status: 502, ttl: 30, source: 'error' });
+  }
+}
+
+async function getGitCodeReleases(env, ctx) {
+  return serveCachedJson(env, ctx, {
+    freshUrl: 'https://tubawinui3.cn/__cache/gitcode-releases-fresh-v2',
+    staleUrl: 'https://tubawinui3.cn/__cache/gitcode-releases-stale-v2',
+    sourceLabel: env.GITCODE_TOKEN ? 'token' : 'web-api',
+    load: () => (env.GITCODE_TOKEN ? loadGitCodeFromToken(env) : loadGitCodeFromWebApi()),
+    fallback: getFallbackReleases(),
+  });
+}
+
+async function getGitHubReleases(env, ctx) {
+  return serveCachedJson(env, ctx, {
+    freshUrl: 'https://tubawinui3.cn/__cache/github-releases-fresh-v1',
+    staleUrl: 'https://tubawinui3.cn/__cache/github-releases-stale-v1',
+    sourceLabel: 'github-api-cached',
+    ttl: 600,
+    load: async () => enrichGithubAssets(await loadGitHubReleases()),
+    fallback: getFallbackReleases(),
+  });
+}
+
+async function handleApi(request, env, ctx, url) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') {
+    return new Response(JSON.stringify({ error: 'method not allowed' }), {
+      status: 405,
+      headers: {
+        'Content-Type': 'application/json; charset=utf-8',
+        'Allow': 'GET, HEAD, OPTIONS',
+        'Cache-Control': 'no-store',
+        ...CORS,
+        ...SECURITY_HEADERS,
+      },
+    });
+  }
+
+  const pathname = url.pathname.replace(/\/+$/, '') || '/api';
+
+  if (pathname === '/api/health') {
     return jsonResponse(
-      { error: String(err?.message || err) },
-      { status: 502, ttl: 30, source: 'error' }
+      { ok: true, upstream: env.GITCODE_TOKEN ? 'token' : 'web-api' },
+      { ttl: 30 }
     );
   }
 
-  const freshResp = jsonResponse(releases, { source });
-  freshResp.headers.set('X-Cache', 'MISS');
+  if (pathname === '/api/releases') {
+    return getGitCodeReleases(env, ctx);
+  }
 
-  const staleResp = jsonResponse(releases, {
-    ttl: STALE_TTL,
-    source: `${source}-stale`,
+  if (pathname === '/api/releases/latest') {
+    const resp = await getGitCodeReleases(env, ctx);
+    if (resp.status !== 200) return resp;
+    try {
+      const releases = await resp.json();
+      const latest = pickLatest(releases);
+      if (!latest) return jsonResponse({ error: 'no releases' }, { status: 404, ttl: 30 });
+      return jsonResponse(latest, { source: resp.headers.get('X-Source') || 'web-api' });
+    } catch {
+      return jsonResponse({ error: 'invalid payload' }, { status: 502, ttl: 30 });
+    }
+  }
+
+  if (pathname === '/api/github/releases') {
+    return getGitHubReleases(env, ctx);
+  }
+
+  if (pathname === '/api/github/releases/latest') {
+    const resp = await getGitHubReleases(env, ctx);
+    if (resp.status !== 200) return resp;
+    try {
+      const releases = await resp.json();
+      const latest = pickLatest(releases.filter(r => !r.draft && !r.prerelease)) || pickLatest(releases);
+      if (!latest) return jsonResponse({ error: 'no releases' }, { status: 404, ttl: 30 });
+      return jsonResponse(latest, { source: resp.headers.get('X-Source') || 'github-api-cached' });
+    } catch {
+      return jsonResponse({ error: 'invalid payload' }, { status: 502, ttl: 30 });
+    }
+  }
+
+  if (pathname === '/api/leaderboard') {
+    return serveCachedJson(env, ctx, {
+      freshUrl: 'https://tubawinui3.cn/__cache/leaderboard-fresh-v1',
+      staleUrl: 'https://tubawinui3.cn/__cache/leaderboard-stale-v1',
+      sourceLabel: 'leaderboard-upstream',
+      ttl: 1800,
+      load: loadLeaderboardData,
+      fallback: { reports: [] },
+    });
+  }
+
+  if (pathname === '/api/site/stats') {
+    return serveCachedJson(env, ctx, {
+      freshUrl: 'https://tubawinui3.cn/__cache/site-stats-fresh-v1',
+      staleUrl: 'https://tubawinui3.cn/__cache/site-stats-stale-v1',
+      sourceLabel: 'site-stats',
+      ttl: 1800,
+      load: async () => {
+        const ghResp = await getGitHubReleases(env, ctx);
+        let ghReleases = [];
+        try { if (ghResp.status === 200) ghReleases = await ghResp.json(); } catch { /* ignore */ }
+        return loadSiteStats(ghReleases);
+      },
+    });
+  }
+
+  return jsonResponse({ error: 'not found' }, { status: 404, ttl: 0 });
+}
+
+const VALID_PAGES = new Set(routesManifest.pages || []);
+const VALID_DOCS = new Set(routesManifest.docs || []);
+
+// 分类根路径（如 /guide）→ 该分类首篇文档
+const CAT_DEFAULTS = {};
+for (const d of routesManifest.docs || []) {
+  const [cat] = d.split('/');
+  if (!CAT_DEFAULTS[cat]) CAT_DEFAULTS[cat] = d;
+}
+
+// 旧链接与分类根路径 → 目标地址（302 跳转，便于 SEO 与用户收藏兼容）
+const REDIRECTS = {
+  '/dmca': '/about#license',
+  '/guide': CAT_DEFAULTS.guide ? `/${CAT_DEFAULTS.guide}` : '/',
+  '/tools': CAT_DEFAULTS.tools ? `/${CAT_DEFAULTS.tools}` : '/',
+  '/tutorials': CAT_DEFAULTS.tutorials ? `/${CAT_DEFAULTS.tutorials}` : '/',
+  '/dev': CAT_DEFAULTS.dev ? `/${CAT_DEFAULTS.dev}` : '/',
+};
+
+const ASSET_EXT_RE = /\.(?:js|mjs|css|map|json|png|jpe?g|webp|gif|svg|ico|woff2?|ttf|otf|mp4|webm|mp3|ogg|wasm|txt|xml|webmanifest|pdf|zip|exe)$/i;
+
+function isHtmlNavigation(request, url) {
+  if (request.method !== 'GET' && request.method !== 'HEAD') return false;
+  if (ASSET_EXT_RE.test(url.pathname)) return false;
+  const accept = request.headers.get('Accept') || '';
+  return accept.includes('text/html') || accept.includes('*/*') || accept === '';
+}
+
+function isValidSpaRoute(pathname) {
+  const clean = pathname !== '/' && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  if (VALID_PAGES.has(clean)) return true;
+  if (clean === '/download/thanks') return true;
+  const m = /^\/(guide|tools|tutorials|dev)\/([a-zA-Z0-9_-]+)$/.exec(clean);
+  if (m) return VALID_DOCS.has(`${m[1]}/${m[2]}`);
+  return false;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/"/g, '&quot;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+function replaceMetaAttr(html, attrName, attrVal, content) {
+  const re = new RegExp(`(<meta\\s+${attrName}="${attrVal}"\\s+content=")[^"]*(")`, 'i');
+  return html.replace(re, `$1${escapeHtml(content)}$2`);
+}
+
+/** 为子路由注入首屏 title / description / canonical / og，使不执行 JS 的爬虫也能拿到各页独立摘要 */
+function injectRouteMeta(html, pathname) {
+  const clean = pathname !== '/' && pathname.endsWith('/') ? pathname.slice(0, -1) : pathname;
+  let entry = routesManifest.meta?.[clean];
+  if (!entry) {
+    const m = /^\/([^/]+)\/([^/]+)$/.exec(clean);
+    if (m) entry = routesManifest.docMeta?.[`${m[1]}/${m[2]}`];
+  }
+  if (!entry) return html;
+
+  const canonicalUrl = `https://tubawinui3.cn${clean === '/' ? '/' : clean}`;
+  let out = html.replace(/<title>[\s\S]*?<\/title>/i, `<title>${escapeHtml(entry.title)}</title>`);
+  out = replaceMetaAttr(out, 'name', 'description', entry.description);
+  out = replaceMetaAttr(out, 'property', 'og:title', entry.title);
+  out = replaceMetaAttr(out, 'property', 'og:description', entry.description);
+  out = replaceMetaAttr(out, 'property', 'og:url', canonicalUrl);
+  out = replaceMetaAttr(out, 'name', 'twitter:title', entry.title);
+  out = replaceMetaAttr(out, 'name', 'twitter:description', entry.description);
+  out = out.replace(/(<link\s+rel="canonical"\s+href=")[^"]*(")/i, `$1${canonicalUrl}$2`);
+  return out;
+}
+
+/** 当响应体被重新生成或读取为文本时，清除会使旧长度/压缩失效的实体头 */
+function rebuildTextResponse(sourceResp, text, { status = 200, cacheControl, extraHeaders = {}, headOnly = false } = {}) {
+  const headers = new Headers(sourceResp.headers);
+  for (const h of ['content-length', 'content-encoding', 'etag', 'last-modified', 'content-range', 'accept-ranges']) {
+    headers.delete(h);
+  }
+  for (const [k, v] of Object.entries(SECURITY_HEADERS)) headers.set(k, v);
+  headers.set('Content-Type', 'text/html; charset=utf-8');
+  if (cacheControl) headers.set('Cache-Control', cacheControl);
+  for (const [k, v] of Object.entries(extraHeaders)) headers.set(k, v);
+  return new Response(headOnly ? null : text, { status, headers });
+}
+
+async function handleAssets(request, env, url) {
+  const assetResp = await env.ASSETS.fetch(request);
+
+  if (assetResp.status !== 404) {
+    const extra = {};
+    const p = url.pathname;
+
+    if (p.startsWith('/assets/') || p.startsWith('/fonts/')) {
+      extra['Cache-Control'] = 'public, max-age=31536000, immutable';
+    } else if (p.endsWith('.html') || p === '/' || p.endsWith('/')) {
+      extra['Cache-Control'] = 'public, max-age=0, must-revalidate';
+    } else if (p.startsWith('/screenshots/') || p.startsWith('/comparison/') || p.startsWith('/tutorials/')) {
+      // 文件名不含内容 hash 的截图：1h 强缓存 + 24h 后台再验证，兼顾加载速度与换图及时生效
+      extra['Cache-Control'] = 'public, max-age=3600, stale-while-revalidate=86400';
+    } else if (p.startsWith('/videos/')) {
+      extra['Cache-Control'] = 'public, max-age=86400, stale-while-revalidate=604800';
+    } else if (p === '/robots.txt' || p === '/sitemap.xml') {
+      extra['Cache-Control'] = 'public, max-age=3600';
+    } else if (p.endsWith('.png') || p.endsWith('.webp') || p.endsWith('.jpg') || p.endsWith('.svg') || p.endsWith('.ico')) {
+      extra['Cache-Control'] = 'public, max-age=86400';
+    }
+
+    if (request.method === 'HEAD') {
+      return withHeaders(new Response(null, { status: assetResp.status, headers: assetResp.headers }), extra);
+    }
+    return withHeaders(assetResp, extra);
+  }
+
+  // 404：静态资源直接返回真实 404（绝不回退 HTML，避免旧 hash chunk 返回 HTML 白屏）
+  if (!isHtmlNavigation(request, url)) {
+    return withHeaders(new Response(null, { status: 404, headers: assetResp.headers }), { 'Cache-Control': 'no-store' });
+  }
+
+  const cleanPath = url.pathname !== '/' && url.pathname.endsWith('/')
+    ? url.pathname.slice(0, -1)
+    : url.pathname;
+
+  if (REDIRECTS[cleanPath]) {
+    const target = new URL(REDIRECTS[cleanPath], url.origin);
+    return new Response(null, {
+      status: 302,
+      headers: { Location: target.toString(), 'Cache-Control': 'public, max-age=3600', ...SECURITY_HEADERS },
+    });
+  }
+
+  if (isValidSpaRoute(cleanPath)) {
+    const indexUrl = new URL('/index.html', url.origin);
+    const indexResp = await env.ASSETS.fetch(new Request(indexUrl.toString(), {
+      method: 'GET',
+      headers: { 'Accept': 'text/html' },
+    }));
+    const rawHtml = await indexResp.text();
+    const html = injectRouteMeta(rawHtml, cleanPath);
+    return rebuildTextResponse(indexResp, html, {
+      status: 200,
+      cacheControl: 'public, max-age=0, must-revalidate',
+      headOnly: request.method === 'HEAD',
+    });
+  }
+
+  // 非法路径：返回自定义 404 页面 + HTTP 404 状态码 + 禁索引头
+  const notFoundUrl = new URL('/404.html', url.origin);
+  const nfResp = await env.ASSETS.fetch(new Request(notFoundUrl.toString(), { method: 'GET' }));
+  const nfHtml = await nfResp.text();
+  return rebuildTextResponse(nfResp, nfHtml, {
+    status: 404,
+    cacheControl: 'public, max-age=60',
+    extraHeaders: { 'X-Robots-Tag': 'noindex, nofollow' },
+    headOnly: request.method === 'HEAD',
   });
-
-  ctx.waitUntil(cache.put(FRESH_KEY, freshResp.clone()));
-  ctx.waitUntil(cache.put(STALE_KEY, staleResp.clone()));
-
-  return freshResp;
 }
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    if (request.method === 'OPTIONS') {
-      return new Response(null, { status: 204, headers: CORS });
-    }
-
-    if (url.pathname === '/api/health') {
-      return jsonResponse(
-        { ok: true, upstream: env.GITCODE_TOKEN ? 'token' : 'web-api' },
-        { ttl: 30 }
-      );
-    }
-
-    if (url.pathname === '/api/releases' || url.pathname === '/api/releases/') {
-      return getReleases(env, ctx);
-    }
-
-    if (url.pathname === '/api/releases/latest') {
-      const resp = await getReleases(env, ctx);
-      if (resp.status !== 200) return resp;
-
-      let releases;
-      try {
-        releases = await resp.json();
-      } catch {
-        return jsonResponse({ error: 'invalid payload' }, { status: 502, ttl: 30, source: 'error' });
+    if (url.pathname.startsWith('/api/')) {
+      if (request.method === 'OPTIONS') {
+        return new Response(null, { status: 204, headers: { ...CORS, ...SECURITY_HEADERS } });
       }
-
-      const latest = pickLatest(releases);
-      if (!latest) {
-        return jsonResponse({ error: 'no releases' }, { status: 404, ttl: 30, source: 'error' });
-      }
-
-      return jsonResponse(latest, {
-        ttl: FRESH_TTL,
-        source: resp.headers.get('X-Source') || 'web-api',
-      });
+      return handleApi(request, env, ctx, url);
     }
 
-    return env.ASSETS.fetch(request);
+    return handleAssets(request, env, url);
   },
 };

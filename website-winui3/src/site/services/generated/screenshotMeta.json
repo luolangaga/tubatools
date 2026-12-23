@@ -1,0 +1,238 @@
+{
+  "screenshots": {
+    "ai-playground": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 29,
+      "fullKB": 83
+    },
+    "benchmark-cloud": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 11,
+      "fullKB": 29
+    },
+    "builtin-tools": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 22,
+      "fullKB": 62
+    },
+    "community": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 11,
+      "fullKB": 30
+    },
+    "cpu-ranking": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 25,
+      "fullKB": 71
+    },
+    "favorites": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 32,
+      "fullKB": 101
+    },
+    "format-converter": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 18,
+      "fullKB": 54
+    },
+    "game-monitor": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 30,
+      "fullKB": 81
+    },
+    "game-tunnel": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 39,
+      "fullKB": 120
+    },
+    "gpu-stress-test": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 59,
+      "fullKB": 227
+    },
+    "hardware": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 34,
+      "fullKB": 94
+    },
+    "home": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 42,
+      "fullKB": 133
+    },
+    "junk-cleaner": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 19,
+      "fullKB": 54
+    },
+    "port-viewer": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 23,
+      "fullKB": 70
+    },
+    "quick-device-check": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 31,
+      "fullKB": 102
+    },
+    "rogue-cleaner": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 23,
+      "fullKB": 68
+    },
+    "settings": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 19,
+      "fullKB": 56
+    },
+    "speed-test": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 16,
+      "fullKB": 44
+    },
+    "startup-manager": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 32,
+      "fullKB": 96
+    },
+    "steam-toolbox": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 17,
+      "fullKB": 48
+    },
+    "stress-test": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 26,
+      "fullKB": 77
+    },
+    "time-sync": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 26,
+      "fullKB": 76
+    },
+    "traffic-monitor": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 19,
+      "fullKB": 55
+    },
+    "website-acceleration": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 23,
+      "fullKB": 70
+    },
+    "window-manager": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 16,
+      "fullKB": 49
+    },
+    "windows-image": {
+      "w": 1920,
+      "h": 1136,
+      "tw": 960,
+      "th": 568,
+      "thumbKB": 18,
+      "fullKB": 52
+    }
+  },
+  "comparison": {
+    "legacy-download": {
+      "w": 1038,
+      "h": 612
+    },
+    "legacy-ui": {
+      "w": 1600,
+      "h": 938
+    },
+    "legacy-utf8": {
+      "w": 1600,
+      "h": 949
+    },
+    "winui3-ai": {
+      "w": 1600,
+      "h": 904
+    },
+    "winui3-builtin": {
+      "w": 1600,
+      "h": 904
+    },
+    "winui3-download": {
+      "w": 970,
+      "h": 588
+    }
+  }
+}

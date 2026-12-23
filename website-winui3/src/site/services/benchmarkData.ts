@@ -236,9 +236,13 @@ function isLeaderboardPayload(data: unknown): data is LeaderboardData {
   )
 }
 
+async function fetchLeaderboardFromSameOrigin(): Promise<LeaderboardData> {
+  return await fetchJson<LeaderboardData>('/api/leaderboard', 15000)
+}
+
 async function fetchLeaderboardFresh(): Promise<LeaderboardData> {
   let lastError: unknown
-  for (const fetcher of [fetchLeaderboardFromGitCode, fetchLeaderboardFromGitHub]) {
+  for (const fetcher of [fetchLeaderboardFromSameOrigin, fetchLeaderboardFromGitCode, fetchLeaderboardFromGitHub]) {
     try {
       const data = await fetcher()
       if (isLeaderboardPayload(data)) return data

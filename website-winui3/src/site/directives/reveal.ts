@@ -54,8 +54,8 @@ const getObserver = () => {
     if (batch.length) revealBatch(batch);
   }, {
     root: null,
-    rootMargin: '0px 0px -48px 0px',
-    threshold: 0.08
+    rootMargin: '0px 0px -20px 0px',
+    threshold: 0.05
   });
   return observer;
 };
@@ -81,7 +81,7 @@ export const reveal: Directive<HTMLElement, RevealValue> = {
 
     if (typeof value === 'number' && Number.isFinite(value)) {
       explicitIndex.set(el, value);
-      el.style.setProperty('--rv-index', String(value));
+      el.style.setProperty('--rv-index', String(Math.min(Math.max(value, 0), 6)));
     }
     if (typeof options.y === 'number') el.style.setProperty('--rv-y', `${options.y}px`);
     if (typeof options.delay === 'number') el.style.setProperty('--rv-base-delay', `${options.delay}ms`);
@@ -93,6 +93,15 @@ export const reveal: Directive<HTMLElement, RevealValue> = {
     pending.add(el);
     getObserver().observe(el);
   },
+  updated(el, binding) {
+    if (!canAnimate()) return;
+    if (typeof binding.value === 'number' && Number.isFinite(binding.value)) {
+      explicitIndex.set(el, binding.value);
+      if (pending.has(el)) {
+        el.style.setProperty('--rv-index', String(Math.min(Math.max(binding.value, 0), 6)));
+      }
+    }
+  },
   unmounted(el) {
     if (!pending.has(el)) return;
     pending.delete(el);
@@ -102,7 +111,7 @@ export const reveal: Directive<HTMLElement, RevealValue> = {
 
 export const revealGroup: Directive<HTMLElement, number | null | undefined> = {
   mounted(el, binding) {
-    const stagger = typeof binding.value === 'number' && Number.isFinite(binding.value) ? binding.value : 40;
+    const stagger = typeof binding.value === 'number' && Number.isFinite(binding.value) ? binding.value : 24;
     el.style.setProperty('--rv-stagger', `${stagger}ms`);
   }
 };

@@ -13,10 +13,10 @@
           <p class="thanks-source" v-if="downloadUrl">{{ t('thanks.source-line', { source: sourceLabel }) }}</p>
           <p class="thanks-lead" v-if="downloadUrl">
             <span class="thanks-started">{{ t('thanks.lead-start') }}</span>
-            {{ t('thanks.lead-before', { seconds: 30 }) }}<button
+            <template v-if="isDirectAsset && secondsLeft > 0">{{ t('thanks.lead-before', { seconds: secondsLeft }) }}</template><button
               type="button"
               class="thanks-inline-link"
-              @click="manualDownload">{{ t('thanks.lead-link') }}</button>{{ t('thanks.lead-end') }}
+              @click="manualDownload">{{ t('thanks.lead-link') }}</button><template v-if="isDirectAsset && secondsLeft > 0">{{ t('thanks.lead-end') }}</template>
           </p>
         </header>
 
@@ -44,7 +44,7 @@
                 :aria-label="t('thanks.copy')"
                 @Click="copyText(downloadUrl, 'link')">
                 <span class="thanks-copy-inner">
-                  <span class="thanks-glyph" aria-hidden="true">{{ copiedKey === 'link' ? '&#xE73E;' : '&#xE8C8;' }}</span>
+                  <span class="thanks-glyph" aria-hidden="true">{{ copiedKey === 'link' ? '\uE73E' : '\uE8C8' }}</span>
                   <span>{{ copiedKey === 'link' ? t('thanks.copied') : t('thanks.copy') }}</span>
                 </span>
               </WinButton>
@@ -69,7 +69,7 @@
                 :aria-label="t('thanks.copy')"
                 @Click="copyText(checksum, 'hash')">
                 <span class="thanks-copy-inner">
-                  <span class="thanks-glyph" aria-hidden="true">{{ copiedKey === 'hash' ? '&#xE73E;' : '&#xE8C8;' }}</span>
+                  <span class="thanks-glyph" aria-hidden="true">{{ copiedKey === 'hash' ? '\uE73E' : '\uE8C8' }}</span>
                   <span>{{ copiedKey === 'hash' ? t('thanks.copied') : t('thanks.copy') }}</span>
                 </span>
               </WinButton>
@@ -99,7 +99,7 @@
                   Padding="8,0"
                   @Click="copyText('Get-FileHash .' + BACKSLASH + assetName + ' -Algorithm SHA256', 'cmd')">
                   <span class="thanks-copy-inner">
-                    <span class="thanks-glyph" aria-hidden="true">{{ copiedKey === 'cmd' ? '&#xE73E;' : '&#xE8C8;' }}</span>
+                    <span class="thanks-glyph" aria-hidden="true">{{ copiedKey === 'cmd' ? '\uE73E' : '\uE8C8' }}</span>
                     <span>{{ copiedKey === 'cmd' ? t('thanks.copied') : t('thanks.copy') }}</span>
                   </span>
                 </WinButton>
@@ -178,7 +178,7 @@
                 <span>&#xE921;</span><span>&#xE922;</span><span>&#xE923;</span>
               </span>
             </div>
-            <img class="app-window-shot" src="/screenshots/home.png" :alt="t('thanks.app-shot-alt')" loading="lazy" />
+            <img class="app-window-shot" src="/screenshots/home.webp" width="1600" height="1000" :alt="t('thanks.app-shot-alt')" loading="lazy" decoding="async" />
           </div>
 
           <figcaption class="thanks-caption">
@@ -204,6 +204,7 @@ import WinProgressRing from '../../components/WinProgressRing.vue';
 import SiteFooter from '../components/SiteFooter.vue';
 import { useI18n } from '../../components/i18n/index';
 import logoUrl from '../../assets/site/logo.png';
+import { ensureReleaseBundle, releaseBundle, resolvePackage } from '../services/releaseService';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -211,13 +212,39 @@ const router = useRouter();
 
 const GH_OWNER = 'luolangaga';
 const GH_REPO = 'tubatools';
-const GC_OWNER = 'gcw_uDDNaqJw';
+const GC_OWNER = 'luolangaga';
 const GC_REPO = 'tubatool';
 
-const version = computed(() => String(route.query.version ?? '').replace(/^v/, ''));
-const arch = computed(() => String(route.query.arch ?? 'x64').toLowerCase() || 'x64');
-const type = computed(() => String(route.query.type ?? 'portable'));
-const downloadUrl = computed(() => String(route.query.url ?? ''));
+const arch = computed(() => (String(route.query.arch ?? 'x64').toLowerCase() === 'arm64' ? 'arm64' : 'x64'));
+const type = computed(() => {
+  const t = String(route.query.type ?? 'portable').toLowerCase();
+  return t === 'setup' || t === 'lite' ? t : 'portable';
+});
+// 按 type + arch 从 releaseService 快照/缓存解析兜底包（含精确版本、官方 SHA-256 与实测可用直链）
+const fallbackPkg = computed(() => resolvePackage(type.value, arch.value));
+
+const version = computed(() => {
+  const fromQuery = String(route.query.version ?? '').replace(/^v/, '').trim();
+  if (fromQuery) return fromQuery;
+  const m = /\/download\/([^/]+)\//.exec(fallbackPkg.value.gitcodeUrl || '');
+  return m ? m[1].replace(/^v/i, '') : '';
+});
+
+// 未显式传 url（如分享链接只带 type，或新标签页丢失上下文）时自动回退到 GitCode 精确直链，绝不误报“信息已失效”
+const downloadUrl = computed(() => {
+  const explicit = String(route.query.url ?? '').trim();
+  if (/^https?:\/\//i.test(explicit)) return explicit;
+  return fallbackPkg.value.gitcodeUrl || '';
+});
+const shaFromQuery = computed(() => String(route.query.sha256 ?? '').trim().toLowerCase());
+const nameFromQuery = computed(() => String(route.query.name ?? '').trim());
+const isDirectAsset = computed(() => {
+  try {
+    return /\.(exe|zip)$/i.test(new URL(downloadUrl.value).pathname);
+  } catch {
+    return false;
+  }
+});
 
 const displayVersion = computed(() => version.value || t('thanks.latest'));
 const archLabel = computed(() => (arch.value === 'arm64' ? 'ARM64' : arch.value === 'x86' ? 'x86' : 'x64'));
@@ -248,6 +275,7 @@ const sourceLabel = computed(() => {
 
 /* ---------- 面包屑 ---------- */
 const assetName = computed(() => {
+  if (nameFromQuery.value && /\.(zip|exe)$/i.test(nameFromQuery.value)) return nameFromQuery.value;
   const url = downloadUrl.value;
   if (url) {
     try {
@@ -257,6 +285,7 @@ const assetName = computed(() => {
       /* ignore */
     }
   }
+  if (!version.value && fallbackPkg.value.fileName) return fallbackPkg.value.fileName;
   if (!version.value) return '';
   const v = version.value;
   if (type.value === 'setup') return `TubaWinUi3_Setup_${v}_${archLabel.value.toLowerCase() === 'arm64' ? 'arm64' : 'x64'}.exe`;
@@ -299,7 +328,34 @@ function extractChecksum(body, name) {
   return hash ? hash[1] : '';
 }
 
+function findHashInBundle(name) {
+  const tag = `v${version.value}`.toLowerCase();
+  const lists = [releaseBundle.value.gitcodeReleases, releaseBundle.value.githubReleases];
+  for (const list of lists) {
+    const rel = (list || []).find(r => (r.tag_name || '').toLowerCase() === tag);
+    const asset = rel?.assets?.find(a => a.name === name);
+    if (asset?.sha256) return String(asset.sha256).toLowerCase();
+    const fromBody = extractChecksum(rel?.body, name);
+    if (fromBody) return fromBody;
+  }
+  return '';
+}
+
 async function loadChecksum() {
+  // 1) 下载卡片已传入经实测校准的官方 SHA-256：零网络秒显
+  if (shaFromQuery.value && /^[a-f0-9]{64}$/.test(shaFromQuery.value)) {
+    checksum.value = shaFromQuery.value;
+    checksumState.value = 'ok';
+    return;
+  }
+
+  // 官方快照校准的精确哈希兜底（无需传 sha256 query 也能秒显）
+  if (fallbackPkg.value.sha256 && /^[a-f0-9]{64}$/.test(fallbackPkg.value.sha256)) {
+    checksum.value = fallbackPkg.value.sha256;
+    checksumState.value = 'ok';
+    return;
+  }
+
   if (!assetName.value || !version.value) {
     checksumState.value = 'unavailable';
     return;
@@ -327,33 +383,22 @@ async function loadChecksum() {
   }
 
   checksumState.value = 'loading';
-  const preferGitHub = sourceLabel.value !== 'GitCode';
+  // 2) 先等本地缓存的 releaseBundle 就绪后查找
+  await ensureReleaseBundle();
+  let hash = findHashInBundle(assetName.value);
 
-  const fromGitHub = async () => {
-    const release = await fetchJson(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/releases/tags/${tag}`);
-    return extractChecksum(release?.body, assetName.value);
-  };
-  const fromGitCode = async () => {
-    const list = await fetchJson(
-      `https://api.gitcode.com/api/v5/repos/${GC_OWNER}/${GC_REPO}/releases?per_page=30&direction=desc`
-    );
-    const release = Array.isArray(list) ? list.find(item => item?.tag_name === tag) : null;
-    return extractChecksum(release?.body, assetName.value);
-  };
-
-  let hash = '';
-  try {
-    hash = preferGitHub ? await fromGitHub() : await fromGitCode();
-    if (!hash) hash = preferGitHub ? await fromGitCode() : await fromGitHub();
-  } catch {
-    hash = '';
+  // 3) 同源 /api/releases 兜底提取（不直连外站 API，无跨域与限流问题）
+  if (!hash) {
+    const list = await fetchJson('/api/releases?per_page=30&direction=desc');
+    const rel = Array.isArray(list) ? list.find(item => String(item?.tag_name || '').toLowerCase() === tag.toLowerCase()) : null;
+    hash = extractChecksum(rel?.body || rel?.description, assetName.value);
   }
 
   if (hash) {
-    checksum.value = hash;
+    checksum.value = hash.toLowerCase();
     checksumState.value = 'ok';
     try {
-      sessionStorage.setItem(cacheKey, hash);
+      sessionStorage.setItem(cacheKey, checksum.value);
     } catch {
       /* ignore quota */
     }
@@ -387,22 +432,60 @@ async function copyText(text, key) {
   }, 1600);
 }
 
-/* ---------- 下载动作 ---------- */
+/* ---------- 下载动作与真实倒计时 ---------- */
+const secondsLeft = ref(30);
+let countdownTimer = null;
+let autoTriggered = false;
+
+function triggerFileDownload() {
+  if (!downloadUrl.value) return;
+  const a = document.createElement('a');
+  a.href = downloadUrl.value;
+  a.target = '_blank';
+  a.rel = 'noopener noreferrer';
+  if (isDirectAsset.value) a.download = assetName.value || '';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
 function manualDownload() {
   if (!downloadUrl.value) return;
-  window.open(downloadUrl.value, '_blank', 'noopener');
+  secondsLeft.value = 0;
+  if (countdownTimer) {
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+  }
+  triggerFileDownload();
 }
+
+onMounted(() => {
+  loadChecksum();
+  // 仅直链安装包做 30 秒真实倒计时兜底（网盘/网页源不自动弹标签页）
+  if (downloadUrl.value && isDirectAsset.value) {
+    countdownTimer = setInterval(() => {
+      if (secondsLeft.value > 1) {
+        secondsLeft.value -= 1;
+      } else {
+        secondsLeft.value = 0;
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+        if (!autoTriggered) {
+          autoTriggered = true;
+          triggerFileDownload();
+        }
+      }
+    }, 1000);
+  }
+});
 
 function goDownload() {
   router.push({ name: 'download' });
 }
 
-onMounted(() => {
-  loadChecksum();
-});
-
 onBeforeUnmount(() => {
   clearTimeout(copiedTimer);
+  if (countdownTimer) clearInterval(countdownTimer);
 });
 </script>
 

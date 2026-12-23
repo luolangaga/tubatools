@@ -3,33 +3,90 @@
   <WinTitleBar
     ref="titleBarRef"
     class="site-titlebar"
-    :Title="t('app.title')"
-    :Subtitle="t('site.slogan')"
+    :Title="t('app.name')"
     :IsPaneToggleButtonVisible="!isTopNavMode"
     TitleBarContentHorizontalAlignment="Stretch"
     :IconSource="appIconSource"
     @PaneToggleRequested="onTopBarToggle">
-    <WinAutoSuggestBox
-      v-model:Text="searchQuery"
-      v-model:IsSuggestionListOpen="searchPanelOpen"
-      :ItemsSource="searchSuggestions"
-      TextMemberPath="title"
-      :PlaceholderText="t('search.placeholder')"
-      QueryIcon="Find"
-      :OpenOnFocus="false"
-      class="site-search-box"
-      @QuerySubmitted="onSearchQuerySubmitted" />
+    <div ref="searchContainerRef" class="site-search-inline">
+      <div class="site-search-field" :class="{ 'is-focused': searchFocused }">
+        <span class="site-icon site-search-glyph" aria-hidden="true">&#xE721;</span>
+        <input
+          ref="searchInputRef"
+          v-model="searchQuery"
+          type="text"
+          class="site-search-native-input"
+          :placeholder="t('search.placeholder')"
+          :aria-label="t('search.placeholder')"
+          role="combobox"
+          aria-autocomplete="list"
+          :aria-expanded="searchPanelOpen"
+          aria-controls="site-inline-search-list"
+          :aria-activedescendant="searchActiveIndex >= 0 ? `tss-${searchActiveIndex}` : undefined"
+          autocomplete="off"
+          @focus="onSearchFocus"
+          @input="onSearchInput"
+          @keydown="onSearchKeydown" />
+        <kbd v-if="!searchQuery" class="site-search-kbd" @click="openSearchModal">Ctrl K</kbd>
+        <button
+          v-else
+          type="button"
+          class="site-search-clear"
+          :aria-label="t('rank.close')"
+          @click="clearInlineSearch">
+          <span class="site-icon" aria-hidden="true">&#xE711;</span>
+        </button>
+      </div>
+
+      <Teleport to="body">
+        <div
+          v-if="searchPanelOpen"
+          id="site-inline-search-list"
+          ref="searchDropdownRef"
+          class="site-search-dropdown"
+          :style="searchDropdownStyle">
+          <SiteSearchResults
+            :items="inlineResults"
+            :active-index="searchActiveIndex"
+            :query="searchQuery"
+            id-prefix="tss"
+            @select="goSearchItem"
+            @hover="idx => (searchActiveIndex = idx)" />
+        </div>
+      </Teleport>
+    </div>
+
     <template #RightHeader>
       <button
-        class="site-theme-toggle"
+        class="site-topbar-btn site-search-trigger-btn"
+        type="button"
+        :title="t('search.placeholder')"
+        :aria-label="t('search.placeholder')"
+        @click="openSearchModal">
+        <span class="site-icon" aria-hidden="true">&#xE721;</span>
+      </button>
+
+      <button
+        class="site-topbar-btn site-lang-toggle"
+        type="button"
+        :title="t('topbar.langSwitch')"
+        :aria-label="t('topbar.langSwitch')"
+        @click="toggleLocale">
+        <span class="site-icon site-lang-globe" aria-hidden="true">&#xE774;</span>
+        <span class="site-lang-label">{{ locale === 'zh-CN' ? 'EN' : '中' }}</span>
+      </button>
+
+      <button
+        class="site-topbar-btn site-theme-toggle"
         type="button"
         :title="themeLabel"
         :aria-label="themeLabel"
         @click="cycleTheme">
-        <span class="icon" aria-hidden="true">{{ themeGlyph }}</span>
+        <span class="site-icon site-theme-glyph" aria-hidden="true">{{ themeGlyph }}</span>
       </button>
     </template>
   </WinTitleBar>
+
   <div class="site-app-content">
     <div class="site-nav-host">
       <WinNavigationView
@@ -58,19 +115,23 @@
       </WinNavigationView>
     </div>
   </div>
+
+  <SiteSearchModal :open="searchModalOpen" @close="searchModalOpen = false" />
 </template>
 
 <script setup>
-import { ref, watch, provide, computed } from 'vue';
+import { ref, watch, provide, computed, onMounted, onBeforeUnmount, nextTick } from 'vue';
 import WinTitleBar from '../components/WinTitleBar.vue';
 import WinNavigationView from '../components/WinNavigationView.vue';
 import WinToolTipService from '../components/WinToolTipService.vue';
-import WinAutoSuggestBox from '../components/WinAutoSuggestBox.vue';
+import SiteSearchResults from './components/SiteSearchResults.vue';
+import SiteSearchModal from './components/SiteSearchModal.vue';
 import { useRoute, useRouter } from 'vue-router';
 import { pageTags } from './router';
-import { searchAll, suggest } from './searchIndex';
+import { searchSite, preloadSearchIndex } from './search';
+import { useSiteI18n } from './i18n';
+import { findDocByPath } from './services/docsService';
 import logoUrl from '../assets/site/logo.png';
-import { useI18n } from '../components/i18n/index';
 import {
   DefaultNavigationTransitionInfo,
   NavigationTrigger_BackNavigatingAway,
@@ -80,7 +141,7 @@ import {
   getNavigationTransitionInfoClassName
 } from '../utils/navigationTransitionInfo';
 
-const { t } = useI18n();
+const { t, locale, toggleLocale } = useSiteI18n();
 
 const titleBarRef = ref(null);
 const route = useRoute();
@@ -93,23 +154,23 @@ const themeSetting = ref(readStoredSetting('winui-theme-setting', 'system', ['sy
 
 const themeOrder = ['system', 'light', 'dark'];
 const themeLabels = {
-  system: 'about.use-system',
-  light: 'about.light',
-  dark: 'about.dark'
+  system: 'topbar.themeSystem',
+  light: 'topbar.themeLight',
+  dark: 'topbar.themeDark'
 };
 const themeGlyphs = {
-  system: '◐',
-  light: '☀',
-  dark: '☾'
+  system: '\uE9A6',
+  light: '\uE706',
+  dark: '\uE708'
 };
-const themeLabel = computed(() => `${t('about.theme')}: ${t(themeLabels[themeSetting.value])}`);
+const themeLabel = computed(() => t('topbar.themeTip', { mode: t(themeLabels[themeSetting.value]) }));
 const themeGlyph = computed(() => themeGlyphs[themeSetting.value] ?? themeGlyphs.system);
 const cycleTheme = () => {
   const index = themeOrder.indexOf(themeSetting.value);
   themeSetting.value = themeOrder[(index + 1) % themeOrder.length];
 };
 
-/* 官方 WinUI 页面切换过渡（与 WinUI Gallery 一致） */
+/* 克制的 WinUI 页面切换过渡 */
 const navigationTransitionInfo = ref(DefaultNavigationTransitionInfo);
 const pageTransitionEnter = ref(getNavigationTransitionInfoClassName(navigationTransitionInfo.value, NavigationTrigger_NavigatingTo));
 const pageTransitionLeave = ref(getNavigationTransitionInfoClassName(navigationTransitionInfo.value, NavigationTrigger_NavigatingAway));
@@ -117,84 +178,17 @@ const pageTransitionLeave = ref(getNavigationTransitionInfoClassName(navigationT
 router.afterEach((to, from) => {
   const historyState = router.options.history.state;
   const isBack = historyState?.forward === from.fullPath;
-  const NavigationTrigger = isBack
-    ? NavigationTrigger_BackNavigatingTo
-    : NavigationTrigger_NavigatingTo;
-  const NavigationLeaveTrigger = isBack
-    ? NavigationTrigger_BackNavigatingAway
-    : NavigationTrigger_NavigatingAway;
+  const NavigationTrigger = isBack ? NavigationTrigger_BackNavigatingTo : NavigationTrigger_NavigatingTo;
+  const NavigationLeaveTrigger = isBack ? NavigationTrigger_BackNavigatingAway : NavigationTrigger_NavigatingAway;
   pageTransitionEnter.value = getNavigationTransitionInfoClassName(navigationTransitionInfo.value, NavigationTrigger);
   pageTransitionLeave.value = getNavigationTransitionInfoClassName(navigationTransitionInfo.value, NavigationLeaveTrigger);
-  updateSeo(to);
 });
 
-/* 按原官网配置的页面级 SEO（title/description/og/canonical + 可选 JSON-LD 结构化数据） */
-const pageSeo = {
-  home: {
-    title: '图吧工具箱CE——PC硬件检测与系统维护工具集',
-    description: '图吧工具箱CE官方下载站。原版图吧工具箱的社区重构版（Community Edition），专业的PC硬件检测与系统维护工具集，收录138个工具条目与58款内置工具，支持CPU-Z、GPU-Z、CrystalDiskMark等一键启动，WinUI 3原生界面，完全免费离线运行，零数据收集。',
-    url: 'https://tubawinui3.cn/'
-  },
-  download: {
-    title: '图吧工具箱CE下载——免费PC硬件检测与系统维护工具集',
-    description: '图吧工具箱CE官方下载页。下载最新版图吧工具箱CE，完全免费、纯离线运行，支持x64/ARM64全架构，一键安装即可使用138个工具条目与58款内置硬件检测与系统维护工具。',
-    url: 'https://tubawinui3.cn/download'
-  },
-  features: {
-    title: '功能展示——图吧工具箱CE 截图与内置工具一览',
-    description: '图吧工具箱CE功能展示：138 个工具条目、58 款内置工具的实机截图，涵盖硬件信息、CPU / GPU 烤机、游戏监控覆盖层、游戏联机助手、AI 助手、垃圾清理、格式转换、网速测试、时间同步等。',
-    url: 'https://tubawinui3.cn/features'
-  },
-  about: {
-    title: '关于图吧工具箱CE——PC硬件检测与系统维护工具集',
-    description: '图吧工具箱CE——原版图吧工具箱的社区重构版（Community Edition），免费、开源、注重隐私的PC硬件检测与系统维护工具集，WinUI 3原生界面，完全免费离线运行。',
-    url: 'https://tubawinui3.cn/about'
-  },
-  sponsors: {
-    title: '赞助名单——图吧工具箱CE',
-    description: '感谢每一位支持图吧工具箱CE的朋友。每一份支持，都让免费、开源的工具箱继续向前。',
-    url: 'https://tubawinui3.cn/sponsors'
-  },
-  why: {
-    title: '为什么选择图吧工具箱CE？——全面对比原版工具箱',
-    description: '对比图吧工具箱CE与原版：多渠道高速下载、精美WinUI 3界面、完美UTF-8支持、20+FluentUI内置工具、AI智能体驱动。',
-    url: 'https://tubawinui3.cn/why'
-  },
-  ranking: {
-    title: '跑分排行——图吧工具箱CE社区跑分排行榜',
-    description: '查看图吧工具箱CE社区用户上传的性能跑分排行榜，按游戏性能、办公性能、CPU、GPU、硬盘、浏览器等维度排序，与全球用户对比电脑性能。',
-    url: 'https://tubawinui3.cn/ranking'
-  },
-  latency: {
-    title: '核间延迟查询——CPU核心间通信延迟热力图',
-    description: '查看社区上传的 CPU 核间延迟热力图，对比不同处理器型号的核心间通信延迟，了解跨核心通信延迟表现。',
-    url: 'https://tubawinui3.cn/latency'
-  },
-  mushroom: {
-    title: '毒蘑菇测试 VolumeShader——在线 GPU 分形压力测试',
-    description: '毒蘑菇测试（VolumeShader）在线版：与图吧工具箱CE桌面版同款 WebGL 体素分形渲染引擎的 GPU 压力测试，轻松/中等/变态三档压力、超分辨率渲染、实时帧率监控，浏览器打开即测，检验显卡稳定性与散热。',
-    url: 'https://tubawinui3.cn/mushroom',
-    jsonLd: {
-      '@context': 'https://schema.org',
-      '@type': 'WebApplication',
-      name: '毒蘑菇测试 VolumeShader',
-      alternateName: '毒蘑菇测试',
-      url: 'https://tubawinui3.cn/mushroom',
-      applicationCategory: 'UtilitiesApplication',
-      operatingSystem: 'Any',
-      browserRequirements: 'WebGL',
-      description: '毒蘑菇测试（VolumeShader）在线版：与图吧工具箱CE桌面版同款 WebGL 体素分形渲染引擎的 GPU 压力测试，轻松/中等/变态三档压力、超分辨率渲染、实时帧率监控，检验显卡稳定性与散热。',
-      offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' }
-    }
-  },
-  thanks: {
-    title: '感谢下载图吧工具箱CE——免费PC硬件检测与系统维护工具集',
-    description: '感谢下载图吧工具箱CE，完全免费、纯离线运行，支持x64/ARM64全架构。',
-    url: 'https://tubawinui3.cn/download/thanks'
-  }
-};
+/* 中英双语页面级 SEO（随路由与语言切换实时更新），文案与 Worker 首屏注入共用 */
+import { pageSeoZh, pageSeoEn } from './seoData.mjs';
 
 const siteName = '图吧工具箱CE';
+const SITE_ORIGIN = 'https://tubawinui3.cn';
 
 function setMeta(attr, name, content) {
   const selector = attr === 'meta'
@@ -215,44 +209,85 @@ function setMeta(attr, name, content) {
 
 function updateSeo(to) {
   const name = typeof to?.name === 'string' ? to.name : 'home';
-  const seo = pageSeo[name];
-  if (!seo) return;
-  document.title = seo.title;
-  setMeta('meta', 'description', seo.description);
-  setMeta('meta', 'og:title', seo.title);
-  setMeta('meta', 'og:description', seo.description);
-  setMeta('meta', 'og:site_name', siteName);
-  setMeta('meta', 'og:url', seo.url);
-  setMeta('link', 'canonical', seo.url);
+  const isEn = locale.value === 'en-US';
+  const seoMap = isEn ? pageSeoEn : pageSeoZh;
+  let title = '';
+  let description = '';
+  let canonicalPath = to?.path || '/';
+  const isNotFound = name === 'not-found';
 
-  /* 页面级 JSON-LD 结构化数据（单页唯一，其他页面不残留） */
-  const jsonLd = seo.jsonLd;
+  if (name === 'docs') {
+    const cat = String(to?.params?.cat || '');
+    const file = String(to?.params?.file || '');
+    const doc = findDocByPath(cat, file);
+    if (doc) {
+      title = isEn ? `${doc.title} — Tuba Toolbox CE Docs` : `${doc.title} — 图吧工具箱CE文档`;
+      description = doc.description || (isEn ? `Tuba Toolbox CE documentation: ${doc.title}` : `图吧工具箱CE文档：${doc.title}`);
+    } else {
+      title = isEn ? 'Docs Not Found — Tuba Toolbox CE' : '文档未找到 — 图吧工具箱CE';
+      description = t('docs.notFoundDesc');
+      canonicalPath = '/';
+    }
+  } else if (isNotFound) {
+    title = isEn ? '404 Page Not Found — Tuba Toolbox CE' : '404 页面未找到 — 图吧工具箱CE';
+    description = t('notfound.desc');
+    canonicalPath = '/';
+  } else {
+    const pair = seoMap[name] || pageSeoZh[name] || pageSeoZh.home;
+    title = pair[0];
+    description = pair[1];
+  }
+
+  const canonicalUrl = `${SITE_ORIGIN}${canonicalPath === '/' ? '/' : canonicalPath}`;
+  document.title = title;
+  setMeta('meta', 'description', description);
+  setMeta('meta', 'robots', isNotFound ? 'noindex, follow' : 'index, follow, max-image-preview:large');
+  setMeta('meta', 'og:title', title);
+  setMeta('meta', 'og:description', description);
+  setMeta('meta', 'og:site_name', siteName);
+  setMeta('meta', 'og:url', canonicalUrl);
+  setMeta('meta', 'og:locale', isEn ? 'en_US' : 'zh_CN');
+  setMeta('meta', 'twitter:title', title);
+  setMeta('meta', 'twitter:description', description);
+  setMeta('link', 'canonical', canonicalUrl);
+
   const prevLd = document.getElementById('seo-jsonld');
-  if (jsonLd) {
+  if (name === 'mushroom') {
     const el = prevLd ?? document.createElement('script');
     el.id = 'seo-jsonld';
     el.type = 'application/ld+json';
-    el.textContent = JSON.stringify(jsonLd);
+    el.textContent = JSON.stringify({
+      '@context': 'https://schema.org',
+      '@type': 'WebApplication',
+      name: '毒蘑菇测试 VolumeShader',
+      url: `${SITE_ORIGIN}/mushroom`,
+      applicationCategory: 'UtilitiesApplication',
+      operatingSystem: 'Any',
+      browserRequirements: 'WebGL',
+      offers: { '@type': 'Offer', price: '0', priceCurrency: 'CNY' }
+    });
     if (!prevLd) document.head.appendChild(el);
   } else if (prevLd) {
     prevLd.remove();
   }
 }
 
+watch([() => route.fullPath, locale], () => updateSeo(route), { immediate: true, flush: 'post' });
+
 provide('themeSetting', themeSetting);
 provide('navPosition', navPosition);
 
 const appIconSource = { ImageSource: logoUrl };
 
-/* GitHub 品牌图标（官方 octocat mark，mask + currentColor 渲染自动适配主题） */
 const githubMarkSvg = 'data:image/svg+xml;utf8,' + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>'
 );
 
-const navMenuItems = [
+const navMenuItems = computed(() => [
   { Tag: 'home', Icon: '\uE80F', Content: t('nav.home') },
   { Tag: 'download', Icon: '\uE896', Content: t('nav.download') },
   { Tag: 'features', Icon: '\uE91B', Content: t('nav.features') },
+  { Tag: 'why', Icon: '\uE73E', Content: t('nav.why') },
   { Tag: 'docs', Icon: '\uE8A1', Content: t('nav.docs') },
   {
     Tag: 'lab',
@@ -260,59 +295,21 @@ const navMenuItems = [
     Content: t('nav.lab'),
     SelectsOnInvoked: false,
     MenuItems: [
-      { Tag: 'ranking', Icon: '\uE9D5', Content: t('nav.ranking') },
+      { Tag: 'ranking', Icon: '\uE9D2', Content: t('nav.ranking') },
       { Tag: 'latency', Icon: '\uE9D9', Content: t('nav.latency') },
       { Tag: 'telemetry', Icon: '\uE9D9', Content: t('nav.telemetry') },
       { Tag: 'mushroom', Icon: '\uE9F5', Content: t('nav.mushroom') }
     ]
   },
   { Tag: 'about', Icon: '\uE946', Content: t('nav.about') }
-];
+]);
 
-const navFooterItems = [
+const navFooterItems = computed(() => [
   { Tag: 'github', Icon: { ImageSource: githubMarkSvg }, Content: t('nav.github') }
-];
-
-/* --- 全站搜索（文档 + 页面） --- */
-
-const searchQuery = ref('');
-const searchPanelOpen = ref(false);
-const searchSuggestions = computed(() => suggest(searchQuery.value).map((hit) => ({
-  title: hit.title,
-  subtitle: hit.subtitle,
-  url: hit.url,
-  cat: hit.cat,
-  file: hit.file,
-  tag: hit.tag
-})));
-
-/* 组件在首次输入时因 prop 异步更新来不及打开面板，这里受控强制打开 */
-watch(searchSuggestions, (items) => {
-  if (searchQuery.value.trim() && items.length > 0) {
-    searchPanelOpen.value = true;
-  }
-});
-
-const onSearchQuerySubmitted = ({ QueryText, ChosenSuggestion }) => {
-  const query = String(QueryText ?? '').trim();
-  if (!query) return;
-  /* 回车直接跳转到最佳匹配结果（选中建议优先，否则取第一条） */
-  const target = ChosenSuggestion ?? searchSuggestions.value[0];
-  if (target?.url) {
-    if (target.cat && target.file) {
-      router.push(`/${target.cat}/${target.file}`);
-    } else if (target.tag) {
-      router.push({ name: target.tag });
-    } else {
-      router.push(target.url);
-    }
-    searchQuery.value = '';
-    searchPanelOpen.value = false;
-  }
-};
+]);
 
 const findNavItem = tag => {
-  for (const item of navMenuItems) {
+  for (const item of navMenuItems.value) {
     if (item.Tag === tag) return item;
     const child = item.MenuItems?.find(entry => entry.Tag === tag);
     if (child) return child;
@@ -322,13 +319,13 @@ const findNavItem = tag => {
 
 const selectedNavigationItem = computed({
   get: () => {
-    if (currentPage.value === 'sponsors') {
-      return findNavItem('about') ?? navMenuItems[0];
+    if (currentPage.value === 'sponsors' || currentPage.value === 'not-found') {
+      return undefined;
     }
     if (currentPage.value === 'thanks') {
-      return findNavItem('download') ?? navMenuItems[0];
+      return findNavItem('download') ?? navMenuItems.value[0];
     }
-    return findNavItem(currentPage.value) ?? navMenuItems[0];
+    return findNavItem(currentPage.value) ?? undefined;
   },
   set: item => {
     if (item?.Tag) navigate(item.Tag);
@@ -353,7 +350,7 @@ const onNavigationItemInvoked = args => {
   const item = args?.InvokedItemContainer;
   if (!item || item.SelectsOnInvoked === false) return;
   if (item.Tag === 'github') {
-    window.open(t('app.repository'), '_blank', 'noopener');
+    window.open(t('app.repository'), '_blank', 'noopener,noreferrer');
     return;
   }
   if (item.Tag) navigate(item.Tag);
@@ -363,14 +360,141 @@ const onTopBarToggle = () => {
   isPaneOpen.value = !isPaneOpen.value;
 };
 
+/* 顶栏内联搜索 + Ctrl+K 全局搜索弹窗 */
+const searchQuery = ref('');
+const searchFocused = ref(false);
+const searchPanelOpen = ref(false);
+const searchActiveIndex = ref(-1);
+const searchModalOpen = ref(false);
+const indexReadyTick = ref(0);
+const searchContainerRef = ref(null);
+const searchDropdownRef = ref(null);
+const searchDropdownStyle = ref({ left: '0px', top: '56px', width: '380px' });
+
+function updateSearchDropdownPosition() {
+  const el = searchContainerRef.value;
+  if (!el) return;
+  const rect = el.getBoundingClientRect();
+  const width = Math.min(400, Math.max(360, rect.width + 40), window.innerWidth - 24);
+  let left = rect.right - width;
+  left = Math.max(12, Math.min(left, window.innerWidth - width - 12));
+  searchDropdownStyle.value = { left: `${Math.round(left)}px`, top: `${Math.round(rect.bottom + 6)}px`, width: `${Math.round(width)}px` };
+}
+
+watch(searchPanelOpen, open => {
+  if (open) nextTick(updateSearchDropdownPosition);
+});
+const searchInputRef = ref(null);
+
+const inlineResults = computed(() => {
+  void indexReadyTick.value;
+  return searchSite(searchQuery.value, 12);
+});
+
+function ensureSearchIndex() {
+  preloadSearchIndex().then(() => { indexReadyTick.value += 1; });
+}
+
+function onSearchFocus() {
+  searchFocused.value = true;
+  searchPanelOpen.value = true;
+  searchActiveIndex.value = -1;
+  ensureSearchIndex();
+}
+
+function onSearchInput() {
+  searchPanelOpen.value = true;
+  searchActiveIndex.value = -1;
+  ensureSearchIndex();
+}
+
+function clearInlineSearch() {
+  searchQuery.value = '';
+  searchActiveIndex.value = -1;
+  searchInputRef.value?.focus();
+}
+
+function onSearchKeydown(e) {
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    searchPanelOpen.value = true;
+    if (inlineResults.value.length) {
+      searchActiveIndex.value = (searchActiveIndex.value + 1) % inlineResults.value.length;
+    }
+  } else if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    if (inlineResults.value.length) {
+      searchActiveIndex.value = searchActiveIndex.value <= 0
+        ? inlineResults.value.length - 1
+        : searchActiveIndex.value - 1;
+    }
+  } else if (e.key === 'Enter') {
+    e.preventDefault();
+    const target = inlineResults.value[searchActiveIndex.value] || inlineResults.value[0];
+    if (target) goSearchItem(target);
+  } else if (e.key === 'Escape') {
+    e.preventDefault();
+    if (searchPanelOpen.value) {
+      searchPanelOpen.value = false;
+    } else {
+      clearInlineSearch();
+      searchInputRef.value?.blur();
+    }
+  }
+}
+
+function goSearchItem(item) {
+  if (!item) return;
+  searchPanelOpen.value = false;
+  searchQuery.value = '';
+  searchActiveIndex.value = -1;
+  searchInputRef.value?.blur();
+  router.push(item.path);
+}
+
+function openSearchModal() {
+  searchPanelOpen.value = false;
+  searchModalOpen.value = true;
+}
+
+function onDocumentPointerDown(e) {
+  const inInput = searchContainerRef.value && searchContainerRef.value.contains(e.target);
+  const inDrop = searchDropdownRef.value && searchDropdownRef.value.contains(e.target);
+  if (!inInput && !inDrop) searchPanelOpen.value = false;
+}
+
+function onGlobalKeydown(e) {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    openSearchModal();
+  }
+}
+
+onMounted(() => {
+  updateSeo(route);
+  document.addEventListener('pointerdown', onDocumentPointerDown);
+  window.addEventListener('keydown', onGlobalKeydown);
+  window.addEventListener('resize', updateSearchDropdownPosition);
+});
+
+onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onDocumentPointerDown);
+  window.removeEventListener('keydown', onGlobalKeydown);
+  window.removeEventListener('resize', updateSearchDropdownPosition);
+});
+
 function readStoredSetting(key, fallback, allowedValues) {
-  const value = localStorage.getItem(key);
-  return allowedValues.includes(value) ? value : fallback;
+  try {
+    const value = localStorage.getItem(key);
+    return allowedValues.includes(value) ? value : fallback;
+  } catch {
+    return fallback;
+  }
 }
 
 const persistSetting = (key, source) => {
   watch(source, (value) => {
-    localStorage.setItem(key, value);
+    try { localStorage.setItem(key, value); } catch { /* ignore */ }
   }, { immediate: true });
 };
 
@@ -391,13 +515,7 @@ const updateThemeColor = () => {
     mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches
   );
   const color = isDark ? '#202020' : '#f3f3f3';
-  let meta = document.querySelector('meta[name="theme-color"]');
-  if (!meta) {
-    meta = document.createElement('meta');
-    meta.name = 'theme-color';
-    document.head.appendChild(meta);
-  }
-  meta.setAttribute('content', color);
+  setMeta('meta', 'theme-color', color);
 };
 const systemThemeQuery = window.matchMedia('(prefers-color-scheme: dark)');
 const onSystemThemeChange = () => {
@@ -405,29 +523,11 @@ const onSystemThemeChange = () => {
 };
 watch(themeSetting, () => updateThemeColor(), { immediate: true });
 systemThemeQuery.addEventListener('change', onSystemThemeChange);
+onBeforeUnmount(() => systemThemeQuery.removeEventListener('change', onSystemThemeChange));
 </script>
 
 <style>
-  @import '../styles/theme.css';
-  @import '../styles/animations.css';
-  @import '../styles/reveal.css';
-
-  @font-face {
-    font-family: 'WinUIOnWebIcons';
-    src: url('../assets/Fonts/SEGOEICONS.TTF') format('truetype');
-    font-display: block;
-  }
-
-  html, body, #app {
-    width: 100%;
-    height: 100%;
-    min-width: 0;
-    min-height: 0;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-  }
-
+  /* 全局样式（theme.css / animations.css / reveal.css / site.css）统一在 main.ts 引入一次，避免重复打包与字体覆盖 */
   body .icon,
   body .icon-btn,
   body .ptr-icon-wrapper,
@@ -466,46 +566,194 @@ systemThemeQuery.addEventListener('change', onSystemThemeChange);
     font-family: 'WinUIOnWebIcons';
   }
 
-  /* 顶栏固定为展开高度（48px），避免组件因无内容插槽进入 32px 紧凑模式产生留白 */
+  /* 顶栏固定为展开高度（48px），避免组件进入紧凑模式产生留白 */
   .site-titlebar.win-titlebar.is-compact-height {
     height: 48px !important;
   }
 
-  .site-search-box {
-    width: 100%;
-    max-width: 340px;
-    justify-self: end;
-    margin-right: 16px;
-  }
-
-  /* 窄屏时隐藏副标题腾出空间，保留主标题与搜索框 */
-  .site-titlebar.is-narrow .win-titlebar-subtitle,
-  .site-titlebar.is-compact .win-titlebar-subtitle {
-    display: none !important;
-  }
-
-  .site-titlebar.is-narrow .site-search-box,
-  .site-titlebar.is-compact .site-search-box {
-    max-width: 200px;
-    margin-right: 8px;
-  }
-
-  /* 窄屏下导航栏 footer（在 GitHub 查看源码）只显示图标 */
-  @media (max-width: 900px) {
-    .win-nav-top-footer-menu .win-nav-item .label {
-      display: none !important;
-    }
-
-    .win-nav-top-footer-menu .win-nav-item {
-      padding-left: 8px;
-      padding-right: 8px;
-    }
+  .site-titlebar {
+    z-index: 10030 !important;
+    backdrop-filter: saturate(150%) blur(16px);
+    -webkit-backdrop-filter: saturate(150%) blur(16px);
   }
 
   .site-titlebar .win-titlebar-content {
     display: flex;
     justify-content: flex-end;
-    padding-right: 8px;
+    align-items: center;
+    padding-right: 6px;
+    min-width: 0;
+  }
+
+  /* 顶栏内联搜索 */
+  .site-search-inline {
+    position: relative;
+    width: 100%;
+    max-width: 300px;
+    margin-left: auto;
+    margin-right: 8px;
+  }
+
+  .site-search-field {
+    display: flex;
+    align-items: center;
+    height: 30px;
+    padding: 0 8px 0 10px;
+    border-radius: 6px;
+    background: var(--ctrl-fill-default, rgba(255, 255, 255, 0.7));
+    border: 1px solid var(--ctrl-stroke-default, rgba(128, 128, 128, 0.22));
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .site-search-field.is-focused {
+    border-color: var(--accent-base);
+  }
+
+  .site-search-glyph {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-right: 7px;
+  }
+
+  .site-search-native-input {
+    flex: 1;
+    min-width: 0;
+    border: none;
+    outline: none !important;
+    background: transparent;
+    color: var(--text-primary);
+    font-family: inherit;
+    font-size: 12.5px;
+    height: 100%;
+  }
+
+  .site-search-native-input:focus-visible {
+    outline: none !important;
+  }
+
+  .site-search-kbd {
+    font-family: inherit;
+    font-size: 10px;
+    color: var(--text-tertiary);
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--stroke-divider, rgba(128, 128, 128, 0.2));
+    white-space: nowrap;
+    cursor: pointer;
+  }
+
+  .site-search-clear {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+  }
+
+  .site-search-clear:hover {
+    background: var(--subtle-secondary);
+  }
+
+  .site-search-clear .site-icon {
+    font-size: 10px;
+  }
+
+  .site-search-dropdown {
+    position: fixed;
+    max-height: min(460px, 70vh);
+    overflow-y: auto;
+    padding: 4px 6px 8px;
+    border-radius: 10px;
+    background: var(--flyout-bg, var(--mica-bg, var(--card-bg, #fff)));
+    border: 1px solid var(--stroke-divider, rgba(128, 128, 128, 0.18));
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.2), 0 2px 6px rgba(0, 0, 0, 0.08);
+    z-index: 10080;
+  }
+
+  /* 顶栏右侧操作按钮 */
+  .site-topbar-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 32px;
+    min-width: 32px;
+    padding: 0 7px;
+    margin: 0 2px;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: pointer;
+    -webkit-app-region: no-drag;
+    transition: background-color 0.14s ease, color 0.14s ease;
+  }
+
+  .site-topbar-btn:hover {
+    background: var(--subtle-secondary);
+    color: var(--text-primary);
+  }
+
+  .site-search-trigger-btn {
+    display: none;
+  }
+
+  .site-lang-toggle {
+    gap: 5px;
+    padding: 0 9px;
+  }
+
+  .site-lang-globe {
+    font-size: 14px;
+  }
+
+  .site-lang-label {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .site-theme-glyph {
+    font-size: 15px !important;
+  }
+
+  @media (max-width: 980px) {
+    .site-search-inline {
+      display: none;
+    }
+    .site-search-trigger-btn {
+      display: inline-flex;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .site-lang-globe {
+      display: none;
+    }
+    .site-topbar-btn {
+      padding: 0 6px;
+    }
+  }
+
+  /* 窄屏时隐藏副标题，保留主标题 */
+  .site-titlebar.is-narrow .win-titlebar-subtitle,
+  .site-titlebar.is-compact .win-titlebar-subtitle {
+    display: none !important;
+  }
+
+  @media (max-width: 900px) {
+    .win-nav-top-footer-menu .win-nav-item .label {
+      display: none !important;
+    }
+    .win-nav-top-footer-menu .win-nav-item {
+      padding-left: 8px;
+      padding-right: 8px;
+    }
   }
 
   .site-app-content {
@@ -519,14 +767,12 @@ systemThemeQuery.addEventListener('change', onSystemThemeChange);
     padding-top: max(env(titlebar-area-height, 0px), 48px);
   }
 
-  /* NavigationView 内容区改为 flex 列，让页面滚动容器高度受约束（否则内容被撑开无法滚动） */
   .win-nav-content-inner {
     display: flex;
     flex-direction: column;
     min-height: 0;
   }
 
-  /* 文档子导航（Left 模式）去掉内容区左上角圆角与边框 */
   .win-nav-shell.is-left.docs-subnav > .win-nav-content {
     border-radius: 0 !important;
     border-top: 0 !important;
@@ -555,8 +801,6 @@ systemThemeQuery.addEventListener('change', onSystemThemeChange);
     min-width: 0;
     min-height: 0;
     overflow: hidden;
-    /* 官网内容允许复制文字（控件按钮等除外）。
-       theme.css 的全局 *{user-select:none} 直接作用于每个元素，必须逐元素反覆盖。 */
     user-select: text;
     -webkit-user-select: text;
   }
@@ -588,23 +832,20 @@ systemThemeQuery.addEventListener('change', onSystemThemeChange);
     min-height: 0;
   }
 
-  /* 页面切换过渡由官方 WinUI 导航过渡动画（animations.css）接管 */
-
-  /* ---------- 站点通用排版 ---------- */
-
+  /* 站点通用排版与统一网格容器 */
   .site-page-scroll {
     height: 100%;
   }
 
   .site-page-inner {
-    max-width: 1080px;
+    max-width: var(--site-container, 1120px);
     margin: 0 auto;
-    padding: 24px 36px 48px 36px;
+    padding: 28px var(--site-gutter, 32px) 48px;
     box-sizing: border-box;
   }
 
   .site-page-header h1 {
-    margin: 0 0 4px 0;
+    margin: 0 0 6px 0;
     font-size: 28px;
     font-weight: 600;
     line-height: 36px;
@@ -670,31 +911,13 @@ systemThemeQuery.addEventListener('change', onSystemThemeChange);
     font-family: 'WinUIOnWebIcons';
     color: var(--SystemFillColorSuccessBrush, #0F7B0F);
   }
-/* 顶栏主题切换：从“关于”页移到全局 */
-.site-theme-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 34px;
-  height: 34px;
-  margin: 0 4px;
-  padding: 0;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--text-secondary);
-  cursor: pointer;
-  -webkit-app-region: no-drag;
-}
 
-.site-theme-toggle:hover {
-  background: var(--subtle-secondary);
-  color: var(--text-primary);
-}
-
-.site-theme-toggle .icon {
-  font-family: 'Segoe UI Symbol', 'Segoe UI', sans-serif;
-  font-size: 18px;
-  line-height: 1;
-}
+  @media (max-width: 640px) {
+    .site-page-inner {
+      padding: 20px 16px 32px;
+    }
+    .site-page-header h1 {
+      font-size: 24px;
+    }
+  }
 </style>

@@ -1,0 +1,131 @@
+/* 图吧工具箱CE 官网全局设计系统增强（不影响 WinUIonWeb 控件库内部文件） */
+
+/* 精简图标字体：仅包含站点实际用到的字形（454KB TTF -> 23KB WOFF2） */
+@font-face {
+  font-family: 'WinUIOnWebIcons';
+  src: url('../../assets/Fonts/SEGOEICONS-Subset.woff2') format('woff2');
+  font-weight: normal;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  --site-accent: #0067c0;
+  --site-accent-soft: rgba(0, 103, 192, 0.1);
+  --site-container: 1120px;
+  --site-gutter: clamp(16px, 4vw, 32px);
+  --site-radius-lg: 14px;
+  --site-radius-md: 10px;
+  --site-card-border: rgba(0, 0, 0, 0.065);
+  --site-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 4px 14px rgba(0, 0, 0, 0.035);
+  --site-card-shadow-hover: 0 6px 24px rgba(0, 0, 0, 0.08);
+}
+
+html.theme-dark {
+  --site-accent: #5bb8ff;
+  --site-accent-soft: rgba(91, 184, 255, 0.16);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not(.theme-light) {
+    --site-card-border: rgba(255, 255, 255, 0.075);
+    --site-accent: #62b6ff;
+    --site-accent-soft: rgba(98, 182, 255, 0.15);
+  }
+}
+html.theme-dark {
+  --site-card-border: rgba(255, 255, 255, 0.075);
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  text-rendering: optimizeLegibility;
+}
+
+.site-icon,
+.icon-glyph {
+  font-family: 'WinUIOnWebIcons', 'Segoe Fluent Icons', 'Segoe MDL2 Assets', sans-serif;
+  font-style: normal;
+  font-weight: normal;
+  line-height: 1;
+  display: inline-block;
+  vertical-align: middle;
+  flex-shrink: 0;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: rgba(0, 103, 192, 0.2);
+}
+
+/* 低优先级键盘焦点环，保留 WinUI 控件自带样式 */
+:where(a, button, input, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent-base, #0067c0);
+  outline-offset: 2px;
+}
+
+/* 克制的滚动条样式 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(128, 128, 128, 0.32) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(128, 128, 128, 0.28);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(128, 128, 128, 0.5);
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+/* 统一站点内容网格容器 */
+.site-container {
+  width: min(var(--site-container), calc(100% - 2 * var(--site-gutter)));
+  margin-inline: auto;
+}
+
+/* 跨页通用的浅色卡片质感（各页面按需引用） */
+.site-surface-card {
+  background: var(--card-bg, #ffffff);
+  border: 1px solid var(--site-card-border);
+  border-radius: var(--site-radius-lg);
+  box-shadow: var(--site-card-shadow);
+}
+
+/* 减少动态效果偏好：全面停用位移与过渡动画 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* 菜单项标准间距：补齐 WinMenuFlyout 非 scoped 样式中 :deep() 在浏览器无法生效的规则 */
+.win-menu-flyout-scroll > .win-scroll-viewer-viewport > .scroll-content {
+  display: flex !important;
+  flex-direction: column;
+  gap: 2px;
+}

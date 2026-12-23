@@ -1,0 +1,94 @@
+{
+  "categories": [
+    {
+      "id": "guide",
+      "files": [
+        {
+          "file": "getting-started",
+          "title": "快速开始",
+          "description": "图吧工具箱开发环境搭建、项目克隆与构建指南，基于 .NET 10 和 WinUI 3。"
+        },
+        {
+          "file": "add-builtin-tool",
+          "title": "添加内置工具",
+          "description": "如何开发新的内置工具，实现 IBuiltinTool 接口并注册到工具箱中。"
+        },
+        {
+          "file": "add-external-tool",
+          "title": "添加外部工具",
+          "description": "如何将第三方可执行文件添加到图吧工具箱的 Tools 文件夹，并配置元数据描述和下载链接。"
+        },
+        {
+          "file": "builtin",
+          "title": "内置实用工具",
+          "description": "图吧工具箱内置 12 款实用工具：功耗监控、证书屏蔽、端口查看、Hosts 编辑、键盘测试、垃圾清理、蓝屏分析等。"
+        },
+        {
+          "file": "catalog",
+          "title": "第三方工具目录",
+          "description": "自动扫描 Tools 文件夹中的第三方可执行文件，按分类展示，支持搜索、收藏、管理员运行和桌面快捷方式。"
+        },
+        {
+          "file": "hardware",
+          "title": "硬件信息查询",
+          "description": "通过 WMI 实时读取 CPU、主板、内存、显卡、硬盘等全面硬件信息，后台线程查询不阻塞 UI。"
+        }
+      ]
+    },
+    {
+      "id": "tools",
+      "files": [
+        {
+          "file": "cpu",
+          "title": "处理器工具",
+          "description": "CPU 检测与测试工具合集，包括 CPU-Z、Core Temp、Prime95、LinX 等 9 款处理器信息查看和稳定性测试工具。"
+        },
+        {
+          "file": "diagnostic",
+          "title": "综合检测",
+          "description": "系统硬件综合信息工具合集，包括 AIDA64、HWiNFO、HWMonitor、Speccy 等 5 款综合检测工具。"
+        },
+        {
+          "file": "disk",
+          "title": "硬盘工具",
+          "description": "硬盘检测、分区和数据恢复工具合集，包括 CrystalDiskMark、CrystalDiskInfo、DiskGenius 等 20 款硬盘工具。"
+        },
+        {
+          "file": "gpu",
+          "title": "显卡工具",
+          "description": "GPU 检测、驱动和超频工具合集，包括 GPU-Z、FurMark、DDU、nvidiaInspector 等 11 款显卡工具。"
+        },
+        {
+          "file": "memory",
+          "title": "内存工具",
+          "description": "内存检测和 SPD 读取工具合集，包括 MemTest、TestMem5、Thaiphoon 等 7 款内存工具。"
+        },
+        {
+          "file": "other",
+          "title": "其他工具",
+          "description": "系统维护和实用工具合集，包括 Everything、Dism++、Rufus、Ventoy 等 19 款其他工具。"
+        },
+        {
+          "file": "peripheral",
+          "title": "外设工具",
+          "description": "键盘鼠标测试工具合集，包括 Keyboard Test Utility、MouseTester、Mouse Rate 等 7 款外设工具。"
+        }
+      ]
+    },
+    {
+      "id": "dev",
+      "files": [
+        {
+          "file": "index",
+          "title": "开发者文档",
+          "description": "图吧工具箱CE 开发者文档索引：插件开发与扩展入口。"
+        },
+        {
+          "file": "plugin",
+          "title": "插件开发（API v2）",
+          "description": "使用 TubaWinUi3.PluginSdk NuGet 包开发图吧工具箱插件：注册工具、XAML 页面、宿主服务、打包与发布。"
+        }
+      ]
+    }
+  ]
+}

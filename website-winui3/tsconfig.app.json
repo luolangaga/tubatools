@@ -2,7 +2,8 @@
   "extends": "@vue/tsconfig/tsconfig.dom.json",
   "compilerOptions": {
     "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
-    "types": [ "vite/client" ]
+    "types": [ "vite/client" ],
+    "resolveJsonModule": true
   },
   "include": [
     "env.d.ts",

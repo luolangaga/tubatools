@@ -1,0 +1,134 @@
+{
+  "pages": [
+    "/",
+    "/download",
+    "/features",
+    "/why",
+    "/ranking",
+    "/latency",
+    "/mushroom",
+    "/sponsors",
+    "/about"
+  ],
+  "docs": [
+    "guide/getting-started",
+    "guide/add-builtin-tool",
+    "guide/add-external-tool",
+    "guide/builtin",
+    "guide/catalog",
+    "guide/hardware",
+    "tools/cpu",
+    "tools/diagnostic",
+    "tools/disk",
+    "tools/gpu",
+    "tools/memory",
+    "tools/other",
+    "tools/peripheral",
+    "dev/index",
+    "dev/plugin"
+  ],
+  "meta": {
+    "/": {
+      "title": "图吧工具箱CE — PC硬件检测与系统维护工具集",
+      "description": "图吧工具箱CE官方下载站。原版图吧工具箱的社区重构版（Community Edition），收录 138 个工具条目与 58 款内置工具，支持 CPU-Z、GPU-Z 等一键启动，WinUI 3 原生界面，完全免费、纯离线运行、零数据收集。"
+    },
+    "/download": {
+      "title": "下载图吧工具箱CE — 最新版安装包 / 便携版 / 商店版",
+      "description": "图吧工具箱CE官方下载页：最新版本安装版、便携版、精简版与微软商店版，提供 SHA-256 哈希校验，支持 x64 与 ARM64，完全免费、纯离线运行。"
+    },
+    "/features": {
+      "title": "功能展示 — 图吧工具箱CE 截图与内置工具一览",
+      "description": "图吧工具箱CE功能展示：硬件信息、CPU / GPU 烤机、游戏监控覆盖层、AI 助手、垃圾清理、格式转换等实机截图与特性介绍。"
+    },
+    "/why": {
+      "title": "为什么选择图吧工具箱CE — 与原版全方位对比",
+      "description": "对比图吧工具箱CE与原版：高速下载、WinUI 3 Fluent 界面、完美 UTF-8 支持、丰富内置工具与 AI 助手。"
+    },
+    "/ranking": {
+      "title": "跑分排行榜 — 图吧工具箱CE 社区硬件性能榜",
+      "description": "查看社区用户上传的性能跑分排行榜，按游戏、办公、CPU、GPU、硬盘等维度排序对比电脑性能。"
+    },
+    "/latency": {
+      "title": "核间延迟查询 — CPU 核心间通信延迟热力图",
+      "description": "查看社区上传的 CPU 核间延迟热力图，对比不同处理器型号的核心间通信延迟。"
+    },
+    "/mushroom": {
+      "title": "毒蘑菇测试 VolumeShader — 在线 GPU 压力测试",
+      "description": "毒蘑菇测试在线版：WebGL 分形渲染 GPU 压力测试，多档压力与实时帧率监控，检验显卡稳定性与散热。"
+    },
+    "/sponsors": {
+      "title": "赞助名单 — 感谢每一位支持图吧工具箱CE的朋友",
+      "description": "感谢每一位支持图吧工具箱CE的朋友与赞助商，让免费开源的工具箱继续向前。"
+    },
+    "/about": {
+      "title": "关于图吧工具箱CE — 开源免费的 PC 工具集",
+      "description": "图吧工具箱CE——原版图吧工具箱的社区重构版，免费、开源、注重隐私，基于 WinUI 3 原生开发，完全免费离线运行。"
+    },
+    "/download/thanks": {
+      "title": "感谢下载图吧工具箱CE",
+      "description": "感谢下载图吧工具箱CE，完全免费、纯离线运行，支持 x64 与 ARM64。"
+    }
+  },
+  "docMeta": {
+    "guide/getting-started": {
+      "title": "快速开始 — 图吧工具箱CE文档",
+      "description": "图吧工具箱开发环境搭建、项目克隆与构建指南，基于 .NET 10 和 WinUI 3。"
+    },
+    "guide/add-builtin-tool": {
+      "title": "添加内置工具 — 图吧工具箱CE文档",
+      "description": "如何开发新的内置工具，实现 IBuiltinTool 接口并注册到工具箱中。"
+    },
+    "guide/add-external-tool": {
+      "title": "添加外部工具 — 图吧工具箱CE文档",
+      "description": "如何将第三方可执行文件添加到图吧工具箱的 Tools 文件夹，并配置元数据描述和下载链接。"
+    },
+    "guide/builtin": {
+      "title": "内置实用工具 — 图吧工具箱CE文档",
+      "description": "图吧工具箱内置 12 款实用工具：功耗监控、证书屏蔽、端口查看、Hosts 编辑、键盘测试、垃圾清理、蓝屏分析等。"
+    },
+    "guide/catalog": {
+      "title": "第三方工具目录 — 图吧工具箱CE文档",
+      "description": "自动扫描 Tools 文件夹中的第三方可执行文件，按分类展示，支持搜索、收藏、管理员运行和桌面快捷方式。"
+    },
+    "guide/hardware": {
+      "title": "硬件信息查询 — 图吧工具箱CE文档",
+      "description": "通过 WMI 实时读取 CPU、主板、内存、显卡、硬盘等全面硬件信息，后台线程查询不阻塞 UI。"
+    },
+    "tools/cpu": {
+      "title": "处理器工具 — 图吧工具箱CE文档",
+      "description": "CPU 检测与测试工具合集，包括 CPU-Z、Core Temp、Prime95、LinX 等 9 款处理器信息查看和稳定性测试工具。"
+    },
+    "tools/diagnostic": {
+      "title": "综合检测 — 图吧工具箱CE文档",
+      "description": "系统硬件综合信息工具合集，包括 AIDA64、HWiNFO、HWMonitor、Speccy 等 5 款综合检测工具。"
+    },
+    "tools/disk": {
+      "title": "硬盘工具 — 图吧工具箱CE文档",
+      "description": "硬盘检测、分区和数据恢复工具合集，包括 CrystalDiskMark、CrystalDiskInfo、DiskGenius 等 20 款硬盘工具。"
+    },
+    "tools/gpu": {
+      "title": "显卡工具 — 图吧工具箱CE文档",
+      "description": "GPU 检测、驱动和超频工具合集，包括 GPU-Z、FurMark、DDU、nvidiaInspector 等 11 款显卡工具。"
+    },
+    "tools/memory": {
+      "title": "内存工具 — 图吧工具箱CE文档",
+      "description": "内存检测和 SPD 读取工具合集，包括 MemTest、TestMem5、Thaiphoon 等 7 款内存工具。"
+    },
+    "tools/other": {
+      "title": "其他工具 — 图吧工具箱CE文档",
+      "description": "系统维护和实用工具合集，包括 Everything、Dism++、Rufus、Ventoy 等 19 款其他工具。"
+    },
+    "tools/peripheral": {
+      "title": "外设工具 — 图吧工具箱CE文档",
+      "description": "键盘鼠标测试工具合集，包括 Keyboard Test Utility、MouseTester、Mouse Rate 等 7 款外设工具。"
+    },
+    "dev/index": {
+      "title": "开发者文档 — 图吧工具箱CE文档",
+      "description": "图吧工具箱CE 开发者文档索引：插件开发与扩展入口。"
+    },
+    "dev/plugin": {
+      "title": "插件开发（API v2） — 图吧工具箱CE文档",
+      "description": "使用 TubaWinUi3.PluginSdk NuGet 包开发图吧工具箱插件：注册工具、XAML 页面、宿主服务、打包与发布。"
+    }
+  }
+}

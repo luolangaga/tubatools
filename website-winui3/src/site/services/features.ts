@@ -22,37 +22,41 @@ export interface FeatureEntry {
   id: string;
   cat: string;
   image: string;
+  /** 960w 轻量缩略图（列表卡片使用，减少流量） */
+  thumb: string;
+  width: number;
+  height: number;
   /** 相关文档路径（可选） */
   doc?: string;
 }
 
 export const features: FeatureEntry[] = [
-  { id: 'home', cat: 'shell', image: '/screenshots/home.png' },
-  { id: 'hardware', cat: 'hardware', image: '/screenshots/hardware.png', doc: '/guide/hardware' },
-  { id: 'builtin-tools', cat: 'maintain', image: '/screenshots/builtin-tools.png', doc: '/guide/builtin' },
-  { id: 'ai-playground', cat: 'ai', image: '/screenshots/ai-playground.png' },
-  { id: 'game-monitor', cat: 'perf', image: '/screenshots/game-monitor.png' },
-  { id: 'game-tunnel', cat: 'network', image: '/screenshots/game-tunnel.png' },
-  { id: 'stress-test', cat: 'perf', image: '/screenshots/stress-test.png' },
-  { id: 'gpu-stress-test', cat: 'perf', image: '/screenshots/gpu-stress-test.png' },
-  { id: 'benchmark-cloud', cat: 'perf', image: '/screenshots/benchmark-cloud.png', doc: '/ranking' },
-  { id: 'cpu-ranking', cat: 'hardware', image: '/screenshots/cpu-ranking.png' },
-  { id: 'quick-device-check', cat: 'hardware', image: '/screenshots/quick-device-check.png' },
-  { id: 'traffic-monitor', cat: 'network', image: '/screenshots/traffic-monitor.png' },
-  { id: 'speed-test', cat: 'network', image: '/screenshots/speed-test.png' },
-  { id: 'port-viewer', cat: 'network', image: '/screenshots/port-viewer.png' },
-  { id: 'junk-cleaner', cat: 'maintain', image: '/screenshots/junk-cleaner.png' },
-  { id: 'rogue-cleaner', cat: 'maintain', image: '/screenshots/rogue-cleaner.png' },
-  { id: 'startup-manager', cat: 'maintain', image: '/screenshots/startup-manager.png' },
-  { id: 'format-converter', cat: 'maintain', image: '/screenshots/format-converter.png' },
-  { id: 'windows-image', cat: 'maintain', image: '/screenshots/windows-image.png' },
-  { id: 'time-sync', cat: 'maintain', image: '/screenshots/time-sync.png' },
-  { id: 'favorites', cat: 'shell', image: '/screenshots/favorites.png' },
-  { id: 'community', cat: 'shell', image: '/screenshots/community.png' },
-  { id: 'steam-toolbox', cat: 'network', image: '/screenshots/steam-toolbox.png' },
-  { id: 'website-acceleration', cat: 'network', image: '/screenshots/website-acceleration.png' },
-  { id: 'window-manager', cat: 'maintain', image: '/screenshots/window-manager.png' },
-  { id: 'settings', cat: 'shell', image: '/screenshots/settings.png' }
+  { id: 'home', cat: 'shell', thumb: '/screenshots/home-thumb.webp', image: '/screenshots/home.webp', width: 960, height: 568 },
+  { id: 'hardware', cat: 'hardware', thumb: '/screenshots/hardware-thumb.webp', image: '/screenshots/hardware.webp', width: 960, height: 568, doc: '/guide/hardware' },
+  { id: 'builtin-tools', cat: 'maintain', thumb: '/screenshots/builtin-tools-thumb.webp', image: '/screenshots/builtin-tools.webp', width: 960, height: 568, doc: '/guide/builtin' },
+  { id: 'ai-playground', cat: 'ai', thumb: '/screenshots/ai-playground-thumb.webp', image: '/screenshots/ai-playground.webp', width: 960, height: 568 },
+  { id: 'game-monitor', cat: 'perf', thumb: '/screenshots/game-monitor-thumb.webp', image: '/screenshots/game-monitor.webp', width: 960, height: 568 },
+  { id: 'game-tunnel', cat: 'network', thumb: '/screenshots/game-tunnel-thumb.webp', image: '/screenshots/game-tunnel.webp', width: 960, height: 568 },
+  { id: 'stress-test', cat: 'perf', thumb: '/screenshots/stress-test-thumb.webp', image: '/screenshots/stress-test.webp', width: 960, height: 568 },
+  { id: 'gpu-stress-test', cat: 'perf', thumb: '/screenshots/gpu-stress-test-thumb.webp', image: '/screenshots/gpu-stress-test.webp', width: 960, height: 568 },
+  { id: 'benchmark-cloud', cat: 'perf', thumb: '/screenshots/benchmark-cloud-thumb.webp', image: '/screenshots/benchmark-cloud.webp', width: 960, height: 568, doc: '/ranking' },
+  { id: 'cpu-ranking', cat: 'hardware', thumb: '/screenshots/cpu-ranking-thumb.webp', image: '/screenshots/cpu-ranking.webp', width: 960, height: 568 },
+  { id: 'quick-device-check', cat: 'hardware', thumb: '/screenshots/quick-device-check-thumb.webp', image: '/screenshots/quick-device-check.webp', width: 960, height: 568 },
+  { id: 'traffic-monitor', cat: 'network', thumb: '/screenshots/traffic-monitor-thumb.webp', image: '/screenshots/traffic-monitor.webp', width: 960, height: 568 },
+  { id: 'speed-test', cat: 'network', thumb: '/screenshots/speed-test-thumb.webp', image: '/screenshots/speed-test.webp', width: 960, height: 568 },
+  { id: 'port-viewer', cat: 'network', thumb: '/screenshots/port-viewer-thumb.webp', image: '/screenshots/port-viewer.webp', width: 960, height: 568 },
+  { id: 'junk-cleaner', cat: 'maintain', thumb: '/screenshots/junk-cleaner-thumb.webp', image: '/screenshots/junk-cleaner.webp', width: 960, height: 568 },
+  { id: 'rogue-cleaner', cat: 'maintain', thumb: '/screenshots/rogue-cleaner-thumb.webp', image: '/screenshots/rogue-cleaner.webp', width: 960, height: 568 },
+  { id: 'startup-manager', cat: 'maintain', thumb: '/screenshots/startup-manager-thumb.webp', image: '/screenshots/startup-manager.webp', width: 960, height: 568 },
+  { id: 'format-converter', cat: 'maintain', thumb: '/screenshots/format-converter-thumb.webp', image: '/screenshots/format-converter.webp', width: 960, height: 568 },
+  { id: 'windows-image', cat: 'maintain', thumb: '/screenshots/windows-image-thumb.webp', image: '/screenshots/windows-image.webp', width: 960, height: 568 },
+  { id: 'time-sync', cat: 'maintain', thumb: '/screenshots/time-sync-thumb.webp', image: '/screenshots/time-sync.webp', width: 960, height: 568 },
+  { id: 'favorites', cat: 'shell', thumb: '/screenshots/favorites-thumb.webp', image: '/screenshots/favorites.webp', width: 960, height: 568 },
+  { id: 'community', cat: 'shell', thumb: '/screenshots/community-thumb.webp', image: '/screenshots/community.webp', width: 960, height: 568 },
+  { id: 'steam-toolbox', cat: 'network', thumb: '/screenshots/steam-toolbox-thumb.webp', image: '/screenshots/steam-toolbox.webp', width: 960, height: 568 },
+  { id: 'website-acceleration', cat: 'network', thumb: '/screenshots/website-acceleration-thumb.webp', image: '/screenshots/website-acceleration.webp', width: 960, height: 568 },
+  { id: 'window-manager', cat: 'maintain', thumb: '/screenshots/window-manager-thumb.webp', image: '/screenshots/window-manager.webp', width: 960, height: 568 },
+  { id: 'settings', cat: 'shell', thumb: '/screenshots/settings-thumb.webp', image: '/screenshots/settings.webp', width: 960, height: 568 }
 ];
 
 /** 首页「进阶功能」精选（按顺序取 4 个） */

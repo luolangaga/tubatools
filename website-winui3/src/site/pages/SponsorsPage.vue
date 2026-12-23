@@ -2,101 +2,366 @@
   <WinScrollViewer class="site-page-scroll" VerticalScrollBarVisibility="Auto" VerticalScrollMode="Auto">
     <main class="sponsors-page">
       <section class="support-stage" aria-labelledby="sponsors-title">
-        
-        
-        <header class="support-intro" v-reveal>
-          <p class="support-label">赞助名单</p>
-          <h1 id="sponsors-title">感谢每一位支持者</h1>
-          <p class="support-description">谢谢你，让免费、开源的工具箱一路向前。</p>
-          <dl class="support-totals">
-            <div><dt>已收录赞助</dt><dd><small>¥</small>{{ totalAmount.toFixed(2) }}</dd></div>
-            <div><dt>赞助记录</dt><dd>{{ sponsors.length }}<small> 笔</small></dd></div>
-          </dl>
+        <header class="support-intro">
+          <p class="support-label"><span class="support-label-dot" aria-hidden="true"></span>{{ t('sponsors.label') }}</p>
+          <div class="support-hero-row">
+            <div class="support-hero-text">
+              <h1 id="sponsors-title">{{ t('sponsors.title') }}</h1>
+              <p class="support-description">{{ t('sponsors.desc') }}</p>
+            </div>
+            <dl class="support-totals">
+              <div class="total-item">
+                <dt>{{ t('sponsors.total-amount') }}</dt>
+                <dd><small>¥</small>{{ totalAmount.toFixed(2) }}</dd>
+              </div>
+              <div class="total-divider" aria-hidden="true"></div>
+              <div class="total-item">
+                <dt>{{ t('sponsors.total-count') }}</dt>
+                <dd>{{ sponsors.length }}<small>{{ t('sponsors.unit-count') }}</small></dd>
+              </div>
+            </dl>
+          </div>
         </header>
 
         <section class="wall-section" aria-labelledby="wall-title">
-          <div class="wall-toolbar" v-reveal>
-            <h2 id="wall-title">所有赞助</h2>
-            <label class="wall-sort">排列
-              <select v-model="sortOrder" aria-label="赞助名单排列顺序">
-                <option value="newest">最近赞助</option>
-                <option value="oldest">最早赞助</option>
+          <div class="wall-toolbar">
+            <div class="wall-heading">
+              <h2 id="wall-title">{{ t('sponsors.wall-title') }}</h2>
+              <span class="wall-count">{{ sortedSponsors.length }}</span>
+            </div>
+            <label class="wall-sort">
+              <span class="sr-only">{{ t('sponsors.sort-label') }}</span>
+              <select v-model="sortOrder" :aria-label="t('sponsors.sort-label')">
+                <option value="newest">{{ t('sponsors.sort-newest') }}</option>
+                <option value="oldest">{{ t('sponsors.sort-oldest') }}</option>
               </select>
             </label>
           </div>
           <div class="support-wall">
-            <article v-for="(sponsor, index) in sortedSponsors" :key="sponsor.id"
-              v-reveal="index" class="supporter" >
-              <div class="supporter-top"><span class="supporter-mark" aria-hidden="true">{{ sponsor.name.replaceAll('*', '').slice(0, 1) }}</span><span class="supporter-caption">感谢支持</span></div>
-              <h3>{{ sponsor.name }}</h3>
+            <article v-for="sponsor in sortedSponsors" :key="sponsor.id" class="supporter">
+              <div class="supporter-top">
+                <span class="supporter-mark" aria-hidden="true">{{ avatarChar(sponsor.name) }}</span>
+                <span class="supporter-caption">{{ t('sponsors.thanks-tag') }}</span>
+              </div>
+              <h3 :title="sponsor.name">{{ sponsor.name }}</h3>
               <p class="supporter-amount"><span>¥</span>{{ sponsor.amount.toFixed(2) }}</p>
-              <blockquote v-if="sponsor.message">{{ sponsor.message }}</blockquote>
-              <p v-else class="silent-thanks">一份无言的鼓励，<br>也是继续前行的力量。</p>
-              <footer><time :datetime="sponsor.date">{{ sponsor.date.replaceAll('-', '.') }}</time><span>微信赞助</span></footer>
+              <blockquote v-if="sponsor.message" class="has-msg">{{ sponsor.message }}</blockquote>
+              <p v-else class="silent-thanks">{{ t('sponsors.silent') }}</p>
+              <footer>
+                <time :datetime="sponsor.date">{{ sponsor.date.replaceAll('-', '.') }}</time>
+                <span class="via-badge">{{ t('sponsors.via-wechat') }}</span>
+              </footer>
             </article>
           </div>
+          <p class="wall-note">{{ t('sponsors.note') }}</p>
         </section>
-        <p class="wall-note">每一份心意，同样珍贵。昵称按收款记录展示，部分昵称由支付平台隐去。</p>
       </section>
-      <section class="support-outro" v-reveal aria-labelledby="support-outro-title">
-        <div>
-          <h2 id="support-outro-title">支持，也可以是一个 Star。</h2>
-          <p>使用、分享、反馈与代码贡献，都在帮助工具箱变得更好。</p>
+
+      <section class="support-outro" aria-labelledby="support-outro-title">
+        <div class="outro-text">
+          <h2 id="support-outro-title">{{ t('sponsors.outro-title') }}</h2>
+          <p>{{ t('sponsors.outro-desc') }}</p>
         </div>
         <div class="support-actions">
-          <a href="https://github.com/luolangaga/tubatool" target="_blank" rel="noopener noreferrer">GitHub <span aria-hidden="true">↗</span></a>
-          <a href="https://gitcode.com/luolangaga/tubatool" target="_blank" rel="noopener noreferrer">GitCode <span aria-hidden="true">↗</span></a>
+          <a class="outro-btn outro-btn-primary" href="https://github.com/luolangaga/tubatools" target="_blank" rel="noopener noreferrer">
+            <span class="outro-icon" aria-hidden="true">&#xE8A7;</span>GitHub<span class="outro-arrow" aria-hidden="true">↗</span>
+          </a>
+          <a class="outro-btn" href="https://gitcode.com/luolangaga/tubatool" target="_blank" rel="noopener noreferrer">
+            GitCode<span class="outro-arrow" aria-hidden="true">↗</span>
+          </a>
         </div>
       </section>
+      <SiteFooter />
     </main>
-    <SiteFooter />
   </WinScrollViewer>
 </template>
 
-<script setup lang="ts">
+<script setup>
 import { computed, ref } from 'vue';
 import WinScrollViewer from '../../components/WinScrollViewer.vue';
 import SiteFooter from '../components/SiteFooter.vue';
 import { sponsors } from '../services/sponsors';
+import { useSiteI18n } from '../i18n';
+
+const { t } = useSiteI18n();
 
 const sortOrder = ref('newest');
 const totalAmount = sponsors.reduce((sum, sponsor) => sum + sponsor.amount, 0);
 const sortedSponsors = computed(() => [...sponsors].sort((a, b) =>
-  sortOrder.value === 'oldest' ? a.date.localeCompare(b.date) : b.date.localeCompare(a.date)));
+  sortOrder.value === 'oldest'
+    ? a.date.localeCompare(b.date) || a.id.localeCompare(b.id)
+    : b.date.localeCompare(a.date) || b.id.localeCompare(a.id)
+));
+
+function avatarChar(name) {
+  const cleaned = String(name || '').replaceAll('*', '').trim();
+  return (cleaned.slice(0, 1) || '友').toUpperCase();
+}
 </script>
 
 <style scoped>
-.sponsors-page { max-width: 1120px; margin: 0 auto; padding: 36px 36px 0; color: var(--text-primary); }
-.support-label { font-size: 14px; color: var(--text-secondary); margin: 0 0 12px; }
-.support-intro h1 { font-size: 32px; font-weight: 600; line-height: 1.35; margin: 0; }
-.support-description { color: var(--text-secondary); margin: 12px 0 28px; line-height: 1.7; }
-.support-totals { display: flex; gap: 48px; margin: 0; padding: 24px; border: 1px solid var(--card-stroke); background: var(--card-bg); border-radius: 8px; }
-.support-totals div { display: flex; flex-direction: column; gap: 6px; }
-.support-totals dt { font-size: 13px; color: var(--text-secondary); }
-.support-totals dd { font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 0; }
-.support-totals small { font-size: 16px; font-weight: 400; margin-right: 4px; }
-.wall-section { margin-top: 32px; }
-.wall-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 16px; }
-.wall-toolbar h2 { font-size: 20px; font-weight: 600; margin: 0; }
-.wall-sort { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--text-secondary); }
-.wall-sort select { background: var(--ctrl-fill-default); color: var(--text-primary); border: 1px solid var(--ctrl-border); border-bottom: 1px solid var(--ctrl-strong-stroke); border-radius: 4px; padding: 7px 28px 7px 12px; font: inherit; }
-.support-wall { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 12px; }
-.supporter { display: flex; flex-direction: column; min-width: 0; padding: 24px; border: 1px solid var(--card-stroke); border-radius: 8px; background: var(--card-bg); }
+.sponsors-page {
+  max-width: 1160px;
+  margin: 0 auto;
+  padding: 40px 36px 16px;
+  color: var(--text-primary);
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.support-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--accent-text-fill-color-primary, var(--accent-base));
+  margin: 0 0 12px;
+}
+
+.support-label-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent-base);
+}
+
+.support-hero-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.support-intro h1 {
+  font-size: 32px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+  margin: 0;
+}
+
+.support-description {
+  color: var(--text-secondary);
+  font-size: 14.5px;
+  margin: 10px 0 0;
+  line-height: 1.65;
+}
+
+.support-totals {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  margin: 0;
+  padding: 18px 24px;
+  border: 1px solid var(--card-stroke);
+  background: var(--card-bg);
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+}
+
+.total-item { display: flex; flex-direction: column; gap: 4px; }
+.total-item dt { font-size: 12px; color: var(--text-secondary); }
+.total-item dd {
+  font-size: 26px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+  letter-spacing: -0.01em;
+}
+.total-item dd small { font-size: 13px; font-weight: 500; color: var(--text-secondary); margin: 0 4px 0 0; }
+.total-item dd small:last-child:not(:first-child) { margin: 0 0 0 5px; font-size: 12px; }
+.total-divider { width: 1px; align-self: stretch; background: var(--stroke-divider); }
+
+.wall-section { margin-top: 34px; }
+.wall-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.wall-heading { display: flex; align-items: center; gap: 10px; }
+.wall-toolbar h2 { font-size: 18px; font-weight: 600; margin: 0; }
+.wall-count {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+  background: var(--subtle-secondary);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.wall-sort select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--ctrl-fill-default);
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M3 4.5l3 3 3-3' fill='none' stroke='%23888888' stroke-width='1.3' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  color: var(--text-primary);
+  border: 1px solid var(--ctrl-border, var(--card-stroke));
+  border-radius: 6px;
+  padding: 6px 32px 6px 12px;
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.wall-sort select:hover { border-color: var(--accent-base); }
+
+.support-wall {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 264px), 1fr));
+  gap: 14px;
+}
+
+.supporter {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  padding: 20px 22px;
+  border: 1px solid var(--card-stroke);
+  border-radius: 10px;
+  background: var(--card-bg);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.supporter:hover {
+  border-color: color-mix(in srgb, var(--accent-base) 45%, var(--card-stroke));
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+}
+
 .supporter-top { display: flex; align-items: center; justify-content: space-between; }
-.supporter-mark { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--subtle-secondary); color: var(--accent-text-fill-color-primary); font-size: 18px; }
-.supporter-caption { color: var(--text-secondary); font-size: 12px; }
-.supporter h3 { margin: 18px 0 8px; font-size: 20px; font-weight: 600; }
-.supporter-amount { margin: 0 0 20px; font-size: 28px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.supporter-amount span { font-size: 16px; margin-right: 4px; }
-.supporter blockquote, .silent-thanks { font-size: 14px; line-height: 1.8; margin: 0 0 24px; color: var(--text-secondary); overflow-wrap: anywhere; }
-.supporter footer { margin-top: auto; padding-top: 16px; border-top: 1px solid var(--stroke-divider); display: flex; justify-content: space-between; gap: 8px; font-size: 12px; color: var(--text-secondary); }
-.wall-note { font-size: 12px; color: var(--text-secondary); line-height: 1.8; margin: 16px 0 0; }
-.support-outro { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 20px; margin-top: 32px; padding: 24px; border: 1px solid var(--card-stroke); border-radius: 8px; background: var(--card-bg); }
-.support-outro h2 { font-size: 18px; font-weight: 600; margin: 0 0 8px; }
-.support-outro p { color: var(--text-secondary); font-size: 14px; line-height: 1.7; margin: 0; }
-.support-actions { display: flex; gap: 8px; }
-.support-actions a { color: var(--accent-text-fill-color-primary); padding: 8px 12px; border-radius: 4px; text-decoration: none; font-size: 14px; }
-.support-actions a:hover { background: var(--subtle-secondary); }
-.support-actions a:focus-visible, select:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 3px; }
-@media(max-width: 600px) { .sponsors-page { padding: 24px 16px 0; } .support-intro h1 { font-size: 28px; } .support-totals { gap: 32px; padding: 20px; } .wall-toolbar { flex-wrap: wrap; } .supporter { padding: 20px; } }
+.supporter-mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--accent-base) 11%, transparent);
+  color: var(--accent-text-fill-color-primary, var(--accent-base));
+  font-size: 15px;
+  font-weight: 600;
+}
+.supporter-caption { color: var(--text-tertiary); font-size: 12px; }
+
+.supporter h3 {
+  margin: 14px 0 4px;
+  font-size: 16px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.supporter-amount {
+  margin: 0 0 12px;
+  font-size: 24px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+.supporter-amount span { font-size: 14px; font-weight: 500; color: var(--text-secondary); margin-right: 3px; }
+
+.supporter blockquote, .silent-thanks {
+  font-size: 13px;
+  line-height: 1.7;
+  margin: 0 0 16px;
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+.supporter blockquote.has-msg {
+  padding-left: 10px;
+  border-left: 2px solid color-mix(in srgb, var(--accent-base) 45%, transparent);
+}
+.silent-thanks { color: var(--text-tertiary); }
+
+.supporter footer {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid var(--stroke-divider);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.via-badge {
+  font-size: 11px;
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--subtle-secondary);
+  color: var(--text-secondary);
+}
+
+.wall-note { font-size: 12px; color: var(--text-tertiary); line-height: 1.7; margin: 16px 0 0; }
+
+.support-outro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  margin-top: 36px;
+  padding: 24px 28px;
+  border: 1px solid var(--card-stroke);
+  border-radius: 12px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent-base) 6%, var(--card-bg)), var(--card-bg) 65%);
+}
+.support-outro h2 { font-size: 19px; font-weight: 600; margin: 0 0 6px; }
+.support-outro p { color: var(--text-secondary); font-size: 13.5px; line-height: 1.65; margin: 0; }
+
+.support-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.outro-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border-radius: 6px;
+  border: 1px solid var(--ctrl-border, var(--card-stroke));
+  background: var(--ctrl-fill-default);
+  color: var(--text-primary);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.outro-btn:hover { border-color: var(--accent-base); background: var(--subtle-secondary); }
+.outro-btn-primary {
+  background: var(--accent-base);
+  border-color: transparent;
+  color: var(--accent-text, #fff);
+}
+.outro-btn-primary:hover { background: var(--accent-hover, var(--accent-base)); color: var(--accent-text, #fff); }
+.outro-icon { font-family: 'WinUIOnWebIcons'; font-size: 15px; }
+.outro-arrow { font-size: 13px; opacity: 0.8; }
+
+.wall-sort select:focus-visible, .outro-btn:focus-visible {
+  outline: 2px solid var(--accent-base);
+  outline-offset: 2px;
+}
+
+@media (max-width: 600px) {
+  .sponsors-page { padding: 24px 16px 12px; }
+  .support-intro h1 { font-size: 26px; }
+  .support-totals { width: 100%; justify-content: space-around; padding: 16px 18px; gap: 16px; }
+  .wall-toolbar { flex-wrap: wrap; }
+  .supporter { padding: 18px; }
+  .support-outro { padding: 20px; }
+}
 </style>

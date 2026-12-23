@@ -73,22 +73,12 @@
 }
 
 @keyframes EntranceNavigationTransitionInfo_NavigationTrigger_NavigatingTo {
-  0% {
+  from {
     opacity: 0;
-    transform: translateY(140px);
+    transform: translateY(6px);
   }
 
-  33.333% {
-    opacity: 0;
-    transform: translateY(140px);
-  }
-
-  33.334% {
-    opacity: 1;
-    transform: translateY(140px);
-  }
-
-  100% {
+  to {
     opacity: 1;
     transform: translateY(0);
   }
@@ -105,28 +95,24 @@
 }
 
 @keyframes EntranceNavigationTransitionInfo_NavigationTrigger_BackNavigatingTo {
-  0% {
+  from {
     opacity: 0;
+    transform: translateY(4px);
   }
 
-  33.333% {
-    opacity: 0;
-  }
-
-  100% {
+  to {
     opacity: 1;
+    transform: translateY(0);
   }
 }
 
 @keyframes EntranceNavigationTransitionInfo_NavigationTrigger_BackNavigatingAway {
   from {
     opacity: 1;
-    transform: translateY(0);
   }
 
   to {
     opacity: 0;
-    transform: translateY(140px);
   }
 }
 
@@ -526,17 +512,17 @@
 .DefaultNavigationTransitionInfo,
 .DefaultNavigationTransitionInfo.NavigationTrigger_NavigatingTo,
 .EntranceNavigationTransitionInfo {
-  animation: EntranceNavigationTransitionInfo_NavigationTrigger_NavigatingTo 0.450s cubic-bezier(0.1, 0.9, 0.2, 1) both;
+  animation: EntranceNavigationTransitionInfo_NavigationTrigger_NavigatingTo 0.19s cubic-bezier(0.1, 0.9, 0.2, 1) both;
 }
 
 .DefaultNavigationTransitionInfo.NavigationTrigger_NavigatingAway,
 .EntranceNavigationTransitionInfo.NavigationTrigger_NavigatingAway {
-  animation: EntranceNavigationTransitionInfo_NavigationTrigger_NavigatingAway 0.150s cubic-bezier(0.7, 0, 1, 0.5) both;
+  animation: EntranceNavigationTransitionInfo_NavigationTrigger_NavigatingAway 0.1s linear both;
 }
 
 .DefaultNavigationTransitionInfo.NavigationTrigger_BackNavigatingTo,
 .EntranceNavigationTransitionInfo.NavigationTrigger_BackNavigatingTo {
-  animation: EntranceNavigationTransitionInfo_NavigationTrigger_BackNavigatingTo 0.450s cubic-bezier(0.1, 0.9, 0.2, 1) both;
+  animation: EntranceNavigationTransitionInfo_NavigationTrigger_BackNavigatingTo 0.19s cubic-bezier(0.1, 0.9, 0.2, 1) both;
 }
 
 .DefaultNavigationTransitionInfo.NavigationTrigger_BackNavigatingAway,
