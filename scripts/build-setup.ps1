@@ -50,9 +50,11 @@ function Publish-Arch {
 
     if (Test-Path -LiteralPath $outDir) { Remove-Item -LiteralPath $outDir -Recurse -Force }
 
-    dotnet publish $ProjectDir -c Release -r "win-$Arch" --self-contained true -p:Platform=$Arch -p:PublishTrimmed=false -p:PublishReadyToRun=false -p:WindowsAppSDKSelfContained=true -p:WindowsPackageType=None -o $outDir 2>&1 | Select-Object -Last 3
+    $readyToRun = if ($Arch -eq 'x64') { 'true' } else { 'false' }
+    dotnet publish $ProjectDir -c Release -r "win-$Arch" --self-contained true -p:Platform=$Arch -p:PublishTrimmed=false -p:PublishReadyToRun=$readyToRun -p:TubaMainAssemblyReadyToRun=$readyToRun -p:WindowsAppSDKSelfContained=true -p:WindowsPackageType=None -o $outDir 2>&1 | Select-Object -Last 3
 
-    if (-not (Test-Path -LiteralPath (Join-Path $outDir 'TubaWinUi3.exe'))) {
+    $publishExit = $LASTEXITCODE
+    if ($publishExit -ne 0 -or -not (Test-Path -LiteralPath (Join-Path $outDir 'TubaWinUi3.exe'))) {
         Write-Host "  ERROR: Publish failed for $Arch" -ForegroundColor Red
         return $false
     }

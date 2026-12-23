@@ -268,6 +268,10 @@
   <!-- Publish Properties -->
   <PropertyGroup>
     <PublishReadyToRun>true</PublishReadyToRun>
+    <!-- x64 startup only: keep framework/runtime and all extensibility dependencies untouched.
+         PublishReadyToRun=false is the rollback; TubaMainAssemblyReadyToRun=false with R2R still enabled explicitly opts into full R2R. -->
+    <TubaMainAssemblyReadyToRun Condition="'$(TubaMainAssemblyReadyToRun)' == '' And '$(RuntimeIdentifier)' == 'win-x64'">true</TubaMainAssemblyReadyToRun>
+    <PublishReadyToRunComposite Condition="'$(TubaMainAssemblyReadyToRun)' == 'true' And '$(PublishReadyToRunComposite)' == ''">false</PublishReadyToRunComposite>
     <PublishTrimmed>false</PublishTrimmed>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
     <IncludeAllContentForSelfExtract>true</IncludeAllContentForSelfExtract>
@@ -278,6 +282,40 @@
          这里在框架引用解析前移除它。需要临时保留时 -p:StripWindowsDesktopFramework=false。 -->
     <StripWindowsDesktopFramework Condition="'$(StripWindowsDesktopFramework)' == ''">true</StripWindowsDesktopFramework>
   </PropertyGroup>
+
+  <!-- SDK 10.0.400 resolves the actual publish items before preparing its Crossgen2 list.
+       Use the documented PublishReadyToRunExclude item list, rather than hard-coding packages
+       (new plugin/support dependencies must remain ordinary IL automatically). The SDK's
+       private preparation target is intentionally guarded by the exact compile-list assertion. -->
+  <Target Name="TubaLimitReadyToRunToMainAssembly"
+          BeforeTargets="_PrepareForReadyToRunCompilation"
+          Condition="'$(PublishReadyToRun)' == 'true' And '$(TubaMainAssemblyReadyToRun)' == 'true'">
+    <Error Condition="'$(PublishReadyToRunComposite)' == 'true'"
+           Text="Main-assembly-only ReadyToRun cannot use composite compilation." />
+    <ItemGroup>
+      <_TubaR2RExcludedDll Include="@(ResolvedFileToPublish)"
+                           Condition="'%(ResolvedFileToPublish.Extension)' == '.dll' And '%(ResolvedFileToPublish.Filename)' != '$(AssemblyName)'" />
+      <PublishReadyToRunExclude Include="@(_TubaR2RExcludedDll->'%(Filename)%(Extension)')" />
+    </ItemGroup>
+  </Target>
+
+  <Target Name="TubaVerifyReadyToRunCompileScope"
+          AfterTargets="_PrepareForReadyToRunCompilation"
+          Condition="'$(PublishReadyToRun)' == 'true' And '$(TubaMainAssemblyReadyToRun)' == 'true'">
+    <PropertyGroup>
+      <_TubaR2RCompileNames>@(_ReadyToRunCompileList->'%(Filename)%(Extension)')</_TubaR2RCompileNames>
+    </PropertyGroup>
+    <Error Condition="'$(_TubaR2RCompileNames)' != '$(AssemblyName).dll'"
+           Text="Main-assembly-only ReadyToRun expected $(AssemblyName).dll but SDK selected '$(_TubaR2RCompileNames)'." />
+    <Message Importance="high" Text="Verified ReadyToRun compile scope: $(_TubaR2RCompileNames) only." />
+  </Target>
+  <!-- Fail closed if a future SDK no longer executes the guarded preparation hook. -->
+  <Target Name="TubaRequireReadyToRunScopeVerification"
+          AfterTargets="Publish"
+          Condition="'$(PublishReadyToRun)' == 'true' And '$(TubaMainAssemblyReadyToRun)' == 'true'">
+    <Error Condition="'$(_TubaR2RCompileNames)' != '$(AssemblyName).dll'"
+           Text="ReadyToRun publication did not verify the required main-assembly-only scope." />
+  </Target>
 
   <!--
     包提供的框架引用由 ResolvePackageAssets 输出到 TransitiveFrameworkReference，

@@ -75,7 +75,8 @@ jobs:
             --self-contained true `
             -p:Platform=x64 `
             -p:PublishTrimmed=false `
-            -p:PublishReadyToRun=false `
+            -p:PublishReadyToRun=true `
+            -p:TubaMainAssemblyReadyToRun=true `
             -p:WindowsAppSDKSelfContained=true `
             -p:WindowsPackageType=None `
             -o publish_x64
@@ -99,7 +100,8 @@ jobs:
             --self-contained true `
             -p:Platform=x64 `
             -p:PublishTrimmed=false `
-            -p:PublishReadyToRun=false `
+            -p:PublishReadyToRun=true `
+            -p:TubaMainAssemblyReadyToRun=true `
             -p:WindowsAppSDKSelfContained=true `
             -p:WindowsPackageType=None `
             -o publish_x64_installer

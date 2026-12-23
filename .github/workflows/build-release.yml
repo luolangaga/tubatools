@@ -162,7 +162,8 @@ jobs:
             --self-contained true `
             -p:Platform=${{ matrix.arch }} `
             -p:PublishTrimmed=false `
-            -p:PublishReadyToRun=false `
+            -p:PublishReadyToRun=${{ matrix.arch == 'x64' }} `
+            -p:TubaMainAssemblyReadyToRun=${{ matrix.arch == 'x64' }} `
             -p:WindowsAppSDKSelfContained=true `
             -p:WindowsPackageType=None `
             -o publish_${{ matrix.arch }}
@@ -186,7 +187,8 @@ jobs:
             --self-contained true `
             -p:Platform=${{ matrix.arch }} `
             -p:PublishTrimmed=false `
-            -p:PublishReadyToRun=false `
+            -p:PublishReadyToRun=${{ matrix.arch == 'x64' }} `
+            -p:TubaMainAssemblyReadyToRun=${{ matrix.arch == 'x64' }} `
             -p:WindowsAppSDKSelfContained=true `
             -p:WindowsPackageType=None `
             -o publish_${{ matrix.arch }}_installer
@@ -378,7 +380,8 @@ jobs:
             --self-contained true `
             -p:Platform=x64 `
             -p:PublishTrimmed=false `
-            -p:PublishReadyToRun=false `
+            -p:PublishReadyToRun=true `
+            -p:TubaMainAssemblyReadyToRun=true `
             -p:WindowsAppSDKSelfContained=true `
             -p:WindowsPackageType=None `
             -p:ExcludeToolsFromPublish=true `
