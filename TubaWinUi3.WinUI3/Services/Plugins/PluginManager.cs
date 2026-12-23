@@ -13,7 +13,7 @@ namespace TubaWinUi3.Services.Plugins;
 public static class PluginManager
 {
     private static readonly SemaphoreSlim Gate = new(1, 1);
-    private static readonly Dictionary<string, PluginLoadContext> Loaded = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, PluginLoadContext> Loaded = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>本次会话真正加载进进程的插件版本（按包 Id）。更新只换磁盘文件，不热换程序集，
     /// 所以它可能落后于安装记录——插件页靠这个差值显示「重启后生效」，而不是误报「打开」。</summary>
     private static readonly ConcurrentDictionary<string, string> LoadedVersions = new(StringComparer.OrdinalIgnoreCase);
@@ -26,7 +26,7 @@ public static class PluginManager
     /// </summary>
     private static readonly ConcurrentDictionary<string, OpenRegistration> Opens = new(StringComparer.OrdinalIgnoreCase);
     private static readonly HashSet<string> Started = new(StringComparer.OrdinalIgnoreCase);
-    private static readonly Dictionary<string, string> Errors = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, string> Errors = new(StringComparer.OrdinalIgnoreCase);
     private static readonly object VisibilityGate = new();
     private static readonly HashSet<string> HiddenPackages = new(StringComparer.OrdinalIgnoreCase);
     public static string Root => Path.Combine(ConfigManager.GetDataDir(), "Plugins");
@@ -190,6 +190,7 @@ public static class PluginManager
 
     public static void LoadInstalled()
     {
+        Gate.Wait();
         try
         {
             var installed = GetInstalled();
@@ -204,9 +205,10 @@ public static class PluginManager
             ClearDisabledFailureRecords(installed);
             foreach (var plugin in installed.Where(p => p.Enabled))
                 try { Load(plugin); }
-                catch (Exception ex) { HandleLoadFailure(plugin, ex); }
+                catch (Exception ex) { HandleLoadFailure(plugin, ex, gateHeld: true); }
         }
         catch (Exception ex) { Errors["storage"] = ex.Message; }
+        finally { Gate.Release(); }
     }
 
     /// <summary>
@@ -313,9 +315,12 @@ public static class PluginManager
             if (Loaded.TryGetValue(plugin.Id, out var previous)) Retired.Add(previous);
             Loaded[plugin.Id] = context;
             LoadedVersions[plugin.Id] = plugin.Version;
-            if (entry is IPluginStartup startup) Startups[plugin.Id] = new(startup, manifest, root, plugin.Version);
-            else Startups.Remove(plugin.Id);
-            Errors.Remove(plugin.Id);
+            lock (Startups)
+            {
+                if (entry is IPluginStartup startup) Startups[plugin.Id] = new(startup, manifest, root, plugin.Version);
+                else Startups.Remove(plugin.Id);
+            }
+            Errors.TryRemove(plugin.Id, out _);
             PluginFailureStore.Clear(plugin.Id);
             // 插件可能由后台启动加载：启动钩子必须等主窗口内容完成首次加载，
             // 否则主题类插件操作 NavigationView 会因没有视觉父级而抛异常。
@@ -353,20 +358,45 @@ public static class PluginManager
             window.DispatcherQueue.TryEnqueue(StartPlugins);
             return;
         }
-        bool loaded = window.Content is Microsoft.UI.Xaml.FrameworkElement { IsLoaded: true };
-        foreach (var (id, registration) in Startups.ToArray())
-            if (registration.Manifest.CanStart(loaded, App.IsHiddenStartup) && IsPackageVisible(id))
-                StartPlugin(id);
+        foreach (var step in GetStartupSteps()) step();
+    }
+
+    internal static IEnumerable<Action> GetStartupSteps()
+    {
+        // Gate serializes registration and package changes. Take the snapshot after
+        // discovery, then recheck identity and visibility at dispatch time.
+        KeyValuePair<string, StartupRegistration>[] snapshot;
+        lock (Startups) snapshot = Startups.ToArray();
+        foreach (var (id, registration) in snapshot)
+        {
+            yield return () =>
+            {
+                if (App.IsExiting || PluginSafeMode.IsActive || App.MainWindow is not { } window ||
+                    !IsCurrent(id, registration) ||
+                    !IsPackageVisible(id)) return;
+                bool loaded = window.Content is Microsoft.UI.Xaml.FrameworkElement { IsLoaded: true };
+                if (registration.Manifest.CanStart(loaded, App.IsHiddenStartup)) StartPlugin(id);
+            };
+        }
+    }
+
+    private static bool IsCurrent(string id, StartupRegistration registration)
+    {
+        lock (Startups) return Startups.TryGetValue(id, out var current) && ReferenceEquals(current, registration);
     }
 
     private static void StartPlugin(string id)
     {
         if (PluginSafeMode.IsActive) return;
-        if (!Startups.TryGetValue(id, out var registration) || Started.Contains(id)) return;
+        StartupRegistration? registration;
+        lock (Startups)
+            if (!Startups.TryGetValue(id, out registration) || Started.Contains(id)) return;
         if (App.MainWindow is not { } window) return;
         void Run()
         {
-            if (!Started.Add(id)) return;
+            if (App.IsExiting || !IsPackageVisible(id)) return;
+            lock (Startups)
+                if (!IsCurrent(id, registration) || !Started.Add(id)) return;
             try
             {
                 var services = new PluginHostServices(id, "", registration.PackageRoot, window.DispatcherQueue, () => null, _ => { },
@@ -377,7 +407,7 @@ public static class PluginManager
             }
             catch (Exception ex)
             {
-                Started.Remove(id);
+                lock (Startups) Started.Remove(id);
                 ReportStartupFailure(id, registration.Version, ex);
             }
         }
@@ -400,7 +430,9 @@ public static class PluginManager
 
     private static void StopPlugin(string id)
     {
-        if (!Startups.TryGetValue(id, out var registration) || !Started.Remove(id)) return;
+        StartupRegistration? registration;
+        lock (Startups)
+            if (!Startups.TryGetValue(id, out registration) || !Started.Remove(id)) return;
         void Run()
         {
             try
@@ -619,7 +651,7 @@ public static class PluginManager
                 // 用户手动启用即视为「再给它一次机会」：清掉累计失败次数，否则下一次
                 // 单独一次偶发失败就会立刻又触发自动停用。
                 PluginFailureStore.Clear(record.Id);
-                Errors.Remove(record.Id);
+                Errors.TryRemove(record.Id, out _);
                 if (!IsLoaded(record.Id))
                 {
                     try { Load(record); }

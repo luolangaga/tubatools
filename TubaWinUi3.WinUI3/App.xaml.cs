@@ -501,6 +501,7 @@ public partial class App : Application
             // 任务管理器接管同理：只呈现「详细信息」独立窗口，工具箱主窗留在托盘。
             _window.StartHidden();
             Services.StartupTiming.Mark("started hidden (window never shown)");
+            Services.StartupTiming.Flush();
         }
         else
         {
@@ -552,82 +553,93 @@ public partial class App : Application
             });
             timeout.Tick += (_, _) => Finish(true);
             timeout.Start();
-        }
-
-        // 上次异常退出 → 在加载任何插件之前询问是否以安全模式启动。
-        // 这一步必须在 UI 线程上等弹窗结果，所以加载被拆成「窗口可用后才开始」。
-        var pluginLoad = StartPluginLoadingAsync();
-        // 插件启动钩子必须等主窗口完成首次加载：NavigationView 等控件在 Activate 前
-        // 还没有视觉父级，主题类插件移动/重排控件会抛异常（表现为启动不生效、停用再启用才生效）。
-        if (_window.Content is FrameworkElement pluginRoot)
-        {
-            if (pluginRoot.IsLoaded) Services.Plugins.PluginManager.StartPlugins();
-            else
+            // Measure the first actual routed input, including handled child events.
+            // This includes user think time and is not a latency benchmark.
+            Microsoft.UI.Xaml.Input.PointerEventHandler pointer = null!;
+            Microsoft.UI.Xaml.Input.KeyEventHandler key = null!;
+            pointer = OnInput;
+            key = OnInput;
+            timingRoot.AddHandler(UIElement.PointerPressedEvent, pointer, true);
+            timingRoot.AddHandler(UIElement.KeyDownEvent, key, true);
+            void OnInput(object sender, RoutedEventArgs args)
             {
-                void OnPluginRootLoaded(object sender, RoutedEventArgs e)
-                {
-                    pluginRoot.Loaded -= OnPluginRootLoaded;
-                    Services.Plugins.PluginManager.StartPlugins();
-                }
-                pluginRoot.Loaded += OnPluginRootLoaded;
+                timingRoot.RemoveHandler(UIElement.PointerPressedEvent, pointer);
+                timingRoot.RemoveHandler(UIElement.KeyDownEvent, key);
+                StartupTiming.Mark("first routed pointer press or key down");
             }
         }
-        else Services.Plugins.PluginManager.StartPlugins();
+
         ToolItem.SetUIDispatcher(_window.DispatcherQueue);
-        // 首次连接授权：配对成功但是本机未批准过的设备时，弹窗请用户确认。
         PhoneLinkService.PairApprovalHandler = RequestPairApprovalAsync;
-
-        // 首帧后再挂接非必需服务：Activate() 只是把首次渲染排进 dispatcher 队列，紧随其后的同步
-        // 调用原本会抢在首帧绘制之前执行。AI 控制/浏览器宿主、手机通知与激活监听、单实例转发监听、
-        // 托盘图标、游戏自动监控、环境变量监听都不影响首帧，降到低优先级队列让窗口先画出来。
-        // 单实例/手机监听启动时会先消费积压文件，延后一帧不会丢激活请求。
-        var startupWindow = _window;
-        startupWindow.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
-        {
-            if (IsExiting) return;
-            Services.AgentCli.AgentQueryBroker.StartForMainInstance();
-            Services.AiAgent.ComputerControlService.Attach(startupWindow);
-            Services.AiAgent.AiBrowserHostService.Start(startupWindow);
-
-            // 「关闭时最小化到系统托盘」已开启的用户，启动即注册托盘图标（不等第一次关闭窗口）
-            CloseToTrayService.EnsureTrayIconForEnabledSetting();
-
-            // 连接手机：订阅消息/任务事件弹原生通知、注册 Toast 点击回跳、监听激活请求。
-            PhoneLinkNotifier.Initialize();
-            PhoneLinkActivation.StartWatcher(req => startupWindow.DispatcherQueue.TryEnqueue(() => OpenPhoneLinkActivation(req)));
-            // 单实例激活转发：监听重复启动进程写入的意图文件，唤醒窗口并按意图导航。
-            SingleInstanceService.StartWatcher(req => startupWindow.DispatcherQueue.TryEnqueue(() => ActivateExisting(req)));
-            if (PhoneLinkActivation.HasPending)
-                startupWindow.DispatcherQueue.TryEnqueue(() => OpenPhoneLinkActivation(null));
-            // 游戏自动监控已内置到主程序：只要开关开启，主程序启动后就常驻轮询信号文件。
-            if (Services.ActiveIntercept.GameMonitorAutoService.IsEnabled)
-                Services.GameOverlayAutoService.Instance.Start();
-
-            // 环境变量页要靠窗口子类化才能收到外部程序的 WM_SETTINGCHANGE；
-            // 装不上只是少个提示，绝不能因此让启动失败。
-            try
-            {
-                Services.EnvVars.EnvironmentChangeWatcher.EnsureInstalled(
-                    WinRT.Interop.WindowNative.GetWindowHandle(startupWindow));
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"[EnvVars] 环境变量变更监听安装失败: {ex.Message}");
-            }
-        });
-
-        // 首次启动按命令行意图导航（与重复启动转发共用同一分派逻辑）。
-        // 插件工具要等后台插件加载完成才注册；其余意图立即导航，不等插件。
         var intentNeedsPlugins = intent.Kind == LaunchIntentKind.OpenBuiltin &&
             intent.Arg?.StartsWith("plugin:", StringComparison.OrdinalIgnoreCase) == true;
+
+        // Preserve the initial theme before the first frame.
+        _window.DispatcherQueue.TryEnqueue(() => ThemeService.ApplySavedTheme());
+        ScheduleStartup(_window, intentNeedsPlugins ? intent : null);
         if (!intentNeedsPlugins)
             ApplyLaunchIntent(intent);
-
-        // 加载完成后刷新导航；插件工具的启动意图在此时补做。
-        _ = CompletePluginLoadingAsync(pluginLoad, intentNeedsPlugins ? intent : null);
-
-        _ = RunStartupSequenceAsync();
     }
+
+    private void ScheduleStartup(MainWindow window, LaunchIntent? deferredIntent)
+    {
+        void Begin()
+        {
+            if (IsExiting) return;
+            StartupTiming.Mark("deferred startup begins");
+            _ = CompletePluginLoadingAsync(StartPluginLoadingAsync(), deferredIntent);
+            QueueStartupSteps(window,
+                () => SingleInstanceService.StartWatcher(req => window.DispatcherQueue.TryEnqueue(() => ActivateExisting(req))),
+                () => CloseToTrayService.EnsureTrayIconForEnabledSetting(),
+                () => Services.AgentCli.AgentQueryBroker.StartForMainInstance(),
+                () => Services.AiAgent.ComputerControlService.Attach(window),
+                () => Services.AiAgent.AiBrowserHostService.Start(window),
+                () => PhoneLinkNotifier.Initialize(),
+                () =>
+                {
+                    PhoneLinkActivation.StartWatcher(req => window.DispatcherQueue.TryEnqueue(() => OpenPhoneLinkActivation(req)));
+                    if (PhoneLinkActivation.HasPending)
+                        window.DispatcherQueue.TryEnqueue(() => OpenPhoneLinkActivation(null));
+                },
+                () => { if (Services.ActiveIntercept.GameMonitorAutoService.IsEnabled) Services.GameOverlayAutoService.Instance.Start(); },
+                () => Services.EnvVars.EnvironmentChangeWatcher.EnsureInstalled(WinRT.Interop.WindowNative.GetWindowHandle(window)),
+                () => { StartupTiming.Mark("service registration pass finished"); _ = RunStartupSequenceAsync(); });
+        }
+
+        // Hidden launches may never render. A minimized window may also stop receiving frames.
+        if (IsHiddenStartup || IsTaskManagerLaunch || window.Content is not FrameworkElement root)
+        {
+            QueueStartupSteps(window, Begin);
+            return;
+        }
+
+        var fallback = window.DispatcherQueue.CreateTimer();
+        fallback.Interval = TimeSpan.FromSeconds(2);
+        fallback.IsRepeating = false;
+        bool released = false;
+        void Release()
+        {
+            if (released) return;
+            released = true;
+            fallback.Stop();
+            fallback.Tick -= OnTimeout;
+            Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= OnRendering;
+            QueueStartupSteps(window, Begin);
+        }
+        void OnRendering(object? sender, object args)
+        {
+            if (root.IsLoaded) Release();
+        }
+        void OnTimeout(Microsoft.UI.Dispatching.DispatcherQueueTimer timer, object args) => Release();
+        fallback.Tick += OnTimeout;
+        Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += OnRendering;
+        fallback.Start();
+    }
+
+    // Post only the next step so normal input can run between independent services.
+    private static void QueueStartupSteps(MainWindow window, params Action[] steps) =>
+        StartupSteps.Schedule(steps, () => IsExiting, next =>
+            window.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => next()));
 
     /// <summary>
     /// 插件加载入口：先等主窗口内容 Loaded（弹窗需要 XamlRoot），再在异常退出时询问是否
@@ -637,12 +649,15 @@ public partial class App : Application
     private async Task StartPluginLoadingAsync()
     {
         var root = await WaitForContentXamlRootAsync();
+        if (IsExiting) return;
         var safeMode = false;
         try { safeMode = await Services.Plugins.PluginSafeMode.AskOnUncleanExitAsync(root?.XamlRoot); }
         catch { }
+        if (IsExiting) return;
         if (safeMode) _window?.DispatcherQueue.TryEnqueue(() => _window?.RefreshToolCategories());
         try { await Services.Plugins.PluginManager.LoadInstalledAsync(); }
         catch { }
+        StartupTiming.Mark("plugin discovery pass finished");
     }
 
     /// <summary>
@@ -653,25 +668,27 @@ public partial class App : Application
     {
         try { await pluginLoad; } catch { }
         var window = _window;
-        if (window is null) return;
+        if (window is null || IsExiting) return;
 
-        window.DispatcherQueue.TryEnqueue(() =>
+        var steps = new List<Action> { () => window.RefreshToolCategories() };
+        // Hidden launches need a second pass when the window is first shown.
+        if (window.Content is FrameworkElement root && !root.IsLoaded)
         {
-            if (IsExiting) return;
-            try { window.RefreshToolCategories(); } catch { }
-            try
+            void OnLoaded(object sender, RoutedEventArgs args)
             {
-                if (IsHiddenStartup || window.Content is FrameworkElement { IsLoaded: true })
-                    Services.Plugins.PluginManager.StartPlugins();
+                root.Loaded -= OnLoaded;
+                QueueStartupSteps(window, Services.Plugins.PluginManager.GetStartupSteps().ToArray());
             }
-            catch { }
-            ComputerPage.RestorePendingWidgets();
-            if (deferredIntent is not null)
-            {
-                try { ApplyLaunchIntent(deferredIntent); }
-                catch { }
-            }
+            root.Loaded += OnLoaded;
+        }
+        steps.AddRange(Services.Plugins.PluginManager.GetStartupSteps());
+        steps.Add(() => ComputerPage.RestorePendingWidgets());
+        steps.Add(() =>
+        {
+            StartupTiming.Mark("plugin hooks dispatched and pending widget restore requested");
+            if (deferredIntent is not null) ApplyLaunchIntent(deferredIntent);
         });
+        QueueStartupSteps(window, steps.ToArray());
     }
 
     /// <summary>
@@ -1031,15 +1048,6 @@ public partial class App : Application
             try { SteamAccelerationService.RecoverOnStartup(); }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[Steam] 加速恢复失败：" + ex.Message); }
         });
-
-        if (MainWindow?.DispatcherQueue is not null)
-        {
-            MainWindow.DispatcherQueue.TryEnqueue(() =>
-            {
-                ThemeService.ApplySavedTheme();
-            });
-        }
-
         // 保留硬件预热，与硬件页共用缓存和盘点锁。低配模式跳过后台维护。
         if (!FastModeService.IsFastModeEnabled())
         {
@@ -1560,5 +1568,21 @@ public partial class App : Application
             }
         });
         if (!enqueued) _errorWindowQueued = false;
+    }
+}
+
+internal static class StartupSteps
+{
+    internal static void Schedule(Action[] steps, Func<bool> exiting, Action<Action> post)
+    {
+        var index = 0;
+        void Next()
+        {
+            if (exiting()) return;
+            try { steps[index](); }
+            catch (Exception ex) { Debug.WriteLine($"[Startup] Step {index} failed: {ex}"); }
+            if (++index < steps.Length) post(Next);
+        }
+        if (steps.Length > 0) post(Next);
     }
 }

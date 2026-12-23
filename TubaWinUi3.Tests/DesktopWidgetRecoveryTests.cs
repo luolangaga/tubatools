@@ -11,12 +11,47 @@ public class DesktopWidgetRecoveryTests
     {
         var app = File.ReadAllText(Path.Combine(TestPaths.AppRoot, "App.xaml.cs"));
         int start = app.IndexOf("private async Task CompletePluginLoadingAsync(", StringComparison.Ordinal);
-        int end = app.IndexOf("if (deferredIntent is not null)", start, StringComparison.Ordinal);
+        int end = app.IndexOf("private void ApplyLaunchIntent(", start, StringComparison.Ordinal);
         var completion = app[start..end];
         int loaded = completion.IndexOf("await pluginLoad", StringComparison.Ordinal);
-        int dispatch = completion.IndexOf("window.DispatcherQueue.TryEnqueue", StringComparison.Ordinal);
-        int retry = completion.IndexOf("ComputerPage.RestorePendingWidgets();", StringComparison.Ordinal);
-        Assert.True(loaded >= 0 && loaded < dispatch && dispatch < retry);
+        int hooks = completion.IndexOf("steps.AddRange(Services.Plugins.PluginManager.GetStartupSteps())", StringComparison.Ordinal);
+        int retry = completion.IndexOf("steps.Add(() => ComputerPage.RestorePendingWidgets())", StringComparison.Ordinal);
+        int navigation = completion.IndexOf("if (deferredIntent is not null) ApplyLaunchIntent(deferredIntent)", StringComparison.Ordinal);
+        int dispatch = completion.IndexOf("QueueStartupSteps(window, steps.ToArray())", StringComparison.Ordinal);
+        Assert.True(loaded >= 0 && loaded < hooks && hooks < retry && retry < navigation && navigation < dispatch);
+
+        int queue = app.IndexOf("private static void QueueStartupSteps(", StringComparison.Ordinal);
+        var scheduler = app[queue..app.IndexOf("private async Task StartPluginLoadingAsync(", queue, StringComparison.Ordinal)];
+        Assert.Contains("StartupSteps.Schedule(steps, () => IsExiting", scheduler);
+        Assert.Contains("window.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => next())", scheduler);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StartupStepsYieldBetweenCallbacksAndRespectExit(bool exitBeforeNavigation)
+    {
+        var pending = new Queue<Action>();
+        var calls = new List<string>();
+        bool exiting = false;
+        StartupSteps.Schedule([
+            () => throw new InvalidOperationException("plugin startup failed"),
+            () => calls.Add("restore"),
+            () => calls.Add("navigate")
+        ], () => exiting, pending.Enqueue);
+
+        Assert.Empty(calls);
+        Assert.Single(pending);
+        pending.Dequeue()();
+        Assert.Empty(calls);
+        Assert.Single(pending);
+        pending.Dequeue()();
+        Assert.Equal(new[] { "restore" }, calls);
+        Assert.Single(pending);
+        exiting = exitBeforeNavigation;
+        pending.Dequeue()();
+        Assert.Empty(pending);
+        Assert.Equal(exitBeforeNavigation ? new[] { "restore" } : new[] { "restore", "navigate" }, calls);
     }
 
     [Fact]

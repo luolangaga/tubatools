@@ -28,7 +28,12 @@ internal static class StartupTiming
     {
         if (!Enabled) return;
         var ms = (long)(DateTime.UtcNow - Zero).TotalMilliseconds;
-        lock (Gate) Lines.Add($"{ms,7} ms  {label}");
+        var line = $"{ms,7} ms  {label}";
+        lock (Gate)
+        {
+            if (!_flushed) Lines.Add(line);
+            else Append($"pid={Environment.ProcessId} {line}{Environment.NewLine}");
+        }
     }
 
     /// <summary>首帧里程碑后调用，把本次启动的各段落盘（每次启动只写一次）。</summary>
@@ -42,8 +47,16 @@ internal static class StartupTiming
             _flushed = true;
             var header = $"==== {DateTime.Now:yyyy-MM-dd HH:mm:ss}  pid={Environment.ProcessId} ====";
             payload = header + Environment.NewLine + string.Join(Environment.NewLine, Lines) + Environment.NewLine + Environment.NewLine;
+            Lines.Clear();
+            Append(payload);
         }
-        _ = Task.Run(() =>
+    }
+
+    // Keep late milestones in order without blocking the dispatcher on file I/O.
+    private static Task? _writer;
+    private static void Append(string payload)
+    {
+        _writer = (_writer ?? Task.CompletedTask).ContinueWith(_ =>
         {
             try
             {
@@ -52,6 +65,6 @@ internal static class StartupTiming
                 File.AppendAllText(Path.Combine(dir, "startup-timing.log"), payload);
             }
             catch { /* Diagnostics must not delay or fail startup. */ }
-        });
+        }, TaskScheduler.Default);
     }
 }
