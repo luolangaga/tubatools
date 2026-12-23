@@ -143,6 +143,7 @@ public sealed partial class ComputerPage
         EditZoom.Content = Caption(resource ? "OpenTaskManager" : Kind(id) == "Folder" ? "Add" : "Edit");
         ToolTipService.SetToolTip(DetailsScroll, resource ? EditZoom.Content : null);
         if (_pin != null) ZoomSurface.Background = null;
+        Zoom.RequestedTheme = card.RequestedTheme;
         ZoomTint.Background = card.Background;
         ZoomSurface.BorderBrush = card.BorderBrush;
         ZoomSurface.BorderThickness = card.BorderThickness;

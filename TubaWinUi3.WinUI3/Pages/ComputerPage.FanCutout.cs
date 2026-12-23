@@ -17,20 +17,34 @@ public sealed partial class ComputerPage
         private int _count=-1,_width=-1,_height=-1;
         private long _start;
         private int _ms;
-        private bool _easeIn,_settled;
+        private bool _easeIn;
         private Storyboard? _clock;
         private Windows.Graphics.RectInt32 _frame;
         internal void Card(FrameworkElement e,FacePose from,FacePose to)
         {if(from.Alpha>.001 || to.Alpha>.001)_cards.Add((e.Width,e.Height,from,to));}
-        internal void Begin(Storyboard? clock,int ms,bool easeIn=false)
+        internal void Begin(Storyboard? clock,int ms,bool easeIn=false,bool paging=false)
         {
             owner.StopFanCutout();
             if(owner._pin==null || _detailHost==null || _openDesktopWidget!=owner)return;
             _clock=clock;_ms=ms;_easeIn=easeIn;_start=System.Diagnostics.Stopwatch.GetTimestamp();
             _frame=DesktopWidgetHost.ClientFrame(DetailHandle);
             owner._fanCutout=this;
+            // Keep the HWND stable while XAML moves the faces. Restore the
+            // exact hit regions and gaps when the storyboard settles.
+            if (paging && ms > 0)
+            {
+                var bounds = owner._largeBounds;
+                StackFaceRegion.Apply(DetailHandle, _frame.X, _frame.Y, bounds.Width, bounds.Height,
+                    [new StackFacePixels(0, 0, bounds.Width, bounds.Height, 0, 0)]);
+                return;
+            }
             Paint(ms<=0?1:0);
             if(ms>0)CompositionTarget.Rendering+=OnFrame;
+        }
+        internal void Settle()
+        {
+            Stop();
+            if (owner._fanCutout == this && _detailHost != null && _openDesktopWidget == owner) Paint(1);
         }
         internal void Stop()=>CompositionTarget.Rendering-=OnFrame;
         private void OnFrame(object? sender,object args)
@@ -60,10 +74,9 @@ public sealed partial class ComputerPage
                 now[n++]=StackFacePixels.At((sw/2+a.X+(b.X-a.X)*q)*dpi,(sh/2+a.Y+(b.Y-a.Y)*q)*dpi,
                     width*s,height*s,DesktopWidgetHost.CornerRadiusDip*s,a.Angle+(b.Angle-a.Angle)*q);
             }
-            bool settled=t>=1;
-            if(_width==w && _height==h && n==_count && settled==_settled && now[..n].SequenceEqual(_last.AsSpan(0,n)))return;
-            if(!StackFaceRegion.Apply(DetailHandle,_frame.X,_frame.Y,w,h,now[..n],repaint:settled))return;
-            now[..n].CopyTo(_last);_count=n;_width=w;_height=h;_settled=settled;
+            if(_width==w && _height==h && n==_count && now[..n].SequenceEqual(_last.AsSpan(0,n)))return;
+            if(!StackFaceRegion.Apply(DetailHandle,_frame.X,_frame.Y,w,h,now[..n]))return;
+            now[..n].CopyTo(_last);_count=n;_width=w;_height=h;
         }
     }
     private FanCutout? _fanCutout;

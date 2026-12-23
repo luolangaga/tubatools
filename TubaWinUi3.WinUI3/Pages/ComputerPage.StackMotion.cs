@@ -18,6 +18,7 @@ public sealed partial class ComputerPage
         internal Border Badge = null!;
         internal long Next;
         internal Storyboard? Slide;
+        internal readonly StackGestureGate Wheel = new();
         internal readonly RectangleGeometry Viewport = new();
     }
 
@@ -114,8 +115,7 @@ public sealed partial class ComputerPage
     private static extern bool GetCurrentInputMessageSource(out InputOrigin input);
     private void BindStackNavigation(Grid panel, string root,StackFrame? stableFrame=null)
     {
-        long horizontalUntil=0;
-        var wheel=new StackGestureGate();
+        var wheel=(stableFrame ?? _stackFrames[root]).Wheel;
         bool dragFired=false;
         uint? pointer = null;
         int axis = 0;
@@ -131,8 +131,8 @@ public sealed partial class ComputerPage
         {
             if(!Eligible())return false;
             if(!left){pointer=null;axis=0;}
-            if(horizontal){horizontalUntil=Environment.TickCount64+280;return false;}
-            if (_tear!=null || (axis<0&&pointer!=null) || Environment.TickCount64<horizontalUntil)return true;
+            if(horizontal){wheel.Horizontal(delta,Environment.TickCount64);return false;}
+            if (_tear!=null || (axis<0&&pointer!=null))return true;
             if(delta==0 || _moving || _desktopDragging)return false;
             int step=wheel.Wheel(delta,Environment.TickCount64,precise,mouse);
             if(step!=0)QueueStackStep(panel,stableFrame?.Root??root,step);
@@ -167,7 +167,7 @@ public sealed partial class ComputerPage
                 var vr=wheelRoot.TransformToVisual(Scroller).TransformPoint(rootPoint);
                 if(vr.X<0 || vr.Y<0 || vr.X>=Scroller.ActualWidth || vr.Y>=Scroller.ActualHeight)return false;
             }
-            return VisualTreeHelper.GetOpenPopupsForXamlRoot(panel.XamlRoot).Count==0;
+            return !VisualTreeHelper.GetOpenPopupsForXamlRoot(panel.XamlRoot).Any(p => p.Child is not ToolTip);
         }
         void AtIsland(Microsoft.UI.Input.InputPointerSource sender,Microsoft.UI.Input.PointerEventArgs e)
         {
@@ -292,7 +292,14 @@ public sealed partial class ComputerPage
             var pending=_stepPending;_stepPending=null;
             if(pending is not { } q || !q.Panel.IsLoaded || !IsLoaded || _closing || _tear!=null ||
                 _tearCommitting || _closingDetail || (_fan!=null && q.Panel!=_fanSurface))return;
-            StepStack(q.Root,q.Delta);
+            if (q.Panel == _fanSurface && _fanMotion != null)
+            {
+                // Finish the current layout before moving the wrapped neighbour
+                // to the other edge. Keep at most one follow-up direction.
+                _fanPendingStep = Math.Sign(q.Delta);
+                return;
+            }
+            StepStack(q.Root,q.Panel == _fanSurface ? Math.Sign(q.Delta) : q.Delta);
         });
     }
     private DispatcherTimer? _stackSaveTimer;
@@ -403,10 +410,10 @@ public sealed partial class ComputerPage
         double travel = Math.Max(72, frame.Frame.ActualHeight * .72) * Math.Sign(step);
         // Vertical version of MoreCard's image transfer: ease out on arrival, in on departure.
         SlideCard(story,old,oldPose.Y,-travel*.92,oldPose.Scale,.82,oldPose.Angle,
-            5.5*Math.Sign(step),oldPose.Alpha,0,320,true);
+            5.5*Math.Sign(step),oldPose.Alpha,0,220,true);
         var arrive=incomingPose is { } p && Math.Sign(p.Y)==Math.Sign(travel) ? p
             : new FacePose(0,travel,.84,-6*Math.Sign(step),0);
-        SlideCard(story,incoming,arrive.Y,0,arrive.Scale,1,arrive.Angle,0,arrive.Alpha,1,320,false);
+        SlideCard(story,incoming,arrive.Y,0,arrive.Scale,1,arrive.Angle,0,arrive.Alpha,1,220,false);
         story.Completed += (_, _) => { if (frame.Slide == story) Finish(); };
         story.Begin();
     }

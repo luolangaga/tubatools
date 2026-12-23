@@ -4,43 +4,58 @@ namespace TubaWinUi3.Services;
 // precise-source packets and synthetic 120-unit packets within the same gesture.
 internal sealed class StackGestureGate
 {
-    private long _last=-2000, _lastFire=-2000;
-    private int _sum,_direction,_amount,_tailStart,_mouseRemainder;
-    private bool _precise,_latched,_tailProbe;
+    private long _last=-2000, _lastFire=-2000, _lastHorizontal=-2000;
+    private int _sum, _direction, _horizontalAmount, _quietPackets, _reverse;
+    private bool _precise, _fired;
+
+    internal void Horizontal(int delta,long now)
+    {
+        _lastHorizontal=now;
+        _horizontalAmount=(int)Math.Min(480,Math.Abs((long)delta));
+    }
+
     internal int Wheel(int delta,long now,bool touchpad,bool knownMouse=false)
     {
         if(delta==0)return 0;
-        int sign=Math.Sign(delta),amount=(int)Math.Min(480,Math.Abs((long)delta));
+        int sign=Math.Sign(delta), amount=(int)Math.Min(480,Math.Abs((long)delta));
+        if(now-_lastHorizontal is >=0 and <=32 && amount<=_horizontalAmount)return 0;
         long gap=now-_last;
-        if(!touchpad && knownMouse)
+        _last=now;
+        bool fresh=gap<0 || gap>=140;
+        if(fresh)_precise=false;
+        // Some drivers promote touchpad events to mouse wheel packets. Once
+        // identified, keep the entire burst precise, including synthetic detents.
+        _precise |= touchpad || !knownMouse || amount%120!=0;
+        bool detent=!_precise && (fresh || gap>=42 || sign!=_direction);
+
+        // A flick and its inertia are one command. Only a pause, a reversal or
+        // a sustained quiet tail followed by renewed effort starts another.
+        bool renewed=_quietPackets>=3 && now-_lastFire>=220 && amount>=12;
+        if(!fresh && _fired && sign!=_direction)
         {
-            // A wheel notch is not a trackpad contact. No hover transition or
-            // timeout is required between consecutive mechanical detents.
-            if(gap<0 || gap>550 || Math.Sign(_mouseRemainder)!=sign)_mouseRemainder=0;
-            _mouseRemainder+=sign*amount;int steps=_mouseRemainder/120;_mouseRemainder%=120;
-            _last=now;_direction=sign;_amount=amount;
-            if(steps!=0){_lastFire=now;_latched=true;}
-            _precise=_tailProbe=false;return -steps;
+            // Do not let one opposite-sign jitter packet release the original swipe.
+            _reverse+=amount;
+            if(_reverse<120)return 0;
+            amount=_reverse;
         }
-        _mouseRemainder=0;
-        if(gap>=170 || gap<0)
+        _reverse=0;
+        if(fresh || sign!=_direction || renewed || detent)
         {
-            // Start a new swipe while staying over the very same card. A late,
-            // decreasing residual packet is only a tail candidate; fresh renewed
-            // acceleration must unlock it instead of latching the entire swipe.
-            _tailProbe=_precise && _latched && sign==_direction && gap<430 && gap>=0 &&
-                amount<=16 && amount<_amount && now-_lastFire<1250;
-            _tailStart=amount;_sum=0;_latched=_tailProbe;_precise=_tailProbe;
+            _sum=0;
+            _quietPackets=0;
+            _fired=false;
         }
-        if(_tailProbe && (sign!=_direction || amount>=_tailStart*2+2))
-        {_tailProbe=false;_latched=false;_sum=0;}
-        _last=now;_amount=amount;
-        _precise |= touchpad || amount%120!=0;
-        if(!_precise){_direction=sign;_lastFire=now;_latched=true;return -sign*Math.Max(1,amount/120);}
-        if(_latched)return 0;
-        if(sign!=_direction){_direction=sign;_sum=0;}
-        _sum+=amount;if(_sum<144)return 0;
-        _latched=true;_lastFire=now;return -sign;
+        _direction=sign;
+        if(_fired)
+        {
+            _quietPackets=amount<=4 ? Math.Min(3,_quietPackets+1) : 0;
+            return 0;
+        }
+        _sum+=amount;
+        if(_sum<120)return 0;
+        _fired=true;
+        _lastFire=now;
+        return -sign;
     }
     internal static int Drag(double dx,double dy,double threshold,ref bool fired)
     {

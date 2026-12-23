@@ -190,7 +190,7 @@ public sealed partial class ComputerPage
                 parent.Children.Remove(tile);
                 tile.RenderTransform = new CompositeTransform();
                 tile.Visibility = Visibility.Visible;
-                var face = FanLayer(owner);
+                var face = FanLayer(owner, id);
                 face.Children.Add(tile);
                 box.Child = face;
                 Canvas.SetLeft(box, (w - card.Width) / 2);

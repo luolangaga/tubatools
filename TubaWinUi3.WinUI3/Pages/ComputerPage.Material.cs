@@ -14,6 +14,7 @@ public sealed partial class ComputerPage
     private readonly record struct SurfaceKey(int Mode, string? Image, Color Accent, bool Dark);
     private static readonly Dictionary<SurfaceKey, Task<WriteableBitmap?>> Surfaces = [];
     private readonly Dictionary<string, SurfaceKey> _materials = [];
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WriteableBitmap, byte[]> GlassPixels = new();
     private ImageBrush? _desktopBackdrop;
     private RectInt32 _materialMonitor;
     private long _materialMonitorTick;
@@ -34,7 +35,24 @@ public sealed partial class ComputerPage
     }
 
     private static int MaterialMode(string id) => MaterialOverride(id) is >= 0 and var mode
-        ? mode : Math.Clamp(AppSettings.GetInt(GlobalMaterial, 2), 0, 2);
+        ? mode : DefaultMaterial;
+
+    private Brush? CardEdge(string id)
+    {
+        if (MaterialMode(id) != WidgetMaterial.ClearGlass)
+            return _pin == null ? new SolidColorBrush(Color.FromArgb(36, 128, 128, 128)) : null;
+
+        // Grazing light on the upper left and a softer reflection on the lower rim.
+        bool dark = ActualTheme == ElementTheme.Dark;
+        var rim = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(0.68, 1) };
+        void Stop(double offset, byte alpha, byte channel = 255) =>
+            rim.GradientStops.Add(new() { Offset = offset, Color = Color.FromArgb(alpha, channel, channel, channel) });
+        Stop(0, dark ? (byte)152 : (byte)235);
+        Stop(.26, dark ? (byte)64 : (byte)136);
+        Stop(.62, dark ? (byte)28 : (byte)42, dark ? (byte)255 : (byte)48);
+        Stop(1, dark ? (byte)88 : (byte)178);
+        return rim;
+    }
 
     private static async Task<WriteableBitmap?> MakeTexture(SurfaceKey key)
     {
@@ -42,6 +60,7 @@ public sealed partial class ComputerPage
         if (result is not { } image) return null;
         var bitmap = new WriteableBitmap(image.Width, image.Height);
         using (var stream = bitmap.PixelBuffer.AsStream()) stream.Write(image.Pixels);
+        if (key.Mode == WidgetMaterial.ClearGlass) GlassPixels.Add(bitmap, image.Pixels);
         bitmap.Invalidate();
         return bitmap;
     }
@@ -105,6 +124,17 @@ public sealed partial class ComputerPage
         double inv = 1 / tileScale;
         transform.Matrix = new Matrix(w * inv / width, 0, 0, h * inv / height,
             (((aw - w) / 2 - x) * inv) / width, (((ah - h) / 2 - y) * inv) / height);
+        if (GlassPixels.TryGetValue(bitmap, out var pixels))
+        {
+            var m = transform.Matrix;
+            int brightness = WidgetMaterial.GlassBrightness(pixels, bitmap.PixelWidth, bitmap.PixelHeight,
+                -m.OffsetX / m.M11, -m.OffsetY / m.M22, 1 / m.M11, 1 / m.M22);
+            // Hysteresis prevents flickering as a card moves across midtones.
+            int threshold = tile.RequestedTheme switch { ElementTheme.Dark => 138, ElementTheme.Light => 114, _ => 126 };
+            var theme = brightness < threshold ? ElementTheme.Dark : ElementTheme.Light;
+            if (tile.RequestedTheme != theme) tile.RequestedTheme = theme;
+            if (_expanded == id) Zoom.RequestedTheme = theme;
+        }
     }
 
     private void PositionDesktopBackdrop(RectInt32? desktop = null)

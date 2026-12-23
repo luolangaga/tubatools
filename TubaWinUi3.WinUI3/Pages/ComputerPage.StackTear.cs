@@ -14,14 +14,14 @@ namespace TubaWinUi3.Pages;
 
 public sealed partial class ComputerPage
 {
-    private static Grid FanLayer(ComputerPage owner)
+    private static Grid FanLayer(ComputerPage owner, string id)
     {
         // A local tint behind each real card makes glass faces readable against the
         // wallpaper. Never add an opaque rectangular background to the entire fan.
         bool dark = owner.ActualTheme == ElementTheme.Dark;
         byte channel = dark ? (byte)35 : (byte)245;
         return new Grid { CornerRadius = new(DesktopWidgetHost.CornerRadiusDip),
-            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(194, channel, channel, channel)) };
+            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(MaterialMode(id) == WidgetMaterial.ClearGlass ? (byte)0 : (byte)194, channel, channel, channel)) };
     }
 
     private sealed class Tear(WidgetStack group, string id, Border item, Border handle, uint pointerId, Point start)
@@ -60,7 +60,7 @@ public sealed partial class ComputerPage
     private Tear? _tear;
     private Grid BuildTearFace(Border item, Border tile, WidgetStack group, string id)
     {
-        var layers = FanLayer(this);
+        var layers = FanLayer(this, id);
         layers.Children.Add(tile);
         // This one 25-DIP handle is the explicit tear-out gesture. The remainder of
         // the card keeps its vertical navigation and MoreCard's horizontal swipe.

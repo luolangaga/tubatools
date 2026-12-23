@@ -5746,6 +5746,7 @@ else then stroke=#888888 visible=true
   <data name="Dashboard_Material" xml:space="preserve"><value>卡片材质</value></data>
   <data name="Dashboard_Plain" xml:space="preserve"><value>纯色</value></data>
   <data name="Dashboard_Frosted" xml:space="preserve"><value>毛玻璃</value></data>
+  <data name="Dashboard_ClearGlass" xml:space="preserve"><value>通透玻璃</value></data>
   <data name="Dashboard_Mica" xml:space="preserve"><value>Mica 风格</value></data>
   <data name="Dashboard_InheritMaterial" xml:space="preserve"><value>跟随全局</value></data>
   <data name="Settings_NoUac_Title" xml:space="preserve"><value>免 UAC 启动</value></data>

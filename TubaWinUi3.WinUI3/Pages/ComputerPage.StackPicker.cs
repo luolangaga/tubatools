@@ -11,6 +11,7 @@ public sealed partial class ComputerPage
     private WidgetStack? _fan;
     private Grid? _fanSurface;
     private Storyboard? _fanMotion;
+    private int _fanPendingStep;
     private Task<Microsoft.UI.Xaml.Media.Imaging.RenderTargetBitmap?>? _fanClosingImage;
     private double _fanScale, _fanStep, _fanOrigin, _fanX;
 
@@ -18,6 +19,7 @@ public sealed partial class ComputerPage
     // presentation changes; no expanded widget instance or extra sampler is created.
     private void OpenStack(WidgetStack group)
     {
+        if (_widgetPlaceholders.Count != 0 && RefreshStackWidgets()) BuildBoard(update: true);
         if (!_stackFrames.TryGetValue(group.Root, out var frame))
         {
             if (_openDesktopWidget == this) _openDesktopWidget = null;
@@ -76,6 +78,7 @@ public sealed partial class ComputerPage
                 surface.Children.Add(item);
             }
             UpdateWidgetActivity();
+            if (_pin != null) Shade.UpdateLayout();
             ArrangeFan(0);
             if (_pin != null)
             {
@@ -130,10 +133,13 @@ public sealed partial class ComputerPage
             return (t.TranslateY, t.ScaleX, t.Rotation, e.Opacity);
         }).ToArray();
         _fanMotion?.Stop();
-        var story = _fanMotion = new Storyboard();
+        _fanPendingStep = 0;
+        var story = new Storyboard();
+        _fanMotion = null;
         int current = Array.IndexOf(_fan.Members, _fan.Selected);
         int count = _fan.Members.Length;
         bool motion = !settleOnly && Motion;
+        int duration = direction == 0 ? 370 : 220;
         var cutout=DesktopFanCutout();
         for (int i = 0; i < count; i++)
         {
@@ -157,6 +163,10 @@ public sealed partial class ComputerPage
             if (item.Child is Grid layers && layers.Children[0] is Border tile)
                 tile.IsHitTestVisible = center && UsesMediaDragStrip(_widgets.GetValueOrDefault(Kind((string)item.Tag)));
             Canvas.SetZIndex(item, center ? 2 : Math.Abs(slot) == 1 ? 1 : 0);
+            // In a four-card stack the opposite slot can wrap to either side.
+            // Send the outgoing card past its own edge, never across the center.
+            if (motion && direction != 0 && alpha > .001 && item.Opacity == 0)
+                transform.TranslateY = Math.Sign(previous) * 2 * _fanStep;
             var end=new FacePose(_fanX,transform.TranslateY,transform.ScaleX,0,item.Opacity);
             if (!motion) {cutout?.Card(item,end,end);continue;}
             if (direction == 0)
@@ -175,19 +185,27 @@ public sealed partial class ComputerPage
             if (alpha <= .001 && item.Opacity <= .001) continue;
             cutout?.Card(item,new(_fanX,previous,scale,angle,alpha),end);
             SlideCard(story, item, previous, transform.TranslateY, scale, transform.ScaleX,
-                angle, 0, alpha, item.Opacity, direction == 0 ? 370 : 310, false);
+                angle, 0, alpha, item.Opacity, duration, false);
         }
         if (motion)
         {
+            _fanMotion = story;
             story.Completed+=(_,_) =>
             {
-                if(_fanMotion!=story || _fanSurface==null || _tear!=null)return;
+                if(_fanMotion!=story)return;
+                _fanMotion = null;
+                int pending = _fanPendingStep;
+                _fanPendingStep = 0;
+                cutout?.Settle();
+                story.Stop();
+                if(_fanSurface==null || _tear!=null || _closingDetail || _fan==null)return;
                 foreach(Border face in _fanSurface.Children)
                     if(face.Opacity<=.001)face.Visibility=Visibility.Collapsed;
+                if (pending != 0) QueueStackStep(_fanSurface, _fan.Root, pending);
             };
             story.Begin();
         }
-        cutout?.Begin(story,motion?(direction==0?370:310):0);
+        cutout?.Begin(story,motion?duration:0, paging: direction != 0);
     }
 
     private void CloseStack(bool animate,string? selectedAfterTear=null)

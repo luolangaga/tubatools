@@ -27,7 +27,7 @@ public sealed partial class ComputerPage
 
     private void ApplySpacing(Border tile, Grid panel, Border grip)
     {
-        int edge = _pin == null ? 1 : 0;
+        double edge = tile.BorderThickness.Left;
         tile.Padding = new(Gap - edge, VerticalInset - edge, Gap - edge, VerticalInset - edge);
         panel.RowSpacing = HeaderGap;
         grip.Margin = new(0, 0, 5 - Gap, 5 - VerticalInset);
@@ -87,7 +87,9 @@ public sealed partial class ComputerPage
     {
         foreach (var id in _tiles.Keys.ToArray())
         {
-            if (update && _positions.Any(t => t.Id == id)) continue;
+            if (update && _positions.Any(t => t.Id == id) &&
+                !(_widgetPlaceholders.Contains(id) && _widgets.ContainsKey(Kind(id)))) continue;
+            _widgetPlaceholders.Remove(id);
             Board.Children.Remove(_tiles[id]);
             if (_widgetViews.Remove(id, out var oldView)) ReleaseView(oldView);
             _tiles.Remove(id);
@@ -123,6 +125,7 @@ public sealed partial class ComputerPage
         if (!retainStacks) ResetStackFrames();
         if (!update) { StopBoard(); Gap = ReadSpacing(); _cardScale = ReadCardScale(); }
         else if ((_sessions.Count > 0) != _positions.Any(t => Kind(t.Id) == "Session")) StopSampling();
+        if (update && !retainStacks) RefreshStackWidgets();
         RemoveTiles(update);
         Empty.Visibility = _positions.Count == 0 && _pin == null ? Visibility.Visible : Visibility.Collapsed;
         ApplyPalette();
@@ -168,7 +171,10 @@ public sealed partial class ComputerPage
                 body = launch;
             }
             else if (_pin != null && !_available.Any(t => t.Id == Kind(id)))
+            {
+                _widgetPlaceholders.Add(id);
                 body = new TextBlock { Text = Caption("WidgetError"), TextWrapping = TextWrapping.Wrap };
+            }
             else body = Kind(id) switch
             {
                 "PowerFlow" => CreateFlow(id),

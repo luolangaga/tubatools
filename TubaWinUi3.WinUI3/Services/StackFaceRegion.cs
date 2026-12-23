@@ -43,7 +43,7 @@ internal static class StackFaceRegion
         return CreatePolygonRgn(points,n,2);
     }
 
-    internal static bool Apply(nint hwnd,int x,int y,int width,int height,ReadOnlySpan<StackFacePixels> faces,bool repaint=true)
+    internal static bool Apply(nint hwnd,int x,int y,int width,int height,ReadOnlySpan<StackFacePixels> faces)
     {
         nint all=0;
         try
@@ -63,10 +63,10 @@ internal static class StackFaceRegion
                 var viewport=CreateRectRgn(x,y,x+width,y+height);if(viewport==0)return false;
                 try{if(CombineRgn(all,all,viewport,1)==0)return false;}finally{DeleteObject(viewport);}
             }
-            // During a compositor animation the XAML content is already invalidated by
-            // its independent transforms. Forcing a synchronous GDI redraw for each
-            // region is redundant and can stall the UI. Final/handoff masks repaint.
-            if(SetWindowRgn(hwnd,all,repaint)==0)return false;
+            // Newly exposed parts of the transparent HWND need WM_ERASEBKGND
+            // immediately. The detail subclass clears them to zero alpha before
+            // the XAML island presents the next frame.
+            if(SetWindowRgn(hwnd,all,true)==0)return false;
             all=0;return true; // USER32 owns the union; only scratch HRGNs are deleted.
         }
         finally{if(all!=0)DeleteObject(all);}

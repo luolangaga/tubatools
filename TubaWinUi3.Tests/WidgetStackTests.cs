@@ -139,6 +139,86 @@ public class WidgetStackTests
     }
 
     [Fact]
+    public void SustainedTouchpadFlickAndInertiaOnlyTurnOnePage()
+    {
+        var gate = new StackGestureGate();
+        var steps = new List<int>();
+        for (int ms = 0; ms < 1500; ms += 10)
+        {
+            gate.Horizontal(2, ms);
+            int step = gate.Wheel(-8, ms, true);
+            if (step == 0) continue;
+            Assert.Equal(1, step);
+            steps.Add(ms);
+        }
+        Assert.Single(steps);
+        Assert.Equal(1, gate.Wheel(-120, 1700, true));
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void PromotedWheelBurstsDoNotSkipStackMembers(bool touchpad, bool mouse)
+    {
+        var gate = new StackGestureGate();
+        for (int swipe = 0; swipe < 6; swipe++)
+        {
+            long now = swipe * 1000;
+            Assert.Equal(1, gate.Wheel(-360, now, touchpad, mouse));
+            for (int i = 1; i < 35; i++)
+                Assert.Equal(0, gate.Wheel(-120, now + i * 16, touchpad, mouse));
+        }
+    }
+
+    [Fact]
+    public void MouseDetentsRemainIndependentAtNormalWheelSpeed()
+    {
+        var gate = new StackGestureGate();
+        for (int i = 0; i < 12; i++)
+        {
+            int direction = i < 6 ? 1 : -1;
+            Assert.Equal(-direction, gate.Wheel(direction * 120, i * 55, false, true));
+        }
+    }
+
+    [Fact]
+    public void JitterDuringFlickDoesNotReleaseTheSameSwipe()
+    {
+        var gate = new StackGestureGate();
+        Assert.Equal(1, gate.Wheel(-120, 0, true));
+        Assert.Equal(0, gate.Wheel(2, 16, true));
+        Assert.Equal(0, gate.Wheel(-120, 32, false, true));
+        for (int i = 1; i <= 10; i++)
+            Assert.Equal(i == 10 ? -1 : 0, gate.Wheel(12, 32 + i * 10, true));
+    }
+
+    [Fact]
+    public void InertiaDoesNotBlockRenewedSwipeOrImmediateReversal()
+    {
+        var gate = new StackGestureGate();
+        long now = 0;
+        Assert.Equal(1, gate.Wheel(-120, now, true));
+        foreach (int amount in new[] { 32, 18, 12, 6, 3, 2, 1, 1, 1, 1, 1, 1 })
+            Assert.Equal(0, gate.Wheel(-amount, now += 24, true));
+        Assert.Equal(0, gate.Wheel(-60, now += 16, true));
+        Assert.Equal(1, gate.Wheel(-60, now += 16, true));
+        Assert.Equal(-1, gate.Wheel(120, now + 16, true));
+    }
+
+    [Fact]
+    public void HorizontalSwipeRejectsVerticalNoiseButDoesNotLockNextSwipe()
+    {
+        var gate = new StackGestureGate();
+        for (int ms = 0; ms < 400; ms += 10)
+        {
+            gate.Horizontal(20, ms);
+            Assert.Equal(0, gate.Wheel(-6, ms, true));
+        }
+        Assert.Equal(1, gate.Wheel(-120, 440, true));
+    }
+
+    [Fact]
     public void OnePacketObservedByIslandAndRoutedFallbackIsNotCountedTwice()
     {
         var packets=new StackWheelPackets();

@@ -19,15 +19,16 @@ public sealed partial class ComputerPage
     }
 
     private const string GlobalMaterial = "Computer.Material";
+    private static int DefaultMaterial => Math.Clamp(AppSettings.GetInt(GlobalMaterial, 2), 0, WidgetMaterial.ClearGlass);
     private static int MaterialOverride(string id) =>
-        AppSettings.GetInt(GlobalMaterial + "." + id, -1) is >= 0 and <= 2 and var value ? value : -1;
+        AppSettings.GetInt(GlobalMaterial + "." + id, -1) is >= 0 and <= WidgetMaterial.ClearGlass and var value ? value : -1;
 
     private static ComboBox MaterialSelector(string? id = null)
     {
         var selector = new ComboBox { Header = Caption("Material"), HorizontalAlignment = HorizontalAlignment.Stretch };
         if (id != null) selector.Items.Add(Caption("InheritMaterial"));
-        foreach (var label in new[] { "Plain", "Frosted", "Mica" }) selector.Items.Add(Caption(label));
-        selector.SelectedIndex = id == null ? Math.Clamp(AppSettings.GetInt(GlobalMaterial, 2), 0, 2) : MaterialOverride(id) + 1;
+        foreach (var label in new[] { "Plain", "Frosted", "Mica", "ClearGlass" }) selector.Items.Add(Caption(label));
+        selector.SelectedIndex = id == null ? DefaultMaterial : MaterialOverride(id) + 1;
         return selector;
     }
 
@@ -48,11 +49,35 @@ public sealed partial class ComputerPage
             int opacity = AppSettings.GetInt("Computer.Opacity." + id, AppSettings.GetInt("Computer.Opacity", 90));
             var tint = Color.FromArgb((byte)(Math.Clamp(opacity,20,100)*255/100),
                 Tint(color.R), Tint(color.G), Tint(color.B));
-            if (MaterialMode(id) == 0 || card.Background is not ImageBrush) card.Background = new SolidColorBrush(tint);
+            int mode = MaterialMode(id);
+            bool glass = mode == WidgetMaterial.ClearGlass;
+            if (!glass) card.RequestedTheme = ElementTheme.Default;
+            card.BorderBrush = CardEdge(id);
+            double edge = _pin == null || glass ? 1 : 0;
+            double inset = card.BorderThickness.Left - edge;
+            if (inset != 0)
+            {
+                // Keep the content and resize handle stationary when changing the desktop rim.
+                var pad = card.Padding;
+                card.Padding = new(pad.Left + inset, pad.Top + inset, pad.Right + inset, pad.Bottom + inset);
+                card.BorderThickness = new(edge);
+            }
+            if (mode == 0 || card.Background is not ImageBrush || _materials.GetValueOrDefault(id).Mode != mode)
+            {
+                if (glass)
+                {
+                    tint = Color.FromArgb((byte)(tint.A * .16), 25, 30, 38);
+                    card.RequestedTheme = ElementTheme.Dark;
+                }
+                card.Background = new SolidColorBrush(tint);
+            }
             QueueMaterial(id);
             if (_expanded == id)
             {
+                Zoom.RequestedTheme = card.RequestedTheme;
                 ZoomTint.Background = card.Background;
+                ZoomSurface.BorderBrush = card.BorderBrush;
+                ZoomSurface.BorderThickness = card.BorderThickness;
                 if (_largeTrace?.Area.Fill is LinearGradientBrush large)
                 {
                     large.GradientStops[0].Color = color;

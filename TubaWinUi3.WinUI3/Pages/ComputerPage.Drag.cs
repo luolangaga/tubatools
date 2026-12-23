@@ -210,7 +210,7 @@ public sealed partial class ComputerPage
         var merge = _mergeTarget;
         double fromX=Canvas.GetLeft(card),fromY=Canvas.GetTop(card),fromW=card.Width*g.Scale,fromH=card.Height*g.Scale;
         Canvas.SetZIndex(card, 0);
-        card.BorderBrush = new SolidColorBrush(Windows.UI.Color.FromArgb(36,128,128,128));
+        card.BorderBrush = card == _tiles[g.Original.Id] ? CardEdge(g.Original.Id) : null;
         if (merge == null) card.Opacity = 1;
         if (commit && merge == null && _preview != null && !ReferenceEquals(_preview, g.Source))
         {

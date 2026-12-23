@@ -11,6 +11,21 @@ public sealed partial class ComputerPage
     private readonly Dictionary<string, PluginManager.WidgetRegistration> _widgets = [];
     private readonly Dictionary<string, IPluginWidgetView> _widgetViews = [];
     private IPluginWidgetView? _expandedView;
+    private readonly HashSet<string> _widgetPlaceholders = [];
+
+    // A desktop host can predate plugin loading by minutes. Resolve new members
+    // against the live registry before reusing any tiles from that host.
+    private bool RefreshStackWidgets()
+    {
+        if (_pin == null || !_positions.Any(t => Kind(t.Id).StartsWith("plugin:", StringComparison.Ordinal)
+            && !_widgets.ContainsKey(Kind(t.Id)))) return false;
+        foreach (var widget in PluginManager.AvailableWidgets)
+        {
+            if (!_positions.Any(t => Kind(t.Id) == widget.Id) || !_widgets.TryAdd(widget.Id, widget)) continue;
+            if (!_available.Any(t => t.Id == widget.Id)) _available.Add(new(widget.Id, 0, 4));
+        }
+        return _widgetPlaceholders.Any(id => _widgets.ContainsKey(Kind(id)));
+    }
 
     private sealed class InlineWidget(PluginWidgetContext context, object content) : IPluginWidgetView
     {
