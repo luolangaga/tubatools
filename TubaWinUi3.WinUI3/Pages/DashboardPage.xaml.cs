@@ -75,6 +75,7 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
         FestivalService.Changed -= OnFestivalChanged;
         StopFestivalTimer();
         _filterDebounce.Stop();
+        ++_filterGeneration;
         _requestVersion++; _iconCts?.Cancel();
     }
 

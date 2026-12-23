@@ -11,6 +11,8 @@ namespace TubaWinUi3.Pages;
 public sealed partial class DashboardPage
 {
     private bool _updatingToolItems;
+    private int _filterGeneration;
+    private string _lastRequestedQuery = "";
     private readonly DispatcherTimer _filterDebounce = new() { Interval = TimeSpan.FromMilliseconds(150) };
     private IReadOnlyList<ToolItem>? _baseCatalog;
     private IReadOnlyList<ToolItem>? _baseFavoriteCatalog;
@@ -38,6 +40,7 @@ public sealed partial class DashboardPage
     private void ToolSearchBox_TextChanged(object sender, TextChangedEventArgs e)
     {
         if (!_ready) return;
+        ++_filterGeneration; // Invalidate a prior incremental search immediately, even before debounce.
         _filterDebounce.Stop();
         if (ToolSearchBox.Text.Length == 0) ApplyToolFilter();
         else _filterDebounce.Start();
@@ -63,9 +66,10 @@ public sealed partial class DashboardPage
         _sortedTools = AllToolsSortService.Sort(catalog, LaunchHistoryService.GetRecords());
     }
 
-    private void ApplyToolFilter()
+    private async void ApplyToolFilter()
     {
         if (!_ready) return;
+        var generation = ++_filterGeneration;
         bool searchWasFocused = ToolSearchBox.FocusState != FocusState.Unfocused;
         int selectionStart = ToolSearchBox.SelectionStart;
         int selectionLength = ToolSearchBox.SelectionLength;
@@ -82,34 +86,25 @@ public sealed partial class DashboardPage
         // 搜索框位于 GridView.Header；Clear 发出的 Reset 会重置虚拟化面板，
         // 导致正在编辑的 Header 搜索框失焦。保留集合，按差异更新可见项。
         var visibleTools = result.ToList();
-        _updatingToolItems = true;
-        try
+        bool queryChanged = !string.Equals(_lastRequestedQuery, query, StringComparison.Ordinal);
+        _lastRequestedQuery = query;
+        bool largeSearch = !_favorites && (queryChanged || query.Length > 0) && _tools.Count + visibleTools.Count >= 64;
+        if (_tools.Count == 0 && visibleTools.Count != 0 && !searchWasFocused && query.Length == 0)
         {
-            // 初次填充只通知一次。搜索框正在编辑时保留逐项差异更新和焦点。
-            if (_tools.Count == 0 && visibleTools.Count > 0 && !searchWasFocused && query.Length == 0)
-                _tools.AddRange(visibleTools);
-            else
-                UpdateVisibleTools(visibleTools);
+            _updatingToolItems = true;
+            try { _tools.AddRange(visibleTools); }
+            finally { _updatingToolItems = false; }
         }
-        finally { _updatingToolItems = false; }
-
-        void UpdateVisibleTools(List<ToolItem> visibleTools)
+        else if (largeSearch && !searchWasFocused && queryChanged)
         {
-            // Remove filtered-out items first: narrowing a search now takes a linear pass,
-            // rather than moving every surviving row across all removed rows.
-            var wanted = visibleTools.ToHashSet();
-            for (int i = _tools.Count - 1; i >= 0; i--)
-                if (!wanted.Contains(_tools[i])) _tools.RemoveAt(i);
-            var existing = _tools.ToHashSet();
-            for (int index = 0; index < visibleTools.Count; index++)
-            {
-                var tool = visibleTools[index];
-                if (index < _tools.Count && ReferenceEquals(_tools[index], tool)) continue;
-                int oldIndex = existing.Contains(tool) ? _tools.IndexOf(tool) : -1;
-                if (oldIndex >= 0) _tools.Move(oldIndex, index);
-                else _tools.Insert(index, tool);
-            }
-            while (_tools.Count > visibleTools.Count) _tools.RemoveAt(_tools.Count - 1);
+            // Header focus is not involved; avoid hundreds of individual XAML notifications.
+            _updatingToolItems = true;
+            try { if (!_tools.SequenceEqual(visibleTools)) _tools.ReplaceAll(visibleTools); }
+            finally { _updatingToolItems = false; }
+        }
+        else
+        {
+            if (!await UpdateVisibleToolsAsync(visibleTools, largeSearch, generation)) return;
         }
         ToolsGrid.CanDragItems = ToolsGrid.CanReorderItems = ToolsGrid.AllowDrop = _favorites && query.Length == 0;
         ToolCountText.Text = _loading ? S("Loading", "正在加载…") : string.Format(S("CatalogCount", "{0} · {1} 个工具"),
@@ -120,10 +115,66 @@ public sealed partial class DashboardPage
         UpdateCardLayout();
         // WinUI 也可能在移除最后一个已实现项时重新分配 Header 焦点。
         // 仅保留刷新前正在编辑的搜索框，不抢回用户已主动移走的焦点。
-        if (searchWasFocused && ToolSearchBox.FocusState == FocusState.Unfocused)
+        if (!largeSearch && searchWasFocused && ToolSearchBox.FocusState == FocusState.Unfocused)
         {
             ToolSearchBox.Focus(FocusState.Programmatic);
             ToolSearchBox.Select(selectionStart, selectionLength);
+        }
+    }
+
+    private async Task<bool> UpdateVisibleToolsAsync(List<ToolItem> desired, bool yieldDuringChanges, int generation)
+    {
+        var wanted = desired.ToHashSet();
+        var existing = _tools.ToHashSet();
+        int tail = _tools.Count - 1, index = 0, operations = 0;
+        var budget = Stopwatch.StartNew();
+        while (true)
+        {
+            if (generation != _filterGeneration) return false;
+            var focused = ToolSearchBox.FocusState != FocusState.Unfocused;
+            int caret = ToolSearchBox.SelectionStart, selection = ToolSearchBox.SelectionLength;
+            _updatingToolItems = true;
+            bool finished = false;
+            try
+            {
+                while (true)
+                {
+                    bool mutated = false;
+                    if (tail >= 0)
+                    {
+                        int remove = tail--;
+                        if (!wanted.Contains(_tools[remove])) { existing.Remove(_tools[remove]); _tools.RemoveAt(remove); mutated = true; }
+                    }
+                    else if (index < desired.Count)
+                    {
+                        var tool = desired[index];
+                        if (index >= _tools.Count || !ReferenceEquals(_tools[index], tool))
+                        {
+                            int old = existing.Contains(tool) ? _tools.IndexOf(tool) : -1;
+                            if (old >= 0) _tools.Move(old,index);
+                            else { _tools.Insert(index,tool); existing.Add(tool); }
+                            mutated = true;
+                        }
+                        index++;
+                    }
+                    else if (_tools.Count > desired.Count) { _tools.RemoveAt(_tools.Count-1); mutated=true; }
+                    else { finished = true; break; }
+                    if (mutated && yieldDuringChanges &&
+                        (++operations >= 24 || budget.ElapsedMilliseconds >= 3)) break;
+                }
+            }
+            finally { _updatingToolItems = false; }
+            if (focused && ToolSearchBox.FocusState == FocusState.Unfocused)
+            {
+                ToolSearchBox.Focus(FocusState.Programmatic);
+                ToolSearchBox.Select(caret,selection);
+            }
+            if (finished) return true;
+            ToolCountText.Text = S("Loading", "正在加载…");
+            // Never keep the UI busy during subsequent input or card animation.
+            await Task.Delay(16);
+            operations = 0;
+            budget.Restart();
         }
     }
 
