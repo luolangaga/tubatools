@@ -587,6 +587,11 @@ public partial class App : Application
         {
             if (IsExiting) return;
             StartupTiming.Mark("deferred startup begins");
+            // First low-priority turn after rendering (or the bounded fallback):
+            // the saved desktop membership is already hydrated, so release only
+            // the native card restoration queue. Hidden mode already restored it.
+            try { ComputerPage.RestoreWidgets(); }
+            catch (Exception ex) { Debug.WriteLine($"[Startup] Desktop widget restore failed: {ex}"); }
             _ = CompletePluginLoadingAsync(StartPluginLoadingAsync(), deferredIntent);
             QueueStartupSteps(window,
                 StartupTiming.TraceAction("service single-instance watcher", () => SingleInstanceService.StartWatcher(req => window.DispatcherQueue.TryEnqueue(() => ActivateExisting(req)))),

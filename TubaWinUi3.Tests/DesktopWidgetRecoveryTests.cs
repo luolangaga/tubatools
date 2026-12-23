@@ -28,6 +28,35 @@ public class DesktopWidgetRecoveryTests
     }
 
     [Fact]
+    public void VisibleStartupHydratesMembershipButDefersNativePinsUntilStartupRelease()
+    {
+        var window = File.ReadAllText(Path.Combine(TestPaths.AppRoot, "MainWindow.xaml.cs"));
+        Assert.Contains("ComputerPage.RestoreWidgets(deferNativeRestore: !App.IsHiddenStartup && !App.IsTaskManagerLaunch)", window);
+        var hidden = window[window.IndexOf("public void StartHidden()", StringComparison.Ordinal)..
+            window.IndexOf("public void HideToTrayOnStartup()", StringComparison.Ordinal)];
+        Assert.Contains("ComputerPage.RestoreWidgets();", hidden);
+
+        var app = File.ReadAllText(Path.Combine(TestPaths.AppRoot, "App.xaml.cs"));
+        var startup = app[app.IndexOf("private void ScheduleStartup(", StringComparison.Ordinal)..
+            app.IndexOf("private static void QueueStartupSteps(", StringComparison.Ordinal)];
+        Assert.Contains("if (IsExiting) return;", startup);
+        Assert.True(startup.IndexOf("ComputerPage.RestoreWidgets();", StringComparison.Ordinal) <
+            startup.IndexOf("CompletePluginLoadingAsync(", StringComparison.Ordinal));
+        Assert.Contains("QueueStartupSteps(window, Begin);", startup);
+        Assert.Contains("if (root.IsLoaded) Release();", startup);
+        Assert.Contains("fallback.Interval = TimeSpan.FromSeconds(2)", startup);
+        Assert.Contains("void OnTimeout(Microsoft.UI.Dispatching.DispatcherQueueTimer timer, object args) => Release();", startup);
+
+        var desktop = File.ReadAllText(Path.Combine(TestPaths.AppRoot, "Pages", "ComputerPage.Desktop.cs"));
+        Assert.Contains("if (!_startupRestoreDeferred || deferNativeRestore) return;", desktop);
+        Assert.Contains("_startupRestoreDeferred = false;", desktop);
+        int hydration = desktop.IndexOf("PinnedIds.UnionWith(saved.Where", StringComparison.Ordinal);
+        int enqueue = desktop.IndexOf("if (!deferNativeRestore) RestorePendingWidgets();", StringComparison.Ordinal);
+        Assert.True(hydration >= 0 && enqueue > hydration);
+        Assert.Contains("(_startupRestoreDeferred && eagerId == null)", desktop);
+        Assert.Contains("if (_startupRestoreDeferred) { _startupRecoveryRequested = true; return; }", desktop);
+    }
+    [Fact]
     public void StartupTracePreservesInvocationAndException()
     {
         int invocations = 0;

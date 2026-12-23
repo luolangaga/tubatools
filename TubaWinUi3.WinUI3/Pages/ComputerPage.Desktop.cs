@@ -19,6 +19,7 @@ public sealed partial class ComputerPage
     private static readonly HashSet<string> PinnedIds = [];
     private static readonly DesktopWidgetRecovery Recovery = new();
     private static bool _restored, _closing;
+    private static bool _startupRestoreDeferred, _startupRecoveryRequested;
     internal static void CloseWidgets()
     {
         _closing = true;
@@ -178,10 +179,26 @@ public sealed partial class ComputerPage
         story.Begin();
     }
 
-    internal static void RestoreWidgets()
+    internal static void RestoreWidgets(bool deferNativeRestore = false)
     {
-        if (_restored) return;
+        if (_closing || App.IsExiting) return;
+        if (_restored)
+        {
+            if (!_startupRestoreDeferred || deferNativeRestore) return;
+            _startupRestoreDeferred = false;
+            RestorePendingWidgets();
+            if (_startupRecoveryRequested)
+            {
+                _startupRecoveryRequested = false;
+                ScheduleRecovery();
+            }
+            return;
+        }
+        // Hydrate synchronously even on visible startup: early Pin/Unpin must
+        // see the saved membership and must not overwrite it with an empty set.
+        // Only creating the deferred native card windows waits for app readiness.
         _restored = true;
+        _startupRestoreDeferred = deferNativeRestore;
         TrayIconService.TaskbarCreated += ScheduleRecovery;
         try
         {
@@ -191,9 +208,9 @@ public sealed partial class ComputerPage
             DesktopStacks = WidgetStack.Read(AppSettings.Get(DesktopStacksKey), PinnedIds);
             if (PinnedIds.Count == 0) return;
             TrayIconService.EnsureWindow();
-            RestorePendingWidgets();
+            if (!deferNativeRestore) RestorePendingWidgets();
         }
-        catch (JsonException) { }
+        catch (JsonException) { _startupRestoreDeferred = false; }
     }
 
     // 插件可能晚于桌面初始化完成。只补挂仍在固定列表中的实例，避免重新读取已取消的固定项。
@@ -203,7 +220,7 @@ public sealed partial class ComputerPage
     private static readonly HashSet<string> _scheduledRefresh=[];
     internal static void RestorePendingWidgets(string? eagerId=null)
     {
-        if(!_restored || _closing || App.IsExiting)return;
+        if(!_restored || _closing || App.IsExiting || (_startupRestoreDeferred && eagerId == null))return;
         if(eagerId!=null)
         {
             // Tear-out has one concrete new card which must be available on release.
@@ -287,6 +304,7 @@ public sealed partial class ComputerPage
     private static async void ScheduleRecovery()
     {
         if (_closing || App.IsExiting || PinnedIds.Count == 0) return;
+        if (_startupRestoreDeferred) { _startupRecoveryRequested = true; return; }
         try { await Recovery.RunAsync(RestoreMissingWidgets, Task.Delay); }
         catch (Exception ex) { LogService.Warn(LogService.App, $"[桌面小组件] 恢复异常 {ex.Message}"); }
     }

@@ -211,7 +211,7 @@ public sealed partial class MainWindow : Window
         UpdateDownloadBadge();
         AppSettings.SettingChanged += OnBackgroundSettingChanged;
         NavView.Loaded += NavView_Loaded;
-        NavView.Loaded += (_, _) => ComputerPage.RestoreWidgets();
+        NavView.Loaded += (_, _) => ComputerPage.RestoreWidgets(deferNativeRestore: !App.IsHiddenStartup && !App.IsTaskManagerLaunch);
         LocalizationService.LanguageChanged += OnLanguageChanged;
         Services.StartupTiming.Mark("MW: ctor end");
     }
