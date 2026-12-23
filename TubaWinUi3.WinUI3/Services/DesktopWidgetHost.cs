@@ -84,31 +84,31 @@ internal static class DesktopWidgetHost
 
     internal static void Round(nint hwnd, int x, int y, int width, int height)
     {
-        var frame = Frame(hwnd);
+        Round(hwnd, Frame(hwnd), GetDpiForWindow(hwnd), x,y,width,height);
+    }
+
+    private static void Round(nint hwnd, RectInt32 frame, uint dpi, int x, int y, int width, int height)
+    {
         x += frame.X;
         y += frame.Y;
         // GDI includes partially covered edge pixels that WinUI blends with the wallpaper.
         // Inset only the arc by one physical pixel regardless of the display scale.
-        int diameter = (int)Math.Round(2 * CornerRadiusDip * GetDpiForWindow(hwnd) / 96d) + 2;
+        int diameter = (int)Math.Round(2 * CornerRadiusDip * dpi / 96d) + 2;
         var region = CreateRoundRectRgn(x, y, x + width + 1, y + height + 1, diameter, diameter);
         // On success USER32 owns the region.
         if (region != 0 && SetWindowRgn(hwnd, region, true) == 0) DeleteObject(region);
     }
 
-    // A live resize keeps the same origin and frame. Let XAML draw its rounded corners
-    // until release, avoiding a shell repaint and a new region for each pointer sample.
-    internal static RectInt32 BeginResize(nint hwnd)
-    {
-        var frame = Frame(hwnd);
-        SetWindowRgn(hwnd, 0, false);
-        return frame;
-    }
+    // Keep the native rounded region throughout a live resize. A rectangular
+    // Explorer child otherwise erases the widget underneath its empty corners.
+    internal static RectInt32 BeginResize(nint hwnd) => Frame(hwnd);
 
-    internal static void ResizeClient(nint hwnd, RectInt32 frame, int width, int height)
+    internal static void ResizeClient(nint hwnd, RectInt32 frame, int width, int height, uint dpi)
     {
         const uint noMove = 0x2, noZOrder = 0x4, noActivate = 0x10;
         if (!SetWindowPos(hwnd, 0, 0, 0, width + frame.Width, height + frame.Height,
             noMove | noZOrder | noActivate)) throw new Win32Exception(Marshal.GetLastWin32Error());
+        Round(hwnd,frame,dpi,0,0,width,height);
     }
 
     private delegate nint SubclassProc(nint hwnd, uint message, nuint wParam, nint lParam, nuint id, nuint data);
@@ -133,6 +133,18 @@ internal static class DesktopWidgetHost
         return DefSubclassProc(hwnd, message, wParam, lParam);
     }
 
+    [DllImport("user32.dll")] private static extern bool EnableWindow(nint hwnd, bool enable);
+
+    // Only used for a detached window about to be destroyed, never a live desktop card.
+    internal static void HideForTeardown(nint hwnd)
+    {
+        const int extendedStyle = -20, noActivate = 0x08000000;
+        SetWindowLongW(hwnd, extendedStyle, GetWindowLongW(hwnd, extendedStyle) | noActivate);
+        EnableWindow(hwnd, false);
+        int cloak = 1;
+        DwmSetWindowAttribute(hwnd, 13, ref cloak, sizeof(int)); // DWMWA_CLOAK
+    }
+
     internal static void InitializeDetail(nint hwnd)
     {
         if (!SetWindowSubclass(hwnd, DetailProc, 1, 0)) throw new Win32Exception();
@@ -146,6 +158,22 @@ internal static class DesktopWidgetHost
         DwmSetWindowAttribute(hwnd, 33, ref disable, sizeof(int)); // DWMWCP_DONOTROUND
         DwmSetWindowAttribute(hwnd, 2, ref disable, sizeof(int)); // DWMNCRP_DISABLED
         ConfigureAlpha(hwnd);
+    }
+
+    private static readonly SubclassProc GuideProc = GuideMessage;
+    internal static void InitializeGuide(nint hwnd)
+    {
+        InitializeDetail(hwnd);
+        const int ex = -20, transparent = 0x20, toolWindow = 0x80;
+        SetWindowLongW(hwnd,ex,GetWindowLongW(hwnd,ex)|transparent|toolWindow);
+        if (!SetWindowSubclass(hwnd,GuideProc,3,0)) throw new Win32Exception();
+        EnableWindow(hwnd,false);
+    }
+    private static nint GuideMessage(nint hwnd,uint msg,nuint w,nint l,nuint id,nuint data)
+    {
+        if (msg==0x84) return -1; // HTTRANSPARENT
+        if (msg==0x82) RemoveWindowSubclass(hwnd,GuideProc,id);
+        return DefSubclassProc(hwnd,msg,w,l);
     }
 
     private static void ConfigureAlpha(nint hwnd)
@@ -200,8 +228,26 @@ internal static class DesktopWidgetHost
         }
     }
 
-    internal static void PositionDetail(nint hwnd, RectInt32 bounds, bool show = false)
+    internal static void PositionDetailCard(nint hwnd,RectInt32 box,double dpi,out RectInt32 frame)
     {
+        frame=Frame(hwnd);
+        if(!SetWindowPos(hwnd,0,box.X-frame.X,box.Y-frame.Y,box.Width+frame.Width,box.Height+frame.Height,
+            0x4|0x10|0x100))throw new Win32Exception(Marshal.GetLastWin32Error());
+        frame=Frame(hwnd);
+        var client=Bounds(hwnd);
+        Round(hwnd,frame,(uint)Math.Round(96*dpi),0,0,Math.Min(client.Width,box.Width),Math.Min(client.Height,box.Height));
+    }
+    internal static void TranslateDetailCard(nint hwnd,RectInt32 frame,RectInt32 box)
+    {
+        if(!SetWindowPos(hwnd,0,box.X-frame.X,box.Y-frame.Y,0,0,0x1|0x4|0x10))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+    }
+
+    internal static void PositionDetail(nint hwnd, RectInt32 bounds, bool show = false,bool cutout=false)
+    {
+        // Fan only: resizing a visible single-card HWND must not expose an empty
+        // backing rectangle. Install the union of actual faces before showing it.
+        if(cutout && !show)StackFaceRegion.Apply(hwnd,0,0,0,0,[]);
         var frame = Frame(hwnd);
         var desktop = Desktop();
         var above = GetWindow(desktop, 3); // GW_HWNDPREV, below ordinary application windows
@@ -210,7 +256,7 @@ internal static class DesktopWidgetHost
             bounds.Width + frame.Width, bounds.Height + frame.Height, show ? 0x10u | 0x40 : 0x10u))
             throw new Win32Exception(Marshal.GetLastWin32Error());
         // Clip the WinUI presenter inset once, before showing. Only XAML moves during the animation.
-        if (!show)
+        if (!show && !cutout)
         {
             var client = Frame(hwnd);
             var region = CreateRectRgn(client.X, client.Y, client.X + bounds.Width, client.Y + bounds.Height);
@@ -220,13 +266,24 @@ internal static class DesktopWidgetHost
 
     [DllImport("user32.dll")] private static extern nint GetWindow(nint hwnd, uint command);
 
-    internal static void Move(nint hwnd, RectInt32 bounds, bool resizing = true)
+    // Capture once per gesture/flight. Translation must not resize, reveal or
+    // promote the child HWND on every high-frequency pointer packet.
+    internal static RectInt32 ClientFrame(nint hwnd) => Frame(hwnd);
+    internal static void Translate(nint hwnd, RectInt32 frame, RectInt32 bounds)
+    {
+        var point = new PointInt32(bounds.X - frame.X, bounds.Y - frame.Y);
+        if (!ScreenToClient(GetParent(hwnd), ref point) ||
+            !SetWindowPos(hwnd, 0, point.X, point.Y, 0, 0, 0x1 | 0x4 | 0x10))
+            throw new Win32Exception(Marshal.GetLastWin32Error());
+    }
+
+    internal static void Move(nint hwnd, RectInt32 bounds, bool resizing = true, bool preserveOrder = false)
     {
         bounds = Fit(bounds);
         var frame = Frame(hwnd);
         var point = new PointInt32(bounds.X - frame.X, bounds.Y - frame.Y);
         if (!ScreenToClient(GetParent(hwnd), ref point) ||
-            !SetWindowPos(hwnd, 0, point.X, point.Y, bounds.Width + frame.Width, bounds.Height + frame.Height, 0x10 | 0x40 | (resizing ? 0x20u : 0x1u)))
+            !SetWindowPos(hwnd, 0, point.X, point.Y, bounds.Width + frame.Width, bounds.Height + frame.Height, 0x10 | 0x40 | (preserveOrder ? 0x4u : 0) | (resizing ? 0x20u : 0x1u)))
             throw new Win32Exception(Marshal.GetLastWin32Error());
         if (resizing) Round(hwnd, 0, 0, bounds.Width, bounds.Height);
     }
@@ -252,6 +309,13 @@ internal static class DesktopWidgetHost
     [DllImport("user32.dll", SetLastError=true)] private static extern bool GetClientRect(nint hwnd, out Rect rect);
     [DllImport("user32.dll", SetLastError=true)] private static extern bool ClientToScreen(nint hwnd, ref PointInt32 point);
     [DllImport("user32.dll")] private static extern uint GetDpiForWindow(nint hwnd);
+    [DllImport("user32.dll")] private static extern nint MonitorFromPoint(PointInt32 pt,uint flags);
+    [DllImport("Shcore.dll")] private static extern int GetDpiForMonitor(nint monitor,int kind,out uint x,out uint y);
+    internal static double MonitorScale(PointInt32 pt,double fallback)
+    {
+        nint monitor=MonitorFromPoint(pt,2); // nearest; app is per-monitor aware
+        return monitor!=0 && GetDpiForMonitor(monitor,0,out uint x,out _)==0 && x>0 ? x/96d : fallback;
+    }
     [DllImport("user32.dll")] private static extern int SetWindowRgn(nint hwnd, nint region, bool redraw);
     [DllImport("gdi32.dll")] private static extern nint CreateRoundRectRgn(int x, int y, int right, int bottom, int width, int height);
     [DllImport("gdi32.dll")] private static extern bool DeleteObject(nint handle);

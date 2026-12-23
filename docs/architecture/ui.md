@@ -88,6 +88,22 @@ Explorer 重启后，固定卡片通过托盘隐藏窗口的 `TaskbarCreated` �
 
 文件夹变更列宽、列数或调整顺序时复用按钮，同一格内的宽度变化直接跟随布局。跨格时 MoveFolderButton 用 WinUI Composition 的 Translation 补偿格子中心的位移，反向时从当前动画位置继续。回归时连续跨越换行阈值并反向缩放，检查溢出格、焦点和标题。桌面详情交互后点击外部应先完成收回，再把共享窗口交给下一张卡片。插件共享元素约定见小组件开发指南。
 
+### 游戏监控悬浮层
+
+- `GameOverlay_Position` 按从左上到右下的行序存 0–8。只在用户切换位置时写入，编辑器和自动服务共用 `GameOverlayWindow.PositionFromIndex`。位置切换立即生效，不依赖硬件采样。窗口模式以客户区屏幕坐标为原点，桌面模式以主屏为准。
+- 自动模式由 `GameOverlayAutoService` 管理。退出编辑器只停止手动覆盖层，手动接管前先结束自动采样和记录。分层窗口使用桌面合成，支持窗口化及无边框全屏，无法保证独占全屏可见。
+- 回归运行 `GameOverlayPlacementTests`，另检查刷新间隔 5 秒下的即时换位、关闭编辑器、跨屏和分辨率切换、最小化恢复、鼠标穿透、零透明度、半透明色块叠字及默认 FPS 曲线。
+
+### 功率流向小组件
+
+PowerFlow 是可选的 2×2 卡片。选择器预览、页面、展开视图和桌面固定卡片均使用实时数据。PerformanceCounterSampler 通过 Windows Energy Meter 读取 RAPL Package 0 的区间平均功率，毫瓦转瓦。PKG 已含 PP0 核心和 PP1 核显，其他封装功耗为两者扣除后的差值，DRAM 单列。封装数据不可用时回退到 LiteMonitor 的 CPU、主 GPU 功率，不能用负载代替瓦数。电池优先用 Windows 汇总报告，充电为正、放电为负。外接输入未知时不能用封装功耗推算插座功率。回归运行 PowerFlowTests，检查纯电池、混合供电、缺失读数、预览切换与展开收起。
+
 ### 游戏监控小组件
 
 GameMonitor 与游戏监控编辑器共用 GameOverlay_Layout、画布尺寸、底色透明度和字体。各副本的位置与大小独立，编辑内容会同步到所有副本。ComputerPage.GameMonitor.cs 用 Uniform 完整显示画布。GameOverlayWindow.Card.cs 复用图层绘制逻辑，不创建游戏悬浮窗。刷新使用现有可见性和采样循环，取消时释放绘制缓存。回归检查空布局、横竖画布、色块叠字、曲线、遮挡恢复以及 CPU、GPU、内存详情图表打开内置任务管理器。
+
+### 复合卡片与取消固定
+
+- 拖动标题进入另一张卡片中央后展开插入预览。预览借用目标小卡片，指针停在上下边缘时滚动，拖出、释放或丢失捕获时停止计时并恢复原父级。单卡或卡组拖入后的成员总数最多为 5，超限保留原位置；旧数据读取不截断。右侧主题色圆点标记当前卡片。实例 ID 始终独立。Computer.Stacks.Board 与 Computer.Stacks.Desktop 分开保存成员顺序、手动选择和轮播间隔，Host 独立标记布局和桌面窗口的宿主，兼容旧配置时默认取第一项。插到第一项不能改变宿主。Computer.Pins 保留所有桌面成员，恢复时每组只创建一个窗口。拆分时恢复各成员原有的独立位置和尺寸。
+- 卡组复用小卡内容。点击事件派发结束后展开纵向选择器，只有在选择器内开始的点击才能选中或收起。桌面沿用共享详情窗口。滚轮或纵向拖动切换，起始方向锁定，横向及斜向拖动优先交给图片控件。轮播复用覆盖检查，不另建计时器。拖动、展开、菜单打开或窗口不可见时暂停。手动检查双卡和多卡、插件和文件夹、不同缩放下的合并预览、上下切换、自动轮播、拆分和重启恢复。
+- 移除菜单所属界面或窗口的操作走 AfterWidgetMenu，等菜单关闭并退出当前事件栈。桌面子窗口由 SetWindowPos 显示，打开菜单后直接关闭未激活的 WinUI 窗口可触发 Microsoft.UI.Xaml.dll 原生访问冲突，单独延迟关闭仍可复现。CloseWidget 先检查句柄并脱离桌面，再用 HideForTeardown 禁用并隐藏窗口，同步调用 Window.Activate 和 Window.Close。回归运行 WidgetStackTests、DesktopWidgetRecoveryTests、DesktopWidgetLayoutTests 和 ComputerLayoutTests，反复取消单卡与整组固定，检查前台窗口未变化。

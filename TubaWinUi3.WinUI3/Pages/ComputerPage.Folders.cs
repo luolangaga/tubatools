@@ -262,13 +262,12 @@ public sealed partial class ComputerPage
     {
         // The preview owns a decoded bitmap even when its cache entry was evicted.
         // Bind it before the first layout, without waiting for another Loaded callback.
-        if (size == 48 && _previewSources.TryGetValue(entry.Key, out var displayed))
-            return new Image { Tag = "icon:" + entry.Key, Width = size, Height = size, Source = displayed,
-                HorizontalAlignment = HorizontalAlignment.Center, Stretch = Stretch.Uniform };
-        var source = entry.Key == "b:hardware" ? (_hardwareIcon ??= new SvgImageSource(new Uri("ms-appx:///Assets/HomeTiles/hardware.svg")))
+        bool reused = size == 48 && _previewSources.ContainsKey(entry.Key);
+        ImageSource? source = reused ? _previewSources[entry.Key]
+            : entry.Key == "b:hardware" ? (_hardwareIcon ??= new SvgImageSource(new Uri("ms-appx:///Assets/HomeTiles/hardware.svg")))
             : entry.Tool?.IconSource ?? (entry.Key.StartsWith("b:") ? BuiltinIconService.Get(entry.Key[2..]) : null);
         if (source == null && icons.TryGetValue(entry.Key, out var cached)) source = cached;
-        var icon = new ToolIconPresenter { ShareImageSource = true, Tag = "icon:" + entry.Key, Width = size, Height = size, IconSource = source, IconPath = entry.Tool?.IconPath,
+        var icon = new ToolIconPresenter { ShareImageSource = true, Tag = "icon:" + entry.Key, Width = size, Height = size, IconSource = source, IconPath = reused ? null : entry.Tool?.IconPath,
             HorizontalAlignment = HorizontalAlignment.Center, GlyphSize = size * .7 };
         if (source == null && string.IsNullOrEmpty(icon.IconPath)) _ = ResolveIconAsync(icon, entry, icons);
         return icon;
@@ -276,7 +275,6 @@ public sealed partial class ComputerPage
 
     private static async Task ResolveIconAsync(ToolIconPresenter icon, Entry entry, Dictionary<string, BitmapImage> icons)
     {
-        icon.Opacity = 0;
         try
         {
             if (entry.Tool != null)
@@ -296,11 +294,27 @@ public sealed partial class ComputerPage
     // shortcut in one settings notification. Share the decode on their XAML thread.
     [ThreadStatic] private static Dictionary<string, Task<BitmapImage?>>? _shortcutLoads;
 
+    [ThreadStatic] private static Dictionary<string, (DateTime Stamp, BitmapImage Image)>? _decodedShortcuts;
+
+    private static async Task<BitmapImage?> CachedShortcutIconAsync(string link)
+    {
+        var decoded = _decodedShortcuts ??= new(StringComparer.OrdinalIgnoreCase);
+        DateTime stamp = await Task.Run(() => File.GetLastWriteTimeUtc(link));
+        if (decoded.TryGetValue(link, out var hit) && hit.Stamp == stamp) return hit.Image;
+        var bitmap = await DecodeShortcutIconAsync(link);
+        if (bitmap != null)
+        {
+            if (decoded.Count >= 96 && !decoded.ContainsKey(link)) decoded.Remove(decoded.Keys.First());
+            decoded[link] = (stamp, bitmap);
+        }
+        return bitmap;
+    }
+
     private static async Task<BitmapImage?> LoadShortcutIconAsync(string link)
     {
         var loads = _shortcutLoads ??= new(StringComparer.OrdinalIgnoreCase);
         if (loads.TryGetValue(link, out var pending)) return await pending;
-        var task = DecodeShortcutIconAsync(link);
+        var task = CachedShortcutIconAsync(link);
         loads.Add(link, task);
         try { return await task; }
         finally { loads.Remove(link); }
@@ -347,7 +361,8 @@ public sealed partial class ComputerPage
 
     private string? WidgetDropTarget(Windows.Graphics.PointInt32? client)
     {
-        string? target = _pin;
+        if (_fan != null) return null;
+        string? target = _pin == null ? null : SelectedId(_pin);
         if (target == null && client is { } point)
         {
             double scale = XamlRoot.RasterizationScale;

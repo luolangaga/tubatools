@@ -162,7 +162,8 @@ public sealed class GameOverlayAutoService
         try
         {
             var widgets = ParseLayout(AppSettings.Get(SettingsPrefix + "Layout") ?? "");
-            if (widgets.Count == 0)
+            bool useDefault = widgets.Count == 0;
+            if (useDefault)
             {
                 // 用户还没配置过布局：给一个最小可用默认（FPS 数字 + 曲线）
                 widgets =
@@ -170,13 +171,13 @@ public sealed class GameOverlayAutoService
                     new Pages.GameOverlayWindow.WidgetInstance
                     { Type = Pages.OverlayWidgetType.FpsText, X = 12, Y = 12, Width = 216, Height = 36, FontSize = 20 },
                     new Pages.GameOverlayWindow.WidgetInstance
-                    { Type = Pages.OverlayWidgetType.FpsChart, X = 12, Y = 56, Width = 216, Height = 56 },
+                    { Type = Pages.OverlayWidgetType.FpsChart, IsChart = true, X = 12, Y = 56, Width = 216, Height = 56 },
                 ];
             }
 
             // 配置兜底逻辑与 GameOverlayPage.LoadConfig 一致（NaN/越界回默认）
-            double cw = AppSettings.GetDouble(SettingsPrefix + "CanvasW", 600);
-            double chh = AppSettings.GetDouble(SettingsPrefix + "CanvasH", 300);
+            double cw = useDefault ? 240 : AppSettings.GetDouble(SettingsPrefix + "CanvasW", 600);
+            double chh = useDefault ? 124 : AppSettings.GetDouble(SettingsPrefix + "CanvasH", 300);
             if (double.IsNaN(cw) || cw < 200) cw = 600;
             if (double.IsNaN(chh) || chh < 100) chh = 300;
 
@@ -193,7 +194,7 @@ public sealed class GameOverlayAutoService
                 targetHwnd,
                 widgets,
                 (float)(bgOp / 100),
-                MapPosition(AppSettings.GetInt(SettingsPrefix + "Position", 0)),
+                Pages.GameOverlayWindow.PositionFromIndex(AppSettings.GetInt(SettingsPrefix + "Position", 0)),
                 (int)cw, (int)chh,
                 desktopMode: false,
                 oledProtection: AppSettings.Get(SettingsPrefix + "OledProtection") == "true");
@@ -209,7 +210,7 @@ public sealed class GameOverlayAutoService
         }
     }
 
-    private void CloseAutoOverlay()
+    internal void CloseAutoOverlay()
     {
         if (!_autoManaged) return;
         StopSampling();
@@ -311,13 +312,14 @@ public sealed class GameOverlayAutoService
 
     private async Task DoSampleAsync()
     {
-        if (!_autoManaged || _samplingInFlight) return;
+        var overlay = Pages.GameOverlayWindow.Instance;
+        if (!_autoManaged || _samplingInFlight || overlay is null) return;
         _samplingInFlight = true;
         try
         {
             var sample = await Task.Run(() => LiteMonitorService.Instance.Read(fpsEnabled: true));
-            if (!_autoManaged) return; // 期间已被关闭，丢弃迟到采样
-            Pages.GameOverlayWindow.Instance?.UpdateData(sample);
+            if (!_autoManaged || overlay != Pages.GameOverlayWindow.Instance) return;
+            overlay.UpdateData(sample);
 
             // 自动记录：复用同一条采样，不额外增加硬件读取开销
             if (_session is { Active: true } s)
@@ -395,20 +397,6 @@ public sealed class GameOverlayAutoService
         }
         return list;
     }
-
-    private static Pages.GameOverlayWindow.OverlayPosition MapPosition(int index) => index switch
-    {
-        0 => Pages.GameOverlayWindow.OverlayPosition.TopLeft,
-        1 => Pages.GameOverlayWindow.OverlayPosition.TopCenter,
-        2 => Pages.GameOverlayWindow.OverlayPosition.TopRight,
-        3 => Pages.GameOverlayWindow.OverlayPosition.MiddleLeft,
-        4 => Pages.GameOverlayWindow.OverlayPosition.Center,
-        5 => Pages.GameOverlayWindow.OverlayPosition.MiddleRight,
-        6 => Pages.GameOverlayWindow.OverlayPosition.BottomLeft,
-        7 => Pages.GameOverlayWindow.OverlayPosition.BottomCenter,
-        8 => Pages.GameOverlayWindow.OverlayPosition.BottomRight,
-        _ => Pages.GameOverlayWindow.OverlayPosition.TopLeft,
-    };
 
     private sealed class SignalData
     {

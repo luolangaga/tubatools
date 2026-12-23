@@ -26,7 +26,7 @@ public sealed partial class GameOverlayWindow
             var layout = AppSettings.Get("GameOverlay_Layout") ?? "";
             int width = Math.Clamp((int)AppSettings.GetDouble("GameOverlay_CanvasW", 600), 200, 2000);
             int height = Math.Clamp((int)AppSettings.GetDouble("GameOverlay_CanvasH", 300), 100, 1500);
-            float opacity = Math.Clamp((float)AppSettings.GetDouble("GameOverlay_BgOpacity", 70) / 100, 0.1f, 1);
+            float opacity = Math.Clamp((float)AppSettings.GetDouble("GameOverlay_BgOpacity", 70) / 100, 0f, 1);
             string font = AppSettings.Get("GameOverlay_FontFamily") ?? "Microsoft YaHei UI";
             if (_config == (layout, width, height, opacity, font)) return;
             foreach (var w in _scene._widgets)

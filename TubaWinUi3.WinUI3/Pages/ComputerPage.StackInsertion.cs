@@ -1,0 +1,423 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
+using TubaWinUi3.Services;
+using Microsoft.UI.Xaml.Media.Imaging;
+using Windows.Foundation;
+using Windows.Graphics;
+
+namespace TubaWinUi3.Pages;
+
+public sealed partial class ComputerPage
+{
+    // The drag source keeps pointer capture. Borrow the destination's small cards
+    // until drop/cancel, including when the destination belongs to another HWND.
+    private sealed class Insertion(ComputerPage source, ComputerPage target, string id, string[] members)
+    {
+        internal readonly ComputerPage Source = source, Target = target;
+        internal readonly string Root = id;
+        internal readonly string[] Members = members;
+        internal readonly Canvas List = new() { IsHitTestVisible = false };
+        internal readonly Border Marker = new() { CornerRadius = new(20), BorderThickness = new(2) };
+        internal Border? Dragged;
+        internal double OriginalOpacity, Scale, Origin;
+        internal Storyboard? Animation;
+        internal bool Finishing;
+        internal double TravelX, EnterX, EnterY, EnterScale;
+        internal readonly List<(Border Tile, Panel Parent, Transform Transform, Visibility Visibility, Viewbox Box)> Cards = [];
+        internal readonly DispatcherTimer Timer = new() { Interval = TimeSpan.FromMilliseconds(420) };
+        internal Rect Bounds;
+        internal double RowHeight, PointerY, LastY = double.NaN;
+        internal int Index, Direction, Incoming;
+        internal bool Full => Members.Length + Incoming > WidgetStack.Capacity;
+    }
+
+    // One bounded snapshot per drag, not one synchronous surface read per hover.
+    private Task<RenderTargetBitmap?>? _dragSnapshot;
+    private void WarmDragSnapshot(string id)
+    {
+        if (_dragSnapshot == null && _tiles.TryGetValue(SelectedId(id), out var card))
+            _dragSnapshot = Snapshot(card);
+    }
+
+    private static async Task<RenderTargetBitmap?> Snapshot(Border card)
+    {
+        try
+        {
+            if (card.ActualWidth <= 0 || card.ActualHeight <= 0) return null;
+            var bitmap = new RenderTargetBitmap();
+            double scale = Math.Min(card.XamlRoot?.RasterizationScale ?? 1,
+                1024d / Math.Max(card.ActualWidth, card.ActualHeight));
+            await bitmap.RenderAsync(card, Math.Max(1, (int)Math.Round(card.ActualWidth * scale)),
+                Math.Max(1, (int)Math.Round(card.ActualHeight * scale)));
+            return bitmap.PixelWidth > 0 ? bitmap : null;
+        }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); return null; }
+    }
+
+    private Insertion? _insertPreview;
+    private string? _mergeTarget => _insertPreview?.Root;
+    // Recompute release-time eligibility independently from the optional animated fan.
+    // A compact host can still be measuring, or the original target can be finishing
+    // its previous close when the detached card arrives back on top of it.
+    private bool TryDesktopDropWithoutPreview(PointInt32 point)
+    {
+        if(_pin==null || FreeMove || _insertPreview!=null || !IsDesktopDrop(new(point.X,point.Y)))return false;
+        foreach(var (id,window) in WindowsById.ToArray())
+        {
+            if(id==_pin || window.Content is not ComputerPage {IsLoaded:true} target || target._retiring ||
+                target._tear!=null || target._tearCommitting || target._insertPreview!=null || target._expanded!=null)continue;
+            var b=DesktopWidgetHost.Bounds(target.WidgetHandle);
+            if(!WidgetStack.InMergeZone(point.X-b.X,point.Y-b.Y,b.Width,b.Height) ||
+                !WidgetStack.CanMerge(StackFor(id),StackFor(_pin)))continue;
+            string source=_pin;
+            return DispatcherQueue.TryEnqueue(()=>
+            {
+                // Close/reparent strictly after the release event, once WinUI no longer
+                // owns a live capture on the moving header. Revalidate both owners.
+                if(_closing || _pin!=source || WindowsById.GetValueOrDefault(source)?.Content!=this ||
+                    WindowsById.GetValueOrDefault(id)?.Content!=target || target._tear!=null || target._tearCommitting ||
+                    target._insertPreview!=null || target._expanded!=null || target._retiring ||
+                    !WidgetStack.CanMerge(StackFor(id),StackFor(source)))return;
+                if(target._fan!=null)target.CloseStack(false);
+                var group=StackFor(id);
+                int slot=group==null ? 1 : Array.IndexOf(group.Members,group.Selected)+1;
+                MergeDesktop(id,slot);
+            });
+        }
+        return false;
+    }
+
+
+    private void PreviewDesktopMerge(PointInt32 cursor, (string Id, RectInt32 Bounds)[] targets)
+    {
+        if (TrackInsertion(cursor.X, cursor.Y)) return;
+        foreach (var (id, rect) in targets)
+        {
+            if (!WidgetStack.InMergeZone(cursor.X - rect.X, cursor.Y - rect.Y, rect.Width, rect.Height)) continue;
+            PreviewMerge(_pin!, id);
+            TrackInsertion(cursor.X, cursor.Y);
+            return;
+        }
+    }
+
+    private void PreviewMerge(string source, string? target)
+    {
+        if (target == null || _insertPreview != null) return;
+        var owner = _pin == null ? this : WindowsById.GetValueOrDefault(target)?.Content as ComputerPage;
+        if(owner!=null && _pin!=null && owner._fan!=null && owner._closingDetail && owner._tear==null && !owner._tearCommitting)
+            owner.CloseStack(false);
+        if (owner == null || owner._insertPreview != null || owner._fan != null || owner._expanded != null ||
+            (_pin != null && _openDesktopWidget != null)) return;
+        var stack = owner.StackFor(target);
+        var state = new Insertion(this, owner, target, stack?.Members ?? [target]);
+        state.Incoming = StackFor(source)?.Members.Length ?? 1;
+        if (!state.Members.All(owner._tiles.ContainsKey)) return;
+        _insertPreview = owner._insertPreview = state;
+        try
+        {
+            if (stack != null && owner._stackFrames.TryGetValue(target, out var frame))
+                owner.FinishSlide(frame, stack.Selected);
+            var card = owner.LayoutTile(target);
+            var anchor = owner.RelativeBounds(card);
+            double dpi = owner.XamlRoot.RasterizationScale;
+            state.Index = Array.IndexOf(state.Members, stack?.Selected ?? target) + 1;
+            double w = anchor.Width;
+            double h = anchor.Height * 2.84;
+            var list = state.List;
+
+            if (_pin == null)
+            {
+                w = Math.Min(w, PageRoot.ActualWidth);
+                h = Math.Min(h, PageRoot.ActualHeight);
+                var x = Math.Clamp(anchor.X + (anchor.Width - w) / 2, 0, PageRoot.ActualWidth - w);
+                var y = Math.Clamp(anchor.Y + (anchor.Height - h) / 2, 0, PageRoot.ActualHeight - h);
+                state.Bounds = new(x, y, w, h);
+                var dragged = RelativeBounds(LayoutTile(source));
+                state.EnterX = dragged.X + dragged.Width / 2 - x - w / 2;
+                state.EnterY = dragged.Y + dragged.Height / 2 - y - h / 2;
+                state.EnterScale = dragged.Width / card.Width;
+                state.Origin = anchor.Y + anchor.Height / 2 - y - h / 2;
+                list.HorizontalAlignment = HorizontalAlignment.Left;
+                list.VerticalAlignment = VerticalAlignment.Top;
+                list.RenderTransform = new TranslateTransform { X = x, Y = y };
+                state.TravelX = anchor.X + anchor.Width / 2 - x - w / 2;
+                Canvas.SetZIndex(list, 100);
+                PageRoot.Children.Add(list);
+            }
+            else
+            {
+                var rect = DesktopWidgetHost.Bounds(owner.WidgetHandle);
+                int width = (int)Math.Round(w * dpi), height = (int)Math.Round(h * dpi);
+                var bounds = DesktopWidgetHost.Fit(new(rect.X + (rect.Width - width) / 2,
+                    rect.Y + (rect.Height - height) / 2, width, height));
+                state.Bounds = new(bounds.X, bounds.Y, bounds.Width, bounds.Height);
+                var dragged = DesktopWidgetHost.Bounds(WidgetHandle);
+                state.EnterX = (dragged.X + (dragged.Width - bounds.Width) / 2d - bounds.X) / dpi;
+                state.EnterY = (dragged.Y + (dragged.Height - bounds.Height) / 2d - bounds.Y) / dpi;
+                state.EnterScale = dragged.Width / (dpi * card.Width);
+                state.TravelX = (rect.X + (rect.Width - bounds.Width) / 2d - bounds.X) / dpi;
+                state.Origin = (rect.Y + (rect.Height - bounds.Height) / 2d - bounds.Y) / dpi;
+                _openDesktopWidget = owner;
+                owner._largeBounds = bounds;
+                owner.PrepareDetailHost(cutout:true);
+                w = owner.Shade.Width = bounds.Width / dpi;
+                h = owner.Shade.Height = bounds.Height / dpi;
+                owner.MotionBounds.Visibility = owner.Scrim.Visibility = Visibility.Collapsed;
+                owner.Shade.Opacity = 1;
+                owner.Shade.Visibility = Visibility.Visible;
+                Canvas.SetZIndex(list, 100);
+                owner.Shade.Children.Add(list);
+
+            }
+            list.Width = w;
+            list.Height = h;
+            list.Clip = new RectangleGeometry { Rect = new(0, 0, w, h) };
+            // Fit two *whole* neighbours, including a visible band of background.
+            // The old 2.45-row envelope could crop the top row on a short screen.
+            state.Scale = Math.Min(owner.CardZoom, Math.Min(h / (card.Height * 3.04), (w - 4) / card.Width));
+            state.Scale = Math.Max(.01, state.Scale);
+            state.RowHeight = card.Height * state.Scale * 1.015;
+            foreach (var id in state.Members)
+            {
+                var tile = owner._tiles[id];
+                var parent = (Panel)tile.Parent;
+                var box = new Viewbox { Width = card.Width, Height = card.Height, Stretch = Stretch.Uniform,
+                    RenderTransformOrigin = new(.5, .5), RenderTransform = new CompositeTransform() };
+                state.Cards.Add((tile, parent, tile.RenderTransform, tile.Visibility, box));
+                parent.Children.Remove(tile);
+                tile.RenderTransform = new CompositeTransform();
+                tile.Visibility = Visibility.Visible;
+                var face = FanLayer(owner);
+                face.Children.Add(tile);
+                box.Child = face;
+                Canvas.SetLeft(box, (w - card.Width) / 2);
+                Canvas.SetTop(box, (h - card.Height) / 2);
+                list.Children.Add(box);
+            }
+            var marker = state.Marker;
+            marker.Width = card.Width;
+            marker.Height = card.Height;
+            marker.RenderTransformOrigin = new(.5, .5);
+            marker.RenderTransform = new CompositeTransform();
+            marker.BorderBrush = state.Full ? (Brush)Application.Current.Resources["SystemFillColorCautionBrush"] : owner._highlight;
+            marker.Background = _tiles[SelectedId(source)].Background;
+            var content = new Grid();
+            var image = new Image { Stretch = Stretch.UniformToFill };
+            content.Children.Add(image);
+            var caption = new TextBlock { Text = state.Full ? string.Format(Caption("StackLimit"), WidgetStack.Capacity)
+                : TitleFor(SelectedId(source)), TextWrapping = TextWrapping.Wrap, HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center };
+            var fallback = new StackPanel { Spacing = 6, VerticalAlignment = VerticalAlignment.Center,
+                HorizontalAlignment = HorizontalAlignment.Center };
+            var symbol = PickerIcon(Kind(SelectedId(source)));
+            if (symbol is FrameworkElement glyph) glyph.HorizontalAlignment = HorizontalAlignment.Center;
+            fallback.Children.Add(symbol);
+            fallback.Children.Add(caption);
+            content.Children.Add(fallback);
+            marker.Child = content;
+            Canvas.SetLeft(marker, (w - card.Width) / 2);
+            Canvas.SetTop(marker, (h - card.Height) / 2);
+            Canvas.SetZIndex(marker, 2);
+            list.Children.Add(marker);
+            state.Dragged = LayoutTile(source);
+            state.OriginalOpacity = state.Dragged.Opacity;
+            // Keep capture on the original header, but never paint the moving card over
+            // the fan while its snapshot is decoding (or when capacity is reached).
+            state.Dragged.Opacity = 0;
+            if (!state.Full && _dragSnapshot is { } snapshot) ShowDragSnapshot(state, snapshot, image, fallback);
+            owner.UpdateWidgetActivity();
+            state.Timer.Tick += ScrollInsertion;
+            PlaceInsertion(state, true);
+            if(owner._pin!=null)DesktopWidgetHost.PositionDetail(DetailHandle,owner._largeBounds,show:true);
+        }
+        catch (Exception ex)
+        {
+            ClearMergePreview();
+            LogService.Warn(LogService.App, $"[WidgetStack] {ex}");
+        }
+    }
+
+    // Keep pointer capture on the original header while showing its card in the fan.
+    private async void ShowDragSnapshot(Insertion state, Task<RenderTargetBitmap?> snapshot, Image image,
+        FrameworkElement fallback)
+    {
+        var bitmap = await snapshot;
+        if (_insertPreview != state || bitmap == null) return;
+        image.Source = bitmap;
+        fallback.Visibility = Visibility.Collapsed;
+    }
+
+    private bool TrackInsertion(double x, double y)
+    {
+        if (_insertPreview is not { } state) return false;
+        if (state.Finishing) return true;
+        var b = state.Bounds;
+        if (x < b.Left - 10 || x > b.Right + 10 || y < b.Top - 36 || y > b.Bottom + 36)
+        {
+            ClearMergePreview();
+            return false;
+        }
+        if (state.Full) return true;
+        state.PointerY = Math.Clamp((y - b.Top) / b.Height, 0, 1) * state.List.Height;
+        if (double.IsNaN(state.LastY)) state.LastY = state.PointerY;
+        double distance = state.PointerY - state.LastY;
+        if (Math.Abs(distance) >= state.RowHeight * .48)
+        {
+            ShiftInsertion(state, Math.Sign(distance));
+            state.LastY = state.PointerY;
+        }
+        UpdateEdge(state);
+        return true;
+    }
+
+    private static void UpdateEdge(Insertion state)
+    {
+        int direction = WidgetStack.ScrollDirection(state.PointerY, state.List.Height, state.Index, 0, state.Members.Length);
+        if (state.Direction == direction) return;
+        state.Direction = direction;
+        state.Timer.Stop();
+        if (direction != 0) state.Timer.Start();
+    }
+
+    private void ScrollInsertion(object? sender, object args)
+    {
+        if (_insertPreview is not { } state || state.Direction == 0) return;
+        ShiftInsertion(state, state.Direction);
+        state.LastY = state.PointerY;
+        UpdateEdge(state);
+    }
+
+    private static void ShiftInsertion(Insertion state, int direction)
+    {
+        int next = Math.Clamp(state.Index + direction, 0, state.Members.Length);
+        if (next == state.Index) return;
+        state.Index = next;
+        PlaceInsertion(state, false);
+        state.Target.UpdateWidgetActivity();
+    }
+
+    private static void PlaceInsertion(Insertion state, bool opening)
+    {
+        var elements = state.Cards.Select(c => (FrameworkElement)c.Box).Append(state.Marker);
+        var samples = elements.ToDictionary(e => e, e => {
+            var t = (CompositeTransform)e.RenderTransform;
+            return (t.TranslateX, t.TranslateY, t.ScaleX, t.Rotation, e.Opacity);
+        });
+        state.Animation?.Stop();
+        var story = state.Animation = new Storyboard();
+        bool motion = Motion;
+        var cutout=state.Target.DesktopFanCutout();
+        void Move(FrameworkElement item, int slot)
+        {
+            var t = (CompositeTransform)item.RenderTransform;
+            bool center = slot == 0;
+            var sample = samples[item];
+            double x = opening ? (center ? Math.Clamp(state.EnterX, -state.List.Width, state.List.Width) : state.TravelX) : sample.TranslateX;
+            double y = opening ? (center ? Math.Clamp(state.EnterY, -state.List.Height / 2, state.List.Height / 2) : state.Origin) : sample.TranslateY;
+            double scale = opening ? (center ? state.EnterScale : state.Scale * .72) : sample.ScaleX;
+            double alpha = opening ? (center ? 1 : 0) : sample.Opacity;
+            t.TranslateX = 0;
+            t.TranslateY = slot * state.RowHeight;
+            t.ScaleX = t.ScaleY = state.Scale * (center ? .95 : .94);
+            if (motion && Math.Abs(x) > .1 && (center || Math.Abs(slot) == 1))
+                TrackX(story, t, x, 0, opening ? 370 : 310);
+            item.Opacity = center || Math.Abs(slot) == 1 ? 1 : 0;
+            var end=new FacePose(0,t.TranslateY,t.ScaleX,0,item.Opacity);
+            var begin=new FacePose(motion && Math.Abs(x)>.1 && (center || Math.Abs(slot)==1)?x:0,
+                y,scale,opening?-Math.Sign(slot)*5:sample.Rotation,alpha);
+            cutout?.Card(item,motion?begin:end,end);
+            if (motion && (alpha > .001 || item.Opacity > .001) && (opening || y != t.TranslateY || scale != t.ScaleX || alpha != item.Opacity))
+                SlideCard(story, item, y, t.TranslateY, scale, t.ScaleX,
+                    opening ? -Math.Sign(slot) * 5 : sample.Rotation, 0, alpha, item.Opacity, opening ? 370 : 310, false);
+        }
+        for (int i = 0; i < state.Cards.Count; i++)
+            Move(state.Cards[i].Box, i - state.Index + (i >= state.Index ? 1 : 0));
+        Move(state.Marker, 0);
+        if (story.Children.Count > 0) story.Begin();
+        cutout?.Begin(story,motion && story.Children.Count>0?(opening?370:310):0);
+    }
+
+    private static void TrackX(Storyboard story, CompositeTransform t, double from, double to, int duration)
+    {
+        var dx = new DoubleAnimation { From = from, To = to, Duration = TimeSpan.FromMilliseconds(duration),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut } };
+        Storyboard.SetTarget(dx, t); Storyboard.SetTargetProperty(dx, "TranslateX"); story.Children.Add(dx);
+    }
+
+    // Collapse the exact fan on screen into the destination. Do not jump the dragged
+    // card back to its old cell for a frame between releasing capture and committing.
+    private bool DropInsertion(Action<string, int> commit)
+    {
+        if (_insertPreview is not { Full: false, Finishing: false } state) return false;
+        state.Finishing = true;
+        state.Timer.Stop();
+        var elements = state.Cards.Select(c => (FrameworkElement)c.Box).Append(state.Marker).ToArray();
+        var samples = elements.Select(e => {
+            var t = (CompositeTransform)e.RenderTransform;
+            return (t.TranslateX, t.TranslateY, t.ScaleX, t.Rotation, e.Opacity);
+        }).ToArray();
+        state.Animation?.Stop();
+        void Finish()
+        {
+            if (_insertPreview != state) return;
+            ClearMergePreview();
+            commit(state.Root, state.Index);
+        }
+        if (!Motion)
+        {
+            // Even without an animation, do not destroy the captured source HWND in
+            // its own PointerReleased callback.
+            if(!DispatcherQueue.TryEnqueue(Finish))ClearMergePreview();
+            return true;
+        }
+        var story = state.Animation = new Storyboard();
+        var cutout=state.Target.DesktopFanCutout();
+        for (int i = 0; i < elements.Length; ++i)
+        {
+            var e = elements[i];
+            var (x, y, scale, angle, opacity) = samples[i];
+            bool incoming = e == state.Marker;
+            if (opacity < .001 && !incoming) continue;
+            var t = (CompositeTransform)e.RenderTransform;
+            var targetScale = incoming ? state.Target.CardZoom : state.Target.CardZoom * .91;
+            cutout?.Card(e,new(x,y,scale,angle,opacity),new(state.TravelX,state.Origin,targetScale,0,incoming?1:0));
+            SlideCard(story, e, y, state.Origin, scale, targetScale, angle, 0, opacity, incoming ? 1 : 0, 235, false);
+            if (Math.Abs(x - state.TravelX) > .1) TrackX(story, t, x, state.TravelX, 235);
+        }
+        if (story.Children.Count == 0) { Finish(); return true; }
+        story.Completed += (_, _) => Finish();
+        try { story.Begin();cutout?.Begin(story,235); } catch { Finish(); }
+        return true;
+    }
+
+    private void ClearMergePreview()
+    {
+        if (_insertPreview is not { } state) return;
+        state.Source._insertPreview = state.Target._insertPreview = null;
+        state.Timer.Stop();
+        state.Timer.Tick -= state.Source.ScrollInsertion;
+        state.Animation?.Stop();
+        if (state.Dragged != null)
+            state.Dragged.Opacity = state.Finishing && state.Source._pin == null ? 1 : state.OriginalOpacity;
+        foreach (var (tile, parent, transform, visibility, box) in state.Cards)
+        {
+            if (box.Child is Grid face) face.Children.Remove(tile);
+            box.Child = null;
+            tile.RenderTransform = transform;
+            tile.Visibility = visibility;
+            if (tile.Parent == null) parent.Children.Add(tile);
+        }
+        if (state.List.Parent is Panel panel) panel.Children.Remove(state.List);
+        var owner = state.Target;
+        if (owner._pin != null && _openDesktopWidget == owner)
+        {
+            owner.Shade.Visibility = Visibility.Collapsed;
+            owner.MotionBounds.Visibility = Visibility.Visible;
+            owner.ReleaseDetailHost();
+            _openDesktopWidget = null;
+        }
+        if (owner.IsLoaded && !_closing) owner.UpdateWidgetActivity();
+    }
+}

@@ -5654,7 +5654,7 @@ else then stroke=#888888 visible=true
   <data name="Dashboard_Wallpaper" xml:space="preserve"><value>选择背景图片</value></data>
   <data name="Dashboard_ClearImage" xml:space="preserve"><value>清除背景</value></data>
 
-  <data name="Dashboard_Move" xml:space="preserve"><value>拖动标题移动卡片，拖动右下角调整大小</value></data>
+  <data name="Dashboard_Move" xml:space="preserve"><value>拖动标题移动卡片，拖到另一张卡片中央可合并。拖动右下角调整大小。</value></data>
   <data name="Dashboard_UnavailableScene" xml:space="preserve"><value>无法加载 3D 模型</value></data>
 
   <data name="Dashboard_ImageError" xml:space="preserve"><value>无法打开背景图片</value></data>
@@ -5750,4 +5750,41 @@ else then stroke=#888888 visible=true
   <data name="Dashboard_InheritMaterial" xml:space="preserve"><value>跟随全局</value></data>
   <data name="Settings_NoUac_Title" xml:space="preserve"><value>免 UAC 启动</value></data>
   <data name="Settings_NoUac_Desc" xml:space="preserve"><value>通过计划任务以最高权限运行工具箱。启用后，启动工具箱或接管任务管理器时不再弹出 UAC 提示。任务只在需要时运行，不会随系统启动，可随时关闭。</value></data>
+  <data name="Dashboard_PowerFlow" xml:space="preserve"><value>功率流向</value></data>
+  <data name="Dashboard_FlowAc" xml:space="preserve"><value>外接供电</value></data>
+  <data name="Dashboard_FlowDc" xml:space="preserve"><value>电池供电</value></data>
+  <data name="Dashboard_FlowBoth" xml:space="preserve"><value>电源与电池共同供电</value></data>
+  <data name="Dashboard_FlowUnknown" xml:space="preserve"><value>供电状态未知</value></data>
+  <data name="Dashboard_FlowInput" xml:space="preserve"><value>外接输入</value></data>
+  <data name="Dashboard_FlowNet" xml:space="preserve"><value>电池净功率</value></data>
+  <data name="Dashboard_FlowOther" xml:space="preserve"><value>未计量余量</value></data>
+  <data name="Dashboard_FlowMissing" xml:space="preserve"><value>— 表示无读数</value></data>
+  <data name="Dashboard_FlowSum" xml:space="preserve"><value>已测合计</value></data>
+  <data name="Dashboard_FlowTotal" xml:space="preserve"><value>整机</value></data>
+  <data name="Dashboard_FlowNoBattery" xml:space="preserve"><value>无电池读数</value></data>
+  <data name="Dashboard_FlowCapacity" xml:space="preserve"><value>剩余电量</value></data>
+  <data name="Dashboard_FlowFull" xml:space="preserve"><value>满充容量</value></data>
+  <data name="Dashboard_FlowPackage" xml:space="preserve"><value>封装</value></data>
+  <data name="Dashboard_FlowCpuPackage" xml:space="preserve"><value>CPU 封装</value></data>
+  <data name="Dashboard_FlowCores" xml:space="preserve"><value>核心</value></data>
+  <data name="Dashboard_FlowPackageOther" xml:space="preserve"><value>封装其他功耗（差值）</value></data>
+  <data name="Dashboard_StackHint" xml:space="preserve"><value>上下滑动或滚动鼠标滚轮切换卡片</value></data>
+  <data name="Dashboard_StackLimit" xml:space="preserve"><value>每组最多 {0} 张卡片</value></data>
+  <data name="Dashboard_StackDrop" xml:space="preserve"><value>松开插入</value></data>
+  <data name="Dashboard_StackRotation" xml:space="preserve"><value>自动轮播</value></data>
+  <data name="Dashboard_StackManual" xml:space="preserve"><value>关闭轮播</value></data>
+  <data name="Dashboard_StackSeconds" xml:space="preserve"><value>每 {0} 秒</value></data>
+  <data name="Dashboard_StackSplit" xml:space="preserve"><value>拆分复合卡片</value></data>
+  <data name="Dashboard_UnpinStack" xml:space="preserve"><value>从桌面取消固定整组</value></data>
+  <data name="Dashboard_StackPinConflict" xml:space="preserve"><value>部分卡片已单独固定，请先取消固定再固定整组。</value></data>
+  <data name="Dashboard_StackTear" xml:space="preserve"><value>拖出这张卡片，或拖到其他叠组</value></data>
+  <data name="Dashboard_StackSeparate" xml:space="preserve"><value>独立放置</value></data>
+  <data name="Dashboard_StackInto" xml:space="preserve"><value>加入{0}</value></data>
+  <data name="Dashboard_StackReturn" xml:space="preserve"><value>保留在原叠组</value></data>
+  <data name="Dashboard_SnapEdge" xml:space="preserve"><value>边缘</value></data>
+  <data name="Dashboard_SnapCenter" xml:space="preserve"><value>中心</value></data>
+  <data name="Dashboard_SnapGutter" xml:space="preserve"><value>间距</value></data>
+  <data name="Dashboard_SnapEqualGap" xml:space="preserve"><value>等距</value></data>
+  <data name="Dashboard_SnapSameSize" xml:space="preserve"><value>等尺寸</value></data>
+  <data name="Dashboard_SnapGrid" xml:space="preserve"><value>网格</value></data>
 </root>

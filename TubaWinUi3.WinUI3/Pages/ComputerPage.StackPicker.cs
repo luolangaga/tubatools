@@ -1,0 +1,235 @@
+using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml.Controls;
+using Microsoft.UI.Xaml.Media;
+using Microsoft.UI.Xaml.Media.Animation;
+using TubaWinUi3.Services;
+
+namespace TubaWinUi3.Pages;
+
+public sealed partial class ComputerPage
+{
+    private WidgetStack? _fan;
+    private Grid? _fanSurface;
+    private Storyboard? _fanMotion;
+    private double _fanScale, _fanStep, _fanOrigin, _fanX;
+
+    // Reuse the compact views, including live charts and plugin state. Only their
+    // presentation changes; no expanded widget instance or extra sampler is created.
+    private void OpenStack(WidgetStack group)
+    {
+        if (!_stackFrames.TryGetValue(group.Root, out var frame))
+        {
+            if (_openDesktopWidget == this) _openDesktopWidget = null;
+            return;
+        }
+        FinishSlide(frame, group.Selected);
+        _fan = group;
+        try
+        {
+            var source = RelativeBounds(frame.Frame);
+            if (_pin != null)
+            {
+                var bounds = DesktopWidgetHost.Bounds(WidgetHandle);
+                _smallBounds = bounds;
+                double dpi = XamlRoot.RasterizationScale;
+                int margin = (int)Math.Round(bounds.Height * .92);
+                _largeBounds = DesktopWidgetHost.Fit(new(bounds.X, bounds.Y - margin, bounds.Width, bounds.Height + 2 * margin));
+                PrepareDetailHost(cutout:true);
+                Shade.Width = _largeBounds.Width / dpi;
+                Shade.Height = _largeBounds.Height / dpi;
+                Shade.HorizontalAlignment = HorizontalAlignment.Left;
+                Shade.VerticalAlignment = VerticalAlignment.Top;
+                source = new(0, (bounds.Y - _largeBounds.Y) / dpi, bounds.Width / dpi, bounds.Height / dpi);
+            }
+            MotionBounds.Visibility = Visibility.Collapsed;
+            Shade.Opacity = 1;
+            Shade.Visibility = Visibility.Visible;
+            Scrim.Visibility = _pin == null ? Visibility.Visible : Visibility.Collapsed;
+            Scrim.Opacity = 1;
+            double height = _pin == null ? ActualHeight : Shade.Height;
+            double width = _pin == null ? ActualWidth : Shade.Width;
+            _fanScale = Math.Min(CardZoom, Math.Min(height / (frame.Frame.Height * 3.04), width / frame.Frame.Width));
+            _fanStep = frame.Frame.Height * _fanScale * 1.015;
+            _fanOrigin = source.Y + source.Height / 2 - height / 2;
+            double x = Math.Clamp(source.X + source.Width / 2, frame.Frame.Width * _fanScale / 2,
+                Math.Max(frame.Frame.Width * _fanScale / 2, width - frame.Frame.Width * _fanScale / 2)) - width / 2;
+            _fanX = x;
+            var surface = _fanSurface = new Grid { Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent) };
+            BindStackNavigation(surface, group.Root);
+            Shade.Children.Add(surface);
+            foreach (var id in group.Members)
+            {
+                var tile = _tiles[id];
+                frame.Deck.Children.Remove(tile);
+                tile.IsHitTestVisible = false;
+                tile.Visibility = Visibility.Visible;
+                var item = new Border
+                {
+                    Tag = id, Width = frame.Frame.Width, Height = frame.Frame.Height,
+                    HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
+                    Background = new SolidColorBrush(Microsoft.UI.Colors.Transparent),
+                    RenderTransformOrigin = new(.5, .5), RenderTransform = new CompositeTransform { TranslateX = x }
+                };
+                item.Child = BuildTearFace(item, tile, group, id);
+                surface.Children.Add(item);
+            }
+            UpdateWidgetActivity();
+            ArrangeFan(0);
+            if (_pin != null)
+            {
+                DesktopWidgetHost.PositionDetail(DetailHandle, _largeBounds, show: true);
+                WatchOutside();
+            }
+        }
+        catch (Exception ex)
+        {
+            LogService.Warn(LogService.App, $"[WidgetStack] {ex}");
+            CloseStack(false);
+        }
+    }
+
+    private bool _fanReflowQueued;
+    private void QueueFanReflow()
+    {
+        if (_fan==null || _closingDetail || _tear!=null || _fanReflowQueued) return;
+        _fanReflowQueued=DispatcherQueue.TryEnqueue(() =>
+        {
+            _fanReflowQueued=false;
+            if (_fan is not { } group || _fanSurface==null || _closingDetail || _tear!=null ||
+                !_stackFrames.TryGetValue(group.Root,out var frame) || !IsLoaded) return;
+            var fw=frame.Frame.Width; var fh=frame.Frame.Height;
+            var w=_pin==null ? PageRoot.ActualWidth : Shade.Width; var h=_pin==null ? PageRoot.ActualHeight : Shade.Height;
+            if (!(w>0 && h>0 && fw>0 && fh>0)) return;
+            Windows.Foundation.Rect source;
+            if (_pin==null) source=RelativeBounds(frame.Frame);
+            else
+            {
+                var b=DesktopWidgetHost.Bounds(WidgetHandle); double dpi=Shade.XamlRoot?.RasterizationScale??1;
+                source=new((b.X-_largeBounds.X)/dpi,(b.Y-_largeBounds.Y)/dpi,b.Width/dpi,b.Height/dpi);
+            }
+            var scale=Math.Min(CardZoom,Math.Min(h/(fh*3.04),w/fw));
+            var origin=source.Y+source.Height/2-h/2;
+            var x=Math.Clamp(source.X+source.Width/2,fw*scale/2,Math.Max(fw*scale/2,w-fw*scale/2))-w/2;
+            if (_fanSurface.Children.Count!=group.Members.Length || _fanSurface.Children.Count==0) return;
+            var first=(Border)_fanSurface.Children[0];
+            if (Math.Abs(scale-_fanScale)<.0001 && Math.Abs(origin-_fanOrigin)<.1 &&
+                Math.Abs(x-_fanX)<.1 && first.Width==fw && first.Height==fh) return;
+            _fanX=x; _fanOrigin=origin; _fanScale=scale; _fanStep=fh*scale*1.015;
+            foreach (Border item in _fanSurface.Children) { item.Width=fw; item.Height=fh; }
+            ArrangeFan(0,true);
+        });
+    }
+
+    private void ArrangeFan(int direction, bool settleOnly=false)
+    {
+        if (_fan == null || _fanSurface == null) return;
+        var samples = _fanSurface.Children.OfType<Border>().Select(e => {
+            var t = (CompositeTransform)e.RenderTransform;
+            return (t.TranslateY, t.ScaleX, t.Rotation, e.Opacity);
+        }).ToArray();
+        _fanMotion?.Stop();
+        var story = _fanMotion = new Storyboard();
+        int current = Array.IndexOf(_fan.Members, _fan.Selected);
+        int count = _fan.Members.Length;
+        bool motion = !settleOnly && Motion;
+        var cutout=DesktopFanCutout();
+        for (int i = 0; i < count; i++)
+        {
+            var item = (Border)_fanSurface.Children[i];
+            var transform = (CompositeTransform)item.RenderTransform;
+            int slot = WidgetStack.Slot(i, current, count);
+            bool center = slot == 0;
+            var (previous, scale, angle, alpha) = samples[i];
+            transform.TranslateX = _fanX;
+            transform.TranslateY = slot * _fanStep;
+            transform.ScaleX = transform.ScaleY = _fanScale * (center ? 1 : .94);
+            transform.Rotation = 0;
+            item.Opacity = Math.Abs(slot) <= 1 ? 1 : 0;
+            item.IsHitTestVisible = Math.Abs(slot) <= 1;
+            // Keep the current image carousel interactive inside the expanded stack.
+            if (item.Child is Grid layers && layers.Children[0] is Border tile)
+                tile.IsHitTestVisible = center && UsesMediaDragStrip(_widgets.GetValueOrDefault(Kind((string)item.Tag)));
+            Canvas.SetZIndex(item, center ? 2 : Math.Abs(slot) == 1 ? 1 : 0);
+            var end=new FacePose(_fanX,transform.TranslateY,transform.ScaleX,0,item.Opacity);
+            if (!motion) {cutout?.Card(item,end,end);continue;}
+            if (direction == 0)
+            {
+                previous = _fanOrigin;
+                scale = center ? CardZoom : _fanScale * .72;
+                alpha = center ? 1 : 0;
+                angle = -Math.Sign(slot) * 5;
+            }
+            else if (Math.Abs(previous - transform.TranslateY) > _fanStep * 1.5)
+            {
+                // A wrapped neighbour enters from its own edge, never through the center.
+                previous = transform.TranslateY + Math.Sign(slot) * _fanStep * .75;
+                alpha = 0;
+            }
+            if (alpha <= .001 && item.Opacity <= .001) continue;
+            cutout?.Card(item,new(_fanX,previous,scale,angle,alpha),end);
+            SlideCard(story, item, previous, transform.TranslateY, scale, transform.ScaleX,
+                angle, 0, alpha, item.Opacity, direction == 0 ? 370 : 310, false);
+        }
+        if (motion) story.Begin();
+        cutout?.Begin(story,motion?(direction==0?370:310):0);
+    }
+
+    private void CloseStack(bool animate,string? selectedAfterTear=null)
+    {
+        if (_fan is not { } group) return;
+        if (_tear is { } active) FinishTear(active,false);
+        if (animate && _closingDetail) return;
+        _fanMotion?.Stop();
+        _fanMotion = null;
+        if (animate && Motion && _fanSurface != null)
+        {
+            _closingDetail = true;
+            var story = _fanMotion = new Storyboard();
+            var cutout=DesktopFanCutout();
+            foreach (Border item in _fanSurface.Children)
+            {
+                var t = (CompositeTransform)item.RenderTransform;
+                bool center = (string)item.Tag == group.Selected;
+                cutout?.Card(item,new(t.TranslateX,t.TranslateY,t.ScaleX,0,item.Opacity),
+                    new(t.TranslateX,_fanOrigin,center?CardZoom:.72*_fanScale,0,center?1:0));
+                SlideCard(story, item, t.TranslateY, _fanOrigin, t.ScaleX, center ? CardZoom : .72 * _fanScale,
+                    0, 0, item.Opacity, center ? 1 : 0, 210, true);
+            }
+            story.Completed += (_, _) => { if (_fanMotion == story) CloseStack(false); };
+            story.Begin();
+            cutout?.Begin(story,210,true);
+            return;
+        }
+        _closingDetail = false;
+        _fan = null;
+        StopWatchingOutside();
+        if (_fanSurface != null)
+        {
+            var frame = _stackFrames[group.Root];
+            foreach (Border item in _fanSurface.Children)
+            {
+                var id=(string)item.Tag;
+                if (item.Child is not Grid layers || !_tiles.TryGetValue(id,out var tile)) continue;
+                // An anchor already in its final deck leaves only the grip in layers.
+                if(tile.Parent==layers)layers.Children.Remove(tile);
+                item.Child = null;
+                tile.IsHitTestVisible = true;
+                tile.Visibility = id == (selectedAfterTear??group.Selected) ? Visibility.Visible : Visibility.Collapsed;
+                if(tile.Parent==null)frame.Deck.Children.Add(tile);
+            }
+            Shade.Children.Remove(_fanSurface);
+            _fanSurface = null;
+        }
+        Shade.Visibility = Visibility.Collapsed;
+        MotionBounds.Visibility = Visibility.Visible;
+        ReleaseDetailHost();
+        _smallBounds = null;
+        if (_openDesktopWidget == this) _openDesktopWidget = null;
+        ResetRotation(group);
+        PositionTiles();
+        UpdateWidgetActivity();
+        var next = _afterDesktopClose;
+        _afterDesktopClose = null;
+        next?.Invoke();
+    }
+}

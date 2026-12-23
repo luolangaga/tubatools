@@ -24,6 +24,7 @@ public sealed partial class ComputerPage
         _closing = true;
         TrayIconService.TaskbarCreated -= ScheduleRecovery;
         Recovery.Cancel();
+        CloseRules();
         _openDesktopWidget?.CloseDetail(false);
         if (_detailHost != null)
         {
@@ -33,6 +34,9 @@ public sealed partial class ComputerPage
         }
         foreach (var id in WindowsById.Keys.ToArray()) CloseWidget(id);
     }
+
+    [DllImport("user32.dll")] private static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint hwnd);
 
     private static void CloseWidget(string id)
     {
@@ -44,8 +48,17 @@ public sealed partial class ComputerPage
         try
         {
             var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(window);
-            if (Kind(id) is "Folder" or "Locks") Win32DropHelper.Uninstall(hwnd);
-            if (DesktopWidgetHost.PrepareForClose(hwnd)) window.Close();
+            Win32DropHelper.Uninstall(hwnd);
+            if (!DesktopWidgetHost.PrepareForClose(hwnd)) return;
+            // Desktop children are shown with SetWindowPos. After a MenuFlyout,
+            // WinUI crashes in Close if it never completed Window.Activate.
+            // Keep the detached HWND invisible during this synchronous handoff.
+            DesktopWidgetHost.HideForTeardown(hwnd);
+            var foreground = GetForegroundWindow();
+            window.Activate();
+            if (foreground != 0 && foreground != hwnd && GetForegroundWindow() == hwnd)
+                SetForegroundWindow(foreground);
+            window.Close();
         }
         catch (Exception ex) { LogService.Warn(LogService.App, $"[桌面小组件] 关闭 {id} 失败 {ex.Message}"); }
     }
@@ -78,19 +91,21 @@ public sealed partial class ComputerPage
         };
         root.KeyDown += (_, e) =>
         {
+            if(!e.Handled && _openDesktopWidget?.FanKey(e.Key)==true) {e.Handled=true; return;}
             if (e.Key != Windows.System.VirtualKey.Escape) return;
             e.Handled = true;
-            _openDesktopWidget?.CloseDetail(true);
+            if (_openDesktopWidget is { _tear: not null } tearing) tearing.CancelTear(true);
+            else _openDesktopWidget?.CloseDetail(true);
         };
         return host;
     }
 
-    private void PrepareDetailHost()
+    private void PrepareDetailHost(bool cutout=false)
     {
         _detailHost ??= CreateDetailHost();
         var root = (Grid)_detailHost.Content;
         root.RequestedTheme = ActualTheme;
-        DesktopWidgetHost.PositionDetail(DetailHandle, _largeBounds);
+        DesktopWidgetHost.PositionDetail(DetailHandle, _largeBounds,cutout:cutout);
         _shadeParent = (Grid)Shade.Parent;
         _shadeParent.Children.Remove(Shade);
         root.Children.Add(Shade);
@@ -100,6 +115,11 @@ public sealed partial class ComputerPage
     private void ReleaseDetailHost()
     {
         if (_shadeParent == null || _detailHost == null) return;
+        if(_fanCutout!=null)
+        {
+            StopFanCutout();
+            StackFaceRegion.Apply(DetailHandle,0,0,0,0,[]);
+        }
         // Hiding immediately freezes the last presented surface. Let XAML publish
         // the empty root first, or the next widget briefly shows the old content.
         var host = _detailHost;
@@ -128,7 +148,7 @@ public sealed partial class ComputerPage
         if (left == x && top == y) return;
         Canvas.SetLeft(view, x);
         Canvas.SetTop(view, y);
-        if (!_moving || !double.IsFinite(left + top) || !new Windows.UI.ViewManagement.UISettings().AnimationsEnabled) return;
+        if (!_moving || !double.IsFinite(left + top) || !Motion) return;
         if (view.RenderTransform is not CompositeTransform shift) return;
         shift.TranslateX = left - x + shift.TranslateX;
         shift.TranslateY = top - y + shift.TranslateY;
@@ -154,11 +174,28 @@ public sealed partial class ComputerPage
             var saved = JsonSerializer.Deserialize<string[]>(AppSettings.Get("Computer.Pins") ?? "[]") ?? [];
             if (StartupTiming.IsEnabled) StartupTiming.Mark($"Widgets: restoring {saved.Length}");
             PinnedIds.UnionWith(saved.Where(id => !string.IsNullOrWhiteSpace(id)));
+            DesktopStacks = WidgetStack.Read(AppSettings.Get(DesktopStacksKey), PinnedIds);
             if (PinnedIds.Count == 0) return;
             TrayIconService.EnsureWindow();
-            if (!RestoreMissingWidgets()) ScheduleRecovery();
+            RestorePendingWidgets();
         }
         catch (JsonException) { }
+    }
+
+    // 插件可能晚于桌面初始化完成。只补挂仍在固定列表中的实例，避免重新读取已取消的固定项。
+    internal static void RestorePendingWidgets()
+    {
+        if (!_restored || _closing || App.IsExiting) return;
+        foreach (var group in DesktopStacks.ToArray())
+        {
+            if (WindowsById.GetValueOrDefault(group.Root)?.Content is ComputerPage { IsLoaded: true } page &&
+                group.Members.Any(id => !page._available.Any(t => t.Id == Kind(id)) &&
+                    (Services.Plugins.PluginManager.AvailableWidgets.Any(w => w.Id == Kind(id)) ||
+                     BuiltinToolRegistry.Tools.OfType<Services.Plugins.PluginXamlTool>().Any(p => p.Definition.ShowOnDashboard && p.Id == Kind(id)))))
+                page.ApplyLocalization();
+        }
+        if (!PinnedIds.Any(id => IsDesktopRoot(id) && !WindowsById.ContainsKey(id))) return;
+        if (!RestoreMissingWidgets()) ScheduleRecovery();
     }
 
     private static void SavePins() => AppSettings.Set("Computer.Pins", JsonSerializer.Serialize(PinnedIds.ToArray()));
@@ -170,7 +207,8 @@ public sealed partial class ComputerPage
         catch (Exception ex) { LogService.Warn(LogService.App, $"[桌面小组件] 恢复异常 {ex.Message}"); }
     }
 
-    private static bool RestoreMissingWidgets()
+    private static bool RestoreMissingWidgets() => RestoreMissingWidgets(null, null);
+    private static bool RestoreMissingWidgets(string[]? dissolving, RectInt32? origin)
     {
         if (_closing || App.IsExiting || PinnedIds.Count == 0) return true;
         var desktop = DesktopWidgetHost.FindDesktop();
@@ -179,7 +217,7 @@ public sealed partial class ComputerPage
         foreach (var id in PinnedIds.ToArray())
         {
             if (_closing || App.IsExiting) return true;
-            if (!PinnedIds.Contains(id)) continue;
+            if (!PinnedIds.Contains(id) || !IsDesktopRoot(id)) continue;
             if (WindowsById.TryGetValue(id, out var old))
             {
                 try
@@ -194,7 +232,7 @@ public sealed partial class ComputerPage
                 if (!ComputerLayout.Available().Any(c => c.Id == Kind(id)) &&
                     !Services.Plugins.PluginManager.AvailableWidgets.Any(w => w.Id == Kind(id)) &&
                     !BuiltinToolRegistry.Tools.OfType<Services.Plugins.PluginXamlTool>().Any(p => p.Definition.ShowOnDashboard && p.Id == Kind(id))) continue;
-                Pin(id);
+                Pin(id, flightFrom: dissolving?.Contains(id) == true ? origin : null);
             }
             catch (Exception ex)
             {
@@ -273,7 +311,7 @@ public sealed partial class ComputerPage
         return DesktopWidgetLayout.Place(desired, area, [], small) ?? DesktopWidgetHost.Fit(desired);
     }
 
-    private static void Pin(string id, double? requestedWidth = null, double? requestedHeight = null)
+    private static void Pin(string id, double? requestedWidth = null, double? requestedHeight = null, RectInt32? flightFrom = null, bool appear = false)
     {
         TrayIconService.EnsureWindow();
         _openDesktopWidget?.CloseDetail(false);
@@ -292,14 +330,15 @@ public sealed partial class ComputerPage
             DesktopWidgetHost.InitializeDesktop(hwnd);
             double scale = GetDpiForWindow(hwnd) / 96d;
             var key = "Computer.Pin." + id;
+            if (AppSettings.Get(key+".X")!=null && AppSettings.Get(key+".Y")!=null)
+                scale=DesktopWidgetHost.MonitorScale(new(AppSettings.GetInt(key+".X",0),AppSettings.GetInt(key+".Y",0)),scale);
             // Width/Height 存 100% 基准尺寸；桌面卡片按全局卡片缩放应用，重启后仍保持一致。
             double cardScale = ReadCardScale();
             double baseWidth = requestedWidth is { } requestedW ? requestedW / cardScale
                 : AppSettings.GetDouble(key + ".Width", Kind(id) == "Model" ? 410 : 288);
             double baseHeight = requestedHeight is { } requestedH ? requestedH / cardScale
                 : AppSettings.GetDouble(key + ".Height", Kind(id) == "Model" ? 330 : 202);
-            int width = (int)Math.Round(baseWidth * cardScale * scale);
-            int height = (int)Math.Round(baseHeight * cardScale * scale);
+            var (width,height)=DesktopWidgetSize.Limit(baseWidth*cardScale*scale,baseHeight*cardScale*scale,scale);
             var primary = DisplayArea.Primary.WorkArea;
             int offset = WindowsById.Count * 32;
             var origin = new PointInt32(AppSettings.GetInt(key + ".X", primary.X + primary.Width - width - 24 - offset),
@@ -310,23 +349,31 @@ public sealed partial class ComputerPage
             var vacancy = AppSettings.Get(key + ".X") == null
                 ? DesktopWidgetLayout.Place(request, area, OtherBounds(id)) : null;
             var bounds = vacancy ?? DesktopWidgetHost.Fit(request);
-            app.MoveAndResize(bounds);
+            var launch = flightFrom is { } from && Motion
+                ? new RectInt32(from.X + (from.Width - bounds.Width) / 2, from.Y + (from.Height - bounds.Height) / 2,
+                    bounds.Width, bounds.Height) : bounds;
+            app.MoveAndResize(launch);
             bool attached = false;
             WindowsById.Add(id, window);
             window.Closed += (_, _) =>
             {
-                if (WindowsById.GetValueOrDefault(id) != window) return;
-                if (Kind(id) is "Folder" or "Locks") Win32DropHelper.Uninstall(hwnd);
-                WindowsById.Remove(id);
-                if (attached && PinnedIds.Contains(id)) ScheduleRecovery();
+                // A stack can transfer its live host to a remaining member.
+                var key = WindowsById.FirstOrDefault(p => p.Value == window).Key;
+                if (key == null) return;
+                Win32DropHelper.Uninstall(hwnd);
+                WindowsById.Remove(key);
+                if (attached && PinnedIds.Contains(key)) ScheduleRecovery();
             };
             var page = new ComputerPage(id);
+            if (appear) page.SurfaceWhenReady(page.Scroller);
             window.Content = page;
             window.SystemBackdrop = new WidgetBackdrop();
             page.EnableDesktopBackdrop();
             page.SetCompactSize(bounds, scale);
-            DesktopWidgetHost.Attach(hwnd, bounds);
-            page.PositionDesktopBackdrop(bounds);
+            DesktopWidgetHost.Attach(hwnd, launch);
+            page.PositionDesktopBackdrop(launch);
+            if (launch.X != bounds.X || launch.Y != bounds.Y)
+                page.BeginDesktopFlight(hwnd, DesktopWidgetHost.Bounds(hwnd), bounds);
             page.SaveCompactSize();
             AppSettings.Set(key + ".X", bounds.X);
             AppSettings.Set(key + ".Y", bounds.Y);
@@ -392,11 +439,18 @@ public sealed partial class ComputerPage
 
     private void CheckOutside(PointInt32 point)
     {
-        if (_showingFileMenu || _closingDetail || _expanded == null || !IsLoaded) return;
+        if (_showingFileMenu || _closingDetail || (_expanded == null && _fan == null) || !IsLoaded) return;
         if (VisualTreeHelper.GetOpenPopupsForXamlRoot(DetailRoot).Count != 0) return;
         var b = _largeBounds;
         if (point.X < b.X || point.X >= b.X + b.Width || point.Y < b.Y || point.Y >= b.Y + b.Height)
             CloseDetail(true);
+        else if(_fan!=null && _fanCutout!=null && _tear==null && _openDesktopWidget==this && _detailHost!=null)
+        {
+            // Gaps no longer belong to the fan's HWND, so honor outside clicks
+            // there through the existing dismiss hook instead of eating desktop input.
+            var hit=WindowFromPoint(point);
+            if(hit!=DetailHandle && !StackIsChild(DetailHandle,hit))CloseDetail(true);
+        }
     }
 
     private delegate nint MouseProc(int code, nuint message, nint data);
@@ -410,12 +464,18 @@ public sealed partial class ComputerPage
     private nint WidgetHandle => WinRT.Interop.WindowNative.GetWindowHandle(WindowsById[_pin!]);
 
     // The temporary detail HWND must never feed its measurements back into the preview.
+    private bool _settingCompact;
     private void SetCompactSize(RectInt32 bounds, double scale)
     {
         Scroller.HorizontalAlignment = HorizontalAlignment.Left;
         Scroller.VerticalAlignment = VerticalAlignment.Top;
-        Board.Width = Scroller.Width = bounds.Width / scale;
-        Scroller.Height = bounds.Height / scale;
+        _settingCompact = true;
+        try
+        {
+            Board.Width = Scroller.Width = bounds.Width / scale;
+            Scroller.Height = bounds.Height / scale;
+        }
+        finally { _settingCompact = false; }
         PositionTiles();
     }
 
@@ -432,10 +492,10 @@ public sealed partial class ComputerPage
         _openDesktopWidget?.CloseDetail(false);
         var old = DesktopWidgetHost.Bounds(WidgetHandle);
         double scale = XamlRoot.RasterizationScale;
-        var bounds = DesktopWidgetHost.Fit(new(old.X, old.Y,
-            (int)Math.Round(width * scale), (int)Math.Round(height * scale)));
+        var (w,h)=DesktopWidgetSize.Limit(width*scale,height*scale,scale);
+        var bounds=DesktopWidgetHost.Fit(new(old.X,old.Y,w,h));
         SetCompactSize(bounds, scale);
-        DesktopWidgetHost.Move(WidgetHandle, bounds);
+        DesktopWidgetHost.Move(WidgetHandle, bounds, preserveOrder:true);
         PositionDesktopBackdrop(bounds);
         SaveCompactSize();
         AppSettings.Set("Computer.Pin." + _pin + ".X", bounds.X);
@@ -444,25 +504,127 @@ public sealed partial class ComputerPage
 
     private void BindDesktopMove(FrameworkElement header, bool resize = false)
     {
+        if (!resize) Microsoft.UI.Xaml.Automation.AutomationProperties.SetHelpText(header, Caption("Move"));
         PointInt32 start = default;
         RectInt32 bounds = default;
         uint? pointer = null;
         bool moved = false;
         RectInt32 area = default, frame = default, last = default;
         double scale = 1;
-        RectInt32[] neighbours = [];
+        WidgetSnap? magnets=null;
+        RectInt32 snapWork=default;
+        PointInt32? lastResizePoint=null;
+        bool priorFree=false,priorGrid=false;
+        double monitorScale=1;
+        bool cancelling=false;
+        (string Id, RectInt32 Bounds)[] targets = [];
+
+        bool trackingMove = false, moveDirty = false;
+        void MoveToCursor(object? sender, object args)
+        {
+            if (pointer!=null && (GetAsyncKeyState(0x1b)&0x8000)!=0) { CancelDesktop(); return; }
+            bool free=FreeMove,grid=GridMove;
+            if ((!moveDirty && free==priorFree && grid==priorGrid) || pointer == null || !WindowsById.ContainsKey(_pin!) || !GetCursorPos(out var point)) return;
+            moveDirty = false; priorFree=free; priorGrid=grid;
+            if(free) { if(_insertPreview!=null) ClearMergePreview(); }
+            else PreviewDesktopMerge(point, targets);
+            // Only the fan moves while inserting. Keep the captured HWND at
+            // its home position under the desktop overlay (including Win10).
+            if (_insertPreview != null)
+            {
+                EndDesktopRules(); magnets?.Release();
+                if (last.X != bounds.X || last.Y != bounds.Y)
+                {
+                    DesktopWidgetHost.Translate(WidgetHandle, frame, bounds);
+                    last = bounds;
+                }
+                return;
+            }
+            var next = bounds;
+            next.X += point.X - start.X;
+            next.Y += point.Y - start.Y;
+            var work = DisplayArea.GetFromPoint(point, DisplayAreaFallback.Nearest).WorkArea;
+            if (next.Width <= work.Width && next.Height <= work.Height)
+            {
+                if (!snapWork.Equals(work))
+                {
+                    magnets!.Release(); snapWork=work;
+                    monitorScale=DesktopWidgetHost.MonitorScale(point,XamlRoot.RasterizationScale);
+                }
+                double dpi=monitorScale;
+                var snap=magnets!.Apply(next,work,dpi,Math.Max(1,(int)Math.Round(Gap*dpi)),false,free,grid);
+                var aligned=snap.Bounds;
+                DesktopRules(snap,work,dpi);
+                if (last.X != aligned.X || last.Y != aligned.Y)
+                {
+                    DesktopWidgetHost.Translate(WidgetHandle, frame, aligned);
+                    last = aligned;
+                    PositionMaterial(SelectedId(_pin!), aligned);
+                }
+            }
+        }
+
+        void StopMove()
+        {
+            EndDesktopRules();
+            if (trackingMove) CompositionTarget.Rendering -= MoveToCursor;
+            trackingMove = moveDirty = false;
+        }
 
         void ResizeToCursor(object? sender, object args)
         {
+            if (pointer!=null && (GetAsyncKeyState(0x1b)&0x8000)!=0) { CancelDesktop(); return; }
             if (pointer == null || !WindowsById.ContainsKey(_pin!) || !GetCursorPos(out var point)) return;
-            int width = Math.Min(area.X + area.Width - bounds.X, Math.Max((int)(190 * scale), bounds.Width + point.X - start.X));
-            int height = Math.Min(area.Y + area.Height - bounds.Y, Math.Max((int)(186 * scale), bounds.Height + point.Y - start.Y));
-            var next = new RectInt32(bounds.X, bounds.Y, width, height);
+            bool free=FreeMove,grid=GridMove;
+            if(lastResizePoint is { } prev && prev.X==point.X && prev.Y==point.Y && free==priorFree && grid==priorGrid) return;
+            lastResizePoint=point; priorFree=free; priorGrid=grid;
+            int roomW=area.X+area.Width-bounds.X, roomH=area.Y+area.Height-bounds.Y;
+            var (minW,minH)=DesktopWidgetSize.Limit(0,0,scale,roomW,roomH);
+            int width=Math.Clamp(bounds.Width+point.X-start.X,minW,Math.Max(minW,roomW));
+            int height=Math.Clamp(bounds.Height+point.Y-start.Y,minH,Math.Max(minH,roomH));
+            var raw=new RectInt32(bounds.X,bounds.Y,width,height);
+            var snap=magnets!.Apply(raw,area,scale,Math.Max(1,(int)Math.Round(Gap*scale)),true,free,grid,
+                minW,minH);
+            var next=snap.Bounds;
+            DesktopRules(snap,area,scale);
             if (next.Width == last.Width && next.Height == last.Height) return;
             last = next;
-            SetCompactSize(last, scale);
-            DesktopWidgetHost.ResizeClient(WidgetHandle, frame, last.Width, last.Height);
-            PositionDesktopBackdrop(last);
+            DesktopWidgetHost.ResizeClient(WidgetHandle,frame,last.Width,last.Height,(uint)Math.Round(96*scale));
+            SetCompactSize(last,scale);
+            PositionMaterial(SelectedId(_pin!),last);
+        }
+
+        void CancelDesktop()
+        {
+            if(pointer==null || cancelling) return;
+            bool wasActive=moved;
+            // Capture is owned by WinUI. Never hold a Pointer object past its routed
+            // event or call ReleasePointerCapture from Rendering/CaptureLost/Unloaded.
+            // Revoke the gesture now; return the native window to its home on dispatch.
+            cancelling=true; pointer=null; moved=false; moveDirty=false;
+            if(trackingMove) CompositionTarget.Rendering-=MoveToCursor;
+            trackingMove=false;
+            CompositionTarget.Rendering-=ResizeToCursor;
+            if(!DispatcherQueue.TryEnqueue(() =>
+            {
+                try
+                {
+                    EndDesktopRules();
+                    _dragSnapshot=null;
+                    if(!IsLoaded || _closing || App.IsExiting || _pin==null || WindowsById.GetValueOrDefault(_pin)?.Content!=this) return;
+                    ClearMergePreview();
+                    if(!wasActive) return;
+                    if(resize)
+                    {
+                        DesktopWidgetHost.ResizeClient(WidgetHandle,frame,bounds.Width,bounds.Height,(uint)Math.Round(96*scale));
+                        SetCompactSize(bounds,scale);
+                    }
+                    else DesktopWidgetHost.Translate(WidgetHandle,frame,bounds);
+                    PositionMaterial(SelectedId(_pin),bounds);
+                }
+                catch(Exception ex){ LogService.Warn(LogService.App,$"[DesktopDrag.Cancel] {ex.Message}"); }
+                finally { cancelling=false; _desktopDragging=false; }
+            })) { cancelling=false; _desktopDragging=false; }
         }
 
         void FinishResize()
@@ -472,20 +634,29 @@ public sealed partial class ComputerPage
             if (IsLoaded && WindowsById.ContainsKey(_pin!))
             {
                 ResizeToCursor(null, EventArgs.Empty);
-                DesktopWidgetHost.Round(WidgetHandle, 0, 0, last.Width, last.Height);
-                SaveCompactSize();
+                if (pointer!=null) SaveCompactSize();
+                EndDesktopRules();
             }
             moved = false;
         }
 
-        header.Unloaded += (_, _) => { if (pointer != null) _desktopDragging = false; FinishResize(); pointer = null; };
+        header.Unloaded += (_, _) =>
+        {
+            if (pointer!=null) CancelDesktop();
+        };
         header.PointerPressed += (_, e) =>
         {
-            if (pointer != null || !e.GetCurrentPoint(header).Properties.IsLeftButtonPressed || !GetCursorPos(out start)) return;
-            if (_expanded != null) return;
+            if (cancelling || _desktopDragging || pointer != null || !e.GetCurrentPoint(header).Properties.IsLeftButtonPressed || !GetCursorPos(out start)) return;
+            if (_expanded != null || _fan != null || _insertPreview != null) return;
+            EndDesktopFlight();
             _openDesktopWidget?.CloseDetail(true);
             moved = false;
-            if (!resize) neighbours = OtherBounds(_pin!, padding: false);
+            {
+                targets = WindowsById.Where(p => p.Key != _pin && p.Value.Content is ComputerPage { IsLoaded: true })
+                    .Select(p => (p.Key, DesktopWidgetHost.Bounds(WinRT.Interop.WindowNative.GetWindowHandle(p.Value)))).ToArray();
+                magnets=new WidgetSnap(targets.Select(t=>t.Bounds)); snapWork=default;
+                lastResizePoint=null; priorFree=FreeMove; priorGrid=GridMove;
+            }
             last = bounds = DesktopWidgetHost.Bounds(WidgetHandle);
             if (header.CapturePointer(e.Pointer))
             {
@@ -505,6 +676,8 @@ public sealed partial class ComputerPage
                     last = bounds;
                     scale = XamlRoot.RasterizationScale;
                     area = DisplayArea.GetFromPoint(new(bounds.X, bounds.Y), DisplayAreaFallback.Nearest).WorkArea;
+                    if (StackFor(_pin!) is { } stack && _stackFrames.TryGetValue(stack.Root,out var active))
+                        FinishSlide(active,stack.Selected);
                     frame = DesktopWidgetHost.BeginResize(WidgetHandle);
                     ResizeToCursor(null, EventArgs.Empty);
                     CompositionTarget.Rendering += ResizeToCursor;
@@ -513,23 +686,14 @@ public sealed partial class ComputerPage
             else
             {
                 moved = true;
-                var next = bounds;
-                next.X += point.X - start.X;
-                next.Y += point.Y - start.Y;
-                var work = DisplayArea.GetFromPoint(point, DisplayAreaFallback.Nearest).WorkArea;
-                if (next.Width <= work.Width && next.Height <= work.Height)
+                if (!trackingMove)
                 {
-                    const int vkMenu = 0x12;
-                    int threshold = (GetAsyncKeyState(vkMenu) & 0x8000) != 0
-                        ? 0 : (int)Math.Round(5 * XamlRoot.RasterizationScale);
-                    var aligned = DesktopWidgetLayout.Align(next, work, neighbours, threshold);
-                    if (last.X != aligned.X || last.Y != aligned.Y)
-                    {
-                        DesktopWidgetHost.Move(WidgetHandle, aligned, false);
-                        last = aligned;
-                        PositionMaterial(_pin!, aligned);
-                    }
+                    trackingMove = true;
+                    frame = DesktopWidgetHost.ClientFrame(WidgetHandle);
+                    WarmDragSnapshot(_pin!);
+                    CompositionTarget.Rendering += MoveToCursor;
                 }
+                moveDirty = true;
             }
             e.Handled = true;
         };
@@ -537,23 +701,75 @@ public sealed partial class ComputerPage
         {
             if (pointer != e.Pointer.PointerId) return;
             if (resize) FinishResize();
+            if (trackingMove) { moveDirty = true; MoveToCursor(null, EventArgs.Empty); StopMove(); }
+            if (pointer==null) { e.Handled=true; return; }
+            _dragSnapshot = null;
             _desktopDragging = false;
-            pointer = null;
-            header.ReleasePointerCapture(e.Pointer);
+            pointer = null; // framework releases capture at the end of this input event
             if (resize) { e.Handled = true; return; }
             if (!moved) { e.Handled = true; HeaderTap(_pin!, e.GetCurrentPoint(header).Position); return; }
+            if (DropInsertion((target, index) => MergeDesktop(target, index)) ||
+                GetCursorPos(out var releasePoint) && TryDesktopDropWithoutPreview(releasePoint))
+            { e.Handled = true; return; }
+            ClearMergePreview();
             var rect = DesktopWidgetHost.Bounds(WidgetHandle);
-            PositionMaterial(_pin!, rect);
+            PositionMaterial(SelectedId(_pin!), rect);
             AppSettings.Set("Computer.Pin." + _pin + ".X", rect.X);
             AppSettings.Set("Computer.Pin." + _pin + ".Y", rect.Y);
         };
+        header.PointerCanceled += (_,e) => { if(pointer==e.Pointer.PointerId) CancelDesktop(); };
         header.PointerCaptureLost += (_, e) =>
         {
             if (pointer != e.Pointer.PointerId) return;
-            if (resize) FinishResize();
-            _desktopDragging = false;
-            pointer = null;
+            CancelDesktop();
         };
+    }
+
+    private EventHandler<object>? _flightTick;
+    private Action? _settleFlight;
+
+    private void EndDesktopFlight()
+    {
+        if (_flightTick != null) CompositionTarget.Rendering -= _flightTick;
+        _flightTick = null;
+        var settle = _settleFlight;
+        _settleFlight = null;
+        settle?.Invoke();
+    }
+
+    private void BeginDesktopFlight(nint hwnd, RectInt32 from, RectInt32 destination)
+    {
+        EndDesktopFlight();
+        var frame = DesktopWidgetHost.ClientFrame(hwnd);
+        bool OwnsHandle() => !_closing && !App.IsExiting &&
+            WindowsById.GetValueOrDefault(_pin!)?.Content == this;
+        _settleFlight = () =>
+        {
+            if (!OwnsHandle()) return;
+            try
+            {
+                DesktopWidgetHost.Translate(hwnd, frame, destination);
+                PositionMaterial(_pin!, destination);
+            }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+        };
+        long first = -1;
+        int lastX = from.X, lastY = from.Y;
+        _flightTick = (_, _) =>
+        {
+            if (!OwnsHandle()) { EndDesktopFlight(); return; }
+            if (first < 0) first = Environment.TickCount64;
+            double t = Math.Clamp((Environment.TickCount64 - first) / 320d, 0, 1);
+            if (t >= 1) { EndDesktopFlight(); return; }
+            double k = 1 - Math.Pow(1 - t, 3);
+            var next = destination;
+            next.X = (int)Math.Round(from.X + (destination.X - from.X) * k);
+            next.Y = (int)Math.Round(from.Y + (destination.Y - from.Y) * k);
+            if (next.X == lastX && next.Y == lastY) return;
+            try { DesktopWidgetHost.Translate(hwnd, frame, next); lastX = next.X; lastY = next.Y; }
+            catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); EndDesktopFlight(); }
+        };
+        CompositionTarget.Rendering += _flightTick;
     }
 
     [DllImport("user32.dll")] private static extern bool GetCursorPos(out PointInt32 point);

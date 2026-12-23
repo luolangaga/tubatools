@@ -95,6 +95,7 @@ public sealed partial class ComputerPage
             _charts.Remove(id);
             _driveLists.Remove(id);
             _batteryViews.Remove(id);
+            _flows.Remove(id);
             _clocks.Remove(id);
             _metricPairs.Remove(id);
             if (_gameCards.Remove(id) && _gameCards.Count == 0)
@@ -116,9 +117,10 @@ public sealed partial class ComputerPage
         }
     }
 
-    private void BuildBoard(bool update = false)
+    private void BuildBoard(bool update = false, bool retainStacks = false)
     {
         EndDrag(false);
+        if (!retainStacks) ResetStackFrames();
         if (!update) { StopBoard(); Gap = ReadSpacing(); _cardScale = ReadCardScale(); }
         else if ((_sessions.Count > 0) != _positions.Any(t => Kind(t.Id) == "Session")) StopSampling();
         RemoveTiles(update);
@@ -165,8 +167,11 @@ public sealed partial class ComputerPage
                 launch.Click += async (_, _) => await LaunchAsync(Kind(id));
                 body = launch;
             }
+            else if (_pin != null && !_available.Any(t => t.Id == Kind(id)))
+                body = new TextBlock { Text = Caption("WidgetError"), TextWrapping = TextWrapping.Wrap };
             else body = Kind(id) switch
             {
+                "PowerFlow" => CreateFlow(id),
                 "GameMonitor" => GameCard(id),
                 "Model" => HardwarePanel(id),
                 "Locks" => LockPanel(id),
@@ -191,6 +196,7 @@ public sealed partial class ComputerPage
                     // Keep the existing header's layout contribution, but route pointer
                     // input to the transparent layer above the media and below Options.
                     header.IsHitTestVisible = false;
+                    body.ManipulationMode = Microsoft.UI.Xaml.Input.ManipulationModes.None;
                     moveHandle = AddMediaDragStrip(panel, body, options, title);
                 }
             }
@@ -236,7 +242,7 @@ public sealed partial class ComputerPage
             }
             card.Tapped += (_, e) =>
             {
-                if (NeedsDoubleTap(id) || widget?.Definition.ExpandOnTap == false) return;
+                if (StackFor(id) == null && (NeedsDoubleTap(id) || widget?.Definition.ExpandOnTap == false)) return;
                 if (_moving || _gesture != null || Shade.Visibility == Visibility.Visible) return;
                 for (var node = e.OriginalSource as DependencyObject; node != null && node != card; node = VisualTreeHelper.GetParent(node))
                     if (node == header || node == grip || node is Button or TextBox) return;
@@ -244,6 +250,7 @@ public sealed partial class ComputerPage
             };
             if (Kind(id) is "Folder" or "Locks") EnableDrop(card, id);
         }
+        BuildStackFrames();
         ApplyCardColors();
         _ = LoadLinksAsync();
         PositionTiles();
@@ -267,17 +274,19 @@ public sealed partial class ComputerPage
             ConstrainFolder(id, card);
             return;
         }
-        if (Board.ActualWidth <= 0) return;
+        if (_settingCompact) return;
         if (_pin != null)
         {
             if (_expanded != null) return;
-            var pinned = _tiles[_pin];
+            var pinned = LayoutTile(_pin);
             SetTileScale(pinned, 1);
             pinned.Width = Scroller.Width;
             pinned.Height = Board.Height = Scroller.Height;
-            ConstrainFolder(_pin, pinned);
+            SizeMembers(_pin, pinned);
+            QueueFanReflow();
             return;
         }
+        if (Board.ActualWidth <= 0) return;
         double scale = CardZoom;
         int columns = Columns;
         double unit = ComputerLayout.ColumnUnit(Board.ActualWidth, Gap, columns, scale);
@@ -285,14 +294,15 @@ public sealed partial class ComputerPage
         foreach (var t in visible)
         {
             if (_gesture?.Original.Id == t.Id && _moving) continue;
-            var view = _tiles[t.Id];
+            var view = LayoutTile(t.Id);
             SetTileScale(view, scale);
             view.Width = Math.Max(1, t.W * unit - Gap);
             view.Height = Math.Max(1, t.H * Row - Gap);
-            ConstrainFolder(t.Id, view);
+            SizeMembers(t.Id, view);
             MoveTo(view, t.X * unit * scale, t.Y * Row * scale);
         }
         Board.Height = (visible.Max(t => t.Y + t.H) * Row - Gap) * scale;
+        QueueFanReflow();
     }
 
     private static void SetTileScale(FrameworkElement view, double scale)

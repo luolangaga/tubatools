@@ -46,7 +46,8 @@ public sealed partial class ComputerPage
         if (FindTagged(card, "widgeticon") is { } icon && icon.ActualWidth > 0)
             _startRects["widgeticon"] = RelativeBounds(icon);
     }
-    private static bool Motion => new Windows.UI.ViewManagement.UISettings().AnimationsEnabled;
+    [ThreadStatic] private static Windows.UI.ViewManagement.UISettings? _motionSettings;
+    private static bool Motion => (_motionSettings ??= new()).AnimationsEnabled;
 
     private Action? _afterExpand, _afterDesktopClose;
 
@@ -62,7 +63,7 @@ public sealed partial class ComputerPage
 
     private void Expand(string id, Action? afterExpand = null)
     {
-        if (_expanded != null || !_tiles.TryGetValue(id, out var card) || !IsLoaded) return;
+        if (_insertPreview != null || _expanded != null || _fan != null || !_tiles.TryGetValue(id, out var card) || !IsLoaded) return;
         if (_pin != null)
         {
             if (_openDesktopWidget is { } previous && previous != this)
@@ -75,6 +76,19 @@ public sealed partial class ComputerPage
                 return;
             }
             _openDesktopWidget = this;
+        }
+        if (afterExpand == null && StackFor(id) != null)
+        {
+            // Reparent the card only after the opening press/tap has finished routing.
+            DispatcherQueue.TryEnqueue(() =>
+            {
+                if (IsLoaded && !_closing && _insertPreview == null && _fan == null && _expanded == null &&
+                    (_pin == null || _openDesktopWidget == this) && StackFor(id) is { } current)
+                    OpenStack(current);
+                else if (_openDesktopWidget == this && _fan == null && _expanded == null)
+                    _openDesktopWidget = null;
+            });
+            return;
         }
         _afterExpand = afterExpand;
         _expanded = id;
@@ -176,6 +190,7 @@ public sealed partial class ComputerPage
             "Network" => 288,
             "Temperature" => 300,
             "Battery" => 268,
+            "PowerFlow" => 480,
             "Time" => 276,
             _ => 328
         };
@@ -224,6 +239,7 @@ public sealed partial class ComputerPage
         _detailDrives = null;
         _detailDiskList = null;
         _detailBatteryBar = null;
+        _detailFlow = null;
         _detailDiskRows.Clear();
         if (Kind(id) == "GameMonitor")
         {
@@ -272,6 +288,12 @@ public sealed partial class ComputerPage
                 if (_lastDrives != null) FillDetailDrives(id, _lastDrives);
                 if (_lastDrives == null || Environment.TickCount64 - _lastDriveUpdate >= 60000) _ = LoadDrivesAsync();
                 break;
+            case "PowerFlow":
+                _detailFlow = new(Ink(id));
+                _detailFlow.Root.Height = Math.Max(1, Zoom.Height - 94);
+                _detailFlow.Update(_flows[id].Live);
+                Details.Children.Add(_detailFlow.Root);
+                break;
             case "Battery":
                 Details.Children.Add(DetailBattery(id));
                 if (_lastSample != null) UpdateDetailCards(_lastSample);
@@ -308,6 +330,7 @@ public sealed partial class ComputerPage
 
     private void Shade_PointerPressed(object sender, PointerRoutedEventArgs e)
     {
+        if (_fan != null) return;
         var point = e.GetCurrentPoint(Zoom).Position;
         if (point.X < 0 || point.Y < 0 || point.X > Zoom.ActualWidth || point.Y > Zoom.ActualHeight)
             CloseDetail(true);
@@ -316,10 +339,11 @@ public sealed partial class ComputerPage
 
     protected override void OnKeyDown(KeyRoutedEventArgs e)
     {
-        if (e.Key == Windows.System.VirtualKey.Escape && (_expanded != null || _gesture != null))
+        if(!e.Handled && FanKey(e.Key)) { e.Handled=true; return; }
+        if (e.Key == Windows.System.VirtualKey.Escape && (_expanded != null || _gesture != null || _fan != null))
         {
-            EndDrag(false);
-            CloseDetail(true);
+            if (_tear != null) CancelTear(true);
+            else { EndDrag(false); CloseDetail(true); }
             e.Handled = true;
         }
         else base.OnKeyDown(e);
@@ -327,6 +351,7 @@ public sealed partial class ComputerPage
 
     private void CloseDetail(bool animate)
     {
+        if (_fan != null) { CloseStack(animate); return; }
         if (_expanded is not string id) return;
         if (animate && Motion)
         {
@@ -370,6 +395,7 @@ public sealed partial class ComputerPage
         _detailDrives = null;
         _detailDiskList = null;
         _detailBatteryBar = null;
+        _detailFlow = null;
         _detailDiskRows.Clear();
         _previewSources.Clear();
         Details.Children.Clear();

@@ -13,7 +13,7 @@ public sealed class ToolIconPresenter : UserControl
     private int _generation;
     // Folder previews and their expanded buttons use the same already decoded source.
     internal bool ShareImageSource { get; init; }
-    internal ImageSource? DisplayedSource => _image.Source;
+    internal ImageSource? DisplayedSource => _fallback.Visibility == Visibility.Collapsed ? _image.Source : null;
     internal void FinishResolving()
     {
         if (_loaded) Refresh();
@@ -43,7 +43,7 @@ public sealed class ToolIconPresenter : UserControl
             _fallback.Visibility = Visibility.Visible;
             if (_displayedPath is not null && _bitmaps is not null &&
                 _bitmaps.Remove(_displayedPath, out var failed)) _bitmapLru?.Remove(failed);
-            _displayedPath = null; // Allow a subsequent Loaded/refresh to retry.
+            _displayedRevision = -1; // Retry path-based and stream-based sources on next realization.
         };
         ActualThemeChanged += (_, _) => QueueRefresh();
         Loaded += (_, _) =>
@@ -55,21 +55,12 @@ public sealed class ToolIconPresenter : UserControl
         Unloaded += (_, _) =>
         {
             _loaded = false;
-            ++_generation;
-            if (_displayedPath is not null && _image.Source is BitmapImage { PixelWidth: 0 } pending &&
-                _bitmaps is not null && _bitmaps.TryGetValue(_displayedPath, out var node) &&
-                ReferenceEquals(node.Value.Image, pending))
-            {
-                _bitmaps.Remove(_displayedPath);
-                _bitmapLru?.Remove(node);
-            }
-            // An image load can be interrupted by virtualization/navigation.
-            // Never treat an unfinished request as an already displayed image.
-            _displayedPath = null;
-            _displayedSource = null;
-            _displayedRevision = -1;
-            _image.Source = null;
-            _fallback.Visibility = Visibility.Visible;
+            // Fans temporarily reparent a live card. A decoded source belongs to the
+            // presenter, not its parent; releasing it here makes every swipe decode again.
+            // Retry an interrupted pending load on next realization, but don't evict a
+            // shared bitmap that another presenter is still decoding.
+            if (_fallback.Visibility == Visibility.Visible)
+                _displayedRevision = -1;
         };
     }
 
@@ -120,12 +111,12 @@ public sealed class ToolIconPresenter : UserControl
                 var bitmap = GetBitmap(IconPath);
                 _image.Source = bitmap;
                 // A cached source has already fired ImageOpened before this card subscribed.
-                if (ShareImageSource || bitmap.PixelWidth > 0) _fallback.Visibility = Visibility.Collapsed;
+                if (bitmap.PixelWidth > 0) _fallback.Visibility = Visibility.Collapsed;
             }
-            else if (ShareImageSource && source != null)
+            else if (ShareImageSource && source is not SvgImageSource)
             {
-                _fallback.Visibility = Visibility.Collapsed;
                 _image.Source = source;
+                if (source is BitmapImage { PixelWidth: > 0 }) _fallback.Visibility = Visibility.Collapsed;
             }
             else if (IconSource is SvgImageSource svg && svg.UriSource is not null)
             {

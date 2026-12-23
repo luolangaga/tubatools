@@ -7,6 +7,19 @@ namespace TubaWinUi3.Tests;
 public class DesktopWidgetRecoveryTests
 {
     [Fact]
+    public void PluginLoadCompletionRetriesDesktopPinsOnUiThreadBeforeDeferredNavigation()
+    {
+        var app = File.ReadAllText(Path.Combine(TestPaths.AppRoot, "App.xaml.cs"));
+        int start = app.IndexOf("private async Task CompletePluginLoadingAsync(", StringComparison.Ordinal);
+        int end = app.IndexOf("if (deferredIntent is not null)", start, StringComparison.Ordinal);
+        var completion = app[start..end];
+        int loaded = completion.IndexOf("await pluginLoad", StringComparison.Ordinal);
+        int dispatch = completion.IndexOf("window.DispatcherQueue.TryEnqueue", StringComparison.Ordinal);
+        int retry = completion.IndexOf("ComputerPage.RestorePendingWidgets();", StringComparison.Ordinal);
+        Assert.True(loaded >= 0 && loaded < dispatch && dispatch < retry);
+    }
+
+    [Fact]
     public void DetachesSurvivingChildAndSkipsDestroyedHandle()
     {
         var parent = CreateWindowExW(0, "STATIC", null, 0, 0, 0, 10, 10, 0, 0, 0, 0);

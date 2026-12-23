@@ -622,6 +622,7 @@ public partial class App : Application
                     Services.Plugins.PluginManager.StartPlugins();
             }
             catch { }
+            ComputerPage.RestorePendingWidgets();
             if (deferredIntent is not null)
             {
                 try { ApplyLaunchIntent(deferredIntent); }

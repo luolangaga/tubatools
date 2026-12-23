@@ -5638,7 +5638,7 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Dashboard_Wallpaper" xml:space="preserve"><value>Choose background</value></data>
   <data name="Dashboard_ClearImage" xml:space="preserve"><value>Clear background</value></data>
 
-  <data name="Dashboard_Move" xml:space="preserve"><value>Drag a title to move or the lower right corner to resize</value></data>
+  <data name="Dashboard_Move" xml:space="preserve"><value>Drag a title to move a card or drop it onto the center of another card to stack them. Drag the lower right corner to resize.</value></data>
   <data name="Dashboard_UnavailableScene" xml:space="preserve"><value>3D model unavailable</value></data>
 
   <data name="Dashboard_ImageError" xml:space="preserve"><value>Cannot open background image</value></data>
@@ -5734,4 +5734,41 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Dashboard_InheritMaterial" xml:space="preserve"><value>Use global setting</value></data>
   <data name="Settings_NoUac_Title" xml:space="preserve"><value>Launch without a UAC prompt</value></data>
   <data name="Settings_NoUac_Desc" xml:space="preserve"><value>Use a scheduled task to run the toolbox with elevated privileges. Launching the toolbox or its Task Manager replacement will skip the UAC prompt. The task runs on demand only and can be disabled at any time.</value></data>
+  <data name="Dashboard_PowerFlow" xml:space="preserve"><value>Power flow</value></data>
+  <data name="Dashboard_FlowAc" xml:space="preserve"><value>AC power</value></data>
+  <data name="Dashboard_FlowDc" xml:space="preserve"><value>Battery power</value></data>
+  <data name="Dashboard_FlowBoth" xml:space="preserve"><value>AC + battery power</value></data>
+  <data name="Dashboard_FlowUnknown" xml:space="preserve"><value>Power source unknown</value></data>
+  <data name="Dashboard_FlowInput" xml:space="preserve"><value>AC input</value></data>
+  <data name="Dashboard_FlowNet" xml:space="preserve"><value>Battery net</value></data>
+  <data name="Dashboard_FlowOther" xml:space="preserve"><value>Unmetered</value></data>
+  <data name="Dashboard_FlowMissing" xml:space="preserve"><value>— No reading</value></data>
+  <data name="Dashboard_FlowSum" xml:space="preserve"><value>Measured</value></data>
+  <data name="Dashboard_FlowTotal" xml:space="preserve"><value>System</value></data>
+  <data name="Dashboard_FlowNoBattery" xml:space="preserve"><value>No battery data</value></data>
+  <data name="Dashboard_FlowCapacity" xml:space="preserve"><value>Energy left</value></data>
+  <data name="Dashboard_FlowFull" xml:space="preserve"><value>Full capacity</value></data>
+  <data name="Dashboard_FlowPackage" xml:space="preserve"><value>Package</value></data>
+  <data name="Dashboard_FlowCpuPackage" xml:space="preserve"><value>CPU package</value></data>
+  <data name="Dashboard_FlowCores" xml:space="preserve"><value>Cores</value></data>
+  <data name="Dashboard_FlowPackageOther" xml:space="preserve"><value>Other package power (difference)</value></data>
+  <data name="Dashboard_StackHint" xml:space="preserve"><value>Swipe up or down or use the mouse wheel to switch cards</value></data>
+  <data name="Dashboard_StackLimit" xml:space="preserve"><value>Up to {0} cards per stack</value></data>
+  <data name="Dashboard_StackDrop" xml:space="preserve"><value>Release to insert</value></data>
+  <data name="Dashboard_StackRotation" xml:space="preserve"><value>Auto-rotate</value></data>
+  <data name="Dashboard_StackManual" xml:space="preserve"><value>Off</value></data>
+  <data name="Dashboard_StackSeconds" xml:space="preserve"><value>Every {0} seconds</value></data>
+  <data name="Dashboard_StackSplit" xml:space="preserve"><value>Unstack cards</value></data>
+  <data name="Dashboard_UnpinStack" xml:space="preserve"><value>Unpin stack from desktop</value></data>
+  <data name="Dashboard_StackPinConflict" xml:space="preserve"><value>Unpin individual cards before pinning the entire stack.</value></data>
+  <data name="Dashboard_StackTear" xml:space="preserve"><value>Drag this card out, or onto another stack</value></data>
+  <data name="Dashboard_StackSeparate" xml:space="preserve"><value>Separate card</value></data>
+  <data name="Dashboard_StackInto" xml:space="preserve"><value>Add to {0}</value></data>
+  <data name="Dashboard_StackReturn" xml:space="preserve"><value>Keep in this stack</value></data>
+  <data name="Dashboard_SnapEdge" xml:space="preserve"><value>Edge</value></data>
+  <data name="Dashboard_SnapCenter" xml:space="preserve"><value>Center</value></data>
+  <data name="Dashboard_SnapGutter" xml:space="preserve"><value>Gap</value></data>
+  <data name="Dashboard_SnapEqualGap" xml:space="preserve"><value>Equal gaps</value></data>
+  <data name="Dashboard_SnapSameSize" xml:space="preserve"><value>Same size</value></data>
+  <data name="Dashboard_SnapGrid" xml:space="preserve"><value>Grid</value></data>
 </root>

@@ -8,8 +8,7 @@ namespace TubaWinUi3.Pages;
 
 /// <summary>
 /// Win32 layered window that renders hardware monitoring widgets on top of a game window.
-/// Uses GDI for rendering — compatible with fullscreen exclusive games.
-/// Pattern follows AntiMotionSicknessOverlay.
+/// Requires desktop composition (windowed or borderless fullscreen).
 /// </summary>
 public sealed partial class GameOverlayWindow : IDisposable
 {
@@ -18,7 +17,7 @@ public sealed partial class GameOverlayWindow : IDisposable
     private IntPtr _hwnd;
     private int _width, _height;
     private bool _disposed;
-    private Timer? _topmostTimer;
+    private Windows.System.DispatcherQueueTimer? _topmostTimer;
     private IntPtr _targetHwnd;
     private bool _desktopMode;
     private readonly List<WidgetInstance> _widgets = new();
@@ -26,7 +25,7 @@ public sealed partial class GameOverlayWindow : IDisposable
     private OverlayPosition _position = OverlayPosition.TopLeft;
     // OLED 防烧屏：开启后悬浮窗沿小圆轨迹缓慢漂移，避免长时间静止灼烧像素
     private bool _oledEnabled;
-    private Timer? _oledTimer;
+    private Windows.System.DispatcherQueueTimer? _oledTimer;
     private float _oledAngle;
     private int _driftX, _driftY;
     // Fluent 卡片背景（圆角 + 1px 边框），预渲染一次；脏区域擦除时从这里拷回像素
@@ -38,7 +37,10 @@ public sealed partial class GameOverlayWindow : IDisposable
     // on (re)creation; later frames only erase dirty regions with the same pixel.
     private bool _surfaceInited;
     // Last SetWindowPos position — skip the call when nothing moved
-    private int _posX, _posY, _posW, _posH;
+    private int _posX, _posY;
+    private bool _shown;
+    private IntPtr _foreground;
+    private long _nextOrderCheck;
     // Chart history buffers
     private readonly ConcurrentDictionary<string, CircularBuffer> _chartData = new();
 
@@ -97,7 +99,23 @@ public sealed partial class GameOverlayWindow : IDisposable
     [DllImport("user32.dll")]
     private static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
 
-    private const int SW_SHOWNOACTIVATE = 4;
+    [DllImport("user32.dll")]
+    private static extern bool GetClientRect(IntPtr hwnd, out RECT rect);
+
+    [DllImport("user32.dll")]
+    private static extern bool ClientToScreen(IntPtr hwnd, ref POINT point);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsIconic(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern bool IsWindowVisible(IntPtr hwnd);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr hwnd, uint command);
 
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, uint dwAttribute, ref int pvAttribute, int cbAttribute);
@@ -171,7 +189,6 @@ public sealed partial class GameOverlayWindow : IDisposable
     private const uint WS_EX_TOOLWINDOW = 0x00000080;
     private const uint WS_EX_NOACTIVATE = 0x08000000;
     private const uint WS_POPUP = 0x80000000;
-    private const uint WS_VISIBLE = 0x10000000;
     private const uint ULW_ALPHA = 0x00000002;
     private const int AC_SRC_ALPHA = 0x01;
     private const int WM_NCHITTEST = 0x0084;
@@ -274,7 +291,7 @@ public sealed partial class GameOverlayWindow : IDisposable
         float bgOpacity, OverlayPosition position, int width, int height, bool desktopMode = false,
         bool oledProtection = false)
     {
-        _instance?.Dispose();
+        CloseOverlay();
 
         // Ensure valid dimensions
         width = Math.Clamp(width, 100, 3840);
@@ -284,17 +301,25 @@ public sealed partial class GameOverlayWindow : IDisposable
         {
             _targetHwnd = targetHwnd,
             _desktopMode = desktopMode,
-            _bgOpacity = Math.Clamp(bgOpacity, 0.1f, 1f), // at least 10% visible
+            _bgOpacity = Math.Clamp(bgOpacity, 0f, 1f),
             _position = position,
             _width = width,
             _height = height
         };
-        overlay._widgets.AddRange(widgets);
+        overlay._widgets.AddRange(widgets.OrderBy(w => w.Layer));
         // First frame renders everything
         foreach (var w in overlay._widgets) w.Dirty = true;
-        overlay.CreateOverlayWindow();
-        overlay.StartTopmostTimer();
-        overlay.SetOledProtection(oledProtection);
+        try
+        {
+            overlay.CreateOverlayWindow();
+            overlay.StartTopmostTimer();
+            overlay.SetOledProtection(oledProtection);
+        }
+        catch
+        {
+            overlay.Dispose();
+            throw;
+        }
         _instance = overlay;
 
         System.Diagnostics.Debug.WriteLine($"[GameOverlay] ShowOverlay: {width}x{height}, opacity={overlay._bgOpacity}, hwnd={overlay._hwnd}");
@@ -311,74 +336,39 @@ public sealed partial class GameOverlayWindow : IDisposable
     public static bool IsWindowSafe(IntPtr hwnd) => hwnd != IntPtr.Zero && IsWindow(hwnd);
 
     private delegate IntPtr WndProcDelegate(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam);
-    private static WndProcDelegate? _wndProcDelegate; // prevent GC
+    private static readonly WndProcDelegate WindowProcedure = WndProc;
+    private static readonly string ClassName = "Tuba_GameOvl_" + Guid.NewGuid().ToString("N");
+    private static bool _registered;
 
     private void CreateOverlayWindow()
     {
-        _wndProcDelegate = WndProc;
-
-        // Use unique class name to avoid stale registration from crashed runs
-        string className = "Tuba_GameOvl_" + Guid.NewGuid().ToString("N")[..8];
         var hInst = Marshal.GetHINSTANCE(typeof(GameOverlayWindow).Module);
-
-        var wndClass = new WNDCLASS
+        if (!_registered)
         {
-            lpfnWndProc = Marshal.GetFunctionPointerForDelegate(_wndProcDelegate),
-            lpszClassName = className,
-            hInstance = hInst
-        };
-        var atom = RegisterClassW(ref wndClass);
-        if (atom == 0)
-        {
-            int err = Marshal.GetLastWin32Error();
-            System.Diagnostics.Debug.WriteLine($"[GameOverlay] RegisterClassW FAILED: {err}");
-            return;
-        }
-
-        // Position: center of screen by default, or relative to target window.
-        // In desktop mode the overlay is placed at the configured position over the whole screen.
-        int x, y;
-        int screenW = GetSystemMetrics(0);
-        int screenH = GetSystemMetrics(1);
-        if (_desktopMode)
-        {
-            var (ox, oy) = CalculateOffset(screenW, screenH);
-            x = ox;
-            y = oy;
-        }
-        else if (_targetHwnd != IntPtr.Zero && IsWindow(_targetHwnd) && GetWindowRect(_targetHwnd, out var rc))
-        {
-            var (ox, oy) = CalculateOffset(rc.Right - rc.Left, rc.Bottom - rc.Top);
-            x = rc.Left + ox;
-            y = rc.Top + oy;
-        }
-        else
-        {
-            x = (screenW - _width) / 2;
-            y = (screenH - _height) / 2;
+            var wndClass = new WNDCLASS
+            {
+                lpfnWndProc = Marshal.GetFunctionPointerForDelegate(WindowProcedure),
+                lpszClassName = ClassName,
+                hInstance = hInst
+            };
+            if (RegisterClassW(ref wndClass) == 0)
+                throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
+            _registered = true;
         }
 
         _hwnd = CreateWindowExW(
-            WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
-            className, "", WS_POPUP | WS_VISIBLE,
-            x, y, _width, _height,
+            WS_EX_LAYERED | WS_EX_TOPMOST | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE | WS_EX_TRANSPARENT,
+            ClassName, "", WS_POPUP, 0, 0, _width, _height,
             IntPtr.Zero, IntPtr.Zero, hInst, IntPtr.Zero);
 
         if (_hwnd == IntPtr.Zero)
-        {
-            int err = Marshal.GetLastWin32Error();
-            System.Diagnostics.Debug.WriteLine($"[GameOverlay] CreateWindowExW FAILED: {err}");
-            return;
-        }
+            throw new System.ComponentModel.Win32Exception(Marshal.GetLastWin32Error());
 
         try { DwmSetWindowAttr(_hwnd, DWMWA_EXCLUDED_FROM_PEEK, 1); } catch { }
 
-        // Show window first, then render content into it
-        ShowWindow(_hwnd, SW_SHOWNOACTIVATE);
-        SetWindowPos(_hwnd, HWND_TOPMOST, x, y, _width, _height, SWP_SHOWWINDOW);
+        // 先提交首帧，再无激活显示，避免切走全屏游戏的焦点。
         RenderFrame();
-
-        System.Diagnostics.Debug.WriteLine($"[GameOverlay] Window created: hwnd={_hwnd}, size={_width}x{_height}, pos=({x},{y})");
+        ApplyPosition();
     }
 
     private static IntPtr WndProc(IntPtr hWnd, uint msg, IntPtr wParam, IntPtr lParam)
@@ -393,14 +383,11 @@ public sealed partial class GameOverlayWindow : IDisposable
 
     private void StartTopmostTimer()
     {
-        // Re-assert topmost Z-order for fullscreen games. UpdateData already re-asserts
-        // HWND_TOPMOST on every poll tick, so this timer only matters while polling is
-        // paused — 1s is enough; 200ms would poke DWM 5x/s for the whole overlay lifetime.
-        _topmostTimer = new Timer(_ =>
-        {
-            if (_hwnd != IntPtr.Zero && IsWindow(_hwnd))
-                SetWindowPos(_hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_SHOWWINDOW);
-        }, null, 1000, 1000);
+        // 跟随窗口与采样频率解耦，所有 HWND 操作留在创建窗口的线程。
+        _topmostTimer = Windows.System.DispatcherQueue.GetForCurrentThread().CreateTimer();
+        _topmostTimer.Interval = TimeSpan.FromMilliseconds(250);
+        _topmostTimer.Tick += (_, _) => ApplyPosition();
+        _topmostTimer.Start();
     }
 
     public void UpdateData(MonitorSample sample)
@@ -442,53 +429,72 @@ public sealed partial class GameOverlayWindow : IDisposable
 
         if (_hwnd == IntPtr.Zero || !IsWindow(_hwnd)) return;
 
-        // Reposition only when the target window / screen size actually moved — data
-        // updates every tick, but poking DWM via SetWindowPos only when needed.
-        if (TryGetBasePosition(out int x, out int y))
-        {
-            x += _driftX; y += _driftY; // OLED 防烧屏漂移
-            if (x != _posX || y != _posY || _width != _posW || _height != _posH)
-            {
-                SetWindowPos(_hwnd, HWND_TOPMOST, x, y, _width, _height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
-                _posX = x; _posY = y; _posW = _width; _posH = _height;
-            }
-        }
-
-        RenderFrame();
+        ApplyPosition();
+        if (_shown) RenderFrame();
     }
 
-    /// <summary>
-    /// 计算悬浮窗基准位置（桌面模式 = 全屏锚点；窗口模式 = 目标窗口锚点）。
-    /// 返回 false 表示没有可用锚点（桌面模式以外的无目标窗口场景）。
-    /// </summary>
-    private bool TryGetBasePosition(out int x, out int y)
+    internal static OverlayPosition PositionFromIndex(int index) =>
+        index is >= 0 and <= 8 ? (OverlayPosition)index : OverlayPosition.TopLeft;
+
+    internal static (int X, int Y) CalculateOffset(OverlayPosition position, int width, int height,
+        int panelWidth, int panelHeight, int driftX = 0, int driftY = 0)
     {
+        static int Axis(int anchor, int space, int drift)
+        {
+            if (space <= 0) return 0;
+            int margin = Math.Min(10, space / 2);
+            int offset = anchor switch { 0 => margin, 1 => space / 2, _ => space - margin };
+            return Math.Clamp(offset + drift, 0, space);
+        }
+        return (Axis((int)position % 3, width - panelWidth, driftX),
+                Axis((int)position / 3, height - panelHeight, driftY));
+    }
+
+    private bool TryGetBounds(out POINT origin, out RECT bounds)
+    {
+        origin = default;
         if (_desktopMode)
         {
-            // Desktop mode: stay at the configured position over the whole screen
-            // (track resolution changes since we don't have a target window rect).
-            var (ox, oy) = CalculateOffset(GetSystemMetrics(0), GetSystemMetrics(1));
-            x = ox; y = oy;
+            bounds = new RECT { Right = GetSystemMetrics(0), Bottom = GetSystemMetrics(1) };
             return true;
         }
-        if (_targetHwnd != IntPtr.Zero && IsWindow(_targetHwnd) && GetWindowRect(_targetHwnd, out var rc))
-        {
-            var (ox, oy) = CalculateOffset(rc.Right - rc.Left, rc.Bottom - rc.Top);
-            x = rc.Left + ox; y = rc.Top + oy;
-            return true;
-        }
-        x = y = 0;
-        return false;
+        bounds = default;
+        return IsWindowSafe(_targetHwnd) && IsWindowVisible(_targetHwnd) && !IsIconic(_targetHwnd)
+            && GetClientRect(_targetHwnd, out bounds) && bounds.Right > 0 && bounds.Bottom > 0
+            && ClientToScreen(_targetHwnd, ref origin);
     }
 
-    /// <summary>按基准位置 + OLED 漂移偏移重新落位。</summary>
     private void ApplyPosition()
     {
-        if (_hwnd == IntPtr.Zero || !IsWindow(_hwnd)) return;
-        if (!TryGetBasePosition(out var x, out var y)) return;
-        x += _driftX; y += _driftY;
-        SetWindowPos(_hwnd, HWND_TOPMOST, x, y, _width, _height, SWP_NOACTIVATE | SWP_SHOWWINDOW);
-        _posX = x; _posY = y; _posW = _width; _posH = _height;
+        if (_disposed || _hwnd == IntPtr.Zero) return;
+        if (!TryGetBounds(out var origin, out var bounds))
+        {
+            if (_shown) ShowWindow(_hwnd, 0);
+            _shown = false;
+            return;
+        }
+        var (dx, dy) = CalculateOffset(_position, bounds.Right, bounds.Bottom, _width, _height, _driftX, _driftY);
+        int x = origin.X + dx, y = origin.Y + dy;
+        var foreground = GetForegroundWindow();
+        bool moved = !_shown || x != _posX || y != _posY;
+        bool refocused = foreground != _foreground && foreground == _targetHwnd;
+        _foreground = foreground;
+        if (!moved && !refocused)
+        {
+            // 同一 HWND 切全屏可能只改变 Z 序。仅游戏在前台且上方还有窗口时补置顶。
+            if (foreground != _targetHwnd || _desktopMode || Environment.TickCount64 < _nextOrderCheck) return;
+            _nextOrderCheck = Environment.TickCount64 + 1000;
+            const uint GW_HWNDPREV = 3;
+            if (GetWindow(_hwnd, GW_HWNDPREV) == IntPtr.Zero) return;
+        }
+        uint flags = SWP_NOACTIVATE | SWP_NOSIZE | SWP_SHOWWINDOW;
+        if (!moved) flags |= SWP_NOMOVE;
+        if (SetWindowPos(_hwnd, HWND_TOPMOST, x, y, 0, 0, flags))
+        {
+            _shown = true;
+            _posX = x;
+            _posY = y;
+        }
     }
 
     #region OLED burn-in protection
@@ -504,11 +510,14 @@ public sealed partial class GameOverlayWindow : IDisposable
         _oledEnabled = enabled;
         if (enabled)
         {
-            _oledTimer ??= new Timer(_ => OledDriftTick(), null, 45000, 45000);
+            _oledTimer = Windows.System.DispatcherQueue.GetForCurrentThread().CreateTimer();
+            _oledTimer.Interval = TimeSpan.FromSeconds(45);
+            _oledTimer.Tick += (_, _) => OledDriftTick();
+            _oledTimer.Start();
         }
         else
         {
-            _oledTimer?.Dispose();
+            _oledTimer?.Stop();
             _oledTimer = null;
             _driftX = _driftY = 0;
             ApplyPosition();
@@ -525,24 +534,6 @@ public sealed partial class GameOverlayWindow : IDisposable
     }
 
     #endregion
-
-    private (int x, int y) CalculateOffset(int screenW, int screenH)
-    {
-        int m = 10;
-        return _position switch
-        {
-            OverlayPosition.TopLeft => (m, m),
-            OverlayPosition.TopCenter => ((screenW - _width) / 2, m),
-            OverlayPosition.TopRight => (screenW - _width - m, m),
-            OverlayPosition.MiddleLeft => (m, (screenH - _height) / 2),
-            OverlayPosition.Center => ((screenW - _width) / 2, (screenH - _height) / 2),
-            OverlayPosition.MiddleRight => (screenW - _width - m, (screenH - _height) / 2),
-            OverlayPosition.BottomLeft => (m, screenH - _height - m),
-            OverlayPosition.BottomCenter => ((screenW - _width) / 2, screenH - _height - m),
-            OverlayPosition.BottomRight => (screenW - _width - m, screenH - _height - m),
-            _ => (m, m)
-        };
-    }
 
     #region Rendering — per-pixel alpha via UpdateLayeredWindow
 
@@ -596,17 +587,15 @@ public sealed partial class GameOverlayWindow : IDisposable
                 // cached bitmap first, unchanged overlapping ones reuse their cached pixels
                 // so the layer stacking stays correct.
                 CopyBgRegion(minX, minY, maxX, maxY);
-                foreach (var w in _widgets.OrderBy(x => x.Layer))
+                foreach (var w in _widgets)
                 {
                     if (w.X >= maxX || w.Y >= maxY || w.X + w.Width <= minX || w.Y + w.Height <= minY)
                         continue;
                     if (w.Dirty) RenderWidget(_surfaceDc, w);
-                    BlitWidget(_surfaceDc, w);
+                    BlitWidget(_surfaceDc, w, minX, minY, maxX, maxY);
                 }
                 drew = true;
             }
-
-            foreach (var w in _widgets) w.Dirty = false;
 
             // Push the whole surface to the layered window with per-pixel alpha
             if (drew)
@@ -621,8 +610,11 @@ public sealed partial class GameOverlayWindow : IDisposable
                     SourceConstantAlpha = 255,
                     AlphaFormat = AC_SRC_ALPHA
                 };
-                UpdateLayeredWindow(_hwnd, hdcScreen, ref ptDst, ref size, _surfaceDc, ref ptSrc, 0, ref blend, ULW_ALPHA);
+                if (!UpdateLayeredWindow(_hwnd, hdcScreen, ref ptDst, ref size, _surfaceDc, ref ptSrc, 0, ref blend, ULW_ALPHA))
+                    return; // 显示模式切换中提交失败，保留脏标记以便重试。
+
             }
+            foreach (var w in _widgets) w.Dirty = false;
         }
         finally
         {
@@ -631,9 +623,7 @@ public sealed partial class GameOverlayWindow : IDisposable
     }
 
     /// <summary>
-    /// Fluent 卡片背景：半透明深色圆角面板（圆角 10px，跟随背景透明度滑杆）
-    /// + 1px 白色低透明度细边框（Fluent 卡片描边）。预渲染到 _bgCard，
-    /// 透明度变化时置空重建。
+    /// 预渲染冷灰底色与上缘高光，透明度为零时连描边一起隐藏。
     /// </summary>
     private void RenderBackgroundCard()
     {
@@ -644,16 +634,19 @@ public sealed partial class GameOverlayWindow : IDisposable
 
         byte a = (byte)(_bgOpacity * 255);
         var rect = new SKRect(0.5f, 0.5f, _width - 0.5f, _height - 0.5f);
-        using var fill = new SKPaint { Color = new SKColor(32, 32, 32, a), IsAntialias = true };
-        using var border = new SKPaint
-        {
-            Color = new SKColor(255, 255, 255, 32),
-            IsAntialias = true,
-            Style = SKPaintStyle.Stroke,
-            StrokeWidth = 1
-        };
-        canvas.DrawRoundRect(rect, 10, 10, fill);
-        canvas.DrawRoundRect(rect, 10, 10, border);
+        var end = new SKPoint(0, _height);
+        using var tint = SKShader.CreateLinearGradient(SKPoint.Empty, end,
+            new[] { new SKColor(38, 42, 49, a), new SKColor(22, 24, 29, a) },
+            null, SKShaderTileMode.Clamp);
+        using var edge = SKShader.CreateLinearGradient(SKPoint.Empty, end,
+            new[] { SKColors.White.WithAlpha((byte)(a / 4)), SKColors.White.WithAlpha((byte)(a / 14)) },
+            null, SKShaderTileMode.Clamp);
+        using var paint = new SKPaint { Shader = tint, IsAntialias = true };
+        canvas.DrawRoundRect(rect, 8, 8, paint);
+        paint.Style = SKPaintStyle.Stroke;
+        paint.StrokeWidth = 1;
+        paint.Shader = edge;
+        canvas.DrawRoundRect(rect, 8, 8, paint);
         canvas.Flush();
         _bgCard = bmp;
     }
@@ -690,23 +683,23 @@ public sealed partial class GameOverlayWindow : IDisposable
     }
 
     /// <summary>Alpha-blends a widget's cached bitmap onto the surface at its position.</summary>
-    private void BlitWidget(IntPtr hdc, WidgetInstance w)
+    private unsafe void BlitWidget(IntPtr hdc, WidgetInstance w, int left, int top, int right, int bottom)
     {
-        if (w.Type == OverlayWidgetType.ColorBlock)
+        if (w.Type != OverlayWidgetType.ColorBlock)
         {
-            if (w.Dib == IntPtr.Zero || w.DibDC == IntPtr.Zero) return;
-            var blend = new BLENDFUNCTION
-            {
-                BlendOp = 0,
-                SourceConstantAlpha = 255,
-                AlphaFormat = AC_SRC_ALPHA
-            };
-            AlphaBlend(hdc, w.X, w.Y, w.Width, w.Height, w.DibDC, 0, 0, w.Width, w.Height, blend);
+            if (w.RenderBmp is not { } bmp || !EnsureWidgetSurface(w, hdc)) return;
+            if (w.Dirty)
+                Buffer.MemoryCopy((void*)bmp.GetPixels(), (void*)w.DibBits, w.DibW * w.DibH * 4L, bmp.ByteCount);
         }
-        else if (w.RenderBmp != null)
-        {
-            BlitSkiaBitmap(hdc, w, w.RenderBmp);
-        }
+        if (w.DibDC == IntPtr.Zero) return;
+
+        // 只混合刚恢复底色的部分，否则跨出脏区的半透明图层会逐帧变深。
+        int x = Math.Max(left, w.X), y = Math.Max(top, w.Y);
+        int width = Math.Min(right, w.X + w.Width) - x;
+        int height = Math.Min(bottom, w.Y + w.Height) - y;
+        if (width <= 0 || height <= 0) return;
+        var blend = new BLENDFUNCTION { SourceConstantAlpha = 255, AlphaFormat = AC_SRC_ALPHA };
+        AlphaBlend(hdc, x, y, width, height, w.DibDC, x - w.X, y - w.Y, width, height, blend);
     }
 
     /// <summary>Reuses the overlay surface (DIB + memory DC); rebuilt only when the size changes.</summary>
@@ -916,25 +909,11 @@ public sealed partial class GameOverlayWindow : IDisposable
         uint r = (w.ColorArgb >> 16) & 0xFF;
         uint g = (w.ColorArgb >> 8) & 0xFF;
         uint b = w.ColorArgb & 0xFF;
-        uint pixel = (uint)(a << 24 | (b * a / 255) << 16 | (g * a / 255) << 8 | (r * a / 255));
+        // BGRA DIB 在小端机器上的 32 位值为 ARGB。与编辑器、小组件保持一致。
+        uint pixel = (a << 24) | ((r * a / 255) << 16) | ((g * a / 255) << 8) | (b * a / 255);
         unsafe
         {
-            var span = new Span<uint>((void*)w.DibBits, w.DibW * w.DibH);
-            span.Fill(pixel);
-            // Bake a 1px white border into the cached bitmap for visibility
-            if (w.DibW > 1 && w.DibH > 1)
-            {
-                for (int x = 0; x < w.DibW; x++)
-                {
-                    span[x] = 0xFFFFFFFF;                            // top
-                    span[(w.DibH - 1) * w.DibW + x] = 0xFFFFFFFF;    // bottom
-                }
-                for (int y = 0; y < w.DibH; y++)
-                {
-                    span[y * w.DibW] = 0xFFFFFFFF;                   // left
-                    span[y * w.DibW + w.DibW - 1] = 0xFFFFFFFF;      // right
-                }
-            }
+            new Span<uint>((void*)w.DibBits, w.DibW * w.DibH).Fill(pixel);
         }
     }
 
@@ -1261,31 +1240,6 @@ public sealed partial class GameOverlayWindow : IDisposable
         canvas.Flush();
     }
 
-    /// <summary>
-    /// Copies an SKBitmap into a GDI memory DC at the given position (widget coordinate),
-    /// reusing the widget's cached DIB (sized to the widget) instead of allocating per frame.
-    /// </summary>
-    private void BlitSkiaBitmap(IntPtr hdcDest, WidgetInstance w, SKBitmap bmp)
-    {
-        if (bmp.Width <= 0 || bmp.Height <= 0) return;
-        if (!EnsureWidgetSurface(w, hdcDest)) return;
-
-        // Copy BGRA premultiplied pixels (bmp is widget-sized)
-        var pixels = bmp.Bytes;
-        Marshal.Copy(pixels, 0, w.DibBits, Math.Min(pixels.Length, w.DibW * w.DibH * 4));
-
-        // Alpha-blend into destination DC — a plain BitBlt(SRCCOPY) would paste the
-        // transparent (premultiplied-black) pixels as opaque black, making the chart
-        // background look like a solid black box.
-        var blend = new BLENDFUNCTION
-        {
-            BlendOp = 0,
-            SourceConstantAlpha = 255,
-            AlphaFormat = AC_SRC_ALPHA
-        };
-        AlphaBlend(hdcDest, w.X, w.Y, bmp.Width, bmp.Height, w.DibDC, 0, 0, bmp.Width, bmp.Height, blend);
-    }
-
     #endregion
 
     #region Drawing primitives — removed (now using GDI directly in RenderFrame)
@@ -1386,9 +1340,19 @@ public sealed partial class GameOverlayWindow : IDisposable
 
     #region Public API
 
-    public void SetTargetWindow(IntPtr hwnd) => _targetHwnd = hwnd;
-    public void SetDesktopMode(bool desktopMode) => _desktopMode = desktopMode;
-    public void SetPosition(OverlayPosition position) => _position = position;
+    public void SetTargetWindow(IntPtr hwnd, bool desktopMode = false)
+    {
+        _targetHwnd = hwnd;
+        _desktopMode = desktopMode;
+        ApplyPosition();
+    }
+
+    public void SetPosition(OverlayPosition position)
+    {
+        _position = position;
+        ApplyPosition();
+    }
+
     public void SetBackgroundOpacity(float opacity)
     {
         opacity = Math.Clamp(opacity, 0f, 1f);
@@ -1412,10 +1376,10 @@ public sealed partial class GameOverlayWindow : IDisposable
         if (_disposed) return;
         _disposed = true;
 
-        _topmostTimer?.Dispose();
+        _topmostTimer?.Stop();
         _topmostTimer = null;
 
-        _oledTimer?.Dispose();
+        _oledTimer?.Stop();
         _oledTimer = null;
         _oledEnabled = false;
 

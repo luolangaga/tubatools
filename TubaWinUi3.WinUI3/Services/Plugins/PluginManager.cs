@@ -671,9 +671,13 @@ public static class PluginManager
         Directory.Delete(full);
     }
 
-    internal sealed record WidgetRegistration(string PackageId, PluginWidgetDefinition Definition)
+    internal sealed record WidgetRegistration(string PackageId, PluginWidgetDefinition Definition, string PackageDirectory = "")
     {
         internal string Id => $"plugin:{PackageId.ToLowerInvariant()}:{Definition.Id.ToLowerInvariant()}";
+        // Registration lifetime is the cache lifetime: a new version reloads its artwork.
+        internal Lazy<Task<byte[]?>> PickerArtwork { get; } = new(() =>
+            Task.Run(() => WidgetArtwork.Read(PackageDirectory,Definition.Id)));
+
     }
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, WidgetRegistration[]> Widgets =
@@ -693,7 +697,7 @@ public static class PluginManager
             ArgumentException.ThrowIfNullOrWhiteSpace(widget.Name);
             if ((widget.CreateView == null) == (widget.CreateContent == null))
                 throw new ArgumentException("请提供 CreateContent 或 CreateView 其中之一。");
-            var entry = new WidgetRegistration(packageId, widget);
+            var entry = new WidgetRegistration(packageId, widget, packageRoot);
             if (_widgets.Any(w => w.Id == entry.Id)) throw new ArgumentException(widget.Id);
             _widgets.Add(entry);
         }

@@ -12,7 +12,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
 {
     private static string Kind(string id) => ComputerLayout.Kind(id);
     private const string LayoutKey = "Computer.Widgets";
-    private readonly string? _pin;
+    private string? _pin; // A live desktop stack may elect a new root when its host member is detached.
     private readonly Dictionary<string, PluginXamlTool> _plugins = [];
     private List<ComputerTile> _available = [];
     private IReadOnlyList<ToolItem>? _catalog;
@@ -35,6 +35,13 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
             ActualThemeChanged += (_, _) => ApplyPalette();
             return;
         }
+        PageRoot.SizeChanged += (_,e) =>
+        {
+            if (e.NewSize==e.PreviousSize) return;
+            QueueFanReflow();
+            if (_insertPreview is { Finishing:false } s && s.Target==this)
+                s.Source.ClearMergePreview(); // Drop rectangles belong to the old viewport.
+        };
         EnableDrop(Zoom, "Folder", expandedOnly: true);
         if (pin != null)
         {
@@ -53,28 +60,37 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
                 _boardHidden = App.MainWindow?.AppWindow.IsVisible == false;
                 _releasedBoard = false;
             }
-            if (_pin == null || Kind(_pin) is "Folder" or "Locks")
-            {
-                _dropHost = _pin == null ? PickerOwner() : WidgetHandle;
-                Win32DropHelper.EnsureInstalled(_dropHost);
-                if (_pin != null)
-                {
-                    // The XAML island covers the compact widget, including its header and buttons.
-                    _dropIsland = DesktopWidgetHost.ContentIsland(_dropHost);
-                    Win32DropHelper.EnsureInstalled(_dropIsland);
-                }
-                Win32DropHelper.WindowFilesDropped += OnWidgetDrop;
-                if ((_pin == null || Kind(_pin) == "Folder") && App.IsRunningAsAdmin()) WatchFolderDrag();
-            }
+            EnsureWidgetDrop();
             LaunchHistoryService.HistoryChanged += HistoryChanged;
             AppSettings.SettingChanged += WidgetSettingChanged;
             ApplyLocalization();
         };
-        Unloaded += (_, _) => DetachFromTab();
+        Unloaded += (_, _) => { _stackStepTimer?.Stop(); _stepPending=null; FlushSelection(); DetachFromTab(); };
+    }
+
+    private void EnsureWidgetDrop()
+    {
+        if (_pin != null && !DesktopMembers(_pin).Any(id => Kind(id) is "Folder" or "Locks")) return;
+        if (_dropHost == 0)
+        {
+            _dropHost = _pin == null ? PickerOwner() : WidgetHandle;
+            Win32DropHelper.EnsureInstalled(_dropHost);
+            if (_pin != null)
+            {
+                _dropIsland = DesktopWidgetHost.ContentIsland(_dropHost);
+                Win32DropHelper.EnsureInstalled(_dropIsland);
+            }
+            Win32DropHelper.WindowFilesDropped += OnWidgetDrop;
+        }
+        if ((_pin == null || DesktopMembers(_pin).Any(id => Kind(id) == "Folder")) && App.IsRunningAsAdmin())
+            WatchFolderDrag();
     }
 
     internal void DetachFromTab()
     {
+        EndDesktopRules(); EndBoardRules();
+        EndDesktopFlight();
+        ClearMergePreview();
         StopWatchingCoverage();
         ReleaseWidgetViews();
         StopFolderDrag();
@@ -115,6 +131,8 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
         var source = _pin == null ? (saved ?? _available.Where(t => t.Y < 4).ToList()) : _available.Where(c => c.Id == Kind(_pin)).Select(c => c with { Id = _pin }).ToList();
         _positions = ComputerLayout.Arrange(source.Where(t => t?.Id != null && _available.Any(a => a.Id == Kind(t.Id)))
             .DistinctBy(t => t.Id), 4);
+        if (_pin == null) _boardStacks = WidgetStack.Read(AppSettings.Get(BoardStacksKey), _positions.Select(t => t.Id));
+        else LoadDesktopMembers();
         BuildBoard();
     }
 
@@ -126,7 +144,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
     private void SaveBoard()
     {
         AppSettings.Set(LayoutKey, JsonSerializer.Serialize(_positions));
-        BuildBoard(update: true);
+        ReflowBoard();
     }
 
     private async void WidgetMenu(FrameworkElement button, string id)
@@ -139,40 +157,49 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
             if (!button.IsLoaded || _widgetViews.GetValueOrDefault(id) != view) return;
         }
         AddActions(menu, id);
-        bool pinned = PinnedIds.Contains(id);
-        var pin = new MenuFlyoutItem { Text = Caption(pinned ? "Unpin" : "Pin"), Icon = new SymbolIcon(pinned ? Symbol.UnPin : Symbol.Pin) };
-        pin.Click += (_, _) =>
+        var group = StackFor(id);
+        if (group != null) AddStackActions(menu, group);
+        var root = group?.Root ?? id;
+        var desktop = DesktopStacks.Find(s => s.Members.Contains(root));
+        bool pinned = PinnedIds.Contains(root);
+        var pin = new MenuFlyoutItem
         {
+            Text = Caption(pinned ? desktop != null ? "UnpinStack" : "Unpin" : "Pin"),
+            Icon = new SymbolIcon(pinned ? Symbol.UnPin : Symbol.Pin)
+        };
+        pin.Click += (_, _) => AfterWidgetMenu(menu, () =>
+        {
+            if (!IsLoaded || _closing || App.IsExiting || pinned != PinnedIds.Contains(root)) return;
             try
             {
-                if (PinnedIds.Remove(id))
-                {
-                    SavePins();
-                    ReleaseUnusedFolder(id);
-                    CloseWidget(id);
-                }
-                else
-                {
-                    Pin(id, _tiles[id].Width * CardZoom, _tiles[id].Height * CardZoom);
-                    PinnedIds.Add(id);
-                    SavePins();
-                }
+                if (pinned) UnpinDesktop(root);
+                else if (_tiles.TryGetValue(id, out var card))
+                    PinDesktop(group, root, card.Width * CardZoom, card.Height * CardZoom);
             }
             catch (Exception ex) { ShowStatus(Caption("WidgetError"), ex.Message, InfoBarSeverity.Error); }
-        };
+        });
         menu.Items.Add(pin);
-        if (_pin == null)
+        if (_pin == null && group == null)
         {
             var remove = new MenuFlyoutItem { Text = Caption("RemoveWidget"), Icon = new SymbolIcon(Symbol.Delete) };
-            remove.Click += (_, _) =>
+            remove.Click += (_, _) => AfterWidgetMenu(menu, () =>
             {
-                _positions.RemoveAll(t => t.Id == id);
-                SaveBoard();
-                ReleaseUnusedFolder(id);
-            };
+                if (!IsLoaded || StackFor(id) != null) return;
+                RemoveBoardWithMotion(id);
+            });
             menu.Items.Add(remove);
         }
         menu.ShowAt(button);
+    }
+
+    // Closing the owner inside MenuFlyoutItem.Click destroys the XAML input
+    // target while WinUI is still dispatching the click (native access violation).
+    private void AfterWidgetMenu(MenuFlyout menu, Action action)
+    {
+        var queue = DispatcherQueue;
+        void Schedule() => queue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => action());
+        if (menu.IsOpen) menu.Closed += (_, _) => Schedule();
+        else Schedule();
     }
 
     private void ShowStatus(string title, string message, InfoBarSeverity severity)

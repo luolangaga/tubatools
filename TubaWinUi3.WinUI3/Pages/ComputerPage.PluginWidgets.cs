@@ -1,6 +1,7 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using TubaWinUi3.PluginSdk;
+using TubaWinUi3.Services;
 using TubaWinUi3.Services.Plugins;
 
 namespace TubaWinUi3.Pages;
@@ -82,7 +83,24 @@ public sealed partial class ComputerPage
     {
         bool visible = IsLoaded && !PauseSampling();
         foreach (var (id, view) in _widgetViews)
-            SetWidgetActive(view, visible && id != _expanded);
+        {
+            bool selected = SelectedId(id) == id;
+            bool preview = false;
+            if (_fan is { } fan)
+            {
+                int i = Array.IndexOf(fan.Members, id);
+                preview = i >= 0 && Math.Abs(WidgetStack.Slot(i, Array.IndexOf(fan.Members, fan.Selected), fan.Members.Length)) <= 1;
+            }
+            else if (_insertPreview is { } insertion && insertion.Target == this)
+            {
+                int member = Array.IndexOf(insertion.Members, id);
+                preview = member >= 0 && (member == insertion.Index || member == insertion.Index - 1);
+            }
+            var definition = _widgets.GetValueOrDefault(Kind(id));
+            // A neighbouring video's retained frame is enough; hovering must not start its player.
+            if (!selected && UsesMediaDragStrip(definition) && definition!.Definition.Id == "video-card") preview = false;
+            SetWidgetActive(view, visible && id != _expanded && (selected || preview));
+        }
         if (_expandedView != null) SetWidgetActive(_expandedView, visible);
     }
 

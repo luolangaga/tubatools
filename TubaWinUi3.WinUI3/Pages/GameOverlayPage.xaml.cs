@@ -341,7 +341,7 @@ public sealed partial class GameOverlayPage : Page
         StopPolling();
         // 离开页面时把已记录的数据落盘，避免整段记录丢失
         SaveRecordingOnUnload();
-        GameOverlayWindow.CloseOverlay();
+        if (_overlayRunning) StopOverlay();
     }
 
     #region Widget Palette
@@ -1124,31 +1124,14 @@ public sealed partial class GameOverlayPage : Page
 
     private void Position_Changed(object sender, SelectionChangedEventArgs e)
     {
-        if (_suppressEvents) return;
-        SaveConfig();
-        // If overlay is running, update position
-        if (GameOverlayWindow.Instance != null)
-        {
-            GameOverlayWindow.Instance.SetPosition(GetSelectedPosition());
-        }
+        if (_suppressEvents || !_configLoaded || CmbPosition.SelectedIndex < 0) return;
+        var position = GetSelectedPosition();
+        AppSettings.Set(SettingsPrefix + "Position", (int)position);
+        GameOverlayWindow.Instance?.SetPosition(position);
     }
 
-    private GameOverlayWindow.OverlayPosition GetSelectedPosition()
-    {
-        return CmbPosition.SelectedIndex switch
-        {
-            0 => GameOverlayWindow.OverlayPosition.TopLeft,
-            1 => GameOverlayWindow.OverlayPosition.TopCenter,
-            2 => GameOverlayWindow.OverlayPosition.TopRight,
-            3 => GameOverlayWindow.OverlayPosition.MiddleLeft,
-            4 => GameOverlayWindow.OverlayPosition.Center,
-            5 => GameOverlayWindow.OverlayPosition.MiddleRight,
-            6 => GameOverlayWindow.OverlayPosition.BottomLeft,
-            7 => GameOverlayWindow.OverlayPosition.BottomCenter,
-            8 => GameOverlayWindow.OverlayPosition.BottomRight,
-            _ => GameOverlayWindow.OverlayPosition.TopLeft
-        };
-    }
+    private GameOverlayWindow.OverlayPosition GetSelectedPosition() =>
+        GameOverlayWindow.PositionFromIndex(CmbPosition.SelectedIndex);
 
     private void CanvasResize_DragDelta(object sender, DragDeltaEventArgs e)
     {
@@ -1377,8 +1360,7 @@ public sealed partial class GameOverlayPage : Page
         else
         {
             var savedIdx = AppSettings.GetInt(SettingsPrefix + "SelectedWindow", -1);
-            if (savedIdx > 0 && savedIdx < CmbGameWindow.Items.Count)
-                CmbGameWindow.SelectedIndex = savedIdx;
+            CmbGameWindow.SelectedIndex = savedIdx > 0 && savedIdx < CmbGameWindow.Items.Count ? savedIdx : 0;
         }
     }
 
@@ -1416,8 +1398,7 @@ public sealed partial class GameOverlayPage : Page
 
         if (_overlayRunning && GameOverlayWindow.Instance != null)
         {
-            GameOverlayWindow.Instance.SetTargetWindow(_targetHwnd);
-            GameOverlayWindow.Instance.SetDesktopMode(_isDesktopTarget);
+            GameOverlayWindow.Instance.SetTargetWindow(_targetHwnd, _isDesktopTarget);
         }
         SaveConfig();
     }
@@ -1513,20 +1494,31 @@ public sealed partial class GameOverlayPage : Page
         int cw = (int)Math.Max(200, NbCanvasW.Value);
         int ch = (int)Math.Max(100, NbCanvasH.Value);
 
-        GameOverlayWindow.ShowOverlay(
-            _targetHwnd,
-            overlayWidgets,
-            (float)(SliderBgOpacity.Value / 100),
-            GetSelectedPosition(),
-            cw, ch,
-            _isDesktopTarget,
-            oledProtection: AppSettings.Get(SettingsPrefix + "OledProtection") == "true"
-        );
+        GameOverlayAutoService.Instance.CloseAutoOverlay();
+        try
+        {
+            GameOverlayWindow.ShowOverlay(
+                _targetHwnd,
+                overlayWidgets,
+                (float)(SliderBgOpacity.Value / 100),
+                GetSelectedPosition(),
+                cw, ch,
+                _isDesktopTarget,
+                oledProtection: AppSettings.Get(SettingsPrefix + "OledProtection") == "true"
+            );
+        }
+        catch (Exception ex)
+        {
+            GameOverlayAutoService.Log($"手动显示失败: {ex}");
+            TxtStatus.Text = ex.Message;
+            return;
+        }
 
         StartPolling();
         // 覆盖层已经在采样，记录复用同一批采样即可，不必再起一个定时器
         if (_recording) StopRecordTimer();
         _overlayRunning = true;
+        OnPollTick(this, EventArgs.Empty);
         ToggleOverlayIcon.Glyph = "\uE71A"; // Stop icon
         ToggleOverlayText.Text = "停止覆盖层";
         TxtStatus.Text = "覆盖层运行中";
@@ -1536,7 +1528,7 @@ public sealed partial class GameOverlayPage : Page
     {
         bool wasRunning = _overlayRunning;
         StopPolling();
-        GameOverlayWindow.CloseOverlay();
+        if (_overlayRunning) GameOverlayWindow.CloseOverlay();
         // 覆盖层停了，记录若还在进行则自己接管采样
         if (wasRunning && _recording) StartRecordTimer();
         _overlayRunning = false;
@@ -1579,14 +1571,15 @@ public sealed partial class GameOverlayPage : Page
     {
         // 采样（LHM 全硬件树 + WMI + FPS 统计）可能超过 1s：首次 LHM 初始化可阻塞数秒、
         // 拷机时硬件读取会变慢。上一轮未完成就跳过本 tick，避免 async void 重入叠加。
-        if (_samplingInFlight) return;
+        var overlay = GameOverlayWindow.Instance;
+        if (_samplingInFlight || overlay == null) return;
         _samplingInFlight = true;
         try
         {
             // LHM/WMI 读取放到后台线程，UI 线程只负责把结果绘制到覆盖层
             var sample = await Task.Run(() => LiteMonitorService.Instance.Read(fpsEnabled: true));
-            if (!_overlayRunning) return; // 覆盖层已停止，丢弃迟到的采样
-            GameOverlayWindow.Instance?.UpdateData(sample);
+            if (!_overlayRunning || overlay != GameOverlayWindow.Instance) return;
+            overlay.UpdateData(sample);
             if (_lastSensorError != sample.SensorError)
             {
                 _lastSensorError = sample.SensorError;
@@ -2548,7 +2541,6 @@ public sealed partial class GameOverlayPage : Page
             double refresh = double.IsNaN(NbRefresh.Value) ? 1000 : NbRefresh.Value;
             AppSettings.Set(SettingsPrefix + "CanvasW", canvasW);
             AppSettings.Set(SettingsPrefix + "CanvasH", canvasH);
-            AppSettings.Set(SettingsPrefix + "Position", CmbPosition.SelectedIndex);
             AppSettings.Set(SettingsPrefix + "Refresh", refresh);
             AppSettings.Set(SettingsPrefix + "BgOpacity", SliderBgOpacity.Value);
             AppSettings.Set(SettingsPrefix + "Scale", _scalePercent);
@@ -2587,7 +2579,7 @@ public sealed partial class GameOverlayPage : Page
             DesignCanvas.Height = chh;
             UpdateCanvasDecorations();
 
-            CmbPosition.SelectedIndex = Math.Clamp(AppSettings.GetInt(SettingsPrefix + "Position", 0), 0, 8);
+            CmbPosition.SelectedIndex = (int)GameOverlayWindow.PositionFromIndex(AppSettings.GetInt(SettingsPrefix + "Position"));
             double refresh = AppSettings.GetDouble(SettingsPrefix + "Refresh", 1000);
             if (double.IsNaN(refresh) || refresh < 100) refresh = 1000;
             NbRefresh.Value = refresh;

@@ -91,7 +91,7 @@ public sealed partial class ComputerPage
         if (!global && !key.StartsWith("Computer.Name.") && !key.StartsWith("Computer.Color.") &&
             !key.StartsWith("Computer.Material.") && !key.StartsWith("Computer.Opacity.")) return;
         string? id = global ? null : key[(key.IndexOf('.', 9) + 1)..];
-        if (_pin != null && id != null && id != _pin) return;
+        if (_pin != null && id != null && !_tiles.ContainsKey(id)) return;
         lock (_pendingStyles)
         {
             if (!_pendingStyles.Add(id) || _pendingStyles.Count > 1) return;

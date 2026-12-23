@@ -42,12 +42,37 @@ public sealed partial class ComputerPage
         _energy = "—";
     }
 
-    private static UIElement PickerIcon(string id) => HasWidgetIcon(id) ? WidgetIcon(id) : new FontIcon
+    private UIElement PickerIcon(string id)
+    {
+        var fallback=PickerGlyph(id);
+        if(!_widgets.TryGetValue(id,out var widget)) return fallback;
+        var root=new Grid { Width=26,Height=26, IsHitTestVisible=false };
+        root.Children.Add(fallback);
+        var image=new Image { Stretch=Microsoft.UI.Xaml.Media.Stretch.Uniform,Visibility=Visibility.Collapsed };
+        root.Children.Add(image);
+        root.Loaded+=Load;
+        async void Load(object sender,RoutedEventArgs args)
+        {
+            root.Loaded-=Load;
+            try
+            {
+                var bytes=await widget.PickerArtwork.Value;
+                if(bytes==null) return;
+                var bmp=new Microsoft.UI.Xaml.Media.Imaging.BitmapImage {DecodePixelWidth=96};
+                using var stream=new System.IO.MemoryStream(bytes,false).AsRandomAccessStream();
+                await bmp.SetSourceAsync(stream);
+                image.Source=bmp; image.Visibility=Visibility.Visible; fallback.Visibility=Visibility.Collapsed;
+            }
+            catch(Exception ex) { System.Diagnostics.Debug.WriteLine($"[WidgetPicker.Art] {ex.Message}"); }
+        }
+        return root;
+    }
+    private static UIElement PickerGlyph(string id) => HasWidgetIcon(id) ? WidgetIcon(id) : new FontIcon
     {
         FontSize = 18,
         Glyph = id switch
         {
-            "Model" => "\uE7F8", "Quick" => "\uE945", "Recent" => "\uE81C",
+            "PowerFlow" => "\uE945", "Model" => "\uE7F8", "Quick" => "\uE945", "Recent" => "\uE81C",
             "Frequent" => "\uE734", "Folder" => "\uE8B7", "GameMonitor" => "\uE7FC",
             _ => "\uEA86"
         }
@@ -87,6 +112,7 @@ public sealed partial class ComputerPage
                 var instance = ComputerLayout.NewInstance(item, _positions.Select(t => t.Id).Concat(PinnedIds));
                 _positions.Add(ComputerLayout.FirstFree(_positions, instance));
                 SaveBoard();
+                if (_tiles.TryGetValue(instance.Id,out var added)) SurfaceWhenReady(added);
                 DispatcherQueue.TryEnqueue(() => _tiles.GetValueOrDefault(instance.Id)?.StartBringIntoView());
             }
         }

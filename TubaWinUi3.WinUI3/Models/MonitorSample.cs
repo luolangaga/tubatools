@@ -16,6 +16,8 @@ public sealed class MonitorSample
     }
     public float CpuLoad = -1, CpuTemp = -1, CpuClock = -1, CpuPower = -1;
     public string CpuName = "";
+    // Windows Energy Meter, watts. PP0 and PP1 are domains within the package.
+    public double? PackageWatts, CoreWatts, GraphicsWatts, DramWatts;
     /// <summary>LHM 每个逻辑处理器的利用率（CPU Core #1 = [0]），无传感器时为空。</summary>
     public float[] CpuCoreLoads = [];
     /// <summary>核心当前最忙进程（按每核心采样估算；无法获取时为空）。</summary>

@@ -114,7 +114,7 @@ public sealed partial class ComputerPage
 
     private void StartSampling()
     {
-        if (_charts.Count == 0 && _sessions.Count == 0 && _readouts.Count == 0 && _gameCards.Count == 0) StopSampling();
+        if (_charts.Count == 0 && _sessions.Count == 0 && _readouts.Count == 0 && _gameCards.Count == 0 && _flows.Count == 0) StopSampling();
         else if (_sampling == null)
         {
             _sampling = new();
@@ -169,6 +169,7 @@ public sealed partial class ComputerPage
             if (!page.IsLoaded) continue;
             bool paused = page.PauseSampling();
             page.ApplyCoverage(_cover);
+            page.RotateStacks();
             if (paused && !page.PauseSampling()) page.StartSampling();
         }
     }
@@ -217,7 +218,8 @@ public sealed partial class ComputerPage
                         if (token.IsCancellationRequested || PauseSampling()) return;
                     }
                 }
-                bool sample = _charts.Count != 0 || _sessions.Count != 0 || renderer?.NeedsSample == true ||
+                bool flow = _flows.Count != 0;
+                bool sample = flow || _charts.Count != 0 || _sessions.Count != 0 || renderer?.NeedsSample == true ||
                     _readouts.Keys.Any(k => Kind(k) is "Network" or "Temperature" or "Battery");
                 var s = sample ? await Task.Run(() => LiteMonitorService.Instance.Read(renderer?.NeedsFps == true), token) : null;
                 if (token.IsCancellationRequested) return;
@@ -231,6 +233,13 @@ public sealed partial class ComputerPage
                 {
                     await Task.Delay(1000, token);
                     continue;
+                }
+                if (flow)
+                {
+                    var reading = await Task.Run(() => PowerFlow.Read(s), token);
+                    if (token.IsCancellationRequested || PauseSampling()) return;
+                    foreach (var view in _flows.Values) view.Update(reading);
+                    _detailFlow?.Update(reading);
                 }
                 UpdateReadouts(s);
                 double manual = AppSettings.GetDouble("Computer.Watts");

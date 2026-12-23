@@ -19,7 +19,7 @@ internal static class PerformanceCounterSampler
 
     private static readonly object Gate = new();
     private static IntPtr _query;
-    private static IntPtr _gpuEngine, _gpuShared;
+    private static IntPtr _gpuEngine, _gpuShared, _energy;
     private static IntPtr _diskActivity, _diskRead, _diskWrite, _diskResponse;
     private static bool _initFailed;
 
@@ -37,6 +37,7 @@ internal static class PerformanceCounterSampler
                 if (_query == IntPtr.Zero || PdhCollectQueryData(_query) != 0) return;
             }
 
+            FillEnergy(sample, ReadArray(_energy));
             FillGpu(sample);
             FillDisk(sample);
         }
@@ -51,6 +52,7 @@ internal static class PerformanceCounterSampler
             return;
         }
         _query = query;
+        _energy = Add(query, @"\Energy Meter(*)\Power");
         _gpuEngine = Add(query, @"\GPU Engine(*)\Utilization Percentage");
         _gpuShared = Add(query, @"\GPU Adapter Memory(*)\Shared Usage");
         _diskActivity = Add(query, @"\PhysicalDisk(*)\% Disk Time");
@@ -58,7 +60,7 @@ internal static class PerformanceCounterSampler
         _diskWrite = Add(query, @"\PhysicalDisk(*)\Disk Write Bytes/sec");
         _diskResponse = Add(query, @"\PhysicalDisk(*)\Avg. Disk sec/Transfer");
 
-        if (_gpuEngine == IntPtr.Zero && _gpuShared == IntPtr.Zero &&
+        if (_energy == IntPtr.Zero && _gpuEngine == IntPtr.Zero && _gpuShared == IntPtr.Zero &&
             _diskActivity == IntPtr.Zero && _diskRead == IntPtr.Zero && _diskWrite == IntPtr.Zero)
         {
             CloseQuery();
@@ -83,8 +85,25 @@ internal static class PerformanceCounterSampler
             try { PdhCloseQuery(_query); } catch { }
         }
         _query = IntPtr.Zero;
-        _gpuEngine = _gpuShared = IntPtr.Zero;
+        _energy = _gpuEngine = _gpuShared = IntPtr.Zero;
         _diskActivity = _diskRead = _diskWrite = _diskResponse = IntPtr.Zero;
+    }
+
+    internal static void FillEnergy(MonitorSample sample, IEnumerable<(string Name, double Value)> counters)
+    {
+        // Energy Meter reports interval averages in mW. Keep domains from the same socket.
+        foreach (var (name, milliwatts) in counters)
+        {
+            if (!double.IsFinite(milliwatts) || milliwatts < 0) continue;
+            double watts = milliwatts / 1000;
+            switch (name.ToUpperInvariant())
+            {
+                case "RAPL_PACKAGE0_PKG" when watts > 0: sample.PackageWatts = watts; break;
+                case "RAPL_PACKAGE0_PP0": sample.CoreWatts = watts; break;
+                case "RAPL_PACKAGE0_PP1": sample.GraphicsWatts = watts; break;
+                case "RAPL_PACKAGE0_DRAM": sample.DramWatts = watts; break;
+            }
+        }
     }
 
     private static void FillGpu(MonitorSample sample)

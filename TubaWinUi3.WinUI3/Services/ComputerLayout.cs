@@ -123,7 +123,7 @@ internal static class ComputerLayout
 
     public static List<ComputerTile> Available() => [.. Default(), new("Folder", 0, 3), new("Locks", 1, 3),
         new("Network", 2, 3), new("Temperature", 3, 3), new("Drives", 0, 4, 2), new("Battery", 2, 4), new("Time", 3, 4),
-        new("GameMonitor", 0, 5, 2, 2)];
+        new("GameMonitor", 0, 5, 2, 2), new("PowerFlow", 2, 5, 2, 2)];
 
     public static int Columns(double width, double gap, double scale)
     {
