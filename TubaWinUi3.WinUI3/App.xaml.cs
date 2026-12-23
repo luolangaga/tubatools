@@ -475,7 +475,14 @@ public partial class App : Application
 
         // ETW 会话不随进程强杀回收：上次崩溃/被杀遗留的采样会话会占住内核采样通道，
         // 让本次核心分析以 0x800705AA 失败并被误报成权限问题。启动时清一次（只动本程序死进程）。
-        try { Services.ResourceMonitor.CpuCoreAttributionService.CleanStaleCoreProfileSessions(); } catch { }
+        // Enumerating ETW sessions loads TraceEvent and can block this UI thread.
+        // Only remove this application's dead owners. Starting a live profile still
+        // performs the same cleanup synchronously immediately before it is needed.
+        _ = StartupMaintenance.ScheduleAsync("CPU profile session cleanup", TimeSpan.FromSeconds(4), () =>
+        {
+            Services.ResourceMonitor.CpuCoreAttributionService.CleanStaleCoreProfileSessions();
+            return Task.CompletedTask;
+        }, skipInFastMode: false);
         try { Services.ResourceMonitor.WorkingSetTrimmer.AttachIdleWatch(); } catch { }
 
         // 插件安全模式：命令行/上次选择一次性判定，并记下「本次尚未干净退出」。

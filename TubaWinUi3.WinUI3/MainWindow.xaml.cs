@@ -1124,20 +1124,45 @@ public sealed partial class MainWindow : Window
         }
     }
 
+    private int _navLayoutRefreshPending;
+
     private void OnNavLayoutModeChanged(string mode)
     {
-        DispatcherQueue.TryEnqueue(() =>
+        // Only the last mode matters when settings or a plugin requests several
+        // changes in one dispatcher turn. Always reread the setting on the UI thread.
+        if (Interlocked.Exchange(ref _navLayoutRefreshPending, 1) != 0) return;
+        if (!DispatcherQueue.TryEnqueue(() =>
         {
+            Interlocked.Exchange(ref _navLayoutRefreshPending, 0);
+            if (App.IsExiting) return;
+
+            if ((AppSettings.Get("DefaultPage") ?? "home") == "home" &&
+                NavFrame.Content is DashboardPage && _activeTab?.Parameter is null &&
+                NavView.MenuItems.OfType<NavigationViewItem>().FirstOrDefault(i => i.Tag as string == "home") is { } home)
+            {
+                // Layout mode changes the chrome, not this page. A second Navigate
+                // would lose its state, grow the back stack and rebuild its catalog.
+                var previous = _syncingNavSelection;
+                _syncingNavSelection = true;
+                try
+                {
+                    ApplyNavLayoutMode();
+                    if (NavView.SettingsItem is NavigationViewItem settings) settings.IsSelected = false;
+                    NavView.SelectedItem = home;
+                }
+                finally { _syncingNavSelection = previous; }
+                UpdateNavRailSelection();
+                return;
+            }
+
+            // For all other start targets retain the established default-navigation behavior.
             ApplyNavLayoutMode();
-            // PaneDisplayMode 切换会重建侧边栏容器，NavigationView 的选中内部状态
-            // 会残留（设置项与菜单项可能同时处于选中态），导致之后点击设置不再触发
-            // SelectionChanged。先清空再按默认页重选，重建干净状态。
             NavView.SelectedItem = null;
             if (NavView.SettingsItem is NavigationViewItem settingsItem)
                 settingsItem.IsSelected = false;
             NavView.UpdateLayout();
             NavigateToDefaultPage();
-        });
+        })) Interlocked.Exchange(ref _navLayoutRefreshPending, 0);
     }
 
     private void ApplyNavLayoutMode()

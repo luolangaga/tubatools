@@ -14,6 +14,7 @@ public static class NavLayoutModeService
 
     public static void SetNavLayoutMode(string mode)
     {
+        if (string.Equals(GetNavLayoutMode(), mode, StringComparison.Ordinal)) return;
         AppSettings.Set(NavLayoutModeKey, mode);
         NavLayoutModeChanged?.Invoke(mode);
     }
