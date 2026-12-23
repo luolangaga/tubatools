@@ -104,9 +104,26 @@ public sealed partial class ComputerPage
         return host;
     }
 
+    private static void UpdateDetailBackdrop(string id)
+    {
+        // Only our own top-level detail window can use the safe OS host backdrop.
+        // Do not turn it on for the shell's child HWND or for older material modes.
+        if (OperatingSystem.IsWindowsVersionAtLeast(10,0,22000))
+        {
+            bool liquid = MaterialMode(id) == WidgetMaterial.LiquidGlass;
+            if (_detailHost?.SystemBackdrop is WidgetBackdrop current && current.HostGlass!=liquid)
+            {
+                int enabled=liquid?1:0;
+                if (DwmUseHostBackdrop(DetailHandle,17,ref enabled,sizeof(int))>=0)
+                    _detailHost.SystemBackdrop = new WidgetBackdrop(liquid);
+            }
+        }
+    }
+
     private void PrepareDetailHost(bool cutout=false)
     {
         _detailHost ??= CreateDetailHost();
+        UpdateDetailBackdrop(SelectedId(_pin!));
         _detailGeneration++;
         var root = (Grid)_detailHost.Content;
         CancelDetailHoldover();
@@ -373,14 +390,32 @@ public sealed partial class ComputerPage
         catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
     }
 
-    private sealed class WidgetBackdrop : SystemBackdrop
+    [System.Runtime.InteropServices.DllImport("dwmapi.dll",EntryPoint="DwmSetWindowAttribute")]
+    private static extern int DwmUseHostBackdrop(nint hwnd,int attr,ref int value,int size);
+
+    private sealed class WidgetBackdrop(bool hostGlass=false) : SystemBackdrop
     {
+        internal bool HostGlass => hostGlass;
         private static Windows.UI.Composition.Compositor? _compositor;
 
         protected override void OnTargetConnected(Microsoft.UI.Composition.ICompositionSupportsSystemBackdrop target, XamlRoot root)
         {
             base.OnTargetConnected(target, root);
-            _compositor ??= new Windows.UI.Composition.Compositor();
+            if(_compositor==null)
+            {
+                try
+                {
+                    if(Windows.System.DispatcherQueue.GetForCurrentThread()==null)
+                        Microsoft.UI.Dispatching.DispatcherQueue.GetForCurrentThread()?.EnsureSystemDispatcherQueue();
+                    _compositor=new Windows.UI.Composition.Compositor();
+                }
+                catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);return;}
+            }
+            if(hostGlass)
+            {
+                try {target.SystemBackdrop=_compositor.CreateHostBackdropBrush();return;}
+                catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);}
+            }
             target.SystemBackdrop = _compositor.CreateColorBrush(Microsoft.UI.Colors.Transparent);
         }
 

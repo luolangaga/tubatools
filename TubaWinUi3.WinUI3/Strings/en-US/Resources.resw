@@ -5730,6 +5730,7 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Dashboard_Material" xml:space="preserve"><value>Card material</value></data>
   <data name="Dashboard_Plain" xml:space="preserve"><value>Solid</value></data>
   <data name="Dashboard_Frosted" xml:space="preserve"><value>Frosted glass</value></data>
+  <data name="Dashboard_LiquidGlass" xml:space="preserve"><value>Liquid Glass</value></data>
   <data name="Dashboard_ClearGlass" xml:space="preserve"><value>Clear glass</value></data>
   <data name="Dashboard_Mica" xml:space="preserve"><value>Mica style</value></data>
   <data name="Dashboard_InheritMaterial" xml:space="preserve"><value>Use global setting</value></data>

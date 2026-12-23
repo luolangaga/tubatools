@@ -21,7 +21,7 @@ public sealed partial class ComputerPage
         bool dark = owner.ActualTheme == ElementTheme.Dark;
         byte channel = dark ? (byte)35 : (byte)245;
         return new Grid { CornerRadius = new(DesktopWidgetHost.CornerRadiusDip),
-            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(MaterialMode(id) == WidgetMaterial.ClearGlass ? (byte)0 : (byte)194, channel, channel, channel)) };
+            Background = new SolidColorBrush(Windows.UI.Color.FromArgb(WidgetMaterial.IsGlass(MaterialMode(id)) ? (byte)0 : (byte)194, channel, channel, channel)) };
     }
 
     private sealed class Tear(WidgetStack group, string id, Border item, Border handle, uint pointerId, Point start)

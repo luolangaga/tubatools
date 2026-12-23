@@ -140,7 +140,7 @@ public sealed partial class ComputerPage
     {
         if (!_boardHidden || _releasedBoard || _pin != null) return;
         _releasedBoard = true;
-        ComputerPanel.Background = null;
+        DashboardBackdropPlane.Background = null;
         foreach (var grid in _links.Values)
         {
             grid.Children.Clear();

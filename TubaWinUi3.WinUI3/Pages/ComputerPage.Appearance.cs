@@ -28,8 +28,8 @@ public sealed partial class ComputerPage
 
     private void SetWallpaper(string? path)
     {
+        DashboardBackdropPlane.Background = null;
         foreach (var id in _tiles.Keys) QueueMaterial(id);
-        ComputerPanel.Background = null;
         if (string.IsNullOrEmpty(path)) return;
         try
         {
@@ -37,7 +37,8 @@ public sealed partial class ComputerPage
             var image = new BitmapImage { DecodePixelWidth = 1920 };
             image.ImageFailed += (_, _) => ShowStatus(Caption("ImageError"), "", InfoBarSeverity.Warning);
             image.UriSource = new Uri(path);
-            ComputerPanel.Background = new ImageBrush { ImageSource = image, Stretch = Stretch.UniformToFill, Opacity = .65 };
+            DashboardBackdropPlane.Background = new ImageBrush { ImageSource = image, Stretch = Stretch.UniformToFill, Opacity = .65 };
+            foreach (var id in _tiles.Keys) if (MaterialMode(id)==WidgetMaterial.LiquidGlass) PositionMaterial(id);
         }
         catch (Exception) { ShowStatus(Caption("ImageError"), "", InfoBarSeverity.Warning); }
     }

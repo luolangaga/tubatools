@@ -6,6 +6,25 @@ namespace TubaWinUi3.Services;
 internal static class WidgetMaterial
 {
     internal const int ClearGlass = 3;
+    internal const int LiquidGlass = 4;
+    internal static bool IsGlass(int mode) => mode is ClearGlass or LiquidGlass;
+
+    // Small source-image map for opt-in material legibility. This never reads the screen.
+    internal sealed record LightMap(byte[] Pixels, int Width, int Height);
+    internal static LightMap? ReadLightMap(string path)
+    {
+        if (!File.Exists(path)) return null;
+        using var codec=SKCodec.Create(path);
+        if(codec==null || (long)codec.Info.Width*codec.Info.Height>32000000) return null;
+        float ratio=Math.Min(1f,96f/Math.Max(codec.Info.Width,codec.Info.Height));
+        var sz=codec.GetScaledDimensions(ratio);
+        using var decoded=SKBitmap.Decode(codec,new SKImageInfo(sz.Width,sz.Height));
+        if(decoded==null)return null;
+        int w=Math.Max(1,(int)(codec.Info.Width*ratio)),h=Math.Max(1,(int)(codec.Info.Height*ratio));
+        using var tiny=new SKBitmap(w,h,SKColorType.Bgra8888,SKAlphaType.Premul);
+        using var canvas=new SKCanvas(tiny);canvas.DrawBitmap(decoded,SKRect.Create(w,h));
+        return new LightMap(tiny.Bytes,w,h);
+    }
 
     // Decode once at reduced resolution and
     // share the resulting texture across the desktop and the dashboard.

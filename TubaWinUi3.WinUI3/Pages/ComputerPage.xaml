@@ -3,6 +3,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid x:Name="PageRoot">
     <ScrollViewer x:Name="Scroller" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled">
+        <Grid>
+        <!-- This owned background plane never contains its consuming lens or content. -->
+        <Border x:Name="DashboardBackdropPlane" IsHitTestVisible="False"/>
         <StackPanel x:Name="ComputerPanel" Padding="28,24,28,32" Spacing="18">
             <Grid x:Name="Toolbar" ColumnSpacing="10">
                 <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
@@ -46,6 +49,7 @@
             <TextBlock x:Name="Empty" HorizontalAlignment="Center" Opacity=".65" Visibility="Collapsed" Margin="0,60"/>
             <Canvas x:Name="Board" SizeChanged="BoardChanged"/>
         </StackPanel>
+        </Grid>
     </ScrollViewer>
     <Grid x:Name="Shade" Visibility="Collapsed" Background="Transparent" PointerPressed="Shade_PointerPressed">
         <Border x:Name="Scrim" Background="#50000000" IsHitTestVisible="False"/>

@@ -144,7 +144,7 @@ public sealed partial class ComputerPage
         ToolTipService.SetToolTip(DetailsScroll, resource ? EditZoom.Content : null);
         if (_pin != null) ZoomSurface.Background = null;
         Zoom.RequestedTheme = card.RequestedTheme;
-        ZoomTint.Background = card.Background;
+        SetZoomMaterial(id, card);
         ZoomSurface.BorderBrush = card.BorderBrush;
         ZoomSurface.BorderThickness = card.BorderThickness;
         ZoomTint.CornerRadius = ZoomSurface.CornerRadius = card.CornerRadius;

@@ -19,15 +19,15 @@ public sealed partial class ComputerPage
     }
 
     private const string GlobalMaterial = "Computer.Material";
-    private static int DefaultMaterial => Math.Clamp(AppSettings.GetInt(GlobalMaterial, 2), 0, WidgetMaterial.ClearGlass);
+    private static int DefaultMaterial => Math.Clamp(AppSettings.GetInt(GlobalMaterial, 2), 0, WidgetMaterial.LiquidGlass);
     private static int MaterialOverride(string id) =>
-        AppSettings.GetInt(GlobalMaterial + "." + id, -1) is >= 0 and <= WidgetMaterial.ClearGlass and var value ? value : -1;
+        AppSettings.GetInt(GlobalMaterial + "." + id, -1) is >= 0 and <= WidgetMaterial.LiquidGlass and var value ? value : -1;
 
     private static ComboBox MaterialSelector(string? id = null)
     {
         var selector = new ComboBox { Header = Caption("Material"), HorizontalAlignment = HorizontalAlignment.Stretch };
         if (id != null) selector.Items.Add(Caption("InheritMaterial"));
-        foreach (var label in new[] { "Plain", "Frosted", "Mica", "ClearGlass" }) selector.Items.Add(Caption(label));
+        foreach (var label in new[] { "Plain", "Frosted", "Mica", "ClearGlass", "LiquidGlass" }) selector.Items.Add(Caption(label));
         selector.SelectedIndex = id == null ? DefaultMaterial : MaterialOverride(id) + 1;
         return selector;
     }
@@ -50,8 +50,8 @@ public sealed partial class ComputerPage
             var tint = Color.FromArgb((byte)(Math.Clamp(opacity,20,100)*255/100),
                 Tint(color.R), Tint(color.G), Tint(color.B));
             int mode = MaterialMode(id);
-            bool glass = mode == WidgetMaterial.ClearGlass;
-            if (!glass) card.RequestedTheme = ElementTheme.Default;
+            bool glass = WidgetMaterial.IsGlass(mode);
+            if (!glass || mode == WidgetMaterial.LiquidGlass) card.RequestedTheme = ElementTheme.Default;
             card.BorderBrush = CardEdge(id);
             double edge = _pin == null && !glass ? 1 : 0;
             double inset = card.BorderThickness.Left - edge;
@@ -62,7 +62,7 @@ public sealed partial class ComputerPage
                 card.Padding = new(pad.Left + inset, pad.Top + inset, pad.Right + inset, pad.Bottom + inset);
                 card.BorderThickness = new(edge);
             }
-            if (mode == 0 || card.Background is not ImageBrush || _materials.GetValueOrDefault(id).Mode != mode)
+            if (mode != WidgetMaterial.LiquidGlass && (mode == 0 || card.Background is not ImageBrush || _materials.GetValueOrDefault(id).Mode != mode))
             {
                 if (glass)
                 {
@@ -75,7 +75,7 @@ public sealed partial class ComputerPage
             if (_expanded == id)
             {
                 Zoom.RequestedTheme = card.RequestedTheme;
-                ZoomTint.Background = card.Background;
+                SetZoomMaterial(id, card);
                 ZoomSurface.BorderBrush = card.BorderBrush;
                 ZoomSurface.BorderThickness = card.BorderThickness;
                 if (_largeTrace?.Area.Fill is LinearGradientBrush large)

@@ -39,7 +39,7 @@ public sealed partial class ComputerPage
 
     private Brush? CardEdge(string id)
     {
-        if (MaterialMode(id) != WidgetMaterial.ClearGlass)
+        if (!WidgetMaterial.IsGlass(MaterialMode(id)))
             return _pin == null ? new SolidColorBrush(Color.FromArgb(36, 128, 128, 128)) : null;
 
         // The wallpaper sample supplies the material edge. A separate white
@@ -62,6 +62,31 @@ public sealed partial class ComputerPage
     {
         if (!_tiles.TryGetValue(id, out var tile)) return;
         int mode = MaterialMode(id);
+        if (mode == WidgetMaterial.LiquidGlass)
+        {
+            _materials.Remove(id); // cancels a late completion from a previous wallpaper material
+            SetLiquidMaterial(id,tile,tile,compact:true);
+            if (_pin == null)
+            {
+                QueueLiquidContrast(id,AppSettings.Get("Computer.Image"));
+                PositionMaterial(id);
+            }
+            if (_pin != null)
+            {
+                _liquidDesktopPath ??= Task.Run(() =>
+                {
+                    try {return DesktopWallpaperService.CurrentPath();}
+                    catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex); return null;}
+                });
+                var path = await _liquidDesktopPath;
+                if(tile.Background is not LiquidGlassBrush || MaterialMode(id)!=WidgetMaterial.LiquidGlass ||
+                    _tiles.GetValueOrDefault(id)!=tile)return;
+                _liquidDesktopSource=path;
+                QueueLiquidContrast(id,path);
+                PositionMaterial(id);
+            }
+            return;
+        }
         if (mode == 0) { _materials.Remove(id); return; }
         var key = new SurfaceKey(mode, _pin == null ? AppSettings.Get("Computer.Image") : null,
             WidgetColor(id), ActualTheme == ElementTheme.Dark);
@@ -88,12 +113,123 @@ public sealed partial class ComputerPage
         catch (Exception ex) { Surfaces.Remove(key); System.Diagnostics.Debug.WriteLine(ex); }
     }
 
+    private Task<string?>? _liquidDesktopPath;
+    private string? _liquidDesktopSource;
+    private static readonly Dictionary<string,Task<WidgetMaterial.LightMap?>> LiquidLightMaps=new(StringComparer.OrdinalIgnoreCase);
+    private string? _liquidLightPath;
+    private WidgetMaterial.LightMap? _liquidLight;
+    private nint _liquidExplorer;
+    private long _liquidExplorerAt;
+
+    private bool OnShellWallpaper(Microsoft.UI.Xaml.Controls.Border target)
+    {
+        if(_pin==null || !WindowsById.TryGetValue(_pin,out var window) || target.XamlRoot==null || target.XamlRoot!=PageRoot.XamlRoot)return false;
+        long now=Environment.TickCount64;
+        if(_liquidExplorer==0 || now-_liquidExplorerAt>1500)
+        {
+            _liquidExplorer=DesktopWidgetHost.FindDesktop();_liquidExplorerAt=now;
+        }
+        return _liquidExplorer!=0 && DesktopWidgetHost.IsAttached(WinRT.Interop.WindowNative.GetWindowHandle(window),_liquidExplorer);
+    }
+
+    private async void QueueLiquidContrast(string id,string? path)
+    {
+        if(path!=_liquidLightPath){_liquidLightPath=path;_liquidLight=null;}
+        if(path==null || _liquidLight!=null)return;
+        try
+        {
+            if(!LiquidLightMaps.TryGetValue(path,out var load))
+            {
+                if(LiquidLightMaps.Count>=3)LiquidLightMaps.Remove(LiquidLightMaps.Keys.First());
+                LiquidLightMaps[path]=load=Task.Run(()=>WidgetMaterial.ReadLightMap(path));
+            }
+            var map=await load;
+            if(path==_liquidLightPath && map!=null && MaterialMode(id)==WidgetMaterial.LiquidGlass)
+            {
+                _liquidLight=map;PositionMaterial(id);
+            }
+        }
+        catch(Exception ex){LiquidLightMaps.Remove(path);System.Diagnostics.Debug.WriteLine(ex);}
+    }
+
+    private void SetLiquidContrast(string id,Microsoft.UI.Xaml.Controls.Border tile,LiquidGlassBrush optical,
+        double x,double y,double w,double h,double aw,double ah,double opacity)
+    {
+        if(_liquidLight is not {} map || w<=0||h<=0||aw<=0||ah<=0)return;
+        double scale=Math.Max(aw/map.Width,ah/map.Height);
+        double iw=map.Width*scale,ih=map.Height*scale;
+        int lum=WidgetMaterial.GlassBrightness(map.Pixels,map.Width,map.Height,(x-(aw-iw)/2)/iw,
+            (y-(ah-ih)/2)/ih,w/iw,h/ih);
+        lum=(int)(lum*opacity+(ActualTheme==ElementTheme.Dark?32:244)*(1-opacity));
+        int crossover=tile.RequestedTheme switch {ElementTheme.Dark=>138,ElementTheme.Light=>114,_=>126};
+        var theme=lum<crossover?ElementTheme.Dark:ElementTheme.Light;
+        if(tile.RequestedTheme!=theme)tile.RequestedTheme=theme;
+        optical.ConfigureTheme(theme==ElementTheme.Dark);
+        if(_expanded==id)
+        {
+            Zoom.RequestedTheme=theme;
+            if(ZoomTint.Background is LiquidGlassBrush zoom)zoom.ConfigureTheme(theme==ElementTheme.Dark);
+        }
+    }
+
+    private Brush? _nonGlassZoomBase;
+    private bool _liquidZoomBase;
+
+    private void SetLiquidMaterial(string id, Microsoft.UI.Xaml.Controls.Border target, FrameworkElement input, bool compact)
+    {
+        var dark=ActualTheme==ElementTheme.Dark;
+        var amount=Math.Clamp(AppSettings.GetInt("Computer.Opacity."+id,AppSettings.GetInt("Computer.Opacity",90)),20,100)/100d;
+        if (target.Background is LiquidGlassBrush optical) optical.Configure(dark,amount);
+        else target.Background = new LiquidGlassBrush(target,input,dark,amount,
+            compact && _pin!=null ? ()=>OnShellWallpaper(target) : null);
+    }
+
+    private void SetZoomMaterial(string id, Microsoft.UI.Xaml.Controls.Border card)
+    {
+        if(_pin!=null && ReferenceEquals(_openDesktopWidget,this))UpdateDetailBackdrop(id);
+        if(MaterialMode(id)==WidgetMaterial.LiquidGlass)
+        {
+            if(!_liquidZoomBase){_nonGlassZoomBase=ZoomSurface.Background; _liquidZoomBase=true;}
+            ZoomSurface.Background=null;
+            SetLiquidMaterial(id,ZoomTint,Zoom,compact:false);
+            ((LiquidGlassBrush)ZoomTint.Background).LocalPlane(_pin==null && DashboardBackdropPlane.Background!=null ? DashboardBackdropPlane : null);
+        }
+        else
+        {
+            if(_liquidZoomBase){ZoomSurface.Background=_nonGlassZoomBase; _nonGlassZoomBase=null; _liquidZoomBase=false;}
+            ZoomTint.Background=card.Background;
+        }
+    }
+
     // Move the sampling rectangle, never decode or rasterize on pointer movement.
     private void PositionMaterial(string id, RectInt32? desktop = null)
     {
         PositionDesktopBackdrop(desktop);
-        if (!IsLoaded || !_tiles.TryGetValue(id, out var tile) ||
-            tile.Background is not ImageBrush { ImageSource: WriteableBitmap bitmap, RelativeTransform: MatrixTransform transform }) return;
+        if (!IsLoaded || !_tiles.TryGetValue(id, out var tile)) return;
+        if (tile.Background is LiquidGlassBrush optical)
+        {
+            if(_pin==null)
+            {
+                bool known=DashboardBackdropPlane.Background!=null;
+                optical.LocalPlane(known?DashboardBackdropPlane:null);
+                if(known && _liquidLight!=null)
+                {
+                    var t=tile.TransformToVisual(DashboardBackdropPlane);var start=t.TransformPoint(default);
+                    var end=t.TransformPoint(new(tile.ActualWidth,tile.ActualHeight));
+                    SetLiquidContrast(id,tile,optical,start.X,start.Y,end.X-start.X,end.Y-start.Y,
+                        DashboardBackdropPlane.ActualWidth,DashboardBackdropPlane.ActualHeight,.65);
+                }
+            }
+            if(_pin!=null && _liquidDesktopSource!=null && tile.XamlRoot==PageRoot.XamlRoot)
+            {
+                var r=desktop??_smallBounds??DesktopWidgetHost.Bounds(WidgetHandle);
+                var a=MaterialMonitor(r);
+                optical.DesktopPlane(_liquidDesktopSource,r.X-a.X,r.Y-a.Y,r.Width,r.Height,a.Width,a.Height);
+                if(OnShellWallpaper(tile))SetLiquidContrast(id,tile,optical,r.X-a.X,r.Y-a.Y,r.Width,r.Height,a.Width,a.Height,1);
+            }
+            return;
+        }
+        if (tile.Background is not ImageBrush { ImageSource: WriteableBitmap bitmap, RelativeTransform: MatrixTransform transform }) return;
         double x, y, width, height, aw, ah, tileScale = 1;
         if (_pin != null)
         {
