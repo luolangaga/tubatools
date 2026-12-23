@@ -21,6 +21,17 @@ public sealed class BulkObservableCollection<T> : ObservableCollection<T>
         OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
     }
 
+    /// <summary>Replace a complete snapshot with one Reset, not one WinUI notification per row.</summary>
+    public void ReplaceAll(IReadOnlyList<T> snapshot)
+    {
+        CheckReentrancy();
+        Items.Clear();
+        for (int i = 0; i < snapshot.Count; i++) Items.Add(snapshot[i]);
+        OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs(nameof(Count)));
+        OnPropertyChanged(new System.ComponentModel.PropertyChangedEventArgs("Item[]"));
+        OnCollectionChanged(new NotifyCollectionChangedEventArgs(NotifyCollectionChangedAction.Reset));
+    }
+
     protected override void OnCollectionChanged(NotifyCollectionChangedEventArgs e)
     {
         if (!_suppressNotification)

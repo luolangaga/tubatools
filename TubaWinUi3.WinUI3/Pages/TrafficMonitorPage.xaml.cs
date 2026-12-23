@@ -24,9 +24,7 @@ public sealed partial class TrafficMonitorPage : Page
 {
     private enum DisplayMode { Live, Paused, Review }
     private sealed record ChartSample(DateTime Time, long Download, long Upload);
-    public ObservableCollection<TrafficMonitorRow> Rows { get; } = [];
-    private readonly List<ConnectionRowElement> _connRows = [];
-    private readonly Dictionary<string, ConnectionRowElement> _connRowCache = [];
+    public BulkObservableCollection<TrafficMonitorRow> Rows { get; } = [];
     private TrafficSnapshotRecorder _recorder => TrafficMonitorService.Recorder;
     private readonly List<ChartSample> _history = [];
     private readonly Dictionary<string, TrafficMonitorRow> _rowCache = [];
@@ -54,6 +52,7 @@ public sealed partial class TrafficMonitorPage : Page
         KeepBackgroundToggle.IsOn = TrafficMonitorService.KeepBackgroundOnClose;
         _keepBgInitializing = false;
         BuildConnHeader();
+        ConnectionRowsHost.ItemsSource = Rows;
         ChartInitializer.EnsureConfigured();
         foreach (var section in new[] { OverviewSection, ConnectionsSection, TrendSection, RecordingSection })
         {
@@ -240,7 +239,6 @@ public sealed partial class TrafficMonitorPage : Page
         _pausedHistory = [];
         Rows.Clear();
         _rowCache.Clear();
-        ClearConnRows();
         _recorder.Clear();
         _recording = false;
         _mode = DisplayMode.Live;
@@ -271,7 +269,6 @@ public sealed partial class TrafficMonitorPage : Page
                 SpeedInText.Text = SpeedOutText.Text = "—";
                 Rows.Clear();
                 _rowCache.Clear();
-                ClearConnRows();
                 EmptyState.Visibility = Visibility.Visible;
                 EmptyText.Text = "网络暂不可用，恢复后将自动继续监控";
                 ExportViewItem.IsEnabled = false;
@@ -320,63 +317,29 @@ public sealed partial class TrafficMonitorPage : Page
             ActiveOnlyBox.IsChecked == true, (TrafficSort)Math.Max(0, SortCombo.SelectedIndex));
 
         // 弹窗视图仍用行对象缓存（连接级）。
-        var wanted = entries.Select(e => e.Key).ToHashSet();
-        for (int i = Rows.Count - 1; i >= 0; i--)
-            if (!wanted.Contains(Rows[i].Entry.Key)) { _rowCache.Remove(Rows[i].Entry.Key); Rows.RemoveAt(i); }
+        var next = new List<TrafficMonitorRow>(entries.Count);
+        var liveKeys = new HashSet<string>(StringComparer.Ordinal);
+        bool orderChanged = entries.Count != Rows.Count;
         for (int i = 0; i < entries.Count; i++)
         {
             var entry = entries[i];
+            liveKeys.Add(entry.Key);
             if (!_rowCache.TryGetValue(entry.Key, out var row))
-            {
-                row = new TrafficMonitorRow(entry);
-                _rowCache[entry.Key] = row;
-                Rows.Insert(i, row);
-            }
-            else
-            {
-                row.Update(entry);
-                var current = Rows.IndexOf(row);
-                if (current != i) Rows.Move(current, i);
-            }
+                _rowCache.Add(entry.Key, row = new TrafficMonitorRow(entry));
+            else row.Update(entry);
+            next.Add(row);
+            if (!orderChanged && !ReferenceEquals(Rows[i], row)) orderChanged = true;
         }
+        foreach (string key in _rowCache.Keys.Where(k => !liveKeys.Contains(k)).ToArray()) _rowCache.Remove(key);
+        // Stable sample: realized rows update in place. Reorder/filter: one snapshot notification,
+        // never hundreds of Move operations on live WinUI collections.
+        if (orderChanged) Rows.ReplaceAll(next);
 
-        // 主界面 = Argus 式连接明细表：一条 TCP 连接一行。
-        var connections = entries.SelectMany(e => e.Connections).ToList();
-        var wantedKeys = connections.Select(c => c.Key).ToHashSet();
-        for (int i = _connRows.Count - 1; i >= 0; i--)
-        {
-            var key = _connRows[i].Connection.Key;
-            if (wantedKeys.Contains(key)) continue;
-            _connRowCache.Remove(key);
-            _connRows.RemoveAt(i);
-        }
-        for (int i = 0; i < connections.Count; i++)
-        {
-            var info = connections[i];
-            if (_connRowCache.TryGetValue(info.Key, out var row))
-            {
-                row.Update(info);
-                var current = _connRows.IndexOf(row);
-                if (current != i)
-                {
-                    _connRows.RemoveAt(current);
-                    _connRows.Insert(i, row);
-                }
-            }
-            else
-            {
-                row = new ConnectionRowElement(info);
-                _connRowCache[info.Key] = row;
-                _connRows.Insert(i, row);
-            }
-        }
-        SyncConnectionRows();
-
-        var shownConnections = connections.Count;
+        var shownConnections = entries.Count;
         var count = Math.Max(sample.ConnectionCount, sample.Connections.Count);
         ConnCountText.Text = $"{shownConnections} / {count} 条 TCP 连接";
         ConnectionsSection.Description = ConnCountText.Text;
-        EmptyState.Visibility = connections.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        EmptyState.Visibility = shownConnections == 0 ? Visibility.Visible : Visibility.Collapsed;
         EmptyText.Text = sample.Connections.Count == 0 ? "当前网卡没有已建立的 TCP 连接" : "没有符合筛选条件的网络活动";
         var unavailable = sample.Connections.Count(c => !c.HasTrafficStats);
         ScopeText.Text = unavailable > 0
@@ -387,26 +350,16 @@ public sealed partial class TrafficMonitorPage : Page
         ExportViewItem.IsEnabled = shownConnections > 0;
     }
 
-    /// <summary>
-    /// 连接行直接铺在 StackPanel 上，不用 ListView。
-    /// ListView 的容器虚拟化在 ObservableCollection.Move 时会抛出 E_INVALIDARG（0xc000027b），
-    /// 连接每秒重排就会闪退；StackPanel 只做 UIElement 顺序同步，没有容器回收路径。
-    /// </summary>
-    private void SyncConnectionRows()
+    // Bind only rows realized by the native virtualizing StackLayout. Never share elements across windows.
+    private void ConnectionRow_Prepared(ItemsRepeater sender, ItemsRepeaterElementPreparedEventArgs args)
     {
-        var host = ConnectionRowsHost;
-        if (host is null) return;
-        for (int i = 0; i < _connRows.Count; i++)
-        {
-            var desired = _connRows[i];
-            if (i < host.Children.Count && ReferenceEquals(host.Children[i], desired)) continue;
-            var existing = host.Children.IndexOf(desired);
-            if (existing >= 0) host.Children.RemoveAt(existing);
-            if (i < host.Children.Count) host.Children.RemoveAt(i);
-            host.Children.Insert(i, desired);
-        }
-        while (host.Children.Count > _connRows.Count)
-            host.Children.RemoveAt(host.Children.Count - 1);
+        if (args.Element is ConnectionRowElement view && sender.ItemsSourceView.GetAt(args.Index) is TrafficMonitorRow model)
+            view.Bind(model);
+    }
+
+    private void ConnectionRow_Clearing(ItemsRepeater sender, ItemsRepeaterElementClearingEventArgs args)
+    {
+        if (args.Element is ConnectionRowElement view) view.Bind(null);
     }
 
     internal static readonly (string Title, double Width, bool Right)[] ConnColumns =
@@ -447,13 +400,6 @@ public sealed partial class TrafficMonitorPage : Page
         }
         ConnTable.Width = total;
         ConnHeaderLine.Width = total;
-    }
-
-    private void ClearConnRows()
-    {
-        _connRowCache.Clear();
-        _connRows.Clear();
-        ConnectionRowsHost?.Children.Clear();
     }
 
     private void Pause_Click(object sender, RoutedEventArgs e)
@@ -835,14 +781,14 @@ public sealed partial class TrafficMonitorRow : INotifyPropertyChanged
 }
 
 /// <summary>Argus 连接页式的紧凑连接行（一条 TCP 连接一行，代码构建、原地更新）。</summary>
-public sealed class ConnectionRowElement : Grid
+public sealed partial class ConnectionRowElement : Grid
 {
-    public TrafficConnectionInfo Connection { get; private set; }
+    public TrafficConnectionInfo Connection { get; private set; } = null!;
+    private TrafficMonitorRow? _model;
     private readonly TextBlock[] _cells;
 
-    public ConnectionRowElement(TrafficConnectionInfo info)
+    public ConnectionRowElement()
     {
-        Connection = info;
         Height = 30;
         Padding = new Thickness(0, 0, 0, 0);
         var columns = TrafficMonitorPage.ConnColumns;
@@ -869,23 +815,50 @@ public sealed class ConnectionRowElement : Grid
         CornerRadius = new CornerRadius(4);
         PointerEntered += (_, _) => Background = new SolidColorBrush(ThemeColors.RowHover);
         PointerExited += (_, _) => Background = null;
-        Update(info);
+    }
+    public ConnectionRowElement(TrafficConnectionInfo info) : this() => Update(info);
+
+    internal void Bind(TrafficMonitorRow? model)
+    {
+        if (_model is not null) _model.PropertyChanged -= ModelChanged;
+        _model = model;
+        if (model is null) return;
+        _model.PropertyChanged += ModelChanged;
+        Update(model.Entry.Connections[0]);
+    }
+    private void ModelChanged(object? sender, PropertyChangedEventArgs args)
+    {
+        if (_model is { } model) Update(model.Entry.Connections[0]);
     }
 
     public void Update(TrafficConnectionInfo info)
     {
+        var old = Connection;
         Connection = info;
-        _cells[0].Text = info.ProcessName;
-        _cells[1].Text = info.ProcessId.ToString();
-        _cells[2].Text = info.Protocol;
-        _cells[3].Text = info.LocalAddress;
-        _cells[4].Text = info.LocalPort.ToString();
-        _cells[5].Text = string.IsNullOrEmpty(info.RemoteDomain) ? info.RemoteAddress : info.RemoteDomain;
-        _cells[6].Text = info.RemotePort.ToString();
-        _cells[7].Text = info.HasTrafficStats ? "已建立" : "统计不可用";
-        _cells[8].Text = info.HasTrafficStats ? "↓ " + TrafficMonitorPage.FormatRate(info.SpeedIn) : "—";
-        _cells[9].Text = info.HasTrafficStats ? "↑ " + TrafficMonitorPage.FormatRate(info.SpeedOut) : "—";
-        _cells[10].Text = info.HasTrafficStats ? TrafficMonitorPage.FormatBytes(info.TotalIn + info.TotalOut) : "—";
-        ToolTipService.SetToolTip(this, $"{info.ProcessName} · PID {info.ProcessId}\n{info.Protocol}  {TrafficConnectionInfo.FormatEndpoint(info.LocalAddress, info.LocalPort)}  →  {info.DisplayRemote}" + (string.IsNullOrEmpty(info.RemoteDomain) ? "" : $"\n{info.RemoteDomain}"));
+        if (ReferenceEquals(old, info)) return;
+        if (old is null || old.ProcessName != info.ProcessName)
+            _cells[0].Text = info.ProcessName;
+        if (old is null || old.ProcessId != info.ProcessId)
+            _cells[1].Text = info.ProcessId.ToString();
+        if (old is null || old.Protocol != info.Protocol)
+            _cells[2].Text = info.Protocol;
+        if (old is null || old.LocalAddress != info.LocalAddress)
+            _cells[3].Text = info.LocalAddress;
+        if (old is null || old.LocalPort != info.LocalPort)
+            _cells[4].Text = info.LocalPort.ToString();
+        if (old is null || old.RemoteDomain != info.RemoteDomain || old.RemoteAddress != info.RemoteAddress)
+            _cells[5].Text = string.IsNullOrEmpty(info.RemoteDomain) ? info.RemoteAddress : info.RemoteDomain;
+        if (old is null || old.RemotePort != info.RemotePort)
+            _cells[6].Text = info.RemotePort.ToString();
+        if (old is null || old.HasTrafficStats != info.HasTrafficStats)
+            _cells[7].Text = info.HasTrafficStats ? "已建立" : "统计不可用";
+        if (old is null || old.HasTrafficStats != info.HasTrafficStats || old.SpeedIn != info.SpeedIn)
+            _cells[8].Text = info.HasTrafficStats ? "↓ " + TrafficMonitorPage.FormatRate(info.SpeedIn) : "—";
+        if (old is null || old.HasTrafficStats != info.HasTrafficStats || old.SpeedOut != info.SpeedOut)
+            _cells[9].Text = info.HasTrafficStats ? "↑ " + TrafficMonitorPage.FormatRate(info.SpeedOut) : "—";
+        if (old is null || old.HasTrafficStats != info.HasTrafficStats || old.TotalIn + old.TotalOut != info.TotalIn + info.TotalOut)
+            _cells[10].Text = info.HasTrafficStats ? TrafficMonitorPage.FormatBytes(info.TotalIn + info.TotalOut) : "—";
+        if (old is null || old.Key != info.Key || old.ProcessName != info.ProcessName || old.ProcessId != info.ProcessId || old.Protocol != info.Protocol || old.LocalAddress != info.LocalAddress || old.LocalPort != info.LocalPort || old.RemoteAddress != info.RemoteAddress || old.RemotePort != info.RemotePort || old.RemoteDomain != info.RemoteDomain)
+            ToolTipService.SetToolTip(this, $"{info.ProcessName} · PID {info.ProcessId}\n{info.Protocol}  {TrafficConnectionInfo.FormatEndpoint(info.LocalAddress, info.LocalPort)}  →  {info.DisplayRemote}" + (string.IsNullOrEmpty(info.RemoteDomain) ? "" : $"\n{info.RemoteDomain}"));
     }
 }

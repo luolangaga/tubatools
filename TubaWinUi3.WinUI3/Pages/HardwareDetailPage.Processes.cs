@@ -45,7 +45,7 @@ public partial class HardwareDetailPage
 
     private readonly List<ProcColumn> _procCols = [];
     private readonly Dictionary<int, ProcessTableItem> _procModels = [];
-    private readonly ObservableCollection<object> _procItems = [];
+    private readonly BulkObservableCollection<object> _procItems = [];
     // 旧版自绘行缓存只保留给过渡代码引用；虚拟化表不再向这里放元素。
     private readonly Dictionary<int, ProcessRowElement> _procRows = [];
     private ProcessGroupElement _appsHeader = null!, _bgHeader = null!;
@@ -516,6 +516,34 @@ public partial class HardwareDetailPage
     }
 
     /// <summary>窗口未响应计数：只检查有可见顶层窗口的应用进程。IsHungAppWindow 不阻塞 UI（Process.Responding 会产生 SendMessage 等待）。</summary>
+    private IReadOnlyList<ProcStat>? _nextHungSample;
+    private bool _hungCheckRunning;
+
+    // MainWindowHandle enumerates top-level windows; never query it on the XAML thread.
+    // At most one worker and one latest immutable sample, including while the user types a filter.
+    private async void QueueHungCount(IReadOnlyList<ProcStat> sample)
+    {
+        _nextHungSample = sample;
+        if (_hungCheckRunning) return;
+        _hungCheckRunning = true;
+        try
+        {
+            while (_nextHungSample is { } next)
+            {
+                _nextHungSample = null;
+                int count = await Task.Run(() => CountHungApps(next));
+                if (!_pageAlive || _mode != "Processes") break;
+                if (_nextHungSample is not null || count == _procHungCount) continue;
+                _procHungCount = count;
+                if (_procHeaderWarnBadge is not null)
+                    _procHeaderWarnBadge.Visibility = count > 0 ? Visibility.Visible : Visibility.Collapsed;
+                if (_procHeaderWarnText is not null) _procHeaderWarnText.Text = count.ToString();
+            }
+        }
+        catch (Exception ex) { LogService.Error(LogService.App, "Process window-status refresh failed", ex); }
+        finally { _nextHungSample = null; _hungCheckRunning = false; }
+    }
+
     private static int CountHungApps(IReadOnlyList<ProcStat> stats)
     {
         int count = 0;
@@ -1681,7 +1709,7 @@ public partial class HardwareDetailPage
         _procHeaderStats = stats;
         _procSampleTick++;
         if (force || _procSampleTick % 5 == 1)
-            _procHungCount = CountHungApps(stats);
+            QueueHungCount(stats);
         ProcessCountText.Text = string.Format(L("ProcessCountFormat", "{0} 个进程"), stats.Count);
         UpdateProcHeaderTotals();
         var target = new List<object>(stats.Count + 2);
@@ -1800,7 +1828,7 @@ public partial class HardwareDetailPage
         {
             if (_procItems.Count == 0)
             {
-                foreach (var item in target) _procItems.Add(item);
+                _procItems.ReplaceAll(target);
                 changed = true;
                 return;
             }
@@ -1813,8 +1841,7 @@ public partial class HardwareDetailPage
 
             if (reset)
             {
-                _procItems.Clear();
-                foreach (var item in target) _procItems.Add(item);
+                _procItems.ReplaceAll(target);
                 changed = true;
                 return;
             }

@@ -68,31 +68,40 @@ public sealed class ProcessTableItem : INotifyPropertyChanged
     public void Update(ProcStat stat, int depth, int childCount, bool expanded,
         Brush cpuHeat, Brush memoryHeat, Brush networkHeat)
     {
-        Stat = stat;
-        Depth = depth;
-        ChildCount = childCount;
-        IsExpanded = expanded;
-        CpuHeat = cpuHeat;
-        MemoryHeat = memoryHeat;
-        NetworkHeat = networkHeat;
-
-        var display = stat.DisplayName ?? stat.Name;
-        var withoutCount = StripTrailingCount(display);
-        Name = string.IsNullOrWhiteSpace(withoutCount)
-            ? Path.GetFileNameWithoutExtension(stat.Name)
-            : Path.GetFileNameWithoutExtension(withoutCount);
-        if (string.IsNullOrWhiteSpace(Name)) Name = withoutCount;
-        ExeName = stat.Name;
-        PidText = depth == 0 && childCount > 0 ? "" : stat.Pid.ToString(CultureInfo.InvariantCulture);
-        CpuText = $"{stat.CpuPercent:0.0}%";
-        MemoryText = ProcessMonitorLogic.FormatMemory(stat.WorkingSet);
-        DiskReadText = ProcessMonitorLogic.FormatRate(stat.DiskReadRate);
-        DiskWriteText = ProcessMonitorLogic.FormatRate(stat.DiskWriteRate);
-        NetworkText = ProcessMonitorLogic.FormatRate(stat.NetRate);
-        ThreadsText = stat.Threads.ToString(CultureInfo.InvariantCulture);
+        var old = Stat;
+        Stat = stat; // Always retain the latest details, including fields not drawn in the row.
+        bool changed = old is null || Depth != depth || ChildCount != childCount || IsExpanded != expanded ||
+            !ReferenceEquals(CpuHeat, cpuHeat) || !ReferenceEquals(MemoryHeat, memoryHeat) ||
+            !ReferenceEquals(NetworkHeat, networkHeat) || IsEfficiencyMode != stat.IsEfficiencyMode;
+        bool groupRoot = depth == 0 && childCount > 0;
+        bool oldGroupRoot = Depth == 0 && ChildCount > 0;
+        Depth = depth; ChildCount = childCount; IsExpanded = expanded;
+        CpuHeat = cpuHeat; MemoryHeat = memoryHeat; NetworkHeat = networkHeat;
         IsEfficiencyMode = stat.IsEfficiencyMode;
-
-        RaiseAll();
+        if (old is null || old.DisplayName != stat.DisplayName || old.Name != stat.Name)
+        {
+            var display = stat.DisplayName ?? stat.Name;
+            var withoutCount = StripTrailingCount(display);
+            var name = Path.GetFileNameWithoutExtension(string.IsNullOrWhiteSpace(withoutCount) ? stat.Name : withoutCount);
+            if (string.IsNullOrWhiteSpace(name)) name = withoutCount;
+            changed |= name != Name || stat.Name != ExeName;
+            Name = name; ExeName = stat.Name;
+        }
+        if (old is null || old.Pid != stat.Pid || groupRoot != oldGroupRoot)
+            PidText = groupRoot ? "" : stat.Pid.ToString(CultureInfo.InvariantCulture);
+        if (old is null || old.CpuPercent != stat.CpuPercent)
+        { string value = $"{stat.CpuPercent:0.0}%"; changed |= CpuText != value; CpuText = value; }
+        if (old is null || old.WorkingSet != stat.WorkingSet)
+        { string value = ProcessMonitorLogic.FormatMemory(stat.WorkingSet); changed |= MemoryText != value; MemoryText = value; }
+        if (old is null || old.DiskReadRate != stat.DiskReadRate)
+        { string value = ProcessMonitorLogic.FormatRate(stat.DiskReadRate); changed |= DiskReadText != value; DiskReadText = value; }
+        if (old is null || old.DiskWriteRate != stat.DiskWriteRate)
+        { string value = ProcessMonitorLogic.FormatRate(stat.DiskWriteRate); changed |= DiskWriteText != value; DiskWriteText = value; }
+        if (old is null || old.NetRate != stat.NetRate)
+        { string value = ProcessMonitorLogic.FormatRate(stat.NetRate); changed |= NetworkText != value; NetworkText = value; }
+        if (old is null || old.Threads != stat.Threads)
+        { ThreadsText = stat.Threads.ToString(CultureInfo.InvariantCulture); changed = true; }
+        if (changed) RaiseAll();
     }
 
     public void SetIcon(ImageSource? source)

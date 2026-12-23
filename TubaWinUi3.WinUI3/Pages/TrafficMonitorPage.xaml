@@ -174,7 +174,14 @@
                                         <Grid x:Name="ConnHeaderHost" Margin="0,0,0,4" />
                                         <Border x:Name="ConnHeaderLine" Grid.Row="0" Height="1" VerticalAlignment="Bottom" Background="{ThemeResource DividerStrokeColorDefaultBrush}" Opacity="0.7" IsHitTestVisible="False" />
                                         <ScrollViewer x:Name="ConnVScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" VerticalScrollMode="Enabled" HorizontalScrollBarVisibility="Disabled" HorizontalScrollMode="Disabled">
-                                            <StackPanel x:Name="ConnectionRowsHost" />
+                                            <ItemsRepeater x:Name="ConnectionRowsHost" VerticalCacheLength="1"
+                                                           ElementPrepared="ConnectionRow_Prepared"
+                                                           ElementClearing="ConnectionRow_Clearing">
+                                                <ItemsRepeater.Layout><StackLayout Orientation="Vertical" /></ItemsRepeater.Layout>
+                                                <ItemsRepeater.ItemTemplate>
+                                                    <DataTemplate><local:ConnectionRowElement /></DataTemplate>
+                                                </ItemsRepeater.ItemTemplate>
+                                            </ItemsRepeater>
                                         </ScrollViewer>
                                     </Grid>
                                 </ScrollViewer>
