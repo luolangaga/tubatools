@@ -188,4 +188,91 @@ public sealed class PluginApiV2Tests : IDisposable
         await Assert.ThrowsAsync<JsonException>(() => a.SetAsync("one", "new", default));
         Assert.Equal("broken", File.ReadAllText(Path.Combine(a.DirectoryPath, "settings.json")));
     }
+
+    [Fact]
+    public async Task PendingSettingsOperationsKeepTheirOriginalDirectoryAndOrder()
+    {
+        var store = new PluginSettingsStore("Package.Snapshot");
+        var path = Path.Combine(store.DirectoryPath, "settings.json");
+        var gates = (System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim>)
+            typeof(PluginSettingsStore).GetField("Gates", System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        var gate = gates.GetOrAdd(path, _ => new(1, 1));
+        await gate.WaitAsync();
+        Task write;
+        Task<string?> read;
+        try
+        {
+            write = store.SetAsync("key", "original", default);
+            read = store.GetAsync("key", default);
+            Assert.False(write.IsCompleted);
+            Assert.False(read.IsCompleted);
+            ConfigManager.DataDirectoryOverride = Path.Combine(_root, "other");
+        }
+        finally { gate.Release(); }
+
+        await write;
+        Assert.Equal("original", await read);
+        Assert.False(Directory.Exists(store.DirectoryPath));
+        Assert.True(File.Exists(path));
+    }
+
+    [Fact]
+    public async Task CancellingQueuedSettingsLeavesNextOperationUnblocked()
+    {
+        var store = new PluginSettingsStore("Package.PendingCancel");
+        await store.SetAsync("value", "previous", default);
+        var path = Path.Combine(store.DirectoryPath, "settings.json");
+        var gates = (System.Collections.Concurrent.ConcurrentDictionary<string, SemaphoreSlim>)
+            typeof(PluginSettingsStore).GetField("Gates", System.Reflection.BindingFlags.NonPublic |
+                System.Reflection.BindingFlags.Static)!.GetValue(null)!;
+        var gate = gates.GetOrAdd(path, _ => new(1, 1));
+        await gate.WaitAsync();
+        using var cts = new CancellationTokenSource();
+        Task<string?> next;
+        try
+        {
+            var cancelledWrite = store.SetAsync("value", "must-not-commit", cts.Token);
+            var cancelledRead = store.GetAsync("value", cts.Token);
+            next = store.GetAsync("value", default);
+            cts.Cancel();
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelledWrite);
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => cancelledRead);
+            Assert.False(next.IsCompleted);
+        }
+        finally { gate.Release(); }
+        Assert.Equal("previous", await next);
+        Assert.Empty(Directory.GetFiles(store.DirectoryPath, "*.tmp"));
+    }
+
+    [Fact]
+    public async Task FailedPublishAgainstLockedSettingsPreservesOriginalWithoutLeakingTemporaryFile()
+    {
+        var store = new PluginSettingsStore("Package.Locked");
+        await store.SetAsync("value", "previous", default);
+        var path = Path.Combine(store.DirectoryPath, "settings.json");
+        using (var held = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read))
+        {
+            var error = await Record.ExceptionAsync(() => store.SetAsync("value", "would-replace", default));
+            Assert.True(error is IOException or UnauthorizedAccessException, $"Expected sharing violation, got {error}");
+            Assert.Equal("previous", await store.GetAsync("value", default));
+            Assert.Empty(Directory.GetFiles(store.DirectoryPath, "*.tmp"));
+        }
+        await store.SetAsync("value", "after-unlock", default);
+        Assert.Equal("after-unlock", await store.GetAsync("value", default));
+    }
+
+    [Fact]
+    public async Task CancelledSettingsOperationsDoNotWriteOrBlockLaterCalls()
+    {
+        var store = new PluginSettingsStore("Package.Cancel");
+        var cancelled = new CancellationToken(true);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => store.SetAsync("one", "ignored", cancelled));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => store.GetAsync("one", cancelled));
+        Assert.False(Directory.Exists(store.DirectoryPath));
+        await Task.WhenAll(Enumerable.Range(0, 20).Select(i => store.SetAsync($"key{i}", $"{i}", default)));
+        for (var i = 0; i < 20; i++)
+            Assert.Equal($"{i}", await store.GetAsync($"key{i}", default));
+        Assert.Null(await store.GetAsync("one", default));
+    }
 }
