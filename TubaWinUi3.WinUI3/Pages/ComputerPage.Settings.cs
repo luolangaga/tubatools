@@ -34,6 +34,7 @@ public sealed partial class ComputerPage
 
     private void ApplyCardColors(string? only = null)
     {
+        UpdateDesktopBackgroundForMaterial();
         foreach (var (id, brush) in _inks) if (only == null || only == id) brush.Color = WidgetColor(id);
         foreach (var (id, card) in _tiles)
         {

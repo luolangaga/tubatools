@@ -383,6 +383,7 @@ public sealed partial class ComputerPage
         FacePose? incomingPose=interrupt && incoming.Visibility==Visibility.Visible?Pose(incoming):null;
         if (frame.Slide != null) FinishSlide(frame, current.Selected);
         Stacks[Stacks.IndexOf(current)] = next;
+        UpdateDesktopBackgroundForMaterial();
         ResetRotation(next);
         if (!automatic) SaveSelectionSoon();
         if (_fan != null)

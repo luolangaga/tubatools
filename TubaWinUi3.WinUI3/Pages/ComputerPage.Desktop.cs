@@ -104,26 +104,9 @@ public sealed partial class ComputerPage
         return host;
     }
 
-    private static void UpdateDetailBackdrop(string id)
-    {
-        // Only our own top-level detail window can use the safe OS host backdrop.
-        // Do not turn it on for the shell's child HWND or for older material modes.
-        if (OperatingSystem.IsWindowsVersionAtLeast(10,0,22000))
-        {
-            bool liquid = MaterialMode(id) == WidgetMaterial.LiquidGlass;
-            if (_detailHost?.SystemBackdrop is WidgetBackdrop current && current.HostGlass!=liquid)
-            {
-                int enabled=liquid?1:0;
-                if (DwmUseHostBackdrop(DetailHandle,17,ref enabled,sizeof(int))>=0)
-                    _detailHost.SystemBackdrop = new WidgetBackdrop(liquid);
-            }
-        }
-    }
-
     private void PrepareDetailHost(bool cutout=false)
     {
         _detailHost ??= CreateDetailHost();
-        UpdateDetailBackdrop(SelectedId(_pin!));
         _detailGeneration++;
         var root = (Grid)_detailHost.Content;
         CancelDetailHoldover();
@@ -363,39 +346,45 @@ public sealed partial class ComputerPage
         return complete;
     }
 
-    // Windows 10 composites the XAML island over the desktop surface. The window-class
-    // white erase is suppressed in DesktopWidgetHost, but a child of Explorer cannot use
-    // DwmEnableBlurBehindWindow; cover the page with the aligned desktop wallpaper so no
-    // surface color can show through the translucent card on Windows 10.
-    private void EnableDesktopBackdrop()
+    // Keep the previous Windows 10 static fallback exclusively for the
+    // legacy materials. Live glass must not cover an animated wallpaper.
+    private bool _legacyBackdropRequested;
+    private void UpdateDesktopBackgroundForMaterial()
     {
         if (_pin == null || OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return;
-        byte gray = ActualTheme == ElementTheme.Dark ? (byte)28 : (byte)128;
-        PageRoot.Background = new SolidColorBrush(Color.FromArgb(255, gray, gray, gray));
-        string? path = DesktopWallpaperService.CurrentPath();
-        if (path == null) return;
+        bool legacy=MaterialMode(SelectedId(_pin))!=WidgetMaterial.LiquidGlass;
+        if(!legacy)
+        {
+            _legacyBackdropRequested=false;
+            if(PageRoot.Background!=null)PageRoot.Background=null;
+            return;
+        }
+        if(_legacyBackdropRequested)return;
+        _legacyBackdropRequested=true;
+        if(_desktopBackdrop!=null)
+        {
+            PageRoot.Background=_desktopBackdrop;PositionDesktopBackdrop();return;
+        }
+        byte gray=ActualTheme==ElementTheme.Dark?(byte)28:(byte)128;
+        PageRoot.Background=new SolidColorBrush(Color.FromArgb(255,gray,gray,gray));
+        string? path=DesktopWallpaperService.CurrentPath();
+        if(path==null)return;
         try
         {
-            var image = new BitmapImage { DecodePixelWidth = 1920 };
-            image.ImageOpened += (_, _) =>
+            var image=new BitmapImage{DecodePixelWidth=1920};
+            image.ImageOpened+=(_,_) =>
             {
-                if (_desktopBackdrop != null) return;
-                var brush = new ImageBrush { ImageSource = image, Stretch = Stretch.Fill, RelativeTransform = new MatrixTransform() };
-                _desktopBackdrop = brush;
-                PositionDesktopBackdrop();
-                PageRoot.Background = brush;
+                if(_desktopBackdrop!=null || !_legacyBackdropRequested)return;
+                var brush=new ImageBrush{ImageSource=image,Stretch=Stretch.Fill,RelativeTransform=new MatrixTransform()};
+                _desktopBackdrop=brush;PositionDesktopBackdrop();PageRoot.Background=brush;
             };
-            image.UriSource = new Uri(path);
+            image.UriSource=new Uri(path);
         }
-        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
+        catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);}
     }
 
-    [System.Runtime.InteropServices.DllImport("dwmapi.dll",EntryPoint="DwmSetWindowAttribute")]
-    private static extern int DwmUseHostBackdrop(nint hwnd,int attr,ref int value,int size);
-
-    private sealed class WidgetBackdrop(bool hostGlass=false) : SystemBackdrop
+    private sealed class WidgetBackdrop : SystemBackdrop
     {
-        internal bool HostGlass => hostGlass;
         private static Windows.UI.Composition.Compositor? _compositor;
 
         protected override void OnTargetConnected(Microsoft.UI.Composition.ICompositionSupportsSystemBackdrop target, XamlRoot root)
@@ -410,11 +399,6 @@ public sealed partial class ComputerPage
                     _compositor=new Windows.UI.Composition.Compositor();
                 }
                 catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);return;}
-            }
-            if(hostGlass)
-            {
-                try {target.SystemBackdrop=_compositor.CreateHostBackdropBrush();return;}
-                catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);}
             }
             target.SystemBackdrop = _compositor.CreateColorBrush(Microsoft.UI.Colors.Transparent);
         }
@@ -509,7 +493,7 @@ public sealed partial class ComputerPage
                 if (appear) page.SurfaceWhenReady(page.Scroller);
                 window.Content = page;
                 window.SystemBackdrop = new WidgetBackdrop();
-                page.EnableDesktopBackdrop();
+                page.UpdateDesktopBackgroundForMaterial();
                 page.SetCompactSize(bounds, scale);
             }
             using (StartupTiming.Measure("desktop pin attach native window")) DesktopWidgetHost.Attach(hwnd, launch);
@@ -702,7 +686,8 @@ public sealed partial class ComputerPage
                 {
                     DesktopWidgetHost.Translate(WidgetHandle, frame, aligned);
                     last = aligned;
-                    PositionMaterial(SelectedId(_pin!), aligned);
+                    string active=SelectedId(_pin!);
+                    if(MaterialMode(active)!=WidgetMaterial.LiquidGlass)PositionMaterial(active,aligned);
                 }
             }
         }
