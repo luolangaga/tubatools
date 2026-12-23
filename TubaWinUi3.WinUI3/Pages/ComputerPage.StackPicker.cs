@@ -11,7 +11,7 @@ public sealed partial class ComputerPage
     private WidgetStack? _fan;
     private Grid? _fanSurface;
     private Storyboard? _fanMotion;
-    private int _fanPendingStep;
+    private long _lastFanPage;
     private Task<Microsoft.UI.Xaml.Media.Imaging.RenderTargetBitmap?>? _fanClosingImage;
     private double _fanScale, _fanStep, _fanOrigin, _fanX;
 
@@ -133,13 +133,14 @@ public sealed partial class ComputerPage
             return (t.TranslateY, t.ScaleX, t.Rotation, e.Opacity);
         }).ToArray();
         _fanMotion?.Stop();
-        _fanPendingStep = 0;
         var story = new Storyboard();
         _fanMotion = null;
         int current = Array.IndexOf(_fan.Members, _fan.Selected);
         int count = _fan.Members.Length;
         bool motion = !settleOnly && Motion;
-        int duration = direction == 0 ? 370 : 220;
+        long now=Environment.TickCount64;
+        int duration=direction==0 ? 370 : (int)Math.Clamp(now-_lastFanPage,65,220);
+        if(direction!=0)_lastFanPage=now;
         var cutout=DesktopFanCutout();
         for (int i = 0; i < count; i++)
         {
@@ -194,14 +195,11 @@ public sealed partial class ComputerPage
             {
                 if(_fanMotion!=story)return;
                 _fanMotion = null;
-                int pending = _fanPendingStep;
-                _fanPendingStep = 0;
                 cutout?.Settle();
                 story.Stop();
                 if(_fanSurface==null || _tear!=null || _closingDetail || _fan==null)return;
                 foreach(Border face in _fanSurface.Children)
                     if(face.Opacity<=.001)face.Visibility=Visibility.Collapsed;
-                if (pending != 0) QueueStackStep(_fanSurface, _fan.Root, pending);
             };
             story.Begin();
         }

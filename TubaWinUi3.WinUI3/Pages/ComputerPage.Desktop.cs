@@ -627,6 +627,7 @@ public sealed partial class ComputerPage
         (string Id, RectInt32 Bounds)[] targets = [];
 
         bool trackingMove = false, moveDirty = false;
+        RectInt32 Projected(PointInt32 p) => new(bounds.X+p.X-start.X, bounds.Y+p.Y-start.Y, bounds.Width, bounds.Height);
         void MoveToCursor(object? sender, object args)
         {
             if (pointer!=null && (GetAsyncKeyState(0x1b)&0x8000)!=0) { CancelDesktop(); return; }
@@ -634,7 +635,7 @@ public sealed partial class ComputerPage
             if ((!moveDirty && free==priorFree && grid==priorGrid) || pointer == null || !WindowsById.ContainsKey(_pin!) || !GetCursorPos(out var point)) return;
             moveDirty = false; priorFree=free; priorGrid=grid;
             if(free) { if(_insertPreview!=null) ClearMergePreview(); }
-            else PreviewDesktopMerge(point, targets);
+            else PreviewDesktopMerge(point, targets, Projected(point));
             // Only the fan moves while inserting. Keep the captured HWND at
             // its home position under the desktop overlay (including Win10).
             if (_insertPreview != null)
@@ -816,7 +817,7 @@ public sealed partial class ComputerPage
             if (resize) { e.Handled = true; return; }
             if (!moved) { e.Handled = true; HeaderTap(_pin!, e.GetCurrentPoint(header).Position); return; }
             if (DropInsertion((target, index) => MergeDesktop(target, index)) ||
-                GetCursorPos(out var releasePoint) && TryDesktopDropWithoutPreview(releasePoint))
+                GetCursorPos(out var releasePoint) && TryDesktopDropWithoutPreview(releasePoint, Projected(releasePoint)))
             { e.Handled = true; return; }
             ClearMergePreview();
             var rect = DesktopWidgetHost.Bounds(WidgetHandle);

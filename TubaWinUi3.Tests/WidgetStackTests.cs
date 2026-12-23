@@ -146,7 +146,8 @@ public class WidgetStackTests
         for (int ms = 0; ms < 1500; ms += 10)
         {
             gate.Horizontal(2, ms);
-            int step = gate.Wheel(-8, ms, true);
+            int effort=ms<180 ? 12 : ms<260 ? 7 : ms<340 ? 4 : 1;
+            int step = gate.Wheel(-effort, ms, true);
             if (step == 0) continue;
             Assert.Equal(1, step);
             steps.Add(ms);
@@ -179,6 +180,30 @@ public class WidgetStackTests
         {
             int direction = i < 6 ? 1 : -1;
             Assert.Equal(-direction, gate.Wheel(direction * 120, i * 55, false, true));
+        }
+    }
+
+    [Theory]
+    [InlineData(true, 18)]
+    [InlineData(false, 28)]
+    public void HundredDetentsDoNotRequireSilence(bool identifiedMouse,int spacing)
+    {
+        var gate=new StackGestureGate();
+        for(int i=0;i<100;i++)
+            Assert.Equal(i<60?1:-1,gate.Wheel(i<60?-120:120,i*spacing,false,identifiedMouse));
+    }
+
+    [Theory]
+    [InlineData(12)]
+    [InlineData(120)]
+    public void SustainedPreciseIntentCanContinueInBothDirections(int magnitude)
+    {
+        var gate=new StackGestureGate();
+        for(int pass=0;pass<2;pass++)
+        {
+            int sum=0,sign=pass==0?-1:1;
+            for(int i=0;i<200;i++)sum+=gate.Wheel(sign*magnitude,pass*2000+i*10,true);
+            Assert.InRange(-sign*sum,3,8);
         }
     }
 

@@ -42,16 +42,9 @@ public sealed partial class ComputerPage
         if (MaterialMode(id) != WidgetMaterial.ClearGlass)
             return _pin == null ? new SolidColorBrush(Color.FromArgb(36, 128, 128, 128)) : null;
 
-        // Grazing light on the upper left and a softer reflection on the lower rim.
-        bool dark = ActualTheme == ElementTheme.Dark;
-        var rim = new LinearGradientBrush { StartPoint = new(0, 0), EndPoint = new(0.68, 1) };
-        void Stop(double offset, byte alpha, byte channel = 255) =>
-            rim.GradientStops.Add(new() { Offset = offset, Color = Color.FromArgb(alpha, channel, channel, channel) });
-        Stop(0, dark ? (byte)152 : (byte)235);
-        Stop(.26, dark ? (byte)64 : (byte)136);
-        Stop(.62, dark ? (byte)28 : (byte)42, dark ? (byte)255 : (byte)48);
-        Stop(1, dark ? (byte)88 : (byte)178);
-        return rim;
+        // The wallpaper sample supplies the material edge. A separate white
+        // stroke is especially conspicuous against a dark, high-contrast backdrop.
+        return null;
     }
 
     private static async Task<WriteableBitmap?> MakeTexture(SurfaceKey key)

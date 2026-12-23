@@ -292,14 +292,9 @@ public sealed partial class ComputerPage
             var pending=_stepPending;_stepPending=null;
             if(pending is not { } q || !q.Panel.IsLoaded || !IsLoaded || _closing || _tear!=null ||
                 _tearCommitting || _closingDetail || (_fan!=null && q.Panel!=_fanSurface))return;
-            if (q.Panel == _fanSurface && _fanMotion != null)
-            {
-                // Finish the current layout before moving the wrapped neighbour
-                // to the other edge. Keep at most one follow-up direction.
-                _fanPendingStep = Math.Sign(q.Delta);
-                return;
-            }
-            StepStack(q.Root,q.Panel == _fanSurface ? Math.Sign(q.Delta) : q.Delta);
+            // Retarget from the on-screen poses. Waiting for a completed fan
+            // animation discarded all but the last detent in every 220 ms window.
+            StepStack(q.Root,q.Delta);
         });
     }
     private DispatcherTimer? _stackSaveTimer;

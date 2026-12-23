@@ -53,7 +53,7 @@ public sealed partial class ComputerPage
             bool glass = mode == WidgetMaterial.ClearGlass;
             if (!glass) card.RequestedTheme = ElementTheme.Default;
             card.BorderBrush = CardEdge(id);
-            double edge = _pin == null || glass ? 1 : 0;
+            double edge = _pin == null && !glass ? 1 : 0;
             double inset = card.BorderThickness.Left - edge;
             if (inset != 0)
             {

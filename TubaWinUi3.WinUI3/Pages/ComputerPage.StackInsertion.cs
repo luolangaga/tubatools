@@ -28,6 +28,7 @@ public sealed partial class ComputerPage
         internal readonly List<(Border Tile, Panel Parent, Transform Transform, Visibility Visibility, Viewbox Box)> Cards = [];
         internal readonly DispatcherTimer Timer = new() { Interval = TimeSpan.FromMilliseconds(420) };
         internal Rect Bounds;
+        internal Point TrackOffset;
         internal double RowHeight, PointerY, LastY = double.NaN;
         internal int Index, Direction, Incoming;
         internal bool Full => Members.Length + Incoming > WidgetStack.Capacity;
@@ -61,16 +62,16 @@ public sealed partial class ComputerPage
     // Recompute release-time eligibility independently from the optional animated fan.
     // A compact host can still be measuring, or the original target can be finishing
     // its previous close when the detached card arrives back on top of it.
-    private bool TryDesktopDropWithoutPreview(PointInt32 point)
+    private bool TryDesktopDropWithoutPreview(PointInt32 point, RectInt32 projected)
     {
         if(_pin==null || FreeMove || _insertPreview!=null || !IsDesktopDrop(new(point.X,point.Y)))return false;
-        foreach(var (id,window) in WindowsById.ToArray())
+        var targets=WindowsById.Where(p=>p.Key!=_pin && p.Value.Content is ComputerPage {IsLoaded:true})
+            .Select(p=>(Id:p.Key,Bounds:DesktopWidgetHost.Bounds(WinRT.Interop.WindowNative.GetWindowHandle(p.Value)))).ToArray();
+        string? id=DesktopMergeHit(point,projected,targets);
+        if(id!=null && WindowsById.GetValueOrDefault(id)?.Content is ComputerPage target &&
+           !target._retiring && target._tear==null && !target._tearCommitting && target._insertPreview==null &&
+           target._expanded==null && WidgetStack.CanMerge(StackFor(id),StackFor(_pin)))
         {
-            if(id==_pin || window.Content is not ComputerPage {IsLoaded:true} target || target._retiring ||
-                target._tear!=null || target._tearCommitting || target._insertPreview!=null || target._expanded!=null)continue;
-            var b=DesktopWidgetHost.Bounds(target.WidgetHandle);
-            if(!WidgetStack.InMergeZone(point.X-b.X,point.Y-b.Y,b.Width,b.Height) ||
-                !WidgetStack.CanMerge(StackFor(id),StackFor(_pin)))continue;
             string source=_pin;
             return DispatcherQueue.TryEnqueue(()=>
             {
@@ -90,15 +91,46 @@ public sealed partial class ComputerPage
     }
 
 
-    private void PreviewDesktopMerge(PointInt32 cursor, (string Id, RectInt32 Bounds)[] targets)
+    // Input follows the grip, which can be well above the centre of a large card.
+    // Prefer a deliberate pointer hit; otherwise require both central alignment
+    // and substantial overlap of the visible faces, not just a brushed edge.
+    private static string? DesktopMergeHit(PointInt32 cursor,RectInt32 moving,(string Id,RectInt32 Bounds)[] targets)
     {
-        if (TrackInsertion(cursor.X, cursor.Y)) return;
-        foreach (var (id, rect) in targets)
+        string? best=null;
+        double score=double.NegativeInfinity;
+        foreach(var (id,r) in targets)
         {
-            if (!WidgetStack.InMergeZone(cursor.X - rect.X, cursor.Y - rect.Y, rect.Width, rect.Height)) continue;
-            PreviewMerge(_pin!, id);
-            TrackInsertion(cursor.X, cursor.Y);
-            return;
+            if(r.Width<=0 || r.Height<=0)continue;
+            double cx=moving.X+moving.Width*.5,cy=moving.Y+moving.Height*.5;
+            bool pointed=WidgetStack.InMergeZone(cursor.X-r.X,cursor.Y-r.Y,r.Width,r.Height);
+            if(!pointed)
+            {
+                if(moving.Width<=0 || moving.Height<=0 || !WidgetStack.InMergeZone(cx-r.X,cy-r.Y,r.Width,r.Height))continue;
+                double overlap=Math.Max(0,Math.Min((double)r.X+r.Width,(double)moving.X+moving.Width)-Math.Max(r.X,moving.X))*
+                    Math.Max(0,Math.Min((double)r.Y+r.Height,(double)moving.Y+moving.Height)-Math.Max(r.Y,moving.Y));
+                if(overlap < .55*Math.Min((double)r.Width*r.Height,(double)moving.Width*moving.Height))continue;
+            }
+            double dx=((pointed?cursor.X:cx)-r.X)/r.Width-.5,dy=((pointed?cursor.Y:cy)-r.Y)/r.Height-.5;
+            double rank=(pointed?2:1)-dx*dx-dy*dy;
+            if(rank>score){score=rank;best=id;}
+        }
+        return best;
+    }
+
+    private void PreviewDesktopMerge(PointInt32 cursor, (string Id, RectInt32 Bounds)[] targets,RectInt32 projected)
+    {
+        if (_insertPreview is {} tracking &&
+            TrackInsertion(cursor.X+tracking.TrackOffset.X,cursor.Y+tracking.TrackOffset.Y))return;
+        var id=DesktopMergeHit(cursor,projected,targets);
+        if(id==null)return;
+        PreviewMerge(_pin!,id);
+        // For a large source held by its title the pointer can still be beyond the fan
+        // on the very frame it opens. Initialise from the destination, not a cancellation.
+        if (_insertPreview is {} state)
+        {
+            if(!state.Bounds.Contains(new Point(cursor.X,cursor.Y)))
+                state.TrackOffset=new(projected.X+projected.Width*.5-cursor.X,projected.Y+projected.Height*.5-cursor.Y);
+            TrackInsertion(cursor.X+state.TrackOffset.X,cursor.Y+state.TrackOffset.Y);
         }
     }
 

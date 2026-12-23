@@ -7,6 +7,7 @@ internal sealed class StackGestureGate
     private long _last=-2000, _lastFire=-2000, _lastHorizontal=-2000;
     private int _sum, _direction, _horizontalAmount, _quietPackets, _reverse;
     private bool _precise, _fired;
+    private int _previous, _steadyDistance;
 
     internal void Horizontal(int delta,long now)
     {
@@ -21,12 +22,22 @@ internal sealed class StackGestureGate
         if(now-_lastHorizontal is >=0 and <=32 && amount<=_horizontalAmount)return 0;
         long gap=now-_last;
         _last=now;
-        bool fresh=gap<0 || gap>=140;
+        bool fresh=gap<0 || gap>=100;
         if(fresh)_precise=false;
         // Some drivers promote touchpad events to mouse wheel packets. Once
         // identified, keep the entire burst precise, including synthetic detents.
-        _precise |= touchpad || !knownMouse || amount%120!=0;
-        bool detent=!_precise && (fresh || gap>=42 || sign!=_direction);
+        // Win32 can report an unidentified source even for a normal mouse.
+        // A complete unambiguous detent is independent of its arrival interval.
+        // A fractional or promoted multi-detent burst retains touchpad semantics.
+        _precise |= touchpad || amount%120!=0 || fresh && amount>120;
+        bool detent=!_precise && amount==120;
+        bool steady=!fresh && sign==_direction && amount>=5 &&
+            Math.Abs(amount-_previous)<=Math.Max(1,_previous/8);
+        _steadyDistance=steady ? Math.Min(1024,_steadyDistance+amount) : 0;
+        _previous=amount;
+        // A held active scroll can have no quiet packets at all. Use distance
+        // and time since the last emitted page, never time since the last packet.
+        bool sustained=_fired && _steadyDistance>=200 && now-_lastFire>=(amount>=120 ? 640 : 360);
 
         // A flick and its inertia are one command. Only a pause, a reversal or
         // a sustained quiet tail followed by renewed effort starts another.
@@ -39,9 +50,9 @@ internal sealed class StackGestureGate
             amount=_reverse;
         }
         _reverse=0;
-        if(fresh || sign!=_direction || renewed || detent)
+        if(fresh || sign!=_direction || renewed || sustained || detent)
         {
-            _sum=0;
+            _sum=sustained ? Math.Max(0,120-amount) : 0;
             _quietPackets=0;
             _fired=false;
         }
@@ -55,6 +66,7 @@ internal sealed class StackGestureGate
         if(_sum<120)return 0;
         _fired=true;
         _lastFire=now;
+        _steadyDistance=0;
         return -sign;
     }
     internal static int Drag(double dx,double dy,double threshold,ref bool fired)
