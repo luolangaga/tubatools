@@ -11,6 +11,9 @@ public sealed partial class MainWindow
     private void ApplyNavigationIcons()
     {
         _navigationHighContrast = ThemeColors.IsSystemHighContrast();
+        // Customization resolves both standard and overridden icons. Build the
+        // default set separately only when the optional customization path fails.
+        if (TryApplyPluginNavigationCustomization()) return;
         foreach (var item in NavView.MenuItems.OfType<NavigationViewItem>())
         {
             if (item.Tag is string pluginTag && pluginTag.StartsWith("plugin-page:", StringComparison.Ordinal) &&
@@ -28,7 +31,6 @@ public sealed partial class MainWindow
         }
         if (NavView.SettingsItem is NavigationViewItem settings)
             settings.Icon = NavigationIconService.Create("settings", "\uE713", _navigationHighContrast);
-        TryApplyPluginNavigationCustomization();
         RefreshNavRail();
     }
 

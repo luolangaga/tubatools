@@ -42,27 +42,29 @@ public sealed partial class MainWindow
         return items;
     }
     internal IReadOnlyList<PluginNavigationItem> GetPluginNavigationItems() => PluginNavigationStore.Apply(NavigationDefaults(), PluginNavigationStore.Read());
-    private void PluginNavigationLoaded(object sender, RoutedEventArgs e) => TryApplyPluginNavigationCustomization();
 
     /// <summary>
     /// 插件导航定制依赖 TubaWinUi3.PluginSdk。安装/更新不完整导致 SDK 缺失时，
     /// 方法在 JIT 阶段就会抛 FileNotFoundException；调用点必须兜住并跳过插件导航，
     /// 让主窗口仍能启动（#265）。
     /// </summary>
-    private void TryApplyPluginNavigationCustomization()
+    private bool TryApplyPluginNavigationCustomization()
     {
-        try { ApplyPluginNavigationCustomization(); }
+        try { return ApplyPluginNavigationCustomizationCore(); }
         catch (Exception ex)
         {
             System.Diagnostics.Debug.WriteLine("[PluginNavigation] " + ex.GetType().Name + ": " + ex.Message);
+            return false;
         }
     }
 
-    internal void ApplyPluginNavigationCustomization()
+    internal void ApplyPluginNavigationCustomization() => ApplyPluginNavigationCustomizationCore();
+
+    private bool ApplyPluginNavigationCustomizationCore()
     {
         IReadOnlyList<PluginNavigationChange> changes;
         try { changes = PluginNavigationStore.Read(); }
-        catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[PluginNavigation] " + ex.GetType().Name); return; }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine("[PluginNavigation] " + ex.GetType().Name); return false; }
         var data = PluginNavigationStore.Apply(NavigationDefaults(), changes);
         var items = NavView.MenuItems.OfType<NavigationViewItem>().Where(n => n.Tag is string)
             .ToDictionary(n => PluginNavigationId((string)n.Tag), StringComparer.Ordinal);
@@ -96,7 +98,7 @@ public sealed partial class MainWindow
         if (current.SequenceEqual(ordered))
         {
             RefreshNavRail();
-            return;
+            return true;
         }
         var selected = NavView.SelectedItem; var syncing = _syncingNavSelection; _syncingNavSelection = true;
         try
@@ -107,5 +109,6 @@ public sealed partial class MainWindow
         }
         finally { _syncingNavSelection = syncing; }
         RefreshNavRail();
+        return true;
     }
 }

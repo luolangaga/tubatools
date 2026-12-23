@@ -27,17 +27,18 @@ public static class LocalizationService
 
     public static event Action? LanguageChanged;
 
-    private static bool _initialized;
+    private static readonly Lazy<Task> Initialization = new(() => Task.Run(InitializeCoreAsync));
+    internal static void Prepare() => _ = Initialization.Value;
     private static string _currentLanguage = ChineseLanguage;
 
     /// <summary>当前实际生效的语言标签（zh-CN / en-US）。</summary>
     public static string CurrentLanguage => _currentLanguage;
 
     /// <summary>必须在 App 构造阶段调用——早于任何打了 Uid 的控件创建。</summary>
-    public static void Initialize()
+    public static void Initialize() => Initialization.Value.GetAwaiter().GetResult();
+
+    private static async Task InitializeCoreAsync()
     {
-        if (_initialized) return;
-        _initialized = true;
 
         try
         {
@@ -50,23 +51,18 @@ public static class LocalizationService
 
             string effective = ResolveEffectiveLanguage(AppSettings.Get(LanguageKey) ?? AutoLanguage);
 
-            // Build/SetLanguage 只做本地文件读取与字典操作；放到线程池同步等待，
-            // 避免 UI 线程被 SynchronizationContext 捕获造成死锁。
-            Task.Run(async () =>
-            {
-                await new LocalizerBuilder()
-                    .AddStringResourcesFolderForLanguageDictionaries(stringsFolder)
-                    .AddLocalizationAction(new LocalizationActions.ActionItem(
-                        typeof(Button),
-                        args => ToolTipService.SetToolTip(args.DependencyObject, args.Value)))
-                    .SetOptions(options => options.DefaultLanguage = ChineseLanguage)
-                    .Build();
+            await new LocalizerBuilder()
+                .AddStringResourcesFolderForLanguageDictionaries(stringsFolder)
+                .AddLocalizationAction(new LocalizationActions.ActionItem(
+                    typeof(Button),
+                    args => ToolTipService.SetToolTip(args.DependencyObject, args.Value)))
+                .SetOptions(options => options.DefaultLanguage = ChineseLanguage)
+                .Build();
 
-                if (effective != ChineseLanguage)
-                {
-                    await Localizer.Get().SetLanguage(effective);
-                }
-            }).GetAwaiter().GetResult();
+            if (effective != ChineseLanguage)
+            {
+                await Localizer.Get().SetLanguage(effective);
+            }
 
             _currentLanguage = effective;
         }

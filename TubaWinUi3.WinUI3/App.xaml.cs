@@ -72,8 +72,9 @@ public partial class App : Application
         // 否则本进程会继续从旧位置加载配置，界面里又看不到切换入口。
         ConfigManager.EnsurePackagedDefaultLocation();
 
-        AppSettings.Load();
+        AppSettings.EnsureLoaded();
         Services.StartupTiming.Mark("ctor: AppSettings.Load done");
+        LocalizationService.Prepare();
 
         // 匿名遥测（在线用户统计 + 错误日志）：默认开启，可在设置中关闭。
         // 初始化只构建对象、不做网络等待，上传全在后台进行，失败静默落盘续传。
@@ -501,14 +502,49 @@ public partial class App : Application
         }
         if (Services.StartupTiming.IsEnabled && !IsHiddenStartup && !IsTaskManagerLaunch && _window.Content is FrameworkElement timingRoot)
         {
-            void OnFirstFrameLoaded(object s, RoutedEventArgs e)
+            // Loaded only means the element is attached. A XAML rendering callback is
+            // not proof of DWM presentation either; label each milestone precisely.
+            bool loaded = timingRoot.IsLoaded, rendered = false, idle = false, done = false;
+            var timeout = timingRoot.DispatcherQueue.CreateTimer();
+            timeout.Interval = TimeSpan.FromSeconds(5);
+            timeout.IsRepeating = false;
+            void Finish(bool timedOut)
             {
-                timingRoot.Loaded -= OnFirstFrameLoaded;
-                Services.StartupTiming.Mark("first Content.Loaded (first frame)");
+                if (done || (!timedOut && !(loaded && rendered && idle))) return;
+                done = true;
+                timingRoot.Loaded -= OnLoaded;
+                Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= OnRendering;
+                timeout.Stop();
+                if (timedOut) Services.StartupTiming.Mark("presentation probe timed out (not all milestones observed)");
                 Services.StartupTiming.Flush();
             }
-            if (timingRoot.IsLoaded) { Services.StartupTiming.Mark("first Content.Loaded (already)"); Services.StartupTiming.Flush(); }
-            else timingRoot.Loaded += OnFirstFrameLoaded;
+            void OnLoaded(object sender, RoutedEventArgs e)
+            {
+                loaded = true;
+                timingRoot.Loaded -= OnLoaded;
+                Services.StartupTiming.Mark("root Loaded");
+                Finish(false);
+            }
+            void OnRendering(object? sender, object e)
+            {
+                if (!loaded) return;
+                rendered = true;
+                Microsoft.UI.Xaml.Media.CompositionTarget.Rendering -= OnRendering;
+                Services.StartupTiming.Mark("first XAML Rendering callback after root Loaded");
+                Finish(false);
+            }
+            if (loaded) Services.StartupTiming.Mark("root already Loaded at probe attachment");
+            else timingRoot.Loaded += OnLoaded;
+            Microsoft.UI.Xaml.Media.CompositionTarget.Rendering += OnRendering;
+            timingRoot.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
+            {
+                if (done) return;
+                idle = true;
+                Services.StartupTiming.Mark("first low-priority dispatcher callback");
+                Finish(false);
+            });
+            timeout.Tick += (_, _) => Finish(true);
+            timeout.Start();
         }
 
         // 上次异常退出 → 在加载任何插件之前询问是否以安全模式启动。

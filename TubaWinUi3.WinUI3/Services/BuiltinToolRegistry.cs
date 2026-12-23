@@ -13,11 +13,14 @@ public static class BuiltinToolRegistry
 
     public static void Register(IBuiltinTool tool)
     {
-        if (_tools.Any(t => t.Id == tool.Id))
+        lock (_tools)
         {
-            throw new InvalidOperationException($"内置工具 '{tool.Id}' 已注册。");
+            if (_tools.Any(t => t.Id == tool.Id))
+            {
+                throw new InvalidOperationException($"内置工具 '{tool.Id}' 已注册。");
+            }
+            _tools.Add(tool);
         }
-        _tools.Add(tool);
     }
 
     internal static void RegisterPluginTools(IReadOnlyList<IBuiltinTool> tools)
@@ -127,6 +130,16 @@ public static class BuiltinToolRegistry
         if (id == "junk-cleaner") id = "space-cleanup";
         if (id is "cpu-ranking" or "gpu-ranking" or "benchmark-cloud" or "latency-image-query")
             id = "performance-ranking";
-        return Tools.FirstOrDefault(t => t.Id == id);
+        IBuiltinTool? match;
+        lock (_tools)
+        {
+            match = null;
+            foreach (var tool in _tools)
+                if (tool.Id == id) { match = tool; break; }
+        }
+        // Take the visibility locks only for this match and outside the registration lock.
+        return match is not null && ToolVisibilityService.IsBuiltinEnabled(match.Id) &&
+               (match is not Plugins.PluginXamlTool plugin || Plugins.PluginManager.IsPackageVisible(plugin.PackageId))
+            ? match : null;
     }
 }

@@ -32,6 +32,8 @@ public static class AppSettings
         lock (_gate) return new Dictionary<string, string>(LoadLocked());
     }
 
+    internal static void EnsureLoaded() => _ = LoadLocked();
+
     private static Dictionary<string, string> LoadLocked()
     {
         lock (_gate)
@@ -42,8 +44,9 @@ public static class AppSettings
                 if (File.Exists(SettingsPath) || File.Exists(SettingsPath + ".bak"))
                 {
                     using var lease = AtomicFile.Lock(SettingsPath);
-                    var json = AtomicFile.ReadText(SettingsPath, text => _ = JsonSerializer.Deserialize<Dictionary<string, string>>(text) ?? throw new JsonException("设置格式无效。"));
-                    _cache = JsonSerializer.Deserialize<Dictionary<string, string>>(json!) ?? [];
+                    Dictionary<string, string>? validated = null;
+                    AtomicFile.ReadText(SettingsPath, text => validated = JsonSerializer.Deserialize<Dictionary<string, string>>(text) ?? throw new JsonException("设置格式无效。"));
+                    _cache = validated ?? [];
                     if (_cache.Any(p => IsSecretKey(p.Key) && !string.IsNullOrEmpty(p.Value)
                         && !p.Value.StartsWith("dpapi:v1:", StringComparison.Ordinal)))
                     { _dirty = true; Save(); }

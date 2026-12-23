@@ -10,9 +10,23 @@ public static class ToolVisibilityService
     public const string SearchExcludedKey = "SearchExcludedTools";
     public const string SearchSelectedKey = "SearchSelectedTools";
 
+    // The strings themselves are the cache keys: settings edits, migration, and
+    // profile switches take effect on the next lookup. Never expose these sets to callers.
+    private sealed record Membership(string? Raw, HashSet<string> Items);
+    private static Membership? _disabled, _selected, _excluded;
+    private static HashSet<string> Members(ref Membership? slot, string? raw)
+    {
+        var found = System.Threading.Volatile.Read(ref slot);
+        if (found is not null && string.Equals(found.Raw, raw, StringComparison.Ordinal))
+            return found.Items;
+        var items = string.IsNullOrEmpty(raw) ? new HashSet<string>(StringComparer.OrdinalIgnoreCase) : Parse(raw);
+        System.Threading.Volatile.Write(ref slot, new Membership(raw, items));
+        return items;
+    }
+
     // 旧开关只用于迁移历史配置；新配置始终以明确勾选的稳定键为准。
     public static bool HasSearchSelection => AppSettings.Get(SearchSelectedKey) is string value
-        ? Parse(value).Count > 0 : AppSettings.GetBool("WindowsSearchIndex", false);
+        ? Members(ref _selected, value).Count > 0 : AppSettings.GetBool("WindowsSearchIndex", false);
 
     internal static HashSet<string> LoadSearchSelection(IEnumerable<string> availableKeys)
     {
@@ -35,10 +49,10 @@ public static class ToolVisibilityService
         catch (JsonException) { return new(StringComparer.OrdinalIgnoreCase); }
     }
 
-    public static bool IsBuiltinEnabled(string id) => !Parse(AppSettings.Get(DisabledBuiltinsKey)).Contains(id);
+    public static bool IsBuiltinEnabled(string id) => !Members(ref _disabled, AppSettings.Get(DisabledBuiltinsKey)).Contains(id);
     public static bool IsSearchEnabled(string key) => AppSettings.Get(SearchSelectedKey) is string value
-        ? Parse(value).Contains(key)
-        : AppSettings.GetBool("WindowsSearchIndex", false) && !Parse(AppSettings.Get(SearchExcludedKey)).Contains(key);
+        ? Members(ref _selected, value).Contains(key)
+        : AppSettings.GetBool("WindowsSearchIndex", false) && !Members(ref _excluded, AppSettings.Get(SearchExcludedKey)).Contains(key);
     public static string SearchKey(ToolItem tool) => tool.IsBuiltinLink
         ? "builtin:" + tool.BuiltinToolId
         : "tool:" + (tool.LibraryId ?? Path.GetRelativePath(ToolCatalog.ToolsRoot, tool.Path).Replace('\\', '/'));

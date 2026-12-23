@@ -151,7 +151,6 @@ public sealed partial class MainWindow : Window
         ApplyAiAssistantNavVisibility();
         Services.IconThemeService.Changed += ApplyNavigationIcons;
         NavView.ActualThemeChanged += NavigationThemeChanged;
-        NavView.Loaded += PluginNavigationLoaded;
         Activated += NavigationWindowActivated;
         SearchListView.ItemsSource = _searchResults;
 
@@ -635,7 +634,6 @@ public sealed partial class MainWindow : Window
         FestivalLayer.Stop();
         NavView.ActualThemeChanged -= NavigationThemeChanged;
         NavRail.ItemInvoked -= NavRail_ItemInvoked;
-        NavView.Loaded -= PluginNavigationLoaded;
         Activated -= NavigationWindowActivated;
         AppWindow.Changed -= AppWindow_Changed;
         AppWindow.Closing -= MainWindow_Closing;
@@ -1038,8 +1036,7 @@ public sealed partial class MainWindow : Window
                         ? NavigationIconService.CreateImageIcon(icon) : new FontIcon { Glyph = plugin.Glyph }
                 });
             }
-        TryApplyPluginNavigationCustomization();
-        RefreshNavRail();
+        if (!TryApplyPluginNavigationCustomization()) RefreshNavRail();
     }
 
     private async Task LaunchPluginPageAsync(PluginXamlTool plugin)

@@ -12,7 +12,12 @@ internal static class StartupTiming
     private static readonly bool Enabled =
         Environment.GetEnvironmentVariable("TUBA_STARTUP_TIMING") == "1";
 
-    private static readonly DateTime Zero = Process.GetCurrentProcess().StartTime.ToUniversalTime();
+    private static readonly DateTime Zero = Enabled ? ProcessStartUtc() : default;
+    private static DateTime ProcessStartUtc()
+    {
+        using var process = Process.GetCurrentProcess();
+        return process.StartTime.ToUniversalTime();
+    }
     private static readonly List<string> Lines = new();
     private static readonly object Gate = new();
     private static bool _flushed;
@@ -30,19 +35,23 @@ internal static class StartupTiming
     public static void Flush()
     {
         if (!Enabled) return;
+        string payload;
         lock (Gate)
         {
             if (_flushed) return;
             _flushed = true;
+            var header = $"==== {DateTime.Now:yyyy-MM-dd HH:mm:ss}  pid={Environment.ProcessId} ====";
+            payload = header + Environment.NewLine + string.Join(Environment.NewLine, Lines) + Environment.NewLine + Environment.NewLine;
+        }
+        _ = Task.Run(() =>
+        {
             try
             {
                 var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TubaWinUi3");
                 Directory.CreateDirectory(dir);
-                var path = Path.Combine(dir, "startup-timing.log");
-                var header = $"==== {DateTime.Now:yyyy-MM-dd HH:mm:ss}  pid={Environment.ProcessId} ====";
-                File.AppendAllText(path, header + Environment.NewLine + string.Join(Environment.NewLine, Lines) + Environment.NewLine + Environment.NewLine);
+                File.AppendAllText(Path.Combine(dir, "startup-timing.log"), payload);
             }
-            catch { /* 打点失败绝不影响启动 */ }
-        }
+            catch { /* Diagnostics must not delay or fail startup. */ }
+        });
     }
 }
