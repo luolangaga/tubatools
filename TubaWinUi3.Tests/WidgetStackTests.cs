@@ -208,6 +208,19 @@ public class WidgetStackTests
     }
 
     [Fact]
+    public void IrregularContinuousPressureCannotStarveUntilThePointerRests()
+    {
+        var gate=new StackGestureGate();int count=0,blank=0;
+        int[] magnitudes=[7,19,9,24,6,15];
+        for(int i=0;i<360;i++)
+        {
+            if(gate.Wheel(-magnitudes[i%magnitudes.Length],i*10,true)!=0){count++;blank=0;}
+            else Assert.True(++blank<65);
+        }
+        Assert.InRange(count,6,12);
+    }
+
+    [Fact]
     public void JitterDuringFlickDoesNotReleaseTheSameSwipe()
     {
         var gate = new StackGestureGate();

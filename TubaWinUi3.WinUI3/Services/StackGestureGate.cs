@@ -7,7 +7,7 @@ internal sealed class StackGestureGate
     private long _last=-2000, _lastFire=-2000, _lastHorizontal=-2000;
     private int _sum, _direction, _horizontalAmount, _quietPackets, _reverse;
     private bool _precise, _fired;
-    private int _previous, _steadyDistance;
+    private int _previous, _steadyDistance, _heldDistance;
 
     internal void Horizontal(int delta,long now)
     {
@@ -37,7 +37,9 @@ internal sealed class StackGestureGate
         _previous=amount;
         // A held active scroll can have no quiet packets at all. Use distance
         // and time since the last emitted page, never time since the last packet.
-        bool sustained=_fired && _steadyDistance>=200 && now-_lastFire>=(amount>=120 ? 640 : 360);
+        _heldDistance=_fired && !fresh && sign==_direction ? Math.Min(2048,_heldDistance+amount) : 0;
+        bool sustained=_fired && (_steadyDistance>=200 && now-_lastFire>=(amount>=120 ? 640 : 360) ||
+            _heldDistance>=(amount<5 ? 480 : 360) && now-_lastFire>=(amount<5 ? 900 : amount>=120 ? 800 : 520));
 
         // A flick and its inertia are one command. Only a pause, a reversal or
         // a sustained quiet tail followed by renewed effort starts another.
@@ -66,7 +68,7 @@ internal sealed class StackGestureGate
         if(_sum<120)return 0;
         _fired=true;
         _lastFire=now;
-        _steadyDistance=0;
+        _steadyDistance=_heldDistance=0;
         return -sign;
     }
     internal static int Drag(double dx,double dy,double threshold,ref bool fired)
