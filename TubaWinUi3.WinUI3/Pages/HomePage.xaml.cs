@@ -1,4 +1,4 @@
-﻿using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -447,8 +447,11 @@ public sealed partial class HomePage : Page, ILocalizablePage
             var firstBatch = paged ? tools.Take(pageSize).ToList() : tools.ToList();
             var remaining = paged ? tools.Skip(pageSize).ToList() : [];
 
-            _tools.Clear();
-            _tools.AddRange(firstBatch);
+            using (StartupTiming.Measure("tool page first batch bind"))
+            {
+                _tools.Clear();
+                _tools.AddRange(firstBatch);
+            }
             Services.StartupTiming.Mark($"HomePage first batch ({firstBatch.Count} cards)");
 
             _lastLoadedCategory = category;

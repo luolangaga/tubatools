@@ -74,7 +74,7 @@ public sealed partial class DashboardPage
         int selectionStart = ToolSearchBox.SelectionStart;
         int selectionLength = ToolSearchBox.SelectionLength;
         _filterDebounce.Stop();
-        EnsureBaseToolLists();
+        using (StartupTiming.Measure("dashboard filter prepare lists")) EnsureBaseToolLists();
         IEnumerable<ToolItem> result = _favorites ? _favoriteTools : _sortedTools;
         result = result.Where(t => !t.IsBuiltinLink ||
             (ToolVisibilityService.IsBuiltinEnabled(t.BuiltinToolId!) && HomeDashboardContent.IsVisible(new() { Target = "builtin:" + t.BuiltinToolId }, RuntimeHelper.IsPackagedContext)));
@@ -85,14 +85,15 @@ public sealed partial class DashboardPage
             .Where(hit => hit.Score > 0).OrderByDescending(hit => hit.Score).Select(hit => hit.Tool);
         // 搜索框位于 GridView.Header；Clear 发出的 Reset 会重置虚拟化面板，
         // 导致正在编辑的 Header 搜索框失焦。保留集合，按差异更新可见项。
-        var visibleTools = result.ToList();
+        List<ToolItem> visibleTools;
+        using (StartupTiming.Measure("dashboard filter materialize")) visibleTools = result.ToList();
         bool queryChanged = !string.Equals(_lastRequestedQuery, query, StringComparison.Ordinal);
         _lastRequestedQuery = query;
         bool largeSearch = !_favorites && (queryChanged || query.Length > 0) && _tools.Count + visibleTools.Count >= 64;
         if (_tools.Count == 0 && visibleTools.Count != 0 && !searchWasFocused && query.Length == 0)
         {
             _updatingToolItems = true;
-            try { _tools.AddRange(visibleTools); }
+            try { using var bindTrace = StartupTiming.Measure("dashboard initial tools bind"); _tools.AddRange(visibleTools); }
             finally { _updatingToolItems = false; }
         }
         else if (largeSearch && !searchWasFocused && queryChanged)

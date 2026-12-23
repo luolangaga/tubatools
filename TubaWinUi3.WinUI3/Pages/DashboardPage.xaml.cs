@@ -26,11 +26,12 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
 
     public DashboardPage()
     {
+        using var constructionTrace = StartupTiming.Measure("dashboard construct");
         InitializeComponent();
         ToolsGrid.ItemsSource = _tools;
         _filterDebounce.Tick += (_, _) => ApplyToolFilter();
         _ = new CustomToolDropHandler(this, LoadCatalogAsync, ShowStatus);
-        ToolsGrid.Loaded += (_, _) => UpdateCardLayout();
+        ToolsGrid.Loaded += (_, _) => { using var layoutTrace = StartupTiming.Measure("dashboard initial tool grid layout"); UpdateCardLayout(); };
         // 视口宽度变化之外，ItemsPanel 也可能稍后生成或被重建：布局时补算一次。
         // 但 LayoutUpdated 每个布局帧都会触发，不能无条件重算——窗口拖边缩放时每帧
         // 多次赋值标题/卡片尺寸，会让整页 re-measure，拖拽明显发飘。只在面板实例
@@ -44,6 +45,7 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
 
     protected override void OnNavigatedTo(NavigationEventArgs e)
     {
+        using var navigationTrace = StartupTiming.Measure("dashboard navigation callback");
         base.OnNavigatedTo(e);
         LaunchHistoryService.HistoryChanged += OnLaunchHistoryChanged;
         FestivalService.Changed += OnFestivalChanged;
@@ -233,6 +235,7 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
     private void RenderCards()
     {
         if (!_ready) return;
+        using var renderTrace = StartupTiming.Measure("dashboard render features");
         _iconCts?.Cancel(); _iconCts?.Dispose(); _iconCts = new();
         FeaturesPanel.Children.Clear();
         var visible = _cards.Where(Available).ToList();

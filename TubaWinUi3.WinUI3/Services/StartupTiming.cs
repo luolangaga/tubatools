@@ -24,6 +24,38 @@ internal static class StartupTiming
 
     public static bool IsEnabled => Enabled;
 
+    // Anonymous, opt-in begin/end pairs identify an expensive synchronous callback
+    // without recording widget IDs, plugin names, user content or paths.
+    private static int _scopeSequence;
+    internal static TraceScope Measure(string label) => Enabled
+        ? new TraceScope(label, Interlocked.Increment(ref _scopeSequence)) : default;
+
+    internal static Action TraceAction(string label, Action action)
+    {
+        if (!Enabled) return action;
+        return () => { using var scope = Measure(label); action(); };
+    }
+
+    internal static IEnumerable<Action> TraceActions(string label, IEnumerable<Action> actions) => Enabled
+        ? actions.Select(action => TraceAction(label, action)) : actions;
+
+    internal readonly struct TraceScope : IDisposable
+    {
+        private readonly string? _label;
+        private readonly int _sequence;
+        internal TraceScope(string label, int sequence)
+        {
+            _label = label;
+            _sequence = sequence;
+            Mark($"{label} #{sequence} begin");
+        }
+
+        public void Dispose()
+        {
+            if (_label is not null) Mark($"{_label} #{_sequence} end");
+        }
+    }
+
     public static void Mark(string label)
     {
         if (!Enabled) return;

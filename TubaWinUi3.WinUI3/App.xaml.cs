@@ -589,20 +589,20 @@ public partial class App : Application
             StartupTiming.Mark("deferred startup begins");
             _ = CompletePluginLoadingAsync(StartPluginLoadingAsync(), deferredIntent);
             QueueStartupSteps(window,
-                () => SingleInstanceService.StartWatcher(req => window.DispatcherQueue.TryEnqueue(() => ActivateExisting(req))),
-                () => CloseToTrayService.EnsureTrayIconForEnabledSetting(),
-                () => Services.AgentCli.AgentQueryBroker.StartForMainInstance(),
-                () => Services.AiAgent.ComputerControlService.Attach(window),
-                () => Services.AiAgent.AiBrowserHostService.Start(window),
-                () => PhoneLinkNotifier.Initialize(),
-                () =>
+                StartupTiming.TraceAction("service single-instance watcher", () => SingleInstanceService.StartWatcher(req => window.DispatcherQueue.TryEnqueue(() => ActivateExisting(req)))),
+                StartupTiming.TraceAction("service tray icon", () => CloseToTrayService.EnsureTrayIconForEnabledSetting()),
+                StartupTiming.TraceAction("service agent broker", () => Services.AgentCli.AgentQueryBroker.StartForMainInstance()),
+                StartupTiming.TraceAction("service computer control", () => Services.AiAgent.ComputerControlService.Attach(window)),
+                StartupTiming.TraceAction("service AI browser", () => Services.AiAgent.AiBrowserHostService.Start(window)),
+                StartupTiming.TraceAction("service phone notifier", () => PhoneLinkNotifier.Initialize()),
+                StartupTiming.TraceAction("service phone activation watcher", () =>
                 {
                     PhoneLinkActivation.StartWatcher(req => window.DispatcherQueue.TryEnqueue(() => OpenPhoneLinkActivation(req)));
                     if (PhoneLinkActivation.HasPending)
                         window.DispatcherQueue.TryEnqueue(() => OpenPhoneLinkActivation(null));
-                },
-                () => { if (Services.ActiveIntercept.GameMonitorAutoService.IsEnabled) Services.GameOverlayAutoService.Instance.Start(); },
-                () => Services.EnvVars.EnvironmentChangeWatcher.EnsureInstalled(WinRT.Interop.WindowNative.GetWindowHandle(window)),
+                }),
+                StartupTiming.TraceAction("service game overlay", () => { if (Services.ActiveIntercept.GameMonitorAutoService.IsEnabled) Services.GameOverlayAutoService.Instance.Start(); }),
+                StartupTiming.TraceAction("service environment watcher", () => Services.EnvVars.EnvironmentChangeWatcher.EnsureInstalled(WinRT.Interop.WindowNative.GetWindowHandle(window))),
                 () => { StartupTiming.Mark("service registration pass finished"); _ = RunStartupSequenceAsync(); });
         }
 
@@ -670,19 +670,19 @@ public partial class App : Application
         var window = _window;
         if (window is null || IsExiting) return;
 
-        var steps = new List<Action> { () => window.RefreshToolCategories() };
+        var steps = new List<Action> { StartupTiming.TraceAction("plugin catalog refresh", () => window.RefreshToolCategories()) };
         // Hidden launches need a second pass when the window is first shown.
         if (window.Content is FrameworkElement root && !root.IsLoaded)
         {
             void OnLoaded(object sender, RoutedEventArgs args)
             {
                 root.Loaded -= OnLoaded;
-                QueueStartupSteps(window, Services.Plugins.PluginManager.GetStartupSteps().ToArray());
+                QueueStartupSteps(window, StartupTiming.TraceActions("plugin hook synchronous dispatch", Services.Plugins.PluginManager.GetStartupSteps()).ToArray());
             }
             root.Loaded += OnLoaded;
         }
-        steps.AddRange(Services.Plugins.PluginManager.GetStartupSteps());
-        steps.Add(() => ComputerPage.RestorePendingWidgets());
+        steps.AddRange(StartupTiming.TraceActions("plugin hook synchronous dispatch", Services.Plugins.PluginManager.GetStartupSteps()));
+        steps.Add(StartupTiming.TraceAction("schedule pending desktop widgets", () => ComputerPage.RestorePendingWidgets()));
         steps.Add(() =>
         {
             StartupTiming.Mark("plugin hooks dispatched and pending widget restore requested");
@@ -1116,7 +1116,7 @@ public partial class App : Application
         // 主动拦截 / 游戏自动监控的进程内运行时统一入口（不再拉起独立后端进程）。
         // 升级后先清理旧版后端计划任务与残留进程，再按设置装配本进程内的运行时。
         if (!RuntimeHelper.IsPackagedContext) ActiveInterceptRuntime.CleanupLegacyBackend();
-        ActiveInterceptService.SyncBackend();
+        using (StartupTiming.Measure("service active intercept sync")) ActiveInterceptService.SyncBackend();
 
         // 开机自启对账（后台）：迁移旧插件设置、修复指向旧路径/旧版参数的计划任务。
         _ = AutoStartService.ReconcileOnStartupAsync();

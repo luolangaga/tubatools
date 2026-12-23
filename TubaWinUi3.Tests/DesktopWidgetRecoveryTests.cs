@@ -14,16 +14,28 @@ public class DesktopWidgetRecoveryTests
         int end = app.IndexOf("private void ApplyLaunchIntent(", start, StringComparison.Ordinal);
         var completion = app[start..end];
         int loaded = completion.IndexOf("await pluginLoad", StringComparison.Ordinal);
-        int hooks = completion.IndexOf("steps.AddRange(Services.Plugins.PluginManager.GetStartupSteps())", StringComparison.Ordinal);
-        int retry = completion.IndexOf("steps.Add(() => ComputerPage.RestorePendingWidgets())", StringComparison.Ordinal);
+        int hooks = completion.IndexOf("steps.AddRange(StartupTiming.TraceActions(", StringComparison.Ordinal);
+        int retry = completion.IndexOf("() => ComputerPage.RestorePendingWidgets()", StringComparison.Ordinal);
         int navigation = completion.IndexOf("if (deferredIntent is not null) ApplyLaunchIntent(deferredIntent)", StringComparison.Ordinal);
         int dispatch = completion.IndexOf("QueueStartupSteps(window, steps.ToArray())", StringComparison.Ordinal);
         Assert.True(loaded >= 0 && loaded < hooks && hooks < retry && retry < navigation && navigation < dispatch);
+        Assert.Contains("Services.Plugins.PluginManager.GetStartupSteps()", completion[hooks..retry]);
 
         int queue = app.IndexOf("private static void QueueStartupSteps(", StringComparison.Ordinal);
         var scheduler = app[queue..app.IndexOf("private async Task StartPluginLoadingAsync(", queue, StringComparison.Ordinal)];
         Assert.Contains("StartupSteps.Schedule(steps, () => IsExiting", scheduler);
         Assert.Contains("window.DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () => next())", scheduler);
+    }
+
+    [Fact]
+    public void StartupTracePreservesInvocationAndException()
+    {
+        int invocations = 0;
+        Action action = () => { invocations++; throw new InvalidOperationException("fixture"); };
+        var traced = StartupTiming.TraceAction("fixture callback", action);
+        if (!StartupTiming.IsEnabled) Assert.Same(action, traced);
+        Assert.Throws<InvalidOperationException>(traced);
+        Assert.Equal(1, invocations);
     }
 
     [Theory]

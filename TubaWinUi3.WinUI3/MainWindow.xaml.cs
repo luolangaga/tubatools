@@ -218,6 +218,7 @@ public sealed partial class MainWindow : Window
 
     private void NavView_Loaded(object sender, RoutedEventArgs e)
     {
+        using var navigationTrace = StartupTiming.Measure("initial navigation loaded callback");
         NavView.Loaded -= NavView_Loaded;
         ApplyNavigationIcons();
         Services.StartupTiming.Mark("MW: NavIcons done");
@@ -290,7 +291,7 @@ public sealed partial class MainWindow : Window
     private void InitializeNavigation()
     {
         // 仅应用本地自定义背景（品牌壁纸彩蛋已移除：不再自动检测主板品牌、下载或加载壁纸）
-        ApplyBackground();
+        using (StartupTiming.Measure("initial navigation background")) ApplyBackground();
 
         // 首帧不等工具目录扫描：布局模式只读设置，先应用；默认页（首页/硬件信息/内置工具，
         // 都是静态导航项，不依赖动态分类）立即导航——页面自己的 GetAllToolsAsync 会发起
@@ -298,21 +299,24 @@ public sealed partial class MainWindow : Window
         // （RefreshToolCategories 自带 in-flight/pending 去重，与插件加载完成后的刷新不冲突）。
         // 仍放在 NavView.Loaded 之后：让 App 先设置 UI dispatcher、处理命令行导航，
         // 避免 --open-builtin 等启动先创建并扫描一个马上被替换的首页。
-        ApplyNavLayoutMode();
+        using (StartupTiming.Measure("initial navigation layout mode")) ApplyNavLayoutMode();
         NavLayoutModeService.NavLayoutModeChanged += OnNavLayoutModeChanged;
 
         // 命令行激活或用户已导航时不覆盖当前页面。
         if (NavFrame.Content is null)
-            NavigateToDefaultPage();
+            using (StartupTiming.Measure("initial page navigation")) NavigateToDefaultPage();
 
-        RefreshToolCategories();
+        using (StartupTiming.Measure("initial navigation category refresh")) RefreshToolCategories();
 
         // 节日特效和日志让出首次布局。
         DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low, () =>
         {
             if (App.IsExiting) return;
-            FestivalLayer.Initialize();
-            UpdateFestivalEffectCloseButton();
+            using (StartupTiming.Measure("initial festival layer"))
+            {
+                FestivalLayer.Initialize();
+                UpdateFestivalEffectCloseButton();
+            }
             try
             {
                 using var process = System.Diagnostics.Process.GetCurrentProcess();

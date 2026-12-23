@@ -254,6 +254,7 @@ public sealed partial class ComputerPage
             string root=_scheduledRefresh.First();_scheduledRefresh.Remove(root);
             if(WindowsById.GetValueOrDefault(root)?.Content is ComputerPage {IsLoaded:true} page)
             {
+                using var refreshTrace = StartupTiming.Measure("desktop pending refresh");
                 try{page.ApplyLocalization();}
                 catch(Exception ex){LogService.Warn(LogService.App,$"[Desktop.Refresh] {ex.Message}");}
             }
@@ -266,6 +267,7 @@ public sealed partial class ComputerPage
         _scheduledPins.Remove(id);
         if(!PinnedIds.Contains(id) || !IsDesktopRoot(id) || WindowsById.ContainsKey(id))return;
         if(!AvailablePinKinds().Contains(Kind(id)))return;
+        using var pinTrace = StartupTiming.Measure("desktop pending pin");
         try{Pin(id);}
         catch(Exception ex)
         {
@@ -320,7 +322,7 @@ public sealed partial class ComputerPage
             {
                 complete = false;
                 LogService.Warn(LogService.App, $"[桌面小组件] 挂载 {id} 失败 {ex.Message}");
-                if (StartupTiming.IsEnabled) StartupTiming.Mark($"Widgets: {ex.GetType().Name} {ex.Message}");
+                if (StartupTiming.IsEnabled) StartupTiming.Mark($"Widgets: {ex.GetType().Name}");
             }
         }
         return complete;
@@ -397,7 +399,8 @@ public sealed partial class ComputerPage
     {
         TrayIconService.EnsureWindow();
         _openDesktopWidget?.CloseDetail(false);
-        var window = new Window { Title = Caption("Computer") };
+        Window window;
+        using (StartupTiming.Measure("desktop pin create window")) window = new Window { Title = Caption("Computer") };
         var app = window.AppWindow;
         try
         {
@@ -446,13 +449,17 @@ public sealed partial class ComputerPage
                 WindowsById.Remove(key);
                 if (attached && PinnedIds.Contains(key)) ScheduleRecovery();
             };
-            var page = new ComputerPage(id);
-            if (appear) page.SurfaceWhenReady(page.Scroller);
-            window.Content = page;
-            window.SystemBackdrop = new WidgetBackdrop();
-            page.EnableDesktopBackdrop();
-            page.SetCompactSize(bounds, scale);
-            DesktopWidgetHost.Attach(hwnd, launch);
+            ComputerPage page;
+            using (StartupTiming.Measure("desktop pin create content")) page = new ComputerPage(id);
+            using (StartupTiming.Measure("desktop pin set content and prepare backdrop"))
+            {
+                if (appear) page.SurfaceWhenReady(page.Scroller);
+                window.Content = page;
+                window.SystemBackdrop = new WidgetBackdrop();
+                page.EnableDesktopBackdrop();
+                page.SetCompactSize(bounds, scale);
+            }
+            using (StartupTiming.Measure("desktop pin attach native window")) DesktopWidgetHost.Attach(hwnd, launch);
             page.PositionDesktopBackdrop(launch);
             if (launch.X != bounds.X || launch.Y != bounds.Y)
                 page.BeginDesktopFlight(hwnd, DesktopWidgetHost.Bounds(hwnd), bounds);
