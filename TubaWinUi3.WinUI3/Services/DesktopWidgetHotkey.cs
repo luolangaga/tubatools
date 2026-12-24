@@ -35,7 +35,7 @@ internal static class DesktopWidgetHotkey
                 queue.TryEnqueue(DispatcherQueuePriority.High, () =>
                 {
                     if (generation == _generation && !App.IsExiting && RegisteredBinding != 0)
-                        ComputerPage.ToggleDesktopWidgets();
+                        ToggleWidgetsNow();
                 });
             });
             StartupError = _native.TrySet(ConfiguredBinding, out int error) ? 0 : error;
@@ -60,8 +60,19 @@ internal static class DesktopWidgetHotkey
         ++_generation;
         StartupError = 0;
         AppSettings.Set(SettingKey, binding);
+        // A user disabling the shortcut while cards are hidden should never
+        // be stranded with no shortcut to restore them.
+        if (binding == 0 && ComputerPage.DesktopWidgetsHidden)
+            ComputerPage.ToggleDesktopWidgets();
         StatusChanged?.Invoke();
         return true;
+    }
+
+    internal static void ToggleWidgetsNow()
+    {
+        if (App.IsExiting) return;
+        ComputerPage.ToggleDesktopWidgets();
+        StatusChanged?.Invoke();
     }
 
     internal static void Detach()

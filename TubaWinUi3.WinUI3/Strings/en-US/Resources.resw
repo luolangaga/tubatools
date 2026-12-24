@@ -5789,4 +5789,6 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Settings_DesktopWidgetHotkey_Hint" xml:space="preserve"><value>The shortcut affects all pinned desktop widgets. It does not unpin them or change cards inside the app.</value></data>
   <data name="Settings_DesktopWidgetHotkey_Save" xml:space="preserve"><value>Save</value></data>
   <data name="Settings_DesktopWidgetHotkey_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Settings_DesktopWidgetHotkey_ShowNow" xml:space="preserve"><value>Show desktop widgets now</value></data>
+  <data name="Settings_DesktopWidgetHotkey_HideNow" xml:space="preserve"><value>Hide desktop widgets now</value></data>
 </root>

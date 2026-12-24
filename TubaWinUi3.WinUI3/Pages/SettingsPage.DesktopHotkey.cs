@@ -69,11 +69,18 @@ public sealed partial class SettingsPage
             error.IsOpen = true;
         }
         if (DesktopWidgetHotkey.StartupError != 0) ShowError(DesktopWidgetHotkey.StartupError);
+        var visibility = new Button();
+        AutomationProperties.SetAutomationId(visibility, "DesktopWidgetVisibilityToggle");
+        void RefreshVisibilityAction() => visibility.Content = ComputerPage.DesktopWidgetsHidden
+            ? HotkeyText("ShowNow", "立即显示桌面卡片")
+            : HotkeyText("HideNow", "立即隐藏桌面卡片");
+        RefreshVisibilityAction();
+        visibility.Click += (_, _) => DesktopWidgetHotkey.ToggleWidgetsNow();
         var content = new StackPanel { Spacing = 12, Children =
         {
             new TextBlock { Text = HotkeyText("Hint", "快捷键适用于全部固定到桌面的卡片，不影响软件内卡片，也不会取消固定。"),
                 TextWrapping = TextWrapping.Wrap },
-            enabled, modifiers, key, error,
+            enabled, modifiers, key, visibility, error,
         }};
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
@@ -92,7 +99,9 @@ public sealed partial class SettingsPage
             args.Cancel = true;
             ShowError(code);
         };
-        await dialog.ShowAsync();
+        DesktopWidgetHotkey.StatusChanged += RefreshVisibilityAction;
+        try { await dialog.ShowAsync(); }
+        finally { DesktopWidgetHotkey.StatusChanged -= RefreshVisibilityAction; }
         RefreshDesktopWidgetHotkey();
     }
 }

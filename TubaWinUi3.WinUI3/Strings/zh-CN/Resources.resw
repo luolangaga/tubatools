@@ -5805,4 +5805,6 @@ else then stroke=#888888 visible=true
   <data name="Settings_DesktopWidgetHotkey_Hint" xml:space="preserve"><value>快捷键适用于全部固定到桌面的卡片，不影响软件内卡片，也不会取消固定。</value></data>
   <data name="Settings_DesktopWidgetHotkey_Save" xml:space="preserve"><value>保存</value></data>
   <data name="Settings_DesktopWidgetHotkey_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Settings_DesktopWidgetHotkey_ShowNow" xml:space="preserve"><value>立即显示桌面卡片</value></data>
+  <data name="Settings_DesktopWidgetHotkey_HideNow" xml:space="preserve"><value>立即隐藏桌面卡片</value></data>
 </root>
