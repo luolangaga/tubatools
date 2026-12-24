@@ -475,6 +475,9 @@ public static class NetworkOptimizeService
             try { process.Kill(entireProcessTree: true); } catch { }
             throw new TimeoutException("PowerShell 执行超时（60 秒）");
         }
+        if(!Task.WaitAll([stdoutTask,stderrTask],TimeSpan.FromSeconds(5)))
+            throw new TimeoutException("PowerShell output read timed out.");
+        var stdout=stdoutTask.Result;var stderr=stderrTask.Result;
         if (process.ExitCode != 0)
         {
             var stderrText = new UTF8Encoding(false, true).GetString(stderr.Length > 0 ? stderr : stdout);
