@@ -82,7 +82,7 @@ internal sealed class Fixture: Application
             }
             CompositionTarget.Rendering+=Frame;await Task.WhenAny(done.Task,Task.Delay(7000));CompositionTarget.Rendering-=Frame;
             var values=intervals.Where(x=>x>0).Order().ToArray();if(values.Length>0)Log($"WinUI render callbacks n={values.Length} p50={values[values.Length/2]:F2} p95={values[(int)(values.Length*.95)]:F2} max={values[^1]:F2}");
-            Validate(); await LiveWallpaperFixture(); await Showcase(); Log("OK");Environment.Exit(0);
+            Validate(); await LiveWallpaperFixture(); await ContrastFixture(); await Showcase(); Log("OK");Environment.Exit(0);
         }catch(Exception e){Log(e.ToString());Environment.Exit(1);}
     }
     void Validate()
@@ -225,6 +225,90 @@ internal sealed class Fixture: Application
             Log($"{(dark?"dark":"light")} raw centre alpha={rgba[i+3]}, max alpha interior={max}, directional rim pixels={lit}");
             if(max!=0||lit<200)throw new Exception("Raw optical layer has an interior white veil or a missing edge");
         }
+    }
+
+    async Task ContrastFixture()
+    {
+        // The real scheduler and theme application entry are exercised with
+        // luminance of our own opaque synthetic scene (no desktop pixels read).
+        root.Children.Clear();root.Background=Color(20,22,25);
+        scene=new Canvas{Width=834,Height=594,Background=Color(20,22,25)};
+        root.Children.Add(scene);
+        card=new Border{Width=264,Height=172,CornerRadius=new(20),Padding=new(16)};
+        Canvas.SetLeft(card,55);Canvas.SetTop(card,57);root.Children.Add(card);
+        var title=new TextBlock{Text="BLACK / WHITE",FontSize=21};
+        card.Child=title;
+        var glass=new LiquidGlassBrush(card,card,true,.9,liveExternal:true);card.Background=glass;
+        await Task.Delay(180);
+        var apply=typeof(LiquidGlassBrush).GetMethod("ApplyContrast",BindingFlags.Instance|BindingFlags.NonPublic)!;
+        int reads=0,active=0,overlap=0,delay=35;
+        double luminance=GlassContrastPolicy.Luminance(20,22,25);
+        bool eligible=true;bool? observed=null;
+        var scheduler=new GlassContrastScheduler(DispatcherQueue.GetForCurrentThread(),requests=>
+        {
+            if(Interlocked.Increment(ref active)!=1)Interlocked.Increment(ref overlap);
+            Interlocked.Increment(ref reads);
+            try {Thread.Sleep(Volatile.Read(ref delay));return requests.Select(_=>(double?)Volatile.Read(ref luminance)).ToArray();}
+            finally {Interlocked.Decrement(ref active);}
+        });
+        var client=GlassContrastNative.ContentIsland(hwnd);
+        if(!GlassContrastNative.TryGeometry(hwnd,client,out var native,out var screen))throw new Exception("fixture geometry");
+        // All fixture window positions remain far offscreen. The real reader
+        // must fail closed before asking GDI for any pixel.
+        var positions=GlassContrastNative.MarginPoints(264,172,16,16,16,16);
+        var points=positions.Select(p=>GlassContrastNative.Physical(new(p.X+55,p.Y+57),root.XamlRoot.RasterizationScale,new(screen.Left,screen.Top))).ToArray();
+        var request=new GlassContrastNative.Request(hwnd,client,native,screen,points);
+        if(screen.Right>=-1000 || GlassContrastNative.IsVisibleOwner(hwnd)||GlassContrastNative.ReadBatch([request])[0]!=null)
+            throw new Exception("native read should reject offscreen sample");
+        Log("Native offscreen safety: no permitted display points");
+
+        using var subscription=scheduler.Attach(()=>eligible,()=>request,choice=>
+        {observed=choice;apply.Invoke(glass,[choice]);});
+        async Task Wait(Func<bool> reached,string what)
+        {
+            var clock=Stopwatch.StartNew();
+            while(!reached()&&clock.ElapsedMilliseconds<3800)await Task.Delay(55);
+            if(!reached())throw new Exception("schedule timeout: "+what);
+        }
+        async Task CheckText(bool white)
+        {
+            await Task.Delay(110);
+            if(title.Foreground is not SolidColorBrush brush)throw new Exception("text foreground not solid");
+            var c=brush.Color;
+            Log($"{(white?"white":"black")} text: RGB {c.R}/{c.G}/{c.B}; RequestedTheme={card.RequestedTheme}");
+            if(white?Math.Min(c.R,Math.Min(c.G,c.B))<225:Math.Max(c.R,Math.Max(c.G,c.B))>45)
+                throw new Exception("contrast did not update actual rendered text resources");
+            if(glass.FallbackColor.A!=0)throw new Exception("contrast introduced an opaque layer");
+        }
+        await Wait(()=>observed==true,"initial white text");
+        await CheckText(true);
+        if(subscription.Due-Environment.TickCount64<118000)throw new Exception("stationary interval is not two minutes");
+        await Task.Delay(950);
+        if(reads!=1)throw new Exception("stationary contrast performed extra high-frequency reads");
+
+        // Drag movement pauses the shared worker; no synchronous sampling while
+        // composition callbacks are updating native HWND position.
+        eligible=false;subscription.RequestSoon();await Task.Delay(600);
+        if(reads!=1||subscription.Due!=long.MaxValue||!scheduler.Sleeping)throw new Exception("sampled or stayed awake while invisible/moving");
+
+        scene.Background=Color(245,244,242);root.Background=scene.Background;
+        Volatile.Write(ref luminance,GlassContrastPolicy.Luminance(245,244,242));
+        eligible=true;subscription.RequestSoon();
+        await Wait(()=>observed==false,"bright background black text after one confirmation");
+        await CheckText(false);
+        if(reads!=3||overlap!=0)throw new Exception("expected just initial and a confirmed reversal");
+        Log("Scheduler: one initial read, zero stationary/hidden/drag reads, timer fully sleeping; display restored -> two after reversal; no concurrent read");
+
+        // While a deliberately long worker is pending, revoke the subscription.
+        // A late result must not change the selected text or restart a timer.
+        Volatile.Write(ref luminance,GlassContrastPolicy.Luminance(18,18,18));
+        Volatile.Write(ref delay,350);
+        subscription.RequestSoon();await Wait(()=>Volatile.Read(ref active)>0,"pending worker");
+        subscription.Dispose();
+        await Wait(()=>Volatile.Read(ref active)==0,"worker release");
+        await Task.Delay(180);
+        if(observed!=false||reads!=4||!scheduler.Sleeping)throw new Exception("disposed subscription accepted a late sample or left timer awake");
+        Log("Lifecycle: pending worker completed after detach without applying/stale timer; user wallpaper not sampled");
     }
 
     async Task Showcase()

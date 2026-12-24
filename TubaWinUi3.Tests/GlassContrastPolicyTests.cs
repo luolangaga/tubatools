@@ -1,0 +1,66 @@
+using TubaWinUi3.Services;
+
+namespace TubaWinUi3.Tests;
+
+public sealed class GlassContrastPolicyTests
+{
+    [Theory]
+    [InlineData(0,0,0,true)]
+    [InlineData(255,255,255,false)]
+    [InlineData(110,110,110,true)]
+    [InlineData(128,128,128,false)]
+    [InlineData(255,255,0,false)]
+    [InlineData(0,0,255,true)]
+    public void PicksGreaterWcagContrast(int r,int g,int b,bool white)
+    {
+        double l=GlassContrastPolicy.Luminance((byte)r,(byte)g,(byte)b);
+        Assert.Equal(white,new GlassContrastPolicy().Observe(l).WhiteText);
+        double black=(l+.05)/.05, pale=1.05/(l+.05);
+        Assert.Equal(white,pale>black);
+    }
+
+    [Fact]
+    public void HysteresisAndOneConfirmationSuppressFlashing()
+    {
+        var policy=new GlassContrastPolicy();
+        Assert.Equal(true,policy.Observe(.08).WhiteText);
+        Assert.False(policy.Observe(.19).Confirm);
+        Assert.True(policy.Observe(.42).Confirm);
+        Assert.Equal(true,policy.Observe(.17).WhiteText);
+        Assert.True(policy.Observe(.43).Confirm);
+        Assert.Equal(false,policy.Observe(.44).WhiteText);
+        Assert.Equal(false,policy.Observe(.18).WhiteText);
+        Assert.True(policy.Observe(.03).Confirm);
+        Assert.Equal(true,policy.Observe(.04).WhiteText);
+        Assert.Null(policy.Observe(null).WhiteText);
+        Assert.Equal(120000,GlassContrastPolicy.StationaryMs);
+    }
+
+    [Fact]
+    public void SparseMedianIgnoresTextLikeOutliersAndRequiresEnoughPoints()
+    {
+        Assert.Equal(.08,GlassContrastPolicy.Median([.07,.08,.08,.09,.99,1,.08]));
+        Assert.Null(GlassContrastPolicy.Median([.09,.12,.99]));
+        Assert.Equal(.85,GlassContrastPolicy.Median([.80,.85,0,.85,.90,1,.88]));
+    }
+
+    [Theory]
+    [InlineData(1.0)]
+    [InlineData(1.5)]
+    [InlineData(2.0)]
+    public void SampleCoordinatesRespectPaddingAndPerMonitorDpi(double dpi)
+    {
+        var points=GlassContrastNative.MarginPoints(264,172,10,7,10,7);
+        Assert.Equal(6,points.Length);
+        foreach(var point in points)
+        {
+            Assert.True(point.X<10||point.X>254);
+            Assert.InRange(point.Y,20,152);
+            var pixel=GlassContrastNative.Physical(point,dpi,new(-200,350));
+            Assert.InRange(pixel.X,-200,-200+(int)(264*dpi)-1);
+            Assert.InRange(pixel.Y,350,350+(int)(172*dpi)-1);
+        }
+        Assert.Empty(GlassContrastNative.MarginPoints(264,172,0,0,0,0));
+        Assert.Empty(GlassContrastNative.MarginPoints(40,40,8,8,8,8));
+    }
+}
