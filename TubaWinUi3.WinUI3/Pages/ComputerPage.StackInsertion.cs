@@ -58,6 +58,17 @@ public sealed partial class ComputerPage
     }
 
     private Insertion? _insertPreview;
+    // Only the owner of the actual desktop insertion preview may reveal
+    // the shared backdrop. The source retains pointer capture, but its
+    // visible incoming card is the marker in the target's detail HWND.
+    private bool InsertionUsesLiquidBackground()
+    {
+        if(_pin==null||_insertPreview is not {Finishing:false} state||
+            !ReferenceEquals(state.Target,this)||state.Source._pin is not{} source)return false;
+        if(state.Members.Any(id=>WidgetMaterial.IsLiquid(MaterialMode(id))))return true;
+        return (state.Source.StackFor(source)?.Members??[source])
+            .Any(id=>WidgetMaterial.IsLiquid(MaterialMode(id)));
+    }
     private string? _mergeTarget => _insertPreview?.Root;
     // Recompute release-time eligibility independently from the optional animated fan.
     // A compact host can still be measuring, or the original target can be finishing
@@ -262,8 +273,16 @@ public sealed partial class ComputerPage
             if (!state.Full && _dragSnapshot is { } snapshot) ShowDragSnapshot(state, snapshot, image, fallback);
             owner.UpdateWidgetActivity();
             state.Timer.Tick += ScrollInsertion;
+            if(owner._pin!=null)
+            {
+                // PrepareDetailHost already installed an EMPTY native region.
+                // Bind the work-area background while that region is still
+                // empty, before starting either the card storyboard or its
+                // cutout tracking. No full rectangular fan frame is exposed.
+                DesktopWidgetHost.PositionDetail(DetailHandle,owner._largeBounds,show:true);
+                owner.ShowExpandedDesktopBackground();
+            }
             PlaceInsertion(state, true);
-            if(owner._pin!=null)DesktopWidgetHost.PositionDetail(DetailHandle,owner._largeBounds,show:true);
         }
         catch (Exception ex)
         {
@@ -421,7 +440,12 @@ public sealed partial class ComputerPage
         }
         if (story.Children.Count == 0) { Finish(); return true; }
         story.Completed += (_, _) => Finish();
-        try { story.Begin();cutout?.Begin(story,235); } catch { Finish(); }
+        try
+        {
+            if(state.Target._pin!=null)HideExpandedDesktopBackground(true);
+            story.Begin();cutout?.Begin(story,235);
+        }
+        catch { Finish(); }
         return true;
     }
 
