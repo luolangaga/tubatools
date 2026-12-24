@@ -5777,19 +5777,24 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Dashboard_SnapGrid" xml:space="preserve"><value>Grid</value></data>
   <data name="Dashboard_LiquidGlassLiveRefraction" xml:space="preserve"><value>Liquid Glass (Live Refraction)</value></data>
   <data name="Dashboard_LiveRefractionActive" xml:space="preserve"><value>Live refraction running. Stop at any time.</value></data>
-  <data name="Dashboard_LiveRefractionChoose" xml:space="preserve"><value>Select an exact wallpaper window and confirm.</value></data>
-  <data name="Dashboard_LiveRefractionConfirm" xml:space="preserve"><value>Confirm and enable</value></data>
-  <data name="Dashboard_LiveRefractionFind" xml:space="preserve"><value>Find wallpaper windows</value></data>
-  <data name="Dashboard_LiveRefractionHint" xml:space="preserve"><value>Uses only the wallpaper window you explicitly confirm. Center remains clear. Background sampling is 10 fps by default, or 15 fps; UI animation is independent. No screen or other window capture.</value></data>
+  <data name="Dashboard_LiveRefractionChoose" xml:space="preserve"><value>Confirm the selected wallpaper source.</value></data>
+  <data name="Dashboard_LiveRefractionConfirm" xml:space="preserve"><value>Confirm and remember</value></data>
+  <data name="Dashboard_LiveRefractionFind" xml:space="preserve"><value>Choose wallpaper source</value></data>
+  <data name="Dashboard_LiveRefractionHint" xml:space="preserve"><value>Uses only the wallpaper provider you confirm. The center remains clear. On restart, the uniquely matching authorized source is restored automatically.</value></data>
   <data name="Dashboard_LiveRefractionNoSource" xml:space="preserve"><value>No compatible wallpaper child window found. Clear fallback.</value></data>
   <data name="Dashboard_LiveRefractionPreparing" xml:space="preserve"><value>Preparing the independent GPU capture process…</value></data>
   <data name="Dashboard_LiveRefractionRate" xml:space="preserve"><value>Background sampling rate</value></data>
   <data name="Dashboard_LiveRefractionRate10" xml:space="preserve"><value>10 fps (recommended)</value></data>
   <data name="Dashboard_LiveRefractionRate15" xml:space="preserve"><value>15 fps</value></data>
   <data name="Dashboard_LiveRefractionSource" xml:space="preserve"><value>Wallpaper source</value></data>
-  <data name="Dashboard_LiveRefractionSourceChanged" xml:space="preserve"><value>Wallpaper source changed or closed. Select again.</value></data>
-  <data name="Dashboard_LiveRefractionStop" xml:space="preserve"><value>Stop capture</value></data>
+  <data name="Dashboard_LiveRefractionSourceChanged" xml:space="preserve"><value>No unique authorized wallpaper source matches. Clear fallback.</value></data>
+  <data name="Dashboard_LiveRefractionStop" xml:space="preserve"><value>Stop and revoke</value></data>
   <data name="Dashboard_LiveRefractionUnavailable" xml:space="preserve"><value>Unable to verify a safe source or compatible GPU. Clear fallback.</value></data>
   <data name="Dashboard_LiveRefractionUnselected" xml:space="preserve"><value>No wallpaper window authorized. Clear fallback.</value></data>
   <data name="Dashboard_LiveRefractionWaiting" xml:space="preserve"><value>Authorized, waiting for a visible unobstructed card.</value></data>
+  <data name="Dashboard_LiveRefractionChange" xml:space="preserve"><value>Change source</value></data>
+  <data name="Dashboard_LiveRefractionRestoring" xml:space="preserve"><value>Restoring the authorized source…</value></data>
+  <data name="Dashboard_LiveRefractionRemembered" xml:space="preserve"><value>Source remembered; waiting for a visible live-refraction card.</value></data>
+  <data name="Dashboard_LiveRefractionSessionOnly" xml:space="preserve"><value>Source available for this session; the identity could not be remembered safely.</value></data>
+  <data name="Dashboard_LiveRefractionSaveFailed" xml:space="preserve"><value>Could not save authorization. No automatic recovery in this session; check the configuration folder permissions.</value></data>
 </root>

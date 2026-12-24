@@ -6,7 +6,7 @@ using Microsoft.UI.Dispatching;
 namespace TubaWinUi3.Services;
 
 /// <summary>One explicitly selected source, one bounded helper process, one GPU mailbox for all desktop cards.</summary>
-internal sealed class LiveWallpaperCaptureService
+internal sealed partial class LiveWallpaperCaptureService
 {
     internal enum State { NotSelected, WaitingVisible, Preparing, Active, Unavailable, SourceChanged }
     private static LiveWallpaperCaptureService? instance;
@@ -73,7 +73,7 @@ internal sealed class LiveWallpaperCaptureService
     }
     internal bool Select(LiveWallpaperSource source,int framesPerSecond)
     {
-        // Called solely by the explicit Confirm button in the source chooser.
+        // Explicit confirmation or a uniquely verified remembered provider only.
         StopIdentity();StopSession();ResetIconState();ResetSourceRetry();revokedSource=null;
         if(!LiveWallpaperSource.TryValidate(source))
         {selected=null;StopWatching();SetStatus(State.SourceChanged);return false;}
@@ -94,6 +94,7 @@ internal sealed class LiveWallpaperCaptureService
     }
     internal void Stop()
     {
+        CancelRememberedRestore();
         selected=null;ResetIconState();ResetSourceRetry();StopIdentity();StopSession();StopWatching();SetStatus(State.NotSelected);Changed?.Invoke();
     }
     private void SetStatus(State status)
@@ -203,6 +204,7 @@ internal sealed class LiveWallpaperCaptureService
     }
     internal void Refresh()
     {
+        if(selected==null)TryRestoreRememberedSource();
         if(selected==null||clients.Count==0)
         {StopSession();StopWatching();iconRetryTimer.Stop();ResetSourceRetry();return;}
         StartWatching();

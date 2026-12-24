@@ -1,62 +1,75 @@
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Media;
 
 namespace TubaWinUi3.Services;
 
-/// <summary>The only production UI that authorizes a session-only wallpaper source.</summary>
+/// <summary>Authorize one wallpaper source on first use; automatically restore its verified provider on restart.</summary>
 internal static class LiveWallpaperSourcePanel
 {
     internal static StackPanel Create(Func<string,string> caption)
     {
         var panel=new StackPanel{Spacing=8};
         var service=LiveWallpaperCaptureService.Get(panel.DispatcherQueue);
-        var hint=new TextBlock{Text=caption("LiveRefractionHint"),TextWrapping=TextWrapping.Wrap,Opacity=.82};
         var status=new TextBlock{TextWrapping=TextWrapping.Wrap};
-        var find=new Button{Content=caption("LiveRefractionFind")};AutomationProperties.SetAutomationId(find,"LiveRefractionFindSource");
-        var select=new ComboBox{Header=caption("LiveRefractionSource"),HorizontalAlignment=HorizontalAlignment.Stretch,IsEnabled=false};
+        var hint=new TextBlock{Text=caption("LiveRefractionHint"),TextWrapping=TextWrapping.Wrap,Opacity=.82};
+        var find=new Button();AutomationProperties.SetAutomationId(find,"LiveRefractionFindSource");
+        var select=new ComboBox{Header=caption("LiveRefractionSource"),HorizontalAlignment=HorizontalAlignment.Stretch,IsEnabled=false,Visibility=Visibility.Collapsed};
         AutomationProperties.SetAutomationId(select,"LiveRefractionSourceSelector");
-        var fps=new ComboBox{Header=caption("LiveRefractionRate"),HorizontalAlignment=HorizontalAlignment.Stretch,
-            Items={caption("LiveRefractionRate10"),caption("LiveRefractionRate15")},SelectedIndex=service.Rate==15?1:0};
-        AutomationProperties.SetAutomationId(fps,"LiveRefractionRateSelector");
-        var confirm=new Button{Content=caption("LiveRefractionConfirm"),IsEnabled=false};AutomationProperties.SetAutomationId(confirm,"LiveRefractionConfirmSource");
+        var confirm=new Button{Content=caption("LiveRefractionConfirm"),IsEnabled=false,Visibility=Visibility.Collapsed};
+        AutomationProperties.SetAutomationId(confirm,"LiveRefractionConfirmSource");
         var stop=new Button{Content=caption("LiveRefractionStop")};AutomationProperties.SetAutomationId(stop,"LiveRefractionStopSource");
         var buttons=new StackPanel{Orientation=Orientation.Horizontal,Spacing=8,Children={find,stop}};
         IReadOnlyList<LiveWallpaperSource> candidates=[];
-        panel.Children.Add(hint);panel.Children.Add(status);panel.Children.Add(buttons);panel.Children.Add(select);panel.Children.Add(fps);panel.Children.Add(confirm);
+        bool choosing=false,busy=false;
+        panel.Children.Add(status);panel.Children.Add(hint);panel.Children.Add(buttons);panel.Children.Add(select);panel.Children.Add(confirm);
         void Update()
         {
-            string key=service.Status switch
-            {LiveWallpaperCaptureService.State.NotSelected=>"LiveRefractionUnselected",LiveWallpaperCaptureService.State.WaitingVisible=>"LiveRefractionWaiting",LiveWallpaperCaptureService.State.Preparing=>"LiveRefractionPreparing",LiveWallpaperCaptureService.State.Active=>"LiveRefractionActive",LiveWallpaperCaptureService.State.SourceChanged=>"LiveRefractionSourceChanged",_=>"LiveRefractionUnavailable"};
-            status.Text=caption(key)+(service.Selected is{} source?"\n"+source.DisplayName:"");
-            stop.IsEnabled=service.Selected!=null;
-            if(service.Selected==null&&service.Status is LiveWallpaperCaptureService.State.SourceChanged or LiveWallpaperCaptureService.State.Unavailable){candidates=[];select.Items.Clear();select.SelectedIndex=-1;select.IsEnabled=false;confirm.IsEnabled=false;}
+            bool remembered=service.HasRememberedAuthorization;
+            bool authorized=service.Selected!=null||remembered;
+            find.Content=caption(authorized?"LiveRefractionChange":"LiveRefractionFind");
+            find.IsEnabled=!busy;
+            stop.Visibility=authorized||service.AuthorizationSaveFailed?Visibility.Visible:Visibility.Collapsed;stop.IsEnabled=!busy;
+            select.Visibility=choosing?Visibility.Visible:Visibility.Collapsed;
+            confirm.Visibility=choosing?Visibility.Visible:Visibility.Collapsed;
+            select.IsEnabled=choosing&&!busy&&candidates.Count>0;
+            confirm.IsEnabled=choosing&&!busy&&select.SelectedIndex>=0&&select.SelectedIndex<candidates.Count;
+            string key=service.IsRestoringSource?"LiveRefractionRestoring":service.Status switch
+            {LiveWallpaperCaptureService.State.NotSelected=>remembered?"LiveRefractionRemembered":"LiveRefractionUnselected",
+                LiveWallpaperCaptureService.State.WaitingVisible=>"LiveRefractionWaiting",LiveWallpaperCaptureService.State.Preparing=>"LiveRefractionPreparing",
+                LiveWallpaperCaptureService.State.Active=>"LiveRefractionActive",LiveWallpaperCaptureService.State.SourceChanged=>"LiveRefractionSourceChanged",_=>"LiveRefractionUnavailable"};
+            if(choosing&&!busy)key=candidates.Count>0?"LiveRefractionChoose":"LiveRefractionNoSource";
+            status.Text=caption(key);
+            if(service.Selected is{} source&&!choosing)status.Text+="\n"+source.DisplayName;
+            if(service.Selected!=null&&!remembered&&!choosing)status.Text+="\n"+caption("LiveRefractionSessionOnly");
+            if(service.AuthorizationSaveFailed)status.Text+="\n"+caption("LiveRefractionSaveFailed");
         }
-        panel.Loaded+=(_,_)=>{service.Changed+=Update;Update();};panel.Unloaded+=(_,_)=>service.Changed-=Update;
-        select.SelectionChanged+=(_,_)=>confirm.IsEnabled=select.SelectedIndex>=0&&select.SelectedIndex<candidates.Count;
-        find.Click+=async (_,_)=>
+        long visibilityToken=0;
+        void LoadStatusIfVisible(){if(panel.Visibility==Visibility.Visible)service.LoadAuthorizationStatus();}
+        panel.Loaded+=(_,_)=>{service.Changed+=Update;visibilityToken=panel.RegisterPropertyChangedCallback(UIElement.VisibilityProperty,(_,_)=>LoadStatusIfVisible());LoadStatusIfVisible();Update();};
+        panel.Unloaded+=(_,_)=>{service.Changed-=Update;if(visibilityToken!=0){panel.UnregisterPropertyChangedCallback(UIElement.VisibilityProperty,visibilityToken);visibilityToken=0;}};
+        select.SelectionChanged+=(_,_)=>Update();
+        find.Click+=async (_,_) =>
         {
-            find.IsEnabled=false;confirm.IsEnabled=false;select.IsEnabled=false;select.Items.Clear();select.SelectedIndex=-1;
+            choosing=true;busy=true;select.Items.Clear();select.SelectedIndex=-1;candidates=[];Update();
             try
             {
-                // Window class/PID and physical bounds only. Finding a source never captures it.
+                // Window identity and physical geometry only, never content.
                 candidates=await Task.Run(LiveWallpaperSource.Discover);
                 foreach(var source in candidates)select.Items.Add(source.DisplayName);
-                select.IsEnabled=candidates.Count>0;
-                status.Text=candidates.Count>0?caption("LiveRefractionChoose"):caption("LiveRefractionNoSource");
+                if(candidates.Count==1)select.SelectedIndex=0;
             }
-            catch{status.Text=caption("LiveRefractionUnavailable");}
-            finally{find.IsEnabled=true;}
+            catch{candidates=[];}
+            finally{busy=false;Update();}
         };
-        confirm.Click+=(_,_)=>
+        confirm.Click+=async (_,_) =>
         {
             int index=select.SelectedIndex;if(index<0||index>=candidates.Count)return;
-            // Explicit confirmation required even with exactly one candidate.
-            // The selected source is not persisted across restarts.
-            service.Select(candidates[index],fps.SelectedIndex==1?15:10);Update();
+            busy=true;Update();
+            try{if(await service.SelectRememberedSourceAsync(candidates[index])){choosing=false;candidates=[];select.Items.Clear();select.SelectedIndex=-1;}}
+            finally{busy=false;Update();}
         };
-        stop.Click+=(_,_)=>{service.Stop();select.SelectedIndex=-1;Update();};
+        stop.Click+=async (_,_)=>{busy=true;choosing=false;candidates=[];select.Items.Clear();select.SelectedIndex=-1;Update();try{await service.RevokeRememberedSourceAsync();}finally{busy=false;Update();}};
         Update();return panel;
     }
 }

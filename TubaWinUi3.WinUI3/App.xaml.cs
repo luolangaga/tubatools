@@ -73,6 +73,7 @@ public partial class App : Application
         ConfigManager.EnsurePackagedDefaultLocation();
 
         AppSettings.EnsureLoaded();
+        WallpaperLiveAuthorizationStorage.Configure();
         Services.StartupTiming.Mark("ctor: AppSettings.Load done");
         LocalizationService.Prepare();
 

@@ -5793,19 +5793,24 @@ else then stroke=#888888 visible=true
   <data name="Dashboard_SnapGrid" xml:space="preserve"><value>网格</value></data>
   <data name="Dashboard_LiquidGlassLiveRefraction" xml:space="preserve"><value>液态玻璃（真实折射）</value></data>
   <data name="Dashboard_LiveRefractionActive" xml:space="preserve"><value>真实折射正在运行。可随时停止。</value></data>
-  <data name="Dashboard_LiveRefractionChoose" xml:space="preserve"><value>请选择具体的壁纸窗口，再点击确认。</value></data>
-  <data name="Dashboard_LiveRefractionConfirm" xml:space="preserve"><value>确认选择并开启</value></data>
-  <data name="Dashboard_LiveRefractionFind" xml:space="preserve"><value>查找壁纸窗口</value></data>
-  <data name="Dashboard_LiveRefractionHint" xml:space="preserve"><value>仅获取你手动确认的壁纸窗口，保留透明中心。默认每秒10次采样，可选15次；界面动画独立运行。未选择或窗口被遮挡时自动保持透明，不会采集屏幕或其他窗口。</value></data>
+  <data name="Dashboard_LiveRefractionChoose" xml:space="preserve"><value>确认所选壁纸来源。</value></data>
+  <data name="Dashboard_LiveRefractionConfirm" xml:space="preserve"><value>确认并记住</value></data>
+  <data name="Dashboard_LiveRefractionFind" xml:space="preserve"><value>选择壁纸来源</value></data>
+  <data name="Dashboard_LiveRefractionHint" xml:space="preserve"><value>仅使用你确认的壁纸程序，透明中心保持不变。下次启动自动恢复唯一匹配来源；无需重复选择。</value></data>
   <data name="Dashboard_LiveRefractionNoSource" xml:space="preserve"><value>未找到兼容的壁纸子窗口，保持透明。</value></data>
   <data name="Dashboard_LiveRefractionPreparing" xml:space="preserve"><value>正在准备独立GPU采集进程…</value></data>
   <data name="Dashboard_LiveRefractionRate" xml:space="preserve"><value>背景采样频率</value></data>
   <data name="Dashboard_LiveRefractionRate10" xml:space="preserve"><value>10 次/秒（推荐）</value></data>
   <data name="Dashboard_LiveRefractionRate15" xml:space="preserve"><value>15 次/秒</value></data>
   <data name="Dashboard_LiveRefractionSource" xml:space="preserve"><value>壁纸来源</value></data>
-  <data name="Dashboard_LiveRefractionSourceChanged" xml:space="preserve"><value>壁纸来源已改变或关闭，请重新确认。</value></data>
-  <data name="Dashboard_LiveRefractionStop" xml:space="preserve"><value>停止采集</value></data>
+  <data name="Dashboard_LiveRefractionSourceChanged" xml:space="preserve"><value>未找到唯一匹配的已授权壁纸来源，已保持透明。</value></data>
+  <data name="Dashboard_LiveRefractionStop" xml:space="preserve"><value>停止并取消授权</value></data>
   <data name="Dashboard_LiveRefractionUnavailable" xml:space="preserve"><value>无法确认安全的来源或GPU兼容性，保持透明。</value></data>
   <data name="Dashboard_LiveRefractionUnselected" xml:space="preserve"><value>尚未授权壁纸窗口，保持透明。</value></data>
   <data name="Dashboard_LiveRefractionWaiting" xml:space="preserve"><value>已授权，等待可见且无遮挡的卡片。</value></data>
+  <data name="Dashboard_LiveRefractionChange" xml:space="preserve"><value>更改来源</value></data>
+  <data name="Dashboard_LiveRefractionRestoring" xml:space="preserve"><value>正在自动恢复已授权来源…</value></data>
+  <data name="Dashboard_LiveRefractionRemembered" xml:space="preserve"><value>来源已记住，等待可见的真实折射卡片。</value></data>
+  <data name="Dashboard_LiveRefractionSessionOnly" xml:space="preserve"><value>本次来源可用，但身份未能安全保存。</value></data>
+  <data name="Dashboard_LiveRefractionSaveFailed" xml:space="preserve"><value>授权保存失败，本次不自动恢复。请检查配置目录权限。</value></data>
 </root>
