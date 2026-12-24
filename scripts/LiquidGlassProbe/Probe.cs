@@ -82,7 +82,7 @@ internal sealed class Fixture: Application
             }
             CompositionTarget.Rendering+=Frame;await Task.WhenAny(done.Task,Task.Delay(7000));CompositionTarget.Rendering-=Frame;
             var values=intervals.Where(x=>x>0).Order().ToArray();if(values.Length>0)Log($"WinUI render callbacks n={values.Length} p50={values[values.Length/2]:F2} p95={values[(int)(values.Length*.95)]:F2} max={values[^1]:F2}");
-            Validate(); await OwnedShaderFixture(); await OwnedScrollFixture(); await LiveWallpaperFixture(); await LiquidEdgeFixture(); await ContrastFixture(); await OwnedOcclusionFixture(); await Showcase(); Log("OK");Environment.Exit(0);
+            Validate(); await OwnedShaderFixture(); await OwnedScrollFixture(); await TransparentDesktopFixture(); await LiquidEdgeFixture(); await ContrastFixture(); await OwnedOcclusionFixture(); await Showcase(); Log("OK");Environment.Exit(0);
         }catch(Exception e){Log(e.ToString());Environment.Exit(1);}
     }
     void Validate()
@@ -293,7 +293,7 @@ internal sealed class Fixture: Application
         card.Background=null;root.Children.Clear();
     }
 
-    async Task LiveWallpaperFixture()
+    async Task TransparentDesktopFixture()
     {
         // The test window itself is opaque; only its synthetic content and our
         // material are visible. No monitor, desktop or other process is sampled.
@@ -389,6 +389,30 @@ internal sealed class Fixture: Application
             if(range<65)throw new Exception("Animated wallpaper is no longer updating beneath the lens");
             paint.StopAnimation("Color");
             Microsoft.UI.Xaml.Hosting.ElementCompositionPreview.SetElementChildVisual(scene,null);
+
+            // Actual local compositor glow, on our uniform nonprivate scene.
+            scene.Background=Color(20,30,44);root.Background=Color(20,30,44);
+            await Task.Delay(140);await Snapshot($"clear-pointer-{theme}-idle");
+            glass.UpdatePointerDiffusion(new(132,86),false);
+            await Task.Delay(260);await Snapshot($"clear-pointer-{theme}-hover");
+            glass.UpdatePointerDiffusion(new(132,86),true);
+            await Task.Delay(260);await Snapshot($"clear-pointer-{theme}-press");
+            glass.LeavePointerDiffusion();
+            await Task.Delay(300);await Snapshot($"clear-pointer-{theme}-leave");
+            using var idle=new System.Drawing.Bitmap(P.Combine(Dir,$"clear-pointer-{theme}-idle-win.png"));
+            using var hover=new System.Drawing.Bitmap(P.Combine(Dir,$"clear-pointer-{theme}-hover-win.png"));
+            using var press=new System.Drawing.Bitmap(P.Combine(Dir,$"clear-pointer-{theme}-press-win.png"));
+            using var leave=new System.Drawing.Bitmap(P.Combine(Dir,$"clear-pointer-{theme}-leave-win.png"));
+            int hovered=0,pressed=0,left=0,maxGlow=0;
+            for(int y=82;y<204;y++)for(int x=80;x<294;x++)
+            {
+                var original=idle.GetPixel(x,y);var h=hover.GetPixel(x,y);var p=press.GetPixel(x,y);
+                if(original!=h)hovered++;if(original!=p)pressed++;if(original!=leave.GetPixel(x,y))left++;
+                maxGlow=Math.Max(maxGlow,Math.Max(Math.Abs(h.R-original.R),Math.Abs(p.R-original.R)));
+            }
+            Log($"Ordinary liquid {theme} pointer diffusion: hover={hovered}, press={pressed}, leave diff={left}, max local R delta={maxGlow}; external scene bound={glass.HasRefractedScene}");
+            if(hovered<100||pressed<=hovered||left!=0||maxGlow>45||glass.HasRefractedScene)
+                throw new Exception("Lightweight pointer glow did not preserve local response/transparent release");
         }
         root.Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         root.Children.Remove(scene);
