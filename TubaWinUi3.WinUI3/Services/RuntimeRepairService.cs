@@ -443,15 +443,19 @@ public static class RuntimeRepairService
     }
 
     /// <summary>用 PowerShell Get-AuthenticodeSignature 校验微软签名（与 NexBox 相同方案）。</summary>
-    private static void VerifyMicrosoftSignature(string path)
+    internal static void VerifyMicrosoftSignature(string path, bool allowWindowsPublisher = false)
     {
-        var escaped = path.Replace("'", "''");
+        var escaped = Path.GetFullPath(path).Replace("'", "''");
         var script =
             $"$signature = Get-AuthenticodeSignature -LiteralPath '{escaped}'; " +
-            "if ($signature.Status -eq 'Valid' -and $signature.SignerCertificate.Subject -match 'Microsoft Corporation') { exit 0 }; " +
-            "Write-Error ('签名校验失败: ' + $signature.Status); exit 1";
+            "$name = ''; $lines = @(); if ($signature.SignerCertificate) { " +
+            "$name = $signature.SignerCertificate.GetNameInfo([System.Security.Cryptography.X509Certificates.X509NameType]::SimpleName, $false); " +
+            "$lines = @($signature.SignerCertificate.SubjectName.Decode([System.Security.Cryptography.X509Certificates.X500DistinguishedNameFlags]::UseNewLines) -split '\\r?\\n') }; " +
+            "@{ Status = [string]$signature.Status; Name = $name; Lines = $lines } | ConvertTo-Json -Compress";
 
-        var psi = new ProcessStartInfo("powershell.exe")
+        // Never resolve the verification tool through an untrusted PATH/current directory.
+        var systemPowerShell = Path.Combine(Environment.SystemDirectory, "WindowsPowerShell", "v1.0", "powershell.exe");
+        var psi = new ProcessStartInfo(systemPowerShell)
         {
             UseShellExecute = false,
             CreateNoWindow = true,
@@ -460,17 +464,31 @@ public static class RuntimeRepairService
         };
         psi.ArgumentList.Add("-NoProfile");
         psi.ArgumentList.Add("-NonInteractive");
-        psi.ArgumentList.Add("-ExecutionPolicy");
-        psi.ArgumentList.Add("Bypass");
         psi.ArgumentList.Add("-Command");
         psi.ArgumentList.Add(script);
 
         using var process = Process.Start(psi)
-            ?? throw new InvalidOperationException("无法启动签名校验进程");
-        var stderr = process.StandardError.ReadToEnd();
+            ?? throw new InvalidOperationException("无法启动签名验证程序");
+        var stderrTask = process.StandardError.ReadToEndAsync();
+        var output = process.StandardOutput.ReadToEnd();
         process.WaitForExit();
-        if (process.ExitCode != 0)
-            throw new InvalidOperationException(stderr.Trim().Length > 0 ? stderr.Trim() : "签名校验失败");
+        _ = stderrTask.GetAwaiter().GetResult();
+        if (process.ExitCode != 0) throw new InvalidOperationException("签名验证执行失败");
+
+        try
+        {
+            using var json = System.Text.Json.JsonDocument.Parse(output);
+            var result = json.RootElement;
+            var lines = result.GetProperty("Lines").EnumerateArray().Select(line => line.GetString() ?? "");
+            if (DotnetInstallerPolicy.IsTrustedPublisher(result.GetProperty("Status").GetString(),
+                result.GetProperty("Name").GetString(), lines, allowWindowsPublisher))
+                return;
+        }
+        catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException)
+        {
+            throw new InvalidOperationException("签名验证结果无效，已阻止安装", ex);
+        }
+        throw new InvalidOperationException("安装程序签名无效或发布者不是受信任的 Microsoft，已阻止安装");
     }
 
     /// <summary>静默运行安装程序；返回 true 表示需要重启（3010/1641）。</summary>

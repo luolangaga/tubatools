@@ -23,7 +23,9 @@ public enum DotnetInstallStatus
     Installed,
     Installing,
     Downloading,
-    Failed
+    Failed,
+    RestartRequired,
+    Cancelled
 }
 
 public sealed class DotnetChannelInfo
@@ -52,6 +54,15 @@ public sealed class DotnetInstallableItem
     public double DownloadProgress { get; set; }
     public string? InstalledVersion { get; set; }
     public bool UseDism { get; init; }
+}
+
+// A queue entry owns its own result: retries and "download only" must never
+// inherit a previous install attempt's terminal state.
+internal sealed class DotnetInstallRequest(DotnetInstallableItem item, bool install)
+{
+    internal DotnetInstallableItem Item { get; } = item;
+    internal bool Install { get; } = install;
+    internal DotnetInstallerResult? Result { get; set; }
 }
 
 public static class DotnetCompletionService
@@ -108,7 +119,7 @@ public static class DotnetCompletionService
         {
             foreach (var item in _installables)
             {
-                if (item.Status is DotnetInstallStatus.Installing or DotnetInstallStatus.Downloading)
+                if (item.Status is DotnetInstallStatus.Installing or DotnetInstallStatus.Downloading or DotnetInstallStatus.RestartRequired)
                     continue;
                 UpdateItemStatus(item);
             }
@@ -309,7 +320,7 @@ public static class DotnetCompletionService
         {
             using var key = Microsoft.Win32.Registry.LocalMachine.OpenSubKey(
                 @"SOFTWARE\Microsoft\NET Framework Setup\NDP\v3.5");
-            if (key is not null)
+            if (key is not null && key.GetValue("Install") is int installed && installed == 1)
             {
                 var sp = key.GetValue("SP");
                 if (sp is int spVal && spVal >= 1)
@@ -581,7 +592,8 @@ public static class DotnetCompletionService
             var installedVer = item.Version.StartsWith("4.")
                 ? GetInstalledFrameworkVersion("4.x")
                 : GetInstalledFrameworkVersion(item.Version);
-            item.Status = installedVer is not null ? DotnetInstallStatus.Installed : DotnetInstallStatus.NotInstalled;
+            item.Status = DotnetInstallerPolicy.IsVersionPresent(item.Version, installedVer)
+                ? DotnetInstallStatus.Installed : DotnetInstallStatus.NotInstalled;
             item.InstalledVersion = installedVer;
             return;
         }
@@ -599,59 +611,98 @@ public static class DotnetCompletionService
                         _ => "Microsoft.NETCore.App"
                     };
                     var installedVer = GetInstalledRuntimeVersion(runtimeName, item.ChannelVersion);
-                    item.Status = installedVer is not null ? DotnetInstallStatus.Installed : DotnetInstallStatus.NotInstalled;
+                    item.Status = DotnetInstallerPolicy.IsVersionPresent(item.Version, installedVer)
+                        ? DotnetInstallStatus.Installed : DotnetInstallStatus.NotInstalled;
                     item.InstalledVersion = installedVer;
                 }
                 break;
             case DotnetComponentType.Sdk:
                 {
                     var installedVer = GetInstalledSdkVersion(item.ChannelVersion);
-                    item.Status = installedVer is not null ? DotnetInstallStatus.Installed : DotnetInstallStatus.NotInstalled;
+                    item.Status = DotnetInstallerPolicy.IsVersionPresent(item.Version, installedVer)
+                        ? DotnetInstallStatus.Installed : DotnetInstallStatus.NotInstalled;
                     item.InstalledVersion = installedVer;
                 }
                 break;
         }
     }
 
+    internal static DotnetInstallStatus ResolveQueueStatus(DownloadItemState state,
+        DotnetInstallRequest request, string? installedVersion) => state switch
+    {
+        DownloadItemState.Queued or DownloadItemState.Resolving or DownloadItemState.Downloading
+            or DownloadItemState.Paused => DotnetInstallStatus.Downloading,
+        DownloadItemState.Processing => DotnetInstallStatus.Installing,
+        DownloadItemState.Completed when !request.Install =>
+            DotnetInstallerPolicy.IsVersionPresent(request.Item.Version, installedVersion)
+                ? DotnetInstallStatus.Installed : DotnetInstallStatus.NotInstalled,
+        DownloadItemState.Completed => request.Result?.Outcome switch
+        {
+            DotnetInstallerOutcome.Success => DotnetInstallStatus.Installed,
+            DotnetInstallerOutcome.RestartRequired => DotnetInstallStatus.RestartRequired,
+            DotnetInstallerOutcome.Cancelled => DotnetInstallStatus.Cancelled,
+            _ => DotnetInstallStatus.Failed
+        },
+        DownloadItemState.Failed => DotnetInstallStatus.Failed,
+        DownloadItemState.Cancelled => DotnetInstallStatus.Cancelled,
+        _ => DotnetInstallStatus.NotInstalled
+    };
+
     public static void EnqueueDownloadAndInstall(DotnetInstallableItem item)
     {
-        if (item.Status == DotnetInstallStatus.Installed) return;
-
-        item.Status = DotnetInstallStatus.Downloading;
-        DataChanged?.Invoke();
-
-        Directory.CreateDirectory(_downloadDir);
-
-        if (item.UseDism)
+        if (item.Status is DotnetInstallStatus.Installed or DotnetInstallStatus.RestartRequired
+            or DotnetInstallStatus.Installing or DotnetInstallStatus.Downloading) return;
+        if (!item.UseDism && !item.FileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
         {
-            EnqueueDismInstall(item);
+            item.Status = DotnetInstallStatus.Failed;
+            DataChanged?.Invoke();
             return;
         }
 
-        IDownloadPostProcessor? postProcessor = null;
-        if (item.FileName.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
-        {
-            postProcessor = new DelegatePostProcessor("安装 .NET 组件", async (downloadedFile, dest, statusProgress, ct) =>
-            {
-                statusProgress?.Report("正在启动安装程序（需 UAC 确认）...");
-                await Task.Run(() =>
-                {
-                    var psi = new ProcessStartInfo
-                    {
-                        FileName = downloadedFile,
-                        Arguments = item.ComponentType == DotnetComponentType.DotnetFramework
-                            ? "/q /norestart"
-                            : "/install /quiet /norestart",
-                        UseShellExecute = true,
-                        Verb = "runas"
-                    };
-                    using var proc = Process.Start(psi);
-                    proc?.WaitForExit();
-                }, ct);
+        Directory.CreateDirectory(_downloadDir);
+        var request = new DotnetInstallRequest(item, install: true);
+        item.Status = DotnetInstallStatus.Downloading;
+        DataChanged?.Invoke();
 
-                await RefreshInstalledAsync();
+        var postProcessor = new DelegatePostProcessor("安装 .NET 组件", async (downloadedFile, dest, statusProgress, ct) =>
+        {
+            var path = item.UseDism
+                ? Path.Combine(Environment.SystemDirectory, "dism.exe")
+                : Path.GetFullPath(downloadedFile);
+            var arguments = item.UseDism
+                ? "/online /enable-feature /featurename:NetFx3 /All /LimitAccess /NoRestart"
+                : item.ComponentType == DotnetComponentType.DotnetFramework
+                    ? "/q /norestart" : "/install /quiet /norestart";
+            try
+            {
+                await ExecuteInstallerAsync(request, path, arguments, statusProgress, ct).ConfigureAwait(false);
+            }
+            catch (DownloadIntegrityCancelledException) { throw; }
+            catch (OperationCanceledException)
+            {
+                item.Status = DotnetInstallStatus.Cancelled;
                 DataChanged?.Invoke();
-            });
+                throw new DownloadIntegrityCancelledException(ct);
+            }
+            catch
+            {
+                item.Status = DotnetInstallStatus.Failed;
+                DataChanged?.Invoke();
+                throw;
+            }
+        });
+
+        if (item.UseDism)
+        {
+            DownloadQueueService.EnqueueWithResolver(
+                displayName: item.DisplayName,
+                urlResolver: _ => Task.FromResult(new ResolvedDownloadUrl("dism://netfx3", "dism-netfx3.placeholder")),
+                destinationPath: _downloadDir,
+                postProcessor: postProcessor,
+                description: "DISM 启用 Windows 功能",
+                glyph: GetComponentTypeGlyph(item.ComponentType),
+                tag: request);
+            return;
         }
 
         DownloadQueueService.Enqueue(
@@ -661,44 +712,115 @@ public static class DotnetCompletionService
             postProcessor: postProcessor,
             description: $"{GetComponentTypeLabel(item.ComponentType)} {item.Version}",
             glyph: GetComponentTypeGlyph(item.ComponentType),
-            tag: item);
+            tag: request);
     }
 
-    private static void EnqueueDismInstall(DotnetInstallableItem item)
+    private static async Task ExecuteInstallerAsync(DotnetInstallRequest request, string path, string arguments,
+        IProgress<string>? statusProgress, CancellationToken ct)
     {
-        var postProcessor = new DelegatePostProcessor("启用 .NET Framework 3.5", async (downloadedFile, dest, statusProgress, ct) =>
-        {
-            statusProgress?.Report("正在通过 DISM 启用 .NET Framework 3.5（需 UAC 确认）...");
-            await Task.Run(() =>
+        var item = request.Item;
+        request.Result = null;
+        ct.ThrowIfCancellationRequested();
+        // No writes, rename or replacement between signature verification and
+        // elevation. The executable/readers can still open its existing bytes.
+        using var verifiedFile = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var result = await DotnetInstallerPolicy.ExecuteAsync(
+            token =>
             {
-                var psi = new ProcessStartInfo
+                statusProgress?.Report("正在验证 Microsoft 数字签名...");
+                return Task.Run(() => RuntimeRepairService.VerifyMicrosoftSignature(path, item.UseDism), token);
+            },
+            async () =>
+            {
+                statusProgress?.Report("正在启动已验证的安装程序，请确认 UAC...");
+                // Wait for the actual result even if the queue requests cancellation after launch.
+                using var process = await Task.Run(() => Process.Start(new ProcessStartInfo(path)
                 {
-                    FileName = "dism.exe",
-                    Arguments = "/online /enable-feature /featurename:NetFx3 /All /LimitAccess",
+                    Arguments = arguments,
                     UseShellExecute = true,
                     Verb = "runas"
-                };
-                using var proc = Process.Start(psi);
-                proc?.WaitForExit();
-            }, ct);
+                }) ?? throw new InvalidOperationException("无法启动安装程序")).ConfigureAwait(false);
+                await process.WaitForExitAsync().ConfigureAwait(false);
+                return process.ExitCode;
+            },
+            () => ProbeRequestedInstallAsync(item), item.Version, ct).ConfigureAwait(false);
 
-            await RefreshInstalledAsync();
-            DataChanged?.Invoke();
-        });
-
-        DownloadQueueService.EnqueueWithResolver(
-            displayName: item.DisplayName,
-            urlResolver: _ => Task.FromResult(new ResolvedDownloadUrl("dism://netfx3", "dism-netfx3.placeholder")),
-            destinationPath: _downloadDir,
-            postProcessor: postProcessor,
-            description: "DISM 启用 Windows 功能",
-            glyph: GetComponentTypeGlyph(item.ComponentType),
-            tag: item);
+        request.Result = result;
+        item.InstalledVersion = result.InstalledVersion;
+        switch (result.Outcome)
+        {
+            case DotnetInstallerOutcome.Success:
+                item.Status = DotnetInstallStatus.Installed;
+                statusProgress?.Report($"安装完成，已检测到版本 {result.InstalledVersion}");
+                break;
+            case DotnetInstallerOutcome.RestartRequired:
+                item.Status = DotnetInstallStatus.RestartRequired;
+                statusProgress?.Report("安装程序返回需要重启，请重启 Windows 后重新检测。");
+                break;
+            case DotnetInstallerOutcome.Cancelled:
+                item.Status = DotnetInstallStatus.Cancelled;
+                statusProgress?.Report("已取消安装");
+                DataChanged?.Invoke();
+                // Existing queue cancellation path keeps the downloaded file and
+                // ends processing instead of incorrectly treating UAC decline as a paused download.
+                throw new DownloadIntegrityCancelledException(CancellationToken.None);
+            default:
+                item.Status = DotnetInstallStatus.Failed;
+                DataChanged?.Invoke();
+                throw new InvalidOperationException(result.ExitCode == 0
+                    ? "安装程序返回成功，但未检测到所请求的 .NET 版本，请核对安装状态。"
+                    : $"安装程序失败（退出码 {result.ExitCode}）。");
+        }
+        DataChanged?.Invoke();
     }
+
+    private static Task<string?> ProbeRequestedInstallAsync(DotnetInstallableItem item) => Task.Run(() =>
+    {
+        if (item.ComponentType == DotnetComponentType.DotnetFramework)
+        {
+            var versions = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+            DetectDotnetFrameworkFromRegistry(versions);
+            return versions.GetValueOrDefault(item.Version.StartsWith("4.", StringComparison.Ordinal) ? "4.x" : item.Version);
+        }
+
+        // Confirm the machine/architecture installation without executing
+        // a PATH-resolved dotnet or trusting mere directory names.
+        var programFiles = item.Rid == "win-x86"
+            ? Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86)
+            : Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        if (string.IsNullOrEmpty(programFiles)) return null;
+        var root = Path.Combine(programFiles, "dotnet");
+        if (item.Rid == "win-x64" && RuntimeInformation.OSArchitecture == Architecture.Arm64)
+            root = Path.Combine(root, "x64");
+        if (!File.Exists(Path.Combine(root, "dotnet.exe"))) return null;
+        var component = item.ComponentType switch
+        {
+            DotnetComponentType.AspNetCoreRuntime => "Microsoft.AspNetCore.App",
+            DotnetComponentType.WindowsDesktopRuntime => "Microsoft.WindowsDesktop.App",
+            _ => "Microsoft.NETCore.App"
+        };
+        var parent = item.ComponentType == DotnetComponentType.Sdk
+            ? Path.Combine(root, "sdk") : Path.Combine(root, "shared", component);
+        if (!Directory.Exists(parent)) return null;
+        string? best = null;
+        foreach (var directory in Directory.EnumerateDirectories(parent))
+        {
+            var version = Path.GetFileName(directory);
+            if (!version.StartsWith(item.ChannelVersion + ".", StringComparison.OrdinalIgnoreCase)) continue;
+            bool filesPresent = item.ComponentType == DotnetComponentType.Sdk
+                ? File.Exists(Path.Combine(directory, "dotnet.dll")) && File.Exists(Path.Combine(directory, "MSBuild.dll"))
+                : File.Exists(Path.Combine(directory, component + ".deps.json"));
+            if (!filesPresent) continue;
+            if (DotnetInstallerPolicy.IsVersionPresent(item.Version, version)) return version;
+            if (best is null || CompareVersions(version, best) > 0) best = version;
+        }
+        return best;
+    });
 
     public static void EnqueueDownloadOnly(DotnetInstallableItem item)
     {
-        if (item.Status == DotnetInstallStatus.Installed) return;
+        if (item.Status is DotnetInstallStatus.Installed or DotnetInstallStatus.RestartRequired
+            or DotnetInstallStatus.Installing or DotnetInstallStatus.Downloading) return;
 
         item.Status = DotnetInstallStatus.Downloading;
         DataChanged?.Invoke();
@@ -707,8 +829,8 @@ public static class DotnetCompletionService
 
         if (item.UseDism)
         {
-            OpenDownloadPage(item);
             item.Status = DotnetInstallStatus.NotInstalled;
+            EnqueueDownloadAndInstall(item);
             DataChanged?.Invoke();
             return;
         }
@@ -719,7 +841,7 @@ public static class DotnetCompletionService
             destinationPath: _downloadDir,
             description: $"{GetComponentTypeLabel(item.ComponentType)} {item.Version}",
             glyph: GetComponentTypeGlyph(item.ComponentType),
-            tag: item);
+            tag: new DotnetInstallRequest(item, install: false));
     }
 
     public static void OpenDownloadPage(DotnetInstallableItem item)
@@ -733,17 +855,7 @@ public static class DotnetCompletionService
 
         if (url is null)
         {
-            try
-            {
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = "dism.exe",
-                    Arguments = "/online /enable-feature /featurename:NetFx3 /All",
-                    UseShellExecute = true,
-                    Verb = "runas"
-                });
-            }
-            catch { }
+            EnqueueDownloadAndInstall(item);
             return;
         }
 

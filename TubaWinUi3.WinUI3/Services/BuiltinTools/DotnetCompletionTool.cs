@@ -1,4 +1,4 @@
-﻿using System.Diagnostics;
+using System.Diagnostics;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
@@ -73,6 +73,7 @@ public sealed partial class DotnetCompletionPage : Page
         DownloadQueueService.Queue.CollectionChanged += OnQueueChanged;
         foreach (var qi in DownloadQueueService.Queue)
             qi.PropertyChanged += OnQueueItemPropertyChanged;
+        SyncQueueToItems();
     }
 
     private void UnsubscribeQueueItems()
@@ -110,24 +111,25 @@ public sealed partial class DotnetCompletionPage : Page
                 var statusChanged = false;
                 var updated = new HashSet<DotnetInstallableItem>();
 
+                // DownloadQueue inserts newest attempts first. Older failed/successful
+                // attempts must not overwrite the newest result for the same component.
+                var seen = new HashSet<DotnetInstallableItem>();
                 foreach (var qi in DownloadQueueService.Queue)
                 {
-                    if (qi.Tag is not DotnetInstallableItem ditem) continue;
+                    if (qi.Tag is not DotnetInstallRequest request) continue;
+                    var ditem = request.Item;
                     var match = items.FirstOrDefault(i =>
-                        i.ComponentType == ditem.ComponentType && i.Version == ditem.Version);
-                    if (match is null) continue;
+                        i.ComponentType == ditem.ComponentType && i.Version == ditem.Version && i.Rid == ditem.Rid);
+                    if (match is null || !seen.Add(match)) continue;
 
-                    var newStatus = qi.State switch
+                    // Queue Completed means the download/postprocessor returned,
+                    // not that the target runtime was actually detected.
+                    var newStatus = DotnetCompletionService.ResolveQueueStatus(qi.State, request, match.InstalledVersion);
+                    if (request.Result is { } result && qi.State is (DownloadItemState.Completed
+                        or DownloadItemState.Failed or DownloadItemState.Cancelled))
                     {
-                        DownloadItemState.Queued or DownloadItemState.Resolving => DotnetInstallStatus.Downloading,
-                        DownloadItemState.Downloading => DotnetInstallStatus.Downloading,
-                        DownloadItemState.Processing => DotnetInstallStatus.Installing,
-                        DownloadItemState.Completed => DotnetInstallStatus.Installed,
-                        DownloadItemState.Failed => DotnetInstallStatus.Failed,
-                        DownloadItemState.Paused => DotnetInstallStatus.Downloading,
-                        DownloadItemState.Cancelled => DotnetInstallStatus.Failed,
-                        _ => DotnetInstallStatus.NotInstalled
-                    };
+                        match.InstalledVersion = result.InstalledVersion;
+                    }
 
                     if (match.Status != newStatus)
                     {
@@ -348,7 +350,7 @@ public sealed partial class DotnetCompletionPage : Page
         var items = DotnetCompletionService.Installables;
         var runtimeInstalled = items.Where(i => i.ComponentType != DotnetComponentType.Sdk && i.ComponentType != DotnetComponentType.DotnetFramework && i.Status == DotnetInstallStatus.Installed).Select(i => i.ChannelVersion).Distinct().Count();
         var sdkInstalled = items.Where(i => i.ComponentType == DotnetComponentType.Sdk && i.Status == DotnetInstallStatus.Installed).Select(i => i.ChannelVersion).Distinct().Count();
-        var missing = items.Where(i => i.Status == DotnetInstallStatus.NotInstalled).Select(i => i.ChannelVersion + (int)i.ComponentType).Distinct().Count();
+        var missing = items.Where(i => i.Status is DotnetInstallStatus.NotInstalled or DotnetInstallStatus.Failed or DotnetInstallStatus.Cancelled or DotnetInstallStatus.RestartRequired).Select(i => i.ChannelVersion + (int)i.ComponentType).Distinct().Count();
         _runtimeCountText.Text = runtimeInstalled.ToString();
         _sdkCountText.Text = sdkInstalled.ToString();
         _missingCountText.Text = missing.ToString();
@@ -377,7 +379,7 @@ public sealed partial class DotnetCompletionPage : Page
         }
 
         if (_filterType == "仅未安装")
-            items = items.Where(i => i.Status == DotnetInstallStatus.NotInstalled);
+            items = items.Where(i => i.Status is DotnetInstallStatus.NotInstalled or DotnetInstallStatus.Failed or DotnetInstallStatus.Cancelled or DotnetInstallStatus.RestartRequired);
 
         if (!string.IsNullOrWhiteSpace(_searchFilter))
         {
@@ -566,6 +568,8 @@ public sealed partial class DotnetCompletionPage : Page
         DotnetInstallStatus.Downloading => (item.DownloadProgress > 0 ? $"下载 {item.DownloadProgress:F0}%" : "队列中", ThemeColors.AccentBlue),
         DotnetInstallStatus.Installing => ("安装中", ThemeColors.AccentBlue),
         DotnetInstallStatus.Failed => ("失败", ThemeColors.AccentRed),
+        DotnetInstallStatus.Cancelled => ("已取消", ThemeColors.DimText),
+        DotnetInstallStatus.RestartRequired => ("需重启", ThemeColors.AccentOrange),
         _ => ("未知", ThemeColors.DimText)
     };
 
@@ -592,6 +596,9 @@ public sealed partial class DotnetCompletionPage : Page
                 }
             case DotnetInstallStatus.Installing:
                 return (new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { new ProgressRing { Width = 14, Height = 14, IsActive = true }, new TextBlock { Text = "安装中", FontSize = 12 } } }, false, 1);
+            case DotnetInstallStatus.RestartRequired:
+                return (new TextBlock { Text = "重启后检测", FontSize = 12 }, false, 0.6);
+            case DotnetInstallStatus.Cancelled:
             case DotnetInstallStatus.Failed:
                 return (new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { new FontIcon { Glyph = "\uE783", FontSize = 12 }, new TextBlock { Text = "重试", FontSize = 12 } } }, true, 1);
             default:
@@ -618,7 +625,7 @@ public sealed partial class DotnetCompletionPage : Page
     private void OnInstallClick(object sender, RoutedEventArgs e)
     {
         if (sender is not Button btn || btn.Tag is not DotnetInstallableItem item) return;
-        if (item.Status is not (DotnetInstallStatus.NotInstalled or DotnetInstallStatus.Failed)) return;
+        if (item.Status is not (DotnetInstallStatus.NotInstalled or DotnetInstallStatus.Failed or DotnetInstallStatus.Cancelled)) return;
         DotnetCompletionService.EnqueueDownloadAndInstall(item);
     }
 
@@ -628,7 +635,7 @@ public sealed partial class DotnetCompletionPage : Page
 
         var menu = new MenuFlyout();
 
-        if (item.Status is DotnetInstallStatus.NotInstalled or DotnetInstallStatus.Failed)
+        if (item.Status is DotnetInstallStatus.NotInstalled or DotnetInstallStatus.Failed or DotnetInstallStatus.Cancelled)
         {
             var downloadOnlyItem = new MenuFlyoutItem { Text = "仅下载（手动安装）", Icon = new FontIcon { Glyph = "\uE896" } };
             downloadOnlyItem.Click += (_, _) =>
