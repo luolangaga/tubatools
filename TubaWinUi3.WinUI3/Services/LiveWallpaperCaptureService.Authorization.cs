@@ -2,7 +2,7 @@ namespace TubaWinUi3.Services;
 
 internal sealed partial class LiveWallpaperCaptureService
 {
-    // The shipping app binds the existing AppSettings store. Test fixtures may
+    // The shipping app binds a dedicated authorization store without backup recovery. Test fixtures may
     // supply an isolated store instead; no static disk I/O or capture at startup.
     private static Func<string?> readAuthorization=()=>null;
     private static Action<string?> writeAuthorization=_=>{};
@@ -32,7 +32,7 @@ internal sealed partial class LiveWallpaperCaptureService
         // Only live-refraction brushes attach. Do not enumerate or hash a
         // wallpaper provider while there are no actual visible mode-5 clients.
         foreach(var c in clients.ToArray())
-            try{if(c.Region() is{} r&&r.Bounds.Valid&&LiveWallpaperSource.VisibleToOwnWindow(r))return true;}catch{}
+            try{if(c.Region() is{} r&&r.Bounds.Valid&&LiveWallpaperSource.VisibleForRememberedDiscovery(r))return true;}catch{}
         return false;
     }
     private void CancelRememberedRestore()

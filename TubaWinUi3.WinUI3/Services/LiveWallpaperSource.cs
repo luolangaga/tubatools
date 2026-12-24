@@ -125,6 +125,37 @@ internal sealed record LiveWallpaperSource(long Hwnd,int ProcessId,long StartTim
         // unrelated app, window, wallpaper sibling, or unverified icon surface.
         return VisibleOnVerifiedWallpaper(region,scene,source,icons);
     }
+    // Only provider metadata discovery is allowed here, NOT capture. The
+    // actual card/source eligibility still checks the complete authenticated
+    // scene, icons and every covering window. At startup a perfectly clear
+    // card may hit-test the underlying shell instead of its own HWND.
+    internal static bool VisibleForRememberedDiscovery(LiveWallpaperRegion region)
+    {
+        if(!VisibleWindowGeometry(region))return false;
+        if(VisibleToOwnWindow(region))return true;
+        nint root=Native.GetAncestor(region.Window,2);
+        if(root==0||!Native.IsWindowVisible(root)||Native.IsCloaked(root)||Native.Class(root) is not ("Progman" or "WorkerW"))return false;
+        Native.GetWindowThreadProcessId(root,out uint rootPid);
+        try{using var shell=Process.GetProcessById((int)rootPid);if(!shell.ProcessName.Equals("explorer",StringComparison.OrdinalIgnoreCase))return false;}
+        catch{return false;}
+        if(AboveRoot(new Scene(root,0,0)) is not{} blockers||blockers.Any(b=>b.Intersects(region.Bounds)))return false;
+        var bounds=region.Bounds;int inset=Math.Clamp((int)Math.Round(13*region.Scale),12,40);
+        if(bounds.Width<=inset*2||bounds.Height<=inset*2)return false;
+        foreach(int y in new[]{bounds.Top+inset,bounds.Top+bounds.Height/2,bounds.Bottom-inset})
+        foreach(int x in new[]{bounds.Left+inset,bounds.Left+bounds.Width/2,bounds.Right-inset})
+        {
+            nint hit=Native.WindowFromPoint(new(x,y));
+            if(hit==region.Window||Native.IsChild(region.Window,hit))continue;
+            if(hit==0||Native.GetAncestor(hit,2)!=root)return false;
+            Native.GetWindowThreadProcessId(hit,out uint pid);
+            if(pid==rootPid&&Native.Class(hit) is "Progman" or "WorkerW" or "SHELLDLL_DefView" or "SysListView32")continue;
+            // Never assume another application's window is our authorized
+            // provider. Discovery may examine only an actual known source class.
+            if(Read(hit)!=null)continue;
+            return false;
+        }
+        return true;
+    }
     internal static bool VisibleWindowGeometry(LiveWallpaperRegion region)
     {
         if(!Native.IsWindow(region.Window)||!Native.IsWindowVisible(region.Window)||Native.IsIconic(region.Window)||Native.IsCloaked(region.Window))return false;
