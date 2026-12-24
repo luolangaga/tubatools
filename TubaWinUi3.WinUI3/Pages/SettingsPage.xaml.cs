@@ -122,6 +122,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         ["DefaultPage"] = "GeneralExpander",
         ["FastMode"] = "GeneralExpander",
         ["RememberWindow"] = "GeneralExpander",
+        ["DesktopWidgetHotkey"] = "GeneralExpander",
         ["CloseToTray"] = "GeneralExpander",
         ["ShellTabsEnabled"] = "GeneralExpander",
         ["Update"] = "UpdatesSection",
@@ -157,6 +158,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         ["DefaultPage"] = "SettingsDefaultPageCard",
         ["FastMode"] = "SettingsFastModeCard",
         ["RememberWindow"] = "SettingsRememberWindowCard",
+        ["DesktopWidgetHotkey"] = "SettingsDesktopWidgetHotkeyCard",
         ["CloseToTray"] = "SettingsCloseToTrayCard",
         ["ShellTabsEnabled"] = "SettingsTabsCard",
         ["Update"] = "SettingsUpdateCard",
@@ -577,6 +579,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
     /// <summary>语言切换后刷新自绘文本（打了 Uid 的控件由 WinUI3Localizer 自动更新）。</summary>
     public void ApplyLocalization()
     {
+        RefreshDesktopWidgetHotkey();
         InitLanguageComboBox();
         InitDefaultPageComboBox();
         InitNavLayoutComboBox();

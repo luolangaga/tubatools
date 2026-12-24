@@ -188,6 +188,8 @@ public sealed partial class MainWindow : Window
         WindowSizeService.ApplySavedWindowSize(this);
 
         Closed += MainWindow_Closed;
+        DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,
+            () => DesktopWidgetHotkey.Attach(this));
         AppWindow.Changed += AppWindow_Changed;
         // 系统关闭入口（标题栏 ×、Alt+F4、系统菜单）走 AppWindow.Closing，可取消：
         // 「关闭时最小化到系统托盘」在这里把关闭改写成隐藏。Window.Closed 里的
@@ -614,6 +616,7 @@ public sealed partial class MainWindow : Window
             return;
         }
 
+        DesktopWidgetHotkey.Detach();
         ComputerPage.CloseWidgets();
         // Gracefully stop EnergyStar throttling so any throttled processes recover
         // their normal scheduling priority before the app exits. If the user has

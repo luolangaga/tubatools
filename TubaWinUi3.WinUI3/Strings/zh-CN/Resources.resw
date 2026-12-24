@@ -5791,4 +5791,18 @@ else then stroke=#888888 visible=true
   <data name="Dashboard_SnapEqualGap" xml:space="preserve"><value>等距</value></data>
   <data name="Dashboard_SnapSameSize" xml:space="preserve"><value>等尺寸</value></data>
   <data name="Dashboard_SnapGrid" xml:space="preserve"><value>网格</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Title" xml:space="preserve"><value>桌面卡片快捷键</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Title.Text" xml:space="preserve"><value>桌面卡片快捷键</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Desc" xml:space="preserve"><value>一键隐藏或恢复全部桌面卡片，即使主窗口未在前台。</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Desc.Text" xml:space="preserve"><value>一键隐藏或恢复全部桌面卡片，即使主窗口未在前台。</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Disabled" xml:space="preserve"><value>已关闭</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Unavailable" xml:space="preserve"><value>未启用</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Enable" xml:space="preserve"><value>启用全局快捷键</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Modifiers" xml:space="preserve"><value>修饰键</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Key" xml:space="preserve"><value>按键</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Conflict" xml:space="preserve"><value>此组合键已被其他程序占用，请选择其他组合。原快捷键不会被替换。</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Error" xml:space="preserve"><value>无法注册此快捷键，请选择其他组合或重试。</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Hint" xml:space="preserve"><value>快捷键适用于全部固定到桌面的卡片，不影响软件内卡片，也不会取消固定。</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Save" xml:space="preserve"><value>保存</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Cancel" xml:space="preserve"><value>取消</value></data>
 </root>

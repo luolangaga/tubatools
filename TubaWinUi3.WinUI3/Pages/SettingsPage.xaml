@@ -253,6 +253,22 @@
                                 <ToggleSwitch x:Name="RememberWindowToggle" VerticalAlignment="Center" Toggled="RememberWindowToggle_Toggled"/>
                             </toolkit:SettingsCard>
                         </Border>
+                        <Border x:Name="SettingsDesktopWidgetHotkeyCard" Style="{StaticResource SettingsRowSurface}">
+                            <toolkit:SettingsCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" MinHeight="76">
+                                <toolkit:SettingsCard.Header>
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Style="{StaticResource SettingsRowTitle}" Text="桌面卡片快捷键" l:Uids.Uid="Settings_DesktopWidgetHotkey_Title" TextWrapping="Wrap"/>
+                                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Text="一键隐藏或恢复全部桌面卡片，即使主窗口未在前台。" l:Uids.Uid="Settings_DesktopWidgetHotkey_Desc"/>
+                                    </StackPanel>
+                                </toolkit:SettingsCard.Header>
+                                <toolkit:SettingsCard.HeaderIcon>
+                                    <FontIcon FontSize="18" Glyph="&#xE765;"/>
+                                </toolkit:SettingsCard.HeaderIcon>
+                                <Button x:Name="DesktopWidgetHotkeyButton" Loaded="DesktopWidgetHotkeyButton_Loaded" Unloaded="DesktopWidgetHotkeyButton_Unloaded"
+                                        Click="DesktopWidgetHotkeyButton_Click" HorizontalAlignment="Right"
+                                        AutomationProperties.AutomationId="DesktopWidgetHotkeyEdit"/>
+                            </toolkit:SettingsCard>
+                        </Border>
                         <Border x:Name="SettingsCloseToTrayCard" Style="{StaticResource SettingsRowSurface}">
                             <toolkit:SettingsCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" MinHeight="76">
                                 <toolkit:SettingsCard.Header>

@@ -5775,4 +5775,18 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Dashboard_SnapEqualGap" xml:space="preserve"><value>Equal gaps</value></data>
   <data name="Dashboard_SnapSameSize" xml:space="preserve"><value>Same size</value></data>
   <data name="Dashboard_SnapGrid" xml:space="preserve"><value>Grid</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Title" xml:space="preserve"><value>Desktop widget shortcut</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Title.Text" xml:space="preserve"><value>Desktop widget shortcut</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Desc" xml:space="preserve"><value>Hide or show all desktop widgets with one shortcut, even when the main window is not active.</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Desc.Text" xml:space="preserve"><value>Hide or show all desktop widgets with one shortcut, even when the main window is not active.</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Unavailable" xml:space="preserve"><value>Not active</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Enable" xml:space="preserve"><value>Enable global shortcut</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Modifiers" xml:space="preserve"><value>Modifiers</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Key" xml:space="preserve"><value>Key</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Conflict" xml:space="preserve"><value>This shortcut is in use. Choose another combination. Your current shortcut will not be replaced.</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Error" xml:space="preserve"><value>Could not register the shortcut. Choose another combination or try again.</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Hint" xml:space="preserve"><value>The shortcut affects all pinned desktop widgets. It does not unpin them or change cards inside the app.</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Save" xml:space="preserve"><value>Save</value></data>
+  <data name="Settings_DesktopWidgetHotkey_Cancel" xml:space="preserve"><value>Cancel</value></data>
 </root>
