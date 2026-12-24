@@ -235,7 +235,18 @@ public sealed partial class ComputerPage
                 if (_suppressFolderClick == button) return;
                 try
                 {
-                    if (more) { Expand(id); return; }
+                    if (more)
+                    {
+                        // Leave the native Button's pointer capture/Click dispatch intact
+                        // before changing the parent visual tree, just like opening a fan.
+                        DispatcherQueue.TryEnqueue(() =>
+                        {
+                            if (!button.IsLoaded || _closing || (_fan != null && _fan.Selected != id)) return;
+                            try { ExpandFolderContents(id); }
+                            catch (Exception ex) { ShowStatus(Caption("OpenFailed"), ex.Message, InfoBarSeverity.Error); }
+                        });
+                        return;
+                    }
                     if (entry.Tool is { IsBuiltinLink: true, BuiltinToolId: { } builtin }) await LaunchAsync(builtin);
                     else if (entry.Tool != null) App.MainWindow?.LaunchCatalogTool(entry.Tool);
                     else if (entry.Key.StartsWith("b:")) await LaunchAsync(entry.Key[2..]);
@@ -243,6 +254,13 @@ public sealed partial class ComputerPage
                 }
                 catch (Exception ex) { ShowStatus(Caption("OpenFailed"), ex.Message, InfoBarSeverity.Error); }
             };
+            // The overflow button owns its click and tap (including a double tap).
+            // The card's background and stack page indicators keep their own gestures.
+            if (more)
+            {
+                button.Tapped += (_, e) => e.Handled = true;
+                button.DoubleTapped += (_, e) => e.Handled = true;
+            }
             if (Kind(id) == "Folder" && !more) BindFolderActions(id, button, entry);
             Grid.SetColumn(button, i % columns);
             Grid.SetRow(button, i / columns);

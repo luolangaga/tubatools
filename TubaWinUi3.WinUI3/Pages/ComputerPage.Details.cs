@@ -61,33 +61,41 @@ public sealed partial class ComputerPage
         });
     }
 
-    private void Expand(string id, Action? afterExpand = null)
+    private void Expand(string id, Action? afterExpand = null) =>
+        ExpandCore(id, afterExpand, preferFan: afterExpand == null);
+
+    // A folder overflow is an explicit request for this card’s contents, not
+    // for the surrounding composite. Keep it distinct from a tap on the face.
+    private void ExpandFolderContents(string id) => ExpandCore(id, null, preferFan: false);
+
+    private void ExpandCore(string id, Action? afterExpand, bool preferFan)
     {
         if (_insertPreview != null || _expanded != null || !_tiles.TryGetValue(id, out var card) || !IsLoaded) return;
         if(_fan!=null)
         {
             // A card's existing Customize/Edit action requests the large detail
             // rather than another fan. Complete the normal fan close first.
-            if(afterExpand==null||_tear!=null||_closingDetail)return;
+            if(preferFan||_tear!=null||_closingDetail)return;
             _preserveBackgroundForHandoff=TryCarryBackgroundTo(id,preferFan:false);
-            _afterDesktopClose=()=>Expand(id,afterExpand);
+            _afterDesktopClose=()=>ExpandCore(id,afterExpand,preferFan);
             CloseStack(true);return;
         }
         if (_pin != null)
         {
             if (_openDesktopWidget is { } previous && previous != this)
             {
-                if(previous._insertPreview!=null)return; // the moving card still owns capture                previous._preserveBackgroundForHandoff=TryCarryBackgroundTo(id,preferFan:afterExpand==null);
+                if(previous._insertPreview!=null)return; // the moving card still owns capture
+                previous._preserveBackgroundForHandoff=TryCarryBackgroundTo(id,preferFan);
                 previous._afterDesktopClose = () =>
                 {
-                    if (!_closing && _openDesktopWidget == null) Expand(id, afterExpand);
+                    if (!_closing && _openDesktopWidget == null) ExpandCore(id, afterExpand, preferFan);
                 };
                 previous.CloseDetail(true);
                 return;
             }
             _openDesktopWidget = this;
         }
-        if (afterExpand == null && StackFor(id) != null)
+        if (preferFan && StackFor(id) != null)
         {
             // Reparent the card only after the opening press/tap has finished routing.
             DispatcherQueue.TryEnqueue(() =>
