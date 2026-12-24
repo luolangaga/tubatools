@@ -1,0 +1,8 @@
+bin/
+obj/
+*.obj
+*.exe
+*.dll
+*.lib
+*.exp
+*.log

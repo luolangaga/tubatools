@@ -11,7 +11,8 @@ public class LiquidGlassMaterialTests
     [InlineData(2, false)]
     [InlineData(3, true)]
     [InlineData(4, true)]
-    [InlineData(5, false)]
+    [InlineData(5, true)]
+    [InlineData(6, false)]
     public void GlassIdentityIsAdditive(int mode, bool expected)
     {
         Assert.Equal(3, WidgetMaterial.ClearGlass);
