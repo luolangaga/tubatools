@@ -5659,6 +5659,8 @@ else then stroke=#888888 visible=true
 
   <data name="Dashboard_ImageError" xml:space="preserve"><value>无法打开背景图片</value></data>
   <data name="Dashboard_Watts" xml:space="preserve"><value>平均功率（W，填 0 自动采样）</value></data>
+  <data name="Dashboard_PickerAddDesktop" xml:space="preserve"><value>添加到桌面</value></data>
+  <data name="Dashboard_PickerAddBoard" xml:space="preserve"><value>添加到软件内</value></data>
   <data name="Dashboard_PickerAdd" xml:space="preserve"><value>添加</value></data>
   <data name="Dashboard_PickerPreview" xml:space="preserve"><value>实时预览</value></data>
   <data name="Dashboard_PickerSearch" xml:space="preserve"><value>搜索小组件</value></data>

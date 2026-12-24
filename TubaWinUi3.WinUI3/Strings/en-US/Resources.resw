@@ -5643,6 +5643,8 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
 
   <data name="Dashboard_ImageError" xml:space="preserve"><value>Cannot open background image</value></data>
   <data name="Dashboard_Watts" xml:space="preserve"><value>Average power (W, 0 for auto)</value></data>
+  <data name="Dashboard_PickerAddDesktop" xml:space="preserve"><value>Add to desktop</value></data>
+  <data name="Dashboard_PickerAddBoard" xml:space="preserve"><value>Add to dashboard</value></data>
   <data name="Dashboard_PickerAdd" xml:space="preserve"><value>Add</value></data>
   <data name="Dashboard_PickerPreview" xml:space="preserve"><value>Live preview</value></data>
   <data name="Dashboard_PickerSearch" xml:space="preserve"><value>Search widgets</value></data>

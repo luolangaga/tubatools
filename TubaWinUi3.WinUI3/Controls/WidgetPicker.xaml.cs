@@ -89,7 +89,7 @@ public sealed partial class WidgetPicker : UserControl
         bool any = matches.Count > 0;
         Empty.Visibility = any ? Visibility.Collapsed : Visibility.Visible;
         Preview.Visibility = any ? Visibility.Visible : Visibility.Collapsed;
-        _dialog.IsPrimaryButtonEnabled = any;
+        _dialog.IsPrimaryButtonEnabled = _dialog.IsSecondaryButtonEnabled = any;
         if (any) Choices.SelectedItem = previous != null && matches.Contains(previous) ? previous : matches[0];
         _filtering = false;
         SelectPreview();

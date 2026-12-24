@@ -22,6 +22,11 @@ internal static class ComputerLayout
             ? template with { Id = $"{template.Id}~{Guid.NewGuid():N}" }
             : template;
 
+    // A desktop-only add must never borrow the legacy id: a restored dashboard
+    // can still have that key even when its tile was not hydrated by this page.
+    internal static ComputerTile NewDesktopInstance(ComputerTile template) =>
+        template with { Id = $"{Kind(template.Id)}~{Guid.NewGuid():N}" };
+
     internal readonly record struct FolderLayout(int Columns, int Rows, int SlotWidth, int SlotHeight, int Capacity);
 
     internal static int FolderMoveIndex(FolderLayout layout, int count, bool full, double x, double y)

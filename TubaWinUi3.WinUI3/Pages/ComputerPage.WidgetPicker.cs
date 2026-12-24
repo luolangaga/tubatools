@@ -8,6 +8,7 @@ namespace TubaWinUi3.Pages;
 
 public sealed partial class ComputerPage
 {
+    private const int PickerCardUnit = 280;
     private readonly bool _pickerPreview;
     private CancellationTokenSource? _pickerLifetime;
     private CancellationToken PickerToken => _pickerLifetime?.Token ?? CancellationToken.None;
@@ -18,7 +19,7 @@ public sealed partial class ComputerPage
         if (!_pickerPreview || !IsLoaded || _positions.Count != 0) return;
         _pickerLifetime = new();
         int gap = ReadSpacing();
-        Width = tile.W * 280 - gap;
+        Width = tile.W * PickerCardUnit - gap;
         Height = tile.H * Row - gap;
         _positions = [tile with { X = 0, Y = 0 }];
         BuildBoard();
@@ -85,7 +86,12 @@ public sealed partial class ComputerPage
             var dialog = new FluentContentDialog
             {
                 XamlRoot = XamlRoot, RequestedTheme = ActualTheme, Title = Caption("AddWidget"),
-                PrimaryButtonText = Caption("PickerAdd"), CloseButtonText = Caption("Cancel")
+                PrimaryButtonText = Caption("PickerAddDesktop"),
+                SecondaryButtonText = Caption("PickerAddBoard"),
+                CloseButtonText = Caption("Cancel"),
+                DefaultButton = ContentDialogButton.Primary,
+                IsPrimaryButtonEnabled = false,
+                IsSecondaryButtonEnabled = false
             };
             var options = _available.Select(tile =>
             {
@@ -107,15 +113,42 @@ public sealed partial class ComputerPage
                 App.MainWindow?.NavigateToToolPage(typeof(PluginsPage), NuGetPluginSource.WidgetQuery);
             else if (picker.DevelopRequested)
                 App.MainWindow?.NavigateToToolPage(typeof(AiAssistantPage), "plugin");
-            else if (result == ContentDialogResult.Primary && picker.Selected is { } item && IsLoaded)
+            else if (IsLoaded && !_closing && !App.IsExiting && picker.Selected is { } item &&
+                     result is ContentDialogResult.Primary or ContentDialogResult.Secondary)
             {
-                var instance = ComputerLayout.NewInstance(item, _positions.Select(t => t.Id).Concat(PinnedIds));
-                _positions.Add(ComputerLayout.FirstFree(_positions, instance));
-                SaveBoard();
-                if (_tiles.TryGetValue(instance.Id,out var added)) SurfaceWhenReady(added);
-                DispatcherQueue.TryEnqueue(() => _tiles.GetValueOrDefault(instance.Id)?.StartBringIntoView());
+                // Restore saved IDs before allocating, even if native startup restoration is deferred.
+                RestoreWidgets(deferNativeRestore: true);
+                ApplyPickerSelection(result, item, _positions.Select(t => t.Id).Concat(PinnedIds),
+                    AddPickerCardToDesktop, AddPickerCardToBoard);
             }
         }
         catch (Exception ex) { ShowStatus(Caption("WidgetError"), ex.Message, InfoBarSeverity.Error); }
+    }
+
+    // Commit to exactly one host, or do nothing on dismissal. The preview is already disposed.
+    internal static void ApplyPickerSelection(ContentDialogResult result, ComputerTile? item,
+        IEnumerable<string> occupiedIds, Action<ComputerTile> addDesktop, Action<ComputerTile> addBoard)
+    {
+        if (item == null) return;
+        if (result == ContentDialogResult.Primary)
+            addDesktop(ComputerLayout.NewDesktopInstance(item));
+        else if (result == ContentDialogResult.Secondary)
+            addBoard(ComputerLayout.NewInstance(item, occupiedIds));
+    }
+
+    private void AddPickerCardToDesktop(ComputerTile instance)
+    {
+        // Pin directly without inserting a dashboard tile or loading a dashboard view.
+        double scale = ReadCardScale();
+        var gap = ReadSpacing();
+        PinDesktop(null, instance.Id, (instance.W * PickerCardUnit - gap) * scale, (instance.H * Row - gap) * scale);
+    }
+
+    private void AddPickerCardToBoard(ComputerTile instance)
+    {
+        _positions.Add(ComputerLayout.FirstFree(_positions, instance));
+        SaveBoard();
+        if (_tiles.TryGetValue(instance.Id, out var added)) SurfaceWhenReady(added);
+        DispatcherQueue.TryEnqueue(() => _tiles.GetValueOrDefault(instance.Id)?.StartBringIntoView());
     }
 }
