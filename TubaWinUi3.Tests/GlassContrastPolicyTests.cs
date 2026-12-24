@@ -32,8 +32,41 @@ public sealed class GlassContrastPolicyTests
         Assert.Equal(false,policy.Observe(.18).WhiteText);
         Assert.True(policy.Observe(.03).Confirm);
         Assert.Equal(true,policy.Observe(.04).WhiteText);
-        Assert.Null(policy.Observe(null).WhiteText);
+        Assert.True(policy.Observe(null).WhiteText);
         Assert.Equal(120000,GlassContrastPolicy.StationaryMs);
+    }
+
+    [Fact]
+    public void FailedObservationAndReattachmentKeepLatestValidColor()
+    {
+        var state=new GlassContrastMemory();
+        var compact=new GlassContrastPolicy(state);
+        Assert.Null(compact.Observe(null).WhiteText);
+        Assert.True(compact.Observe(.01).WhiteText);
+        Assert.True(compact.Observe(.95).Confirm);
+        Assert.True(compact.Observe(double.NaN).WhiteText);
+        Assert.True(compact.Observe(.95).Confirm);
+        compact.CancelConfirmation(); // pause, hide, drag
+        var detail=new GlassContrastPolicy(state);
+        Assert.True(detail.Observe(null).WhiteText);
+        Assert.True(detail.Observe(.95).Confirm);
+        Assert.False(detail.Observe(.95).WhiteText);
+        Assert.False(compact.Observe(null).WhiteText);
+        Assert.Null(new GlassContrastPolicy().Observe(null).WhiteText);
+        state.Reset(); // explicit material/identity/accessibility change
+        Assert.Null(compact.Observe(null).WhiteText);
+        Assert.True(detail.Observe(.02).WhiteText);
+    }
+    [Fact]
+    public void InvalidResultCancelsPendingReversalWithoutDiscardingColor()
+    {
+        var policy=new GlassContrastPolicy();
+        Assert.False(policy.Observe(.91).WhiteText);
+        Assert.True(policy.Observe(.01).Confirm);
+        Assert.False(policy.Observe(null).WhiteText);
+        Assert.True(policy.Observe(.01).Confirm);
+        Assert.False(policy.WhiteText);
+        Assert.True(policy.Observe(.01).WhiteText);
     }
 
     [Fact]

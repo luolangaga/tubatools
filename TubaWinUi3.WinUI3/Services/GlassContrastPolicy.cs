@@ -1,5 +1,14 @@
 namespace TubaWinUi3.Services;
 
+/// <summary>Latest successful theme, retained independently of any view or sampling subscription.</summary>
+internal sealed class GlassContrastMemory
+{
+    internal bool? WhiteText { get; private set; }
+    internal int Revision { get; private set; }
+    internal void Remember(bool white) { if(WhiteText!=white){WhiteText=white;Revision++;} }
+    internal void Reset() { WhiteText=null; Revision++; }
+}
+
 /// <summary>Color-only policy. No capture, I/O, dispatcher or UI dependencies.</summary>
 internal sealed class GlassContrastPolicy
 {
@@ -42,31 +51,37 @@ internal sealed class GlassContrastPolicy
     internal static bool LocalWhite(double luminance,bool? current)=>
         current switch {true=>luminance<ToBlack,false=>luminance<=ToWhite,_=>luminance<Crossover};
 
-    internal bool? WhiteText { get; private set; }
+    internal GlassContrastMemory Memory { get; }
+    internal GlassContrastPolicy(GlassContrastMemory? memory=null)
+    { Memory=memory??new(); }
+    internal bool? WhiteText=>Memory.WhiteText;
     private bool? pending;
+    private int pendingRevision;
     internal readonly record struct Decision(bool? WhiteText,bool Confirm);
 
     internal Decision Observe(double? luminance)
     {
+        if(pendingRevision!=Memory.Revision)CancelConfirmation();
         if(luminance is not {} l || !double.IsFinite(l))
         {
-            Reset();return new(null,false);
+            // A failed, occluded or unmapped observation is not a theme choice.
+            CancelConfirmation();return new(WhiteText,false);
         }
         if(WhiteText is not {} white)
         {
-            WhiteText=l<Crossover;pending=null;return new(WhiteText,false);
+            Memory.Remember(l<Crossover);pending=null;return new(WhiteText,false);
         }
         bool opposite=white?l>=ToBlack:l<=ToWhite;
         if(!opposite){pending=null;return new(WhiteText,false);}
         if(pending==!white)
         {
-            WhiteText=!white;pending=null;return new(WhiteText,false);
+            Memory.Remember(!white);pending=null;return new(WhiteText,false);
         }
-        pending=!white;
+        pending=!white;pendingRevision=Memory.Revision;
         // Only one finite confirm on a credible reversal; not a fast polling mode.
         return new(WhiteText,true);
     }
-    internal void Reset(){WhiteText=null;pending=null;}
+    internal void CancelConfirmation(){pending=null;pendingRevision=Memory.Revision;}
 
     internal static double? Median(Span<double> observations)
     {
