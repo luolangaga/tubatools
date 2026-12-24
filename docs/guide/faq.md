@@ -5,6 +5,9 @@
 **Q：为什么一打开就弹 UAC？**
 烤机、FPS 覆盖层、垃圾清理、时间同步这些功能要读传感器或写系统设置，必须提权。非打包版启动时会统一请求管理员权限；微软商店版按包身份运行，不强制提权。
 
+**Q：图吧工具箱 CE 拖进 PowerToys FancyZones 时不贴合区域，怎么办？**
+非商店版默认以管理员权限运行。微软说明，普通权限运行的 PowerToys 无法可靠地调整管理员程序窗口。如果图吧工具箱 CE 已提升权限，请先确认 FancyZones 已启用，再通过 PowerToys 自己的管理员模式运行入口（需要用户自行确认 UAC）让两者权限一致；无需关闭 UAC 或修改图吧工具箱的权限策略。详见[微软 FancyZones 指南](https://learn.microsoft.com/windows/powertoys/fancyzones#snap-apps-with-elevated-permission)和[PowerToys 管理员模式说明](https://learn.microsoft.com/windows/powertoys/administrator)。图吧工具箱主窗口的有效区域还需至少容纳 **800×600 物理像素**（不是 DIP；注意高 DPI 与区域间距），较小的区域会被系统最小尺寸限制撑大。FancyZones 将普通窗口调整为区域大小，与 Windows 系统最大化状态是不同操作。若权限和区域大小均满足仍无法吸附，请反馈 PowerToys 版本、两者的运行权限、屏幕 DPI、目标区域大小，以及是否按当前 FancyZones 设置启用了拖动吸附；不必提供个人布局文件。
+
 **Q：里面收录的工具是官方的吗？**
 89 款第三方工具版权归各自作者所有，随包分发仅供学习交流，请支持正版；内置的 47 款是本项目原生实现，源码就在这个仓库里。
 

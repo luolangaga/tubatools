@@ -5,6 +5,9 @@
 **Q: Why does it trigger UAC on launch?**
 Burn-in tests, the FPS overlay, junk cleaning and time sync all need to read sensors or write system settings, so they require elevation. The unpackaged build requests administrator rights once at startup; the Microsoft Store build runs under package identity and does not force elevation.
 
+**Q: Tuba Toolbox CE does not fit when dragged into a PowerToys FancyZones zone. What should I check?**
+The unpackaged build normally runs with administrator rights. Microsoft documents that PowerToys running without elevation cannot reliably manage elevated application windows. If Tuba Toolbox CE is elevated, first confirm FancyZones is enabled, then use PowerToys' own run-as-administrator entry point (confirm the UAC prompt yourself) so both applications have matching privileges; do not disable UAC or change the toolbox's privilege policy. See Microsoft's [FancyZones guide](https://learn.microsoft.com/windows/powertoys/fancyzones#snap-apps-with-elevated-permission) and [administrator-mode guidance](https://learn.microsoft.com/windows/powertoys/administrator). The main window also requires at least **800×600 physical pixels** (not DIP; account for high DPI and zone margins), so smaller zones are constrained by the system minimum size. Fitting a window to a FancyZones region is distinct from the Windows maximized state. If snapping still fails when privileges and zone dimensions match, report the PowerToys version, both applications' elevation state, display DPI, target zone dimensions, and whether the configured drag-snap gesture is active; private layout files are not needed.
+
 **Q: Are the bundled third-party tools official?**
 The 89 third-party tools are copyrighted by their respective authors and are bundled for learning and evaluation only — please support the originals. The 47 built-in tools are native to this project, and their source code is right here in this repository.
 
