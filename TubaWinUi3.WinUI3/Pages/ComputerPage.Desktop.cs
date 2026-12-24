@@ -218,6 +218,7 @@ public sealed partial class ComputerPage
     private static readonly Queue<string> _pendingPinRoots=[];
     private static readonly HashSet<string> _scheduledPins=[];
     private static readonly HashSet<string> _scheduledRefresh=[];
+    private static readonly Dictionary<string, RectInt32> _pendingSplitFlights = [];
     internal static void RestorePendingWidgets(string? eagerId=null)
     {
         if(!_restored || _closing || App.IsExiting || (_startupRestoreDeferred && eagerId == null))return;
@@ -227,7 +228,7 @@ public sealed partial class ComputerPage
             // Never synchronously start the other pending desktop HWNDs here.
             if(PinnedIds.Contains(eagerId) && IsDesktopRoot(eagerId) && !WindowsById.ContainsKey(eagerId))
             {
-                try{Pin(eagerId);}
+                try{Pin(eagerId, flightFrom: TakeSplitFlight(eagerId));}
                 catch(Exception ex){LogService.Warn(LogService.App,$"[Desktop.Restore] {ex.Message}");ScheduleRecovery();}
             }
             return;
@@ -242,7 +243,29 @@ public sealed partial class ComputerPage
         foreach(var id in PinnedIds)
             if(IsDesktopRoot(id) && !WindowsById.ContainsKey(id) && available.Contains(Kind(id)) && _scheduledPins.Add(id))
                 _pendingPinRoots.Enqueue(id);
-        if(_scheduledRefresh.Count==0 && _pendingPinRoots.Count==0)return;
+        StartPendingPins();
+    }
+
+    // A dissolve commits membership once, then mounts only the missing former
+    // members. Keep each original flight origin until its own dispatcher turn.
+    // Never sweep or rebuild the rest of the desktop on this menu action.
+    private static void QueueSplitPins(IEnumerable<string> members, RectInt32 origin)
+    {
+        foreach (var id in members)
+        {
+            if (!PinnedIds.Contains(id) || !IsDesktopRoot(id) || WindowsById.ContainsKey(id)) continue;
+            _pendingSplitFlights[id] = origin;
+            if (_scheduledPins.Add(id)) _pendingPinRoots.Enqueue(id);
+        }
+        StartPendingPins();
+    }
+
+    private static RectInt32? TakeSplitFlight(string id) =>
+        _pendingSplitFlights.Remove(id, out var origin) ? origin : null;
+
+    private static void StartPendingPins()
+    {
+        if(_closing || App.IsExiting || (_scheduledRefresh.Count==0 && _pendingPinRoots.Count==0))return;
         if(_pendingPinTimer==null)
         {
             _pendingPinTimer=new(){Interval=TimeSpan.FromMilliseconds(32)};
@@ -282,10 +305,11 @@ public sealed partial class ComputerPage
             _pendingPinTimer?.Stop();return;
         }
         _scheduledPins.Remove(id);
+        var flightFrom = TakeSplitFlight(id);
         if(!PinnedIds.Contains(id) || !IsDesktopRoot(id) || WindowsById.ContainsKey(id))return;
         if(!AvailablePinKinds().Contains(Kind(id)))return;
         using var pinTrace = StartupTiming.Measure("desktop pending pin");
-        try{Pin(id);}
+        try{Pin(id, flightFrom: flightFrom);}
         catch(Exception ex)
         {
             LogService.Warn(LogService.App,$"[Desktop.Restore] {ex.GetType().Name}: {ex.Message}");
@@ -296,7 +320,7 @@ public sealed partial class ComputerPage
 
     private static void StopPendingPins()
     {
-        _pendingPinTimer?.Stop();_scheduledPins.Clear();_scheduledRefresh.Clear();_pendingPinRoots.Clear();
+        _pendingPinTimer?.Stop();_scheduledPins.Clear();_scheduledRefresh.Clear();_pendingPinRoots.Clear();_pendingSplitFlights.Clear();
     }
 
     private static void SavePins() => AppSettings.Set("Computer.Pins", JsonSerializer.Serialize(PinnedIds.ToArray()));
@@ -309,8 +333,7 @@ public sealed partial class ComputerPage
         catch (Exception ex) { LogService.Warn(LogService.App, $"[桌面小组件] 恢复异常 {ex.Message}"); }
     }
 
-    private static bool RestoreMissingWidgets() => RestoreMissingWidgets(null, null);
-    private static bool RestoreMissingWidgets(string[]? dissolving, RectInt32? origin)
+    private static bool RestoreMissingWidgets()
     {
         if (_closing || App.IsExiting || PinnedIds.Count == 0) return true;
         var desktop = DesktopWidgetHost.FindDesktop();
@@ -320,6 +343,9 @@ public sealed partial class ComputerPage
         {
             if (_closing || App.IsExiting) return true;
             if (!PinnedIds.Contains(id) || !IsDesktopRoot(id)) continue;
+            // A shell recovery overlapping a dissolve must not steal its queued
+            // members and recreate the very synchronous multi-window stall.
+            if (_pendingSplitFlights.ContainsKey(id)) continue;
             if (WindowsById.TryGetValue(id, out var old))
             {
                 try
@@ -334,7 +360,7 @@ public sealed partial class ComputerPage
                 if (!ComputerLayout.Available().Any(c => c.Id == Kind(id)) &&
                     !Services.Plugins.PluginManager.AvailableWidgets.Any(w => w.Id == Kind(id)) &&
                     !BuiltinToolRegistry.Tools.OfType<Services.Plugins.PluginXamlTool>().Any(p => p.Definition.ShowOnDashboard && p.Id == Kind(id))) continue;
-                Pin(id, flightFrom: dissolving?.Contains(id) == true ? origin : null);
+                Pin(id);
             }
             catch (Exception ex)
             {

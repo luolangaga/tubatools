@@ -104,8 +104,12 @@ public sealed partial class ComputerPage
         var split = new MenuFlyoutItem { Text = Caption("StackSplit"), Icon = new FontIcon { Glyph = "\uE8A9" } };
         split.Click += (_, _) => AfterWidgetMenu(menu, () =>
         {
+            if (!IsLoaded || _closing || App.IsExiting) return;
+            // Collapse before removing the stack record/frame. An in-flight fan
+            // or cancelled tear still owns the live tile visuals until it settles.
+            if (_fan != null) CloseStack(false);
             var current = StackFor(group.Root);
-            if (!IsLoaded || _closing || current == null || !_stackFrames.ContainsKey(current.Root)) return;
+            if (current == null || !_stackFrames.ContainsKey(current.Root)) return;
             var shell = LayoutTile(current.Root);
             var startX = Canvas.GetLeft(shell);
             var startY = Canvas.GetTop(shell);
@@ -154,7 +158,7 @@ public sealed partial class ComputerPage
                         }
                     }
                 }
-                if (!RestoreMissingWidgets(current.Members, origin)) ScheduleRecovery();
+                QueueSplitPins(current.Members, origin);
             }
         });
         menu.Items.Add(split);
