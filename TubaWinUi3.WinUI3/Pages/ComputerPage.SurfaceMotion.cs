@@ -30,7 +30,7 @@ public sealed partial class ComputerPage
 
     // Animate the composition surface, never native opacity, HWND size or layout.
     // A generation guard prevents an interrupted exit from closing a repinned HWND.
-    private void SurfaceMotion(FrameworkElement view, bool entering, Action? finished = null)
+    private void SurfaceMotion(FrameworkElement view, bool entering, Action? finished = null, bool desktopVisibility = false)
     {
         (float Alpha,Vector3 Scale)? interrupted=null;
         if (_surfaceFx.Remove(view,out var previous))
@@ -87,7 +87,7 @@ public sealed partial class ComputerPage
         timeout.Tick+=(_,_)=>Stop(true);
         try
         {
-            v.CenterPoint=new((float)view.ActualWidth/2,(float)view.ActualHeight/2,0);
+            v.CenterPoint=new((float)view.ActualWidth/2,(float)view.ActualHeight*(desktopVisibility?.70f:.5f),0);
             var batch=c.CreateScopedBatch(CompositionBatchTypes.Animation);
             batch.Completed+=(_,_)=>Stop(true);
             v.StartAnimation("Opacity",alpha); v.StartAnimation("Scale",size);
@@ -99,6 +99,7 @@ public sealed partial class ComputerPage
     private void LeaveDesktop(string root)
     {
         if (_retiring) return;
+        if (DesktopWidgetsHidden) { CloseWidget(root); return; }
         _retiring=true;
         Scroller.IsHitTestVisible=false;
         SurfaceMotion(Scroller,false,()=>
@@ -111,6 +112,7 @@ public sealed partial class ComputerPage
     private void ReenterDesktop()
     {
         _retiring=false;
+        if (DesktopWidgetsHidden) return;
         Scroller.IsHitTestVisible=true;
         RefreshTearHost();
         SurfaceMotion(Scroller,true);

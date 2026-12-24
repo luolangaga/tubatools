@@ -88,7 +88,7 @@ public sealed partial class ComputerPage
             Board.Children.Add(frame.Frame);
             ResetRotation(stack);
         }
-        if(_stackFrames.Count!=0 && IsLoaded && Motion)ScheduleStackWarmup();
+        if(_stackFrames.Count!=0 && IsLoaded && !_boardHidden && Motion)ScheduleStackWarmup();
     }
 
     private void SizeMembers(string root, Border view)
@@ -377,7 +377,7 @@ public sealed partial class ComputerPage
 
     private void StepStack(string root, int step, bool automatic = false)
     {
-        if (!_stackFrames.TryGetValue(root, out var frame) || _insertPreview != null || _tear != null ||
+        if (_pin != null && DesktopWidgetsHidden || !_stackFrames.TryGetValue(root, out var frame) || _insertPreview != null || _tear != null ||
             _gesture != null || _desktopDragging || _expanded != null || _closingDetail ||
             StackFor(root) is not { } current) return;
         var next = current.Step(step);

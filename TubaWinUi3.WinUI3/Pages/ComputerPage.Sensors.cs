@@ -137,7 +137,7 @@ public sealed partial class ComputerPage
 
     private void StartBoard()
     {
-        if (!IsLoaded) return;
+        if (!IsLoaded || _boardHidden) return;
         WatchCoverage();
         ApplyCoverage(_cover);
         if (PauseSampling()) return;
@@ -214,7 +214,7 @@ public sealed partial class ComputerPage
         }
     }
 
-    private bool PauseSampling() => _boardHidden || _covered || _splitPreparing;
+    private bool PauseSampling() => _boardHidden || (_pin != null && DesktopWidgetsHidden) || _covered || _splitPreparing;
 
     private void ApplyCoverage(GameMonitor.WidgetCover cover)
     {

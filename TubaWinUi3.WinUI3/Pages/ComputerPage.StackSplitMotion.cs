@@ -151,7 +151,7 @@ public sealed partial class ComputerPage
                     AppSettings.Set("Computer.Pin."+item.Id+".Y",current.Y);
                     continue;
                 }
-                if(animate && Motion && (current.X!=item.To.X || current.Y!=item.To.Y))
+                if(animate && !DesktopWidgetsHidden && Motion && (current.X!=item.To.X || current.Y!=item.To.Y))
                     flights.Add(item with {From=current});
                 else
                 {
@@ -218,8 +218,8 @@ public sealed partial class ComputerPage
             if(!OwnsSplitPage(item))continue;
             try
             {
-                item.Page.IsHitTestVisible=true;
-                SetSplitInput(item.Page.WidgetHandle,true);
+                item.Page.IsHitTestVisible=!DesktopWidgetsHidden;
+                SetSplitInput(item.Page.WidgetHandle,!DesktopWidgetsHidden);
             }
             catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);}
         }
@@ -235,8 +235,8 @@ public sealed partial class ComputerPage
         {
             var page=item.Page;
             page._splitPreparing=false;
-            page.IsHitTestVisible=true;
-            SetSplitInput(page.WidgetHandle,true);
+            page.IsHitTestVisible=!DesktopWidgetsHidden;
+            SetSplitInput(page.WidgetHandle,!DesktopWidgetsHidden);
             page.StartBoard();
             page.UpdateWidgetActivity();
             page.RefreshLiquidText();

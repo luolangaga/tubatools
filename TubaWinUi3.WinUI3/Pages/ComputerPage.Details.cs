@@ -70,7 +70,7 @@ public sealed partial class ComputerPage
 
     private void ExpandCore(string id, Action? afterExpand, bool preferFan)
     {
-        if (_insertPreview != null || _expanded != null || !_tiles.TryGetValue(id, out var card) || !IsLoaded) return;
+        if (_pin != null && DesktopWidgetsHidden || _insertPreview != null || _expanded != null || !_tiles.TryGetValue(id, out var card) || !IsLoaded) return;
         if(_fan!=null)
         {
             // A card's existing Customize/Edit action requests the large detail
@@ -100,7 +100,7 @@ public sealed partial class ComputerPage
             // Reparent the card only after the opening press/tap has finished routing.
             DispatcherQueue.TryEnqueue(() =>
             {
-                if (IsLoaded && !_closing && _insertPreview == null && _fan == null && _expanded == null &&
+                if (IsLoaded && !_closing && (_pin == null || !DesktopWidgetsHidden) && _insertPreview == null && _fan == null && _expanded == null &&
                     (_pin == null || _openDesktopWidget == this) && StackFor(id) is { } current)
                     OpenStack(current);
                 else if (_openDesktopWidget == this && _fan == null && _expanded == null)

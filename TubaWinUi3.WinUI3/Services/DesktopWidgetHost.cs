@@ -52,7 +52,7 @@ internal static class DesktopWidgetHost
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint hwnd, out uint process);
     [DllImport("user32.dll")] private static extern bool ShowWindow(nint hwnd, int command);
 
-    internal static void Attach(nint hwnd, RectInt32 bounds)
+    internal static void Attach(nint hwnd, RectInt32 bounds, bool visible = true)
     {
         var desktop = Desktop();
         var style = GetWindowLongW(hwnd, Style);
@@ -66,9 +66,9 @@ internal static class DesktopWidgetHost
             SetWindowLongW(hwnd, Style, style);
             throw new Win32Exception(error);
         }
-        Move(hwnd, bounds);
+        Move(hwnd, bounds, visible:visible);
         var actual = Bounds(hwnd);
-        if (actual.Width != bounds.Width || actual.Height != bounds.Height) Move(hwnd, bounds);
+        if (actual.Width != bounds.Width || actual.Height != bounds.Height) Move(hwnd, bounds, visible:visible);
     }
 
     internal static RectInt32 WorkArea(RectInt32 bounds)
@@ -289,13 +289,21 @@ internal static class DesktopWidgetHost
             throw new Win32Exception(Marshal.GetLastWin32Error());
     }
 
-    internal static void Move(nint hwnd, RectInt32 bounds, bool resizing = true, bool preserveOrder = false)
+    internal static bool IsDesktopVisible(nint hwnd) => IsWindowVisible(hwnd);
+    internal static void SetDesktopInput(nint hwnd, bool enabled) => EnableWindow(hwnd,enabled);
+    internal static void SetDesktopVisible(nint hwnd, bool visible)
+    {
+        // Keep window ownership, rounded region, size, position and stacking order.
+        SetWindowPos(hwnd,0,0,0,0,0,0x1 | 0x2 | 0x4 | 0x10 | (visible?0x40u:0x80u));
+    }
+
+    internal static void Move(nint hwnd, RectInt32 bounds, bool resizing = true, bool preserveOrder = false, bool? visible = null)
     {
         bounds = Fit(bounds);
         var frame = Frame(hwnd);
         var point = new PointInt32(bounds.X - frame.X, bounds.Y - frame.Y);
         if (!ScreenToClient(GetParent(hwnd), ref point) ||
-            !SetWindowPos(hwnd, 0, point.X, point.Y, bounds.Width + frame.Width, bounds.Height + frame.Height, 0x10 | 0x40 | (preserveOrder ? 0x4u : 0) | (resizing ? 0x20u : 0x1u)))
+            !SetWindowPos(hwnd, 0, point.X, point.Y, bounds.Width + frame.Width, bounds.Height + frame.Height, 0x10 | (visible==true?0x40u:visible==false?0x80u:0u) | (preserveOrder ? 0x4u : 0) | (resizing ? 0x20u : 0x1u)))
             throw new Win32Exception(Marshal.GetLastWin32Error());
         if (resizing) Round(hwnd, 0, 0, bounds.Width, bounds.Height);
     }

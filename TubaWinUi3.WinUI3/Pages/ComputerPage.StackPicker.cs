@@ -19,6 +19,7 @@ public sealed partial class ComputerPage
     // presentation changes; no expanded widget instance or extra sampler is created.
     private void OpenStack(WidgetStack group)
     {
+        if (_pin != null && DesktopWidgetsHidden) return;
         if (_widgetPlaceholders.Count != 0 && RefreshStackWidgets()) BuildBoard(update: true);
         if (!_stackFrames.TryGetValue(group.Root, out var frame))
         {

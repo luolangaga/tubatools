@@ -278,7 +278,7 @@ public sealed partial class ComputerPage
 
     private static void StartPendingPins()
     {
-        if(_closing || App.IsExiting || _splitBatchRunning ||
+        if(DesktopWidgetsHidden || _closing || App.IsExiting || _splitBatchRunning ||
             (_scheduledRefresh.Count==0 && _pendingPinRoots.Count==0 && _splitActivations.Count==0))return;
         if(_pendingPinTimer==null)
         {
@@ -303,6 +303,7 @@ public sealed partial class ComputerPage
         {
             StopPendingPins();return;
         }
+        if(DesktopWidgetsHidden) { _pendingPinTimer?.Stop(); return; }
         // Never close another card's live interaction just to populate the rest
         // of the desktop. Start at most ONE XamlRoot per dispatcher turn.
         if(_splitBatchRunning)
@@ -375,7 +376,7 @@ public sealed partial class ComputerPage
 
     private static bool RestoreMissingWidgets()
     {
-        if (_closing || App.IsExiting || PinnedIds.Count == 0) return true;
+        if (DesktopWidgetsHidden || _closing || App.IsExiting || PinnedIds.Count == 0) return true;
         // Shell recovery cannot create windows in the middle of the split's visible animation.
         if (_splitBatchRunning || _splitPrepared.Count != 0 || _pendingSplitFlights.Count != 0) return false;
         var desktop = DesktopWidgetHost.FindDesktop();
@@ -387,7 +388,7 @@ public sealed partial class ComputerPage
             if (!PinnedIds.Contains(id) || !IsDesktopRoot(id)) continue;
             // A shell recovery overlapping a dissolve must not steal its queued
             // members and recreate the very synchronous multi-window stall.
-            if (_pendingSplitFlights.ContainsKey(id)) continue;
+            if (_pendingSplitFlights.ContainsKey(id) || _scheduledPins.Contains(id)) continue;
             if (WindowsById.TryGetValue(id, out var old))
             {
                 try
@@ -593,6 +594,7 @@ public sealed partial class ComputerPage
 
     private static void Pin(string id, double? requestedWidth = null, double? requestedHeight = null, RectInt32? flightFrom = null, bool appear = false, bool prepareSplit = false)
     {
+        if (DesktopWidgetsHidden) { flightFrom=null; appear=false; prepareSplit=false; }
         TrayIconService.EnsureWindow();
         _openDesktopWidget?.CloseDetail(false);
         Window window;
@@ -666,7 +668,8 @@ public sealed partial class ComputerPage
             };
             app.Changed+=visibilityChanged;
             window.Closed+=(_,_)=>app.Changed-=visibilityChanged;
-            using (StartupTiming.Measure("desktop pin attach native window")) DesktopWidgetHost.Attach(hwnd, launch);
+            if (DesktopWidgetsHidden) { page.IsHitTestVisible=false; page.Scroller.IsHitTestVisible=false; DesktopWidgetHost.SetDesktopInput(hwnd,false); }
+            using (StartupTiming.Measure("desktop pin attach native window")) DesktopWidgetHost.Attach(hwnd, launch, visible:!DesktopWidgetsHidden);
             page.PositionDesktopBackdrop(launch);
             if (prepareSplit)
                 _splitPrepared.Add(new(id,page,DesktopWidgetHost.Bounds(hwnd),bounds,true));
@@ -901,6 +904,7 @@ public sealed partial class ComputerPage
             // Capture is owned by WinUI. Never hold a Pointer object past its routed
             // event or call ReleasePointerCapture from Rendering/CaptureLost/Unloaded.
             // Revoke the gesture now; return the native window to its home on dispatch.
+            if (_cancelDesktopVisibilityDrag == CancelDesktop) _cancelDesktopVisibilityDrag = null;
             cancelling=true; pointer=null; moved=false; moveDirty=false;
             if(trackingMove) CompositionTarget.Rendering-=MoveToCursor;
             trackingMove=false;
@@ -946,7 +950,7 @@ public sealed partial class ComputerPage
         };
         header.PointerPressed += (_, e) =>
         {
-            if (cancelling || _desktopDragging || pointer != null || !e.GetCurrentPoint(header).Properties.IsLeftButtonPressed || !GetCursorPos(out start)) return;
+            if (DesktopWidgetsHidden || cancelling || _desktopDragging || pointer != null || !e.GetCurrentPoint(header).Properties.IsLeftButtonPressed || !GetCursorPos(out start)) return;
             if (_expanded != null || _fan != null || _insertPreview != null) return;
             EndDesktopFlight();
             _openDesktopWidget?.CloseDetail(true);
@@ -962,6 +966,7 @@ public sealed partial class ComputerPage
             {
                 pointer = e.Pointer.PointerId;
                 _desktopDragging = true;
+                _cancelDesktopVisibilityDrag = CancelDesktop;
                 RefreshAllDesktopLiquidText();
             }
         };
@@ -1005,6 +1010,7 @@ public sealed partial class ComputerPage
             if (trackingMove) { moveDirty = true; MoveToCursor(null, EventArgs.Empty); StopMove(); }
             if (pointer==null) { e.Handled=true; return; }
             _dragSnapshot = null;
+            if (_cancelDesktopVisibilityDrag == CancelDesktop) _cancelDesktopVisibilityDrag = null;
             _desktopDragging = false;
             RefreshAllDesktopLiquidText();
             pointer = null; // framework releases capture at the end of this input event

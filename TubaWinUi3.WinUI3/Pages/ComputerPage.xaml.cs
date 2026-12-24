@@ -25,6 +25,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
     private ComputerPage(string? pin, bool pickerPreview)
     {
         _pin = pin;
+        _boardHidden = pin != null && DesktopWidgetsHidden;
         InitializeComponent();
         _pickerPreview = pickerPreview;
         if(pin==null&&!pickerPreview)Scroller.ViewChanged+=LiquidViewChanged;
@@ -83,7 +84,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
             }
             Win32DropHelper.WindowFilesDropped += OnWidgetDrop;
         }
-        if ((_pin == null || DesktopMembers(_pin).Any(id => Kind(id) == "Folder")) && App.IsRunningAsAdmin())
+        if (!_boardHidden && (_pin == null || DesktopMembers(_pin).Any(id => Kind(id) == "Folder")) && App.IsRunningAsAdmin())
             WatchFolderDrag();
     }
 
@@ -222,7 +223,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
         var token = PickerToken;
         try
         {
-            if (_links.Count == 0) return;
+            if (_boardHidden || _links.Count == 0) return;
             var catalog = _catalog ?? await ToolCatalog.GetAllToolsAsync().WaitAsync(token);
             if (token.IsCancellationRequested) return;
             _catalog = catalog;

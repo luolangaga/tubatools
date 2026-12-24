@@ -147,7 +147,7 @@ public sealed partial class ComputerPage
 
     private void PreviewMerge(string source, string? target)
     {
-        if (target == null || _insertPreview != null) return;
+        if (_pin != null && DesktopWidgetsHidden || target == null || _insertPreview != null) return;
         var owner = _pin == null ? this : WindowsById.GetValueOrDefault(target)?.Content as ComputerPage;
         if(owner!=null && _pin!=null && owner._fan!=null && owner._closingDetail && owner._tear==null && !owner._tearCommitting)
             owner.CloseStack(false);
