@@ -49,6 +49,12 @@
     <AssemblyMetadata Include="AxiomIngestToken" Value="$(AxiomIngestToken)" />
   </ItemGroup>
 
+  <!-- The owner's explicitly selected screenshot is a private local opt-in.
+       No default/source-controlled asset, and no CI/public release dependency. -->
+  <ItemGroup Condition="'$(WidgetGuidePrivateScreenshot)' != '' and Exists('$(WidgetGuidePrivateScreenshot)')">
+    <Content Include="$(WidgetGuidePrivateScreenshot)" Link="WidgetGuidePreview\Desktop.jpg"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <Content Include="Assets\**">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>

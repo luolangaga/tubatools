@@ -40,6 +40,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
         PageRoot.SizeChanged += (_,e) =>
         {
             if (e.NewSize==e.PreviousSize) return;
+            WidgetGuideText.Visibility = e.NewSize.Width < 525 ? Visibility.Collapsed : Visibility.Visible;
             QueueFanReflow();
             if (_insertPreview is { Finishing:false } s && s.Target==this)
                 s.Source.ClearMergePreview(); // Drop rectangles belong to the old viewport.
@@ -66,6 +67,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
             LaunchHistoryService.HistoryChanged += HistoryChanged;
             AppSettings.SettingChanged += WidgetSettingChanged;
             ApplyLocalization();
+            QueueWidgetGuide();
         };
         Unloaded += (_, _) => { _stepPending=null; FlushSelection(); DetachFromTab(); };
     }
@@ -90,6 +92,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
 
     internal void DetachFromTab()
     {
+        CancelWidgetGuideVisit();
         bool releaseBackground=_pin!=null&&(_openDesktopWidget==this||_insertPreview?.Target==_openDesktopWidget&&_insertPreview!=null);
         CancelDesktopCloseHandoff(false);
         EndDesktopRules(); EndBoardRules();
@@ -115,6 +118,10 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
         ComputerTitle.Text = Caption("Computer");
         HostName.Text = Environment.MachineName;
         AddText.Text = Caption("AddWidget");
+        WidgetGuideText.Text = Caption("GuideButton");
+        WidgetGuideText.Visibility = ActualWidth > 0 && ActualWidth < 525 ? Visibility.Collapsed : Visibility.Visible;
+        ToolTipService.SetToolTip(WidgetGuideButton, Caption("GuideButton"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(WidgetGuideButton, Caption("GuideButton"));
         Empty.Text = Caption("EmptyBoard");
         ToolTipService.SetToolTip(Customize, Caption("Style"));
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Customize, Caption("Style"));

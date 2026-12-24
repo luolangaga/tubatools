@@ -5807,4 +5807,36 @@ else then stroke=#888888 visible=true
   <data name="Settings_DesktopWidgetHotkey_Cancel" xml:space="preserve"><value>取消</value></data>
   <data name="Settings_DesktopWidgetHotkey_ShowNow" xml:space="preserve"><value>立即显示桌面卡片</value></data>
   <data name="Settings_DesktopWidgetHotkey_HideNow" xml:space="preserve"><value>立即隐藏桌面卡片</value></data>
+  <data name="Dashboard_GuideTitle" xml:space="preserve"><value>探索桌面小组件</value></data>
+  <data name="Dashboard_GuideButton" xml:space="preserve"><value>使用指南</value></data>
+  <data name="Dashboard_GuideStep" xml:space="preserve"><value>第 {0} 页 / 共 {1} 页</value></data>
+  <data name="Dashboard_GuideNext" xml:space="preserve"><value>下一步</value></data>
+  <data name="Dashboard_GuideBack" xml:space="preserve"><value>上一步</value></data>
+  <data name="Dashboard_GuideDone" xml:space="preserve"><value>开始使用</value></data>
+  <data name="Dashboard_GuideSkip" xml:space="preserve"><value>跳过</value></data>
+  <data name="Dashboard_GuideReplay" xml:space="preserve"><value>重播演示</value></data>
+  <data name="Dashboard_GuideExample" xml:space="preserve"><value>功能示意</value></data>
+  <data name="Dashboard_GuideWelcome" xml:space="preserve"><value>打造你的专属桌面</value></data>
+  <data name="Dashboard_GuideWelcomeBody" xml:space="preserve"><value>将天气、硬件监控、音乐等小组件直接添加到 Windows 桌面，随时掌握信息。接下来了解如何添加、换材质和整理卡片。</value></data>
+  <data name="Dashboard_GuideScreenshotAlt" xml:space="preserve"><value>桌面实机截图，展示硬件、天气、音乐和常用工具小组件</value></data>
+  <data name="Dashboard_GuideAddTitle" xml:space="preserve"><value>把小组件放到桌面</value></data>
+  <data name="Dashboard_GuideAddBody" xml:space="preserve"><value>点击页面的「添加小组件」，选中喜欢的小组件，再点「添加到桌面」。它会直接出现在桌面，不占用此页面。也可以点击已有卡片右上角的 ···，选择「固定到桌面」。</value></data>
+  <data name="Dashboard_GuidePicker" xml:space="preserve"><value>添加小组件</value></data>
+  <data name="Dashboard_GuideDesktop" xml:space="preserve"><value>Windows 桌面</value></data>
+  <data name="Dashboard_GuideWeather" xml:space="preserve"><value>天气</value></data>
+  <data name="Dashboard_GuideMonitor" xml:space="preserve"><value>硬件监控</value></data>
+  <data name="Dashboard_GuideMaterialTitle" xml:space="preserve"><value>五种材质，自由搭配</value></data>
+  <data name="Dashboard_GuideMaterialBody" xml:space="preserve"><value>在「个性化」选择卡片材质、透明度和主题色，也可通过单张卡片的菜单单独设置。</value></data>
+  <data name="Dashboard_GuideMaterialNotes" xml:space="preserve"><value>纯色简洁；磨砂柔化背景；云母让色调更柔和；通透玻璃保留背景层次；液态玻璃使用柔光、边缘质感和动态背景。此处为材质风格示意。</value></data>
+  <data name="Dashboard_GuideStackTitle" xml:space="preserve"><value>叠起来，让桌面更干净</value></data>
+  <data name="Dashboard_GuideStackBody" xml:space="preserve"><value>将卡片拖到另一张卡片上，预览出现后松手，即可合并成组（最多 5 张）。在卡组上滚动切换，点击右侧圆点展开；展开后可拖出单张卡片，也可在卡片菜单中解散整组。</value></data>
+  <data name="Dashboard_GuideMerge" xml:space="preserve"><value>拖放合并</value></data>
+  <data name="Dashboard_GuideSwitch" xml:space="preserve"><value>滚动切换</value></data>
+  <data name="Dashboard_GuideTear" xml:space="preserve"><value>展开拆分</value></data>
+  <data name="Dashboard_GuideStackA" xml:space="preserve"><value>天气</value></data>
+  <data name="Dashboard_GuideStackB" xml:space="preserve"><value>功率</value></data>
+  <data name="Dashboard_GuideStackC" xml:space="preserve"><value>常用工具</value></data>
+  <data name="Dashboard_GuideNoChange" xml:space="preserve"><value>演示不会改变你的桌面或设置</value></data>
+  <data name="Dashboard_GuideFallbackLabel" xml:space="preserve"><value>桌面卡片功能预览</value></data>
+  <data name="Dashboard_GuideDesktopButton" xml:space="preserve"><value>添加到桌面</value></data>
 </root>

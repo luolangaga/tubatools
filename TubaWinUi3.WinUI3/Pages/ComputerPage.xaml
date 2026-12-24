@@ -8,15 +8,23 @@
         <Border x:Name="DashboardBackdropPlane" IsHitTestVisible="False"/>
         <StackPanel x:Name="ComputerPanel" Padding="28,24,28,32" Spacing="18">
             <Grid x:Name="Toolbar" ColumnSpacing="10">
-                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock x:Name="ComputerTitle" Style="{ThemeResource TitleTextBlockStyle}" TextTrimming="CharacterEllipsis"/>
                     <TextBlock x:Name="HostName" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                 </StackPanel>
-                <Button Grid.Column="1" x:Name="Customize" Click="Customize_Click" CornerRadius="10" Padding="12,10">
+                <Button Grid.Column="1" x:Name="WidgetGuideButton" Click="WidgetGuide_Click"
+                        Style="{ThemeResource SubtleButtonStyle}" CornerRadius="10" Padding="10,9"
+                        AutomationProperties.AutomationId="WidgetGuideButton">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <FontIcon Glyph="&#xE897;" FontSize="16"/>
+                        <TextBlock x:Name="WidgetGuideText"/>
+                    </StackPanel>
+                </Button>
+                <Button Grid.Column="2" x:Name="Customize" Click="Customize_Click" CornerRadius="10" Padding="12,10">
                     <FontIcon Glyph="&#xE790;" FontSize="16"/>
                 </Button>
-                <Button Grid.Column="2" x:Name="Add" Click="Add_Click" Style="{ThemeResource AccentButtonStyle}" CornerRadius="10" Padding="16,9">
+                <Button Grid.Column="3" x:Name="Add" Click="Add_Click" Style="{ThemeResource AccentButtonStyle}" CornerRadius="10" Padding="16,9">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE710;" FontSize="14"/><TextBlock x:Name="AddText"/>
                     </StackPanel>

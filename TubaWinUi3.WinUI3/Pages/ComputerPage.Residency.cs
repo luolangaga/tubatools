@@ -119,6 +119,7 @@ public sealed partial class ComputerPage
         RefreshLiquidText();
         if (hidden)
         {
+            CancelWidgetGuideVisit();
             StopSampling();
             EndDrag(false);
             CloseDetail(false);
@@ -133,6 +134,7 @@ public sealed partial class ComputerPage
         }
         else RefreshShortcuts();
         StartBoard();
+        QueueWidgetGuide();
     }
 
     private bool _releasedBoard;

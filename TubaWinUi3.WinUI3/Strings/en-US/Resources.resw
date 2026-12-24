@@ -5791,4 +5791,36 @@ Using {1} of {2} (oldest logs are pruned automatically)</value></data>
   <data name="Settings_DesktopWidgetHotkey_Cancel" xml:space="preserve"><value>Cancel</value></data>
   <data name="Settings_DesktopWidgetHotkey_ShowNow" xml:space="preserve"><value>Show desktop widgets now</value></data>
   <data name="Settings_DesktopWidgetHotkey_HideNow" xml:space="preserve"><value>Hide desktop widgets now</value></data>
+  <data name="Dashboard_GuideTitle" xml:space="preserve"><value>Explore desktop widgets</value></data>
+  <data name="Dashboard_GuideButton" xml:space="preserve"><value>Widget guide</value></data>
+  <data name="Dashboard_GuideStep" xml:space="preserve"><value>Page {0} of {1}</value></data>
+  <data name="Dashboard_GuideNext" xml:space="preserve"><value>Next</value></data>
+  <data name="Dashboard_GuideBack" xml:space="preserve"><value>Back</value></data>
+  <data name="Dashboard_GuideDone" xml:space="preserve"><value>Get started</value></data>
+  <data name="Dashboard_GuideSkip" xml:space="preserve"><value>Skip</value></data>
+  <data name="Dashboard_GuideReplay" xml:space="preserve"><value>Replay demo</value></data>
+  <data name="Dashboard_GuideExample" xml:space="preserve"><value>Illustration</value></data>
+  <data name="Dashboard_GuideWelcome" xml:space="preserve"><value>Make your desktop your own</value></data>
+  <data name="Dashboard_GuideWelcomeBody" xml:space="preserve"><value>Put weather, hardware monitors, music and other widgets directly on your Windows desktop. Learn to add them, change materials and organize your cards.</value></data>
+  <data name="Dashboard_GuideScreenshotAlt" xml:space="preserve"><value>Actual desktop screenshot showing hardware, weather, music and everyday widgets</value></data>
+  <data name="Dashboard_GuideAddTitle" xml:space="preserve"><value>Add a widget to your desktop</value></data>
+  <data name="Dashboard_GuideAddBody" xml:space="preserve"><value>Choose Add widget here, select a widget, then Add to desktop. It goes straight onto your desktop rather than duplicating on this page. Or open an existing card&#x27;s … menu and choose Pin to desktop.</value></data>
+  <data name="Dashboard_GuidePicker" xml:space="preserve"><value>Add widget</value></data>
+  <data name="Dashboard_GuideDesktop" xml:space="preserve"><value>Windows desktop</value></data>
+  <data name="Dashboard_GuideWeather" xml:space="preserve"><value>Weather</value></data>
+  <data name="Dashboard_GuideMonitor" xml:space="preserve"><value>Hardware monitor</value></data>
+  <data name="Dashboard_GuideMaterialTitle" xml:space="preserve"><value>Five materials, make them yours</value></data>
+  <data name="Dashboard_GuideMaterialBody" xml:space="preserve"><value>Open Personalize for the card material, opacity and accent color. A card can also be styled separately through its menu.</value></data>
+  <data name="Dashboard_GuideMaterialNotes" xml:space="preserve"><value>Plain keeps things simple; frosted softens the background; mica blends tones; clear glass preserves depth; liquid glass adds soft light and a glass-like edge over the dynamic background. Illustration only.</value></data>
+  <data name="Dashboard_GuideStackTitle" xml:space="preserve"><value>Stack cards to declutter</value></data>
+  <data name="Dashboard_GuideStackBody" xml:space="preserve"><value>Drag a card onto another and release when the preview appears to group them (up to five cards). Scroll on the stack to switch, select the dots to expand, then drag a card out. Use the card menu to split the entire group.</value></data>
+  <data name="Dashboard_GuideMerge" xml:space="preserve"><value>Drag to merge</value></data>
+  <data name="Dashboard_GuideSwitch" xml:space="preserve"><value>Scroll to switch</value></data>
+  <data name="Dashboard_GuideTear" xml:space="preserve"><value>Expand &amp; detach</value></data>
+  <data name="Dashboard_GuideStackA" xml:space="preserve"><value>Weather</value></data>
+  <data name="Dashboard_GuideStackB" xml:space="preserve"><value>Power</value></data>
+  <data name="Dashboard_GuideStackC" xml:space="preserve"><value>Tools</value></data>
+  <data name="Dashboard_GuideNoChange" xml:space="preserve"><value>The demo does not change your desktop or settings.</value></data>
+  <data name="Dashboard_GuideFallbackLabel" xml:space="preserve"><value>Desktop card preview</value></data>
+  <data name="Dashboard_GuideDesktopButton" xml:space="preserve"><value>Add to desktop</value></data>
 </root>
