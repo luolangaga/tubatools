@@ -116,6 +116,7 @@ public sealed partial class ComputerPage
     {
         if (_pin != null || _boardHidden == hidden) return;
         _boardHidden = hidden;
+        RefreshLiquidText();
         if (hidden)
         {
             StopSampling();

@@ -30,8 +30,12 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     private double strength;
     private int lightSector = -1;
     private bool pressed;
-    private CompositionBrush? scene;
     private CompositionLinearGradientBrush? travelingLight;
+    private OwnedGlassLens? ownedLens;
+    private bool shaderRay;
+    private readonly Func<bool>? visibleOwned,stableOwned;
+    private readonly Func<int>? ownedRevision;
+    private readonly Func<GlassContrastNative.Request?>? ownedContrast;
     private readonly bool liveExternal;
     private readonly Func<bool>? canSampleContrast;
     private GlassContrastScheduler.Subscription? contrast;
@@ -46,12 +50,11 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     internal bool HasRefractedScene => bound!=null && bound!=emptyRay;
     private void BindScene(CompositionBrush? ray)
     {
-        if(effect==null||scene==null||emptyRay==null)return;
+        if(effect==null||emptyRay==null)return;
         var sample=ray??emptyRay;
         if(ReferenceEquals(bound,sample))return;
         // Windows explicitly rejects a backdrop brush as a transformed input.
         // Never substitute a screenshot. The untransformed centre remains live.
-        effect.SetSourceParameter("scene",scene);
         effect.SetSourceParameter("ray",sample);bound=sample;
     }
     internal void LocalPlane(FrameworkElement? backing)
@@ -63,19 +66,51 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
         if(backing==null)
         {
             if(localSurface!=null)localSurface.SourceVisual=null;
-            if(bound==localBrush)BindScene(null);
+            BindScene(null);shaderRay=false;ownedLens?.ReleaseSurface();
             return;
-        }
-        if(localSurface==null)
-        {
-            localSurface=compositor.CreateVisualSurface();localBrush=compositor.CreateSurfaceBrush(localSurface);
-            localBrush.Stretch=CompositionStretch.Fill;owned.Add(localBrush);owned.Add(localSurface);
         }
         if(owner.ActualWidth<=0||owner.ActualHeight<=0||backing.ActualWidth<=0||backing.ActualHeight<=0)return;
         var transform=owner.TransformToVisual(backing);
         var pos=transform.TransformPoint(default);
         var end=transform.TransformPoint(new(owner.ActualWidth,owner.ActualHeight));
         if(end.X<=pos.X||end.Y<=pos.Y)return;
+
+        // The dashboard's explicitly configured ImageBrush is an independent
+        // owned GPU texture. Never read a scroll-clipped composition visual for
+        // it: clipping/culling during scrolling used to change the source state.
+        if(backing is Microsoft.UI.Xaml.Controls.Border {Background:ImageBrush {ImageSource:Microsoft.UI.Xaml.Media.Imaging.BitmapImage bitmap} image}
+           && bitmap.UriSource is {IsFile:true} uri && visibleOwned!=null)
+        {
+            if(visibleOwned()==false)return;
+            var map=new OwnedGlassLens.Mapping(uri.LocalPath,ownedRevision?.Invoke()??0,pos.X,pos.Y,end.X-pos.X,end.Y-pos.Y,
+                backing.ActualWidth,backing.ActualHeight,owner.ActualWidth,owner.ActualHeight,
+                owner.XamlRoot?.RasterizationScale??1,image.Opacity,strength);
+            if(stableOwned?.Invoke()!=true)
+            {
+                // Shared scrolling leaves the local mapping unchanged. For
+                // any actual relative movement, discard the old edge texture
+                // once and keep the naturally transparent material consistent
+                // until the correct position settles.
+                if(shaderRay&&ownedLens?.Matches(map)!=true)
+                {BindScene(null);shaderRay=false;}
+                return;
+            }
+            ownedLens??=new OwnedGlassLens(compositor);
+            ownedLens.Request(map,()=>connected&&owner.XamlRoot!=null&&visibleOwned()==true&&stableOwned?.Invoke()==true,ray=>
+            {
+                if(!connected||effect==null||liveExternal)return;
+                shaderRay=ray!=null;BindScene(ray);SetGeometry();
+            });
+            return;
+        }
+        // Other app-owned visuals (not windows) use the retained non-shader
+        // optical plane. The actual card centre is always naturally transparent.
+        if(shaderRay){BindScene(null);shaderRay=false;ownedLens?.ReleaseSurface();}
+        if(localSurface==null)
+        {
+            localSurface=compositor.CreateVisualSurface();localBrush=compositor.CreateSurfaceBrush(localSurface);
+            localBrush.Stretch=CompositionStretch.Fill;owned.Add(localBrush);owned.Add(localSurface);
+        }
         var v=ElementCompositionPreview.GetElementVisual(backing);
         if(localSurface.SourceVisual!=v)localSurface.SourceVisual=v;
         var offset=new Vector2((float)pos.X,(float)pos.Y);
@@ -86,6 +121,8 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
         BindScene(localBrush);
     }
     internal bool OpticalPathActive => effect != null;
+    internal bool OwnedShaderActive=>shaderRay; internal string OwnedDiagnostic=>$"loaded={owner.IsLoaded} rooted={owner.XamlRoot!=null} connected={connected} backing={localBacking!=null} visible={visibleOwned?.Invoke()} stable={stableOwned?.Invoke()} lens={ownedLens?.Diagnostic}";
+    internal int OwnedShaderRenders=>ownedLens?.Renders??0;
     internal bool AdaptiveTextActive=>appliedContrast;
     internal bool AllowsAdaptiveText=>!fallbackActive&&effect!=null;
     internal void ApplyLocalText(bool? white)
@@ -95,9 +132,9 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     }
     internal string? Failure { get; private set; }
 
-    internal LiquidGlassBrush(FrameworkElement owner, FrameworkElement input, bool dark, double strength, bool liveExternal=false, Func<bool>? canSampleContrast=null)
+    internal LiquidGlassBrush(FrameworkElement owner, FrameworkElement input, bool dark, double strength, bool liveExternal=false, Func<bool>? canSampleContrast=null,Func<bool>? visibleOwned=null,Func<bool>? stableOwned=null,Func<GlassContrastNative.Request?>? ownedContrast=null,Func<int>? ownedRevision=null)
     {
-        this.owner = owner; this.input = input; this.liveExternal=liveExternal; this.canSampleContrast=canSampleContrast; this.dark = dark; this.strength = strength;
+        this.owner = owner; this.input = input; this.liveExternal=liveExternal; this.canSampleContrast=canSampleContrast;this.visibleOwned=visibleOwned;this.stableOwned=stableOwned;this.ownedContrast=ownedContrast;this.ownedRevision=ownedRevision; this.dark = dark; this.strength = strength;
         fallbackActive=access.HighContrast || !ui.AdvancedEffectsEnabled;
         FallbackColor=fallbackActive?Fallback():Microsoft.UI.Colors.Transparent;
     }
@@ -113,22 +150,32 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
         bool strengthChanged=Math.Abs(strength-amount)>=.0001;
         dark=newDark;strength=amount;
         if(fallbackActive)FallbackColor=Fallback();
-        if(strengthChanged){SetGeometry();ApplyLight(false);}
+        if(strengthChanged){SetGeometry();ApplyLight(false);if(!liveExternal)LocalPlane(localBacking);}
     }
 
     internal void RefreshContrastAfterMotion()
     {
+        if(!liveExternal&&visibleOwned!=null)
+        {
+            if(!visibleOwned())
+            {
+                if(shaderRay){BindScene(null);shaderRay=false;}
+                ownedLens?.ReleaseSurface();
+            }
+            else if(stableOwned?.Invoke()==true)LocalPlane(localBacking);
+        }
         if(contrast==null)return;
         if(ContrastEligible())contrast.RequestSoon();
         else {contrast.Suspend();ApplyLight(false);}
     }
-    private bool ContrastEligible()=>connected&&!fallbackActive&&effect!=null&&owner.IsLoaded&&input.IsLoaded&&
+    private bool ContrastEligible()=>connected&&!fallbackActive&&effect!=null&&(liveExternal?owner.IsLoaded&&input.IsLoaded:owner.XamlRoot!=null&&input.XamlRoot!=null)&&
         owner.Visibility==Visibility.Visible&&input.Visibility==Visibility.Visible&&
         !access.HighContrast&&ui.AdvancedEffectsEnabled&&canSampleContrast?.Invoke()==true&&
         owner.XamlRoot is {} root&&GlassContrastNative.IsVisibleOwner(Microsoft.UI.Win32Interop.GetWindowFromWindowId(root.ContentIslandEnvironment.AppWindowId));
 
     private GlassContrastNative.Request? PlanContrast()
     {
+        if(ownedContrast!=null)return ContrastEligible()?ownedContrast():null;
         if(!ContrastEligible() || owner.XamlRoot is not {} root || root.Content is not UIElement content ||
             input.XamlRoot!=root || owner.ActualWidth<=0||owner.ActualHeight<=0)return null;
         // Only sample known unpainted padding, never contents or arbitrary neighbouring apps.
@@ -159,7 +206,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     }
     private void StartContrast()
     {
-        if(!liveExternal || canSampleContrast==null || fallbackActive || effect==null)return;
+        if((!liveExternal&&ownedContrast==null)||canSampleContrast==null||fallbackActive||effect==null)return;
         contrast??=GlassContrastScheduler.Subscribe(owner.DispatcherQueue,ContrastEligible,PlanContrast,ApplyContrast);
         RefreshContrastAfterMotion();
     }
@@ -191,7 +238,8 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
             // A spatially tapered magnified ray forms the rounded meniscus. Its band is
             // zero in the centre. The signed light/shade layer is packed into one input.
             var graph = new CompositeEffect { Mode=CanvasComposite.SourceOver };
-            graph.Sources.Add(new CompositionEffectSourceParameter("scene"));
+            // Do not re-paint the whole centre with a backdrop brush. Natural
+            // XAML alpha shows the actual background even during scroll culling.
             var ray=new Transform2DEffect {Name="Lens", Source=new CompositionEffectSourceParameter("ray"),
                 TransformMatrix=Matrix3x2.Identity, BorderMode=EffectBorderMode.Hard,
                 InterpolationMode=CanvasImageInterpolation.Linear};
@@ -223,7 +271,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
         try {access.HighContrastChanged += ContrastChanged;contrastSubscribed=true;}catch(System.Runtime.InteropServices.COMException){}
         try {ui.AdvancedEffectsEnabledChanged += EffectsChanged;effectsSubscribed=true;}catch(System.Runtime.InteropServices.COMException){}
         owner.SizeChanged+=SizeChanged;owner.Loaded+=MaterialLoaded;owner.Unloaded+=MaterialUnloaded;
-        if(liveExternal&&canSampleContrast!=null)
+        if(canSampleContrast!=null||visibleOwned!=null)
         {
             ownerVisibilityToken=owner.RegisterPropertyChangedCallback(UIElement.VisibilityProperty,(_,_)=>RefreshContrastAfterMotion());
             if(!ReferenceEquals(owner,input))inputVisibilityToken=input.RegisterPropertyChangedCallback(UIElement.VisibilityProperty,(_,_)=>RefreshContrastAfterMotion());
@@ -237,7 +285,11 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     }
 
     private void MaterialLoaded(object sender,RoutedEventArgs e)=>RefreshContrastAfterMotion();
-    private void MaterialUnloaded(object sender,RoutedEventArgs e){contrast?.Suspend();ApplyLight(false);}
+    private void MaterialUnloaded(object sender,RoutedEventArgs e)
+    {
+        contrast?.Suspend();ApplyLight(false);
+        if(shaderRay){BindScene(null);shaderRay=false;}ownedLens?.ReleaseSurface();
+    }
 
     private void ContrastChanged(AccessibilitySettings sender, object args) => owner.DispatcherQueue.TryEnqueue(() => {if(connected) Rebuild();});
     private void EffectsChanged(UISettings sender, object args) => owner.DispatcherQueue.TryEnqueue(() => {if(connected) Rebuild();});
@@ -264,8 +316,11 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
             }
             LocalPlane(localBacking); lightSector=-1; SetLight(5,false,false); CompositionBrush=effect;
             StartContrast();
+            if(visibleOwned!=null)owner.DispatcherQueue.TryEnqueue(()=>
+            {if(connected&&effect!=null)RefreshContrastAfterMotion();});
         }
-        catch(Exception ex) {Failure=ex.GetType().Name+": "+ex.Message; System.Diagnostics.Debug.WriteLine(Failure);fallbackActive=true;FallbackColor=Fallback();StopContrast(restore:true);Cleanup();}
+        catch(Exception ex) {Failure=ex.GetType().Name+": "+ex.Message; System.Diagnostics.Debug.WriteLine(Failure);fallbackActive=true;FallbackColor=access.HighContrast||!ui.AdvancedEffectsEnabled?Fallback():Microsoft.UI.Colors.Transparent;
+            StopContrast(restore:true);Cleanup();}
     }
 
     private void BuildLayers(Compositor c,Optics optics,bool rich)
@@ -273,7 +328,6 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
             effect=(liveExternal?(rich?optics.LiveFactory:optics.BasicLiveFactory):optics.Factory).CreateBrush();
             if(!liveExternal)
             {
-                scene=c.CreateBackdropBrush();owned.Add(scene);
                 emptyRay=c.CreateColorBrush(Color.FromArgb(0,0,0,0));
                 owned.Add(emptyRay);BindScene(null);
             }
@@ -307,6 +361,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     private void SetGeometry()
     {
         if(effect==null || liveExternal) return;
+        if(shaderRay){effect.Properties.InsertMatrix3x2("Lens.TransformMatrix",Matrix3x2.Identity);return;}
         float w=(float)Math.Max(1,owner.ActualWidth),h=(float)Math.Max(1,owner.ActualHeight);
         // Up to 12/16 DIP at the edge, bounded for narrow cards and DPI independent.
         float r=Math.Min(pressed?16f:12f,.13f*Math.Min(w,h))*(float)(.6+.4*strength);
@@ -372,7 +427,9 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
 
     private void Cleanup()
     {
-        scene=null;bound=null;emptyRay=null;localBrush=null;localSurface=null;travelingLight=null;
+        CompositionBrush=null;
+        ownedLens?.Dispose();ownedLens=null;shaderRay=false;
+        bound=null;emptyRay=null;localBrush=null;localSurface=null;travelingLight=null;
         CompositionBrush=null;effect?.Dispose();effect=null;
         foreach(var brush in owned) brush.Dispose();
         owned.Clear();compositor=null;

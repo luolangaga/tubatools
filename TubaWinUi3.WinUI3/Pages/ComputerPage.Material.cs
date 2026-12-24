@@ -124,25 +124,87 @@ public sealed partial class ComputerPage
             var map=await load;
             if(path==_liquidLightPath && map!=null && MaterialMode(id)==WidgetMaterial.LiquidGlass)
             {
-                _liquidLight=map;PositionMaterial(id);
+                _liquidLight=map;PositionMaterial(id);RefreshLiquidText(id);
             }
         }
         catch(Exception ex){LiquidLightMaps.Remove(path);System.Diagnostics.Debug.WriteLine(ex);}
     }
 
-    private void SetLiquidContrast(string id,Microsoft.UI.Xaml.Controls.Border tile,LiquidGlassBrush optical,
-        double x,double y,double w,double h,double aw,double ah,double opacity)
+    // Own picture sampling is limited to the visible part of the card. This uses
+    // the app's already-resized image data and the same shared 120s scheduler;
+    // no native screen pixels are accessed and scroll gestures suspend it.
+    private bool _liquidScrolling;
+    private bool OwnedVisible(string id,Microsoft.UI.Xaml.Controls.Border card,bool compact)
     {
-        if(_moving || _liquidLight is not {} map || w<=0||h<=0||aw<=0||ah<=0)return;
-        double scale=Math.Max(aw/map.Width,ah/map.Height);
-        double iw=map.Width*scale,ih=map.Height*scale;
-        if(!optical.AllowsAdaptiveText)return;
-        double luminance=GlassContrastPolicy.ImageMedian(map.Pixels,map.Width,map.Height,(x-(aw-iw)/2)/iw,
-            (y-(ah-ih)/2)/ih,w/iw,h/ih,opacity,ActualTheme==ElementTheme.Dark?(byte)32:(byte)244);
-        bool? white=tile.RequestedTheme switch {ElementTheme.Dark=>true,ElementTheme.Light=>false,_=>null};
-        bool useWhite=GlassContrastPolicy.LocalWhite(luminance,white);
-        optical.ApplyLocalText(useWhite);
-        if(_expanded==id&&ZoomTint.Background is LiquidGlassBrush zoom)zoom.ApplyLocalText(useWhite);
+        if(_pin!=null||_pickerPreview||_closing||App.IsExiting||!IsLoaded||PauseSampling()||
+            card.XamlRoot==null||card.Visibility!=Visibility.Visible||card.Opacity<=.001||
+            MaterialMode(id)!=WidgetMaterial.LiquidGlass||DashboardBackdropPlane.Background==null)return false;
+        if(!compact)return _expanded==id && Shade.Visibility==Visibility.Visible;
+        if(_expanded!=null)return false;
+        if(_fan!=null)return _fan.Selected==id;
+        if(StackFor(id)is{} group&&group.Selected!=id)return false;
+        return TryOwnedViewport(card,compact,out _,out _);
+    }
+    private bool OwnedStable(string id,Microsoft.UI.Xaml.Controls.Border card,bool compact)=>
+        OwnedVisible(id,card,compact)&&!_liquidScrolling&&!_moving&&!_opening&&!_closingDetail&&
+        _tear==null&&!_tearCommitting&&_fanMotion==null;
+
+    private bool TryOwnedViewport(Microsoft.UI.Xaml.Controls.Border card,bool compact,
+        out Windows.Foundation.Rect rect,out Windows.Foundation.Rect visible)
+    {
+        rect=visible=default;
+        if(card.ActualWidth<=0||card.ActualHeight<=0)return false;
+        FrameworkElement viewport=compact&&_fan==null?Scroller:PageRoot;
+        if(viewport.XamlRoot!=card.XamlRoot||viewport.ActualWidth<=0||viewport.ActualHeight<=0)return false;
+        rect=card.TransformToVisual(viewport).TransformBounds(new(0,0,card.ActualWidth,card.ActualHeight));
+        double x=Math.Max(0,rect.X),y=Math.Max(0,rect.Y);
+        double right=Math.Min(viewport.ActualWidth,rect.Right),bottom=Math.Min(viewport.ActualHeight,rect.Bottom);
+        if(right-x<2||bottom-y<2||rect.Width<=0||rect.Height<=0)return false;
+        visible=new(x,y,right-x,bottom-y);return true;
+    }
+
+    private GlassContrastNative.Request? PrepareOwnContrast(string id,Microsoft.UI.Xaml.Controls.Border card,bool compact)
+    {
+        if(!OwnedStable(id,card,compact)||_liquidLight is not{} map||
+            !TryOwnedViewport(card,compact,out var rect,out var visible))return null;
+        var backing=DashboardBackdropPlane;
+        if(backing.ActualWidth<=0||backing.ActualHeight<=0||backing.XamlRoot!=card.XamlRoot)return null;
+        var t=card.TransformToVisual(backing);
+        var a=t.TransformPoint(new((visible.X-rect.X)*card.ActualWidth/rect.Width,
+            (visible.Y-rect.Y)*card.ActualHeight/rect.Height));
+        var b=t.TransformPoint(new((visible.Right-rect.X)*card.ActualWidth/rect.Width,
+            (visible.Bottom-rect.Y)*card.ActualHeight/rect.Height));
+        double fill=Math.Max(backing.ActualWidth/map.Width,backing.ActualHeight/map.Height);
+        double w=fill*map.Width,h=fill*map.Height;
+        if(w<=0||h<=0||b.X<=a.X||b.Y<=a.Y)return null;
+        var data=new GlassContrastNative.OwnedImageSample(map.Pixels,map.Width,map.Height,
+            (a.X-(backing.ActualWidth-w)*.5)/w,(a.Y-(backing.ActualHeight-h)*.5)/h,
+            (b.X-a.X)/w,(b.Y-a.Y)/h,.65*(compact?1:.69),ActualTheme==ElementTheme.Dark?(byte)32:(byte)244);
+        if(card.XamlRoot is not{} root||root.Content is not UIElement content)return null;
+        nint hwnd=Microsoft.UI.Win32Interop.GetWindowFromWindowId(root.ContentIslandEnvironment.AppWindowId);
+        nint client=GlassContrastNative.ContentIsland(hwnd);
+        if(!GlassContrastNative.TryGeometry(hwnd,client,out var outer,out var screen))return null;
+        // Match the 5x5 normalized image samples to the actual visible physical
+        // points, so a covering window only excludes covered image regions.
+        var toRoot=card.TransformToVisual(content);
+        var points=new GlassContrastNative.Pixel[25];
+        for(int j=0;j<5;j++)for(int i=0;i<5;i++)
+        {
+            var q=toRoot.TransformPoint(new((visible.X-rect.X+(i+.5)*visible.Width/5)*card.ActualWidth/rect.Width,
+                (visible.Y-rect.Y+(j+.5)*visible.Height/5)*card.ActualHeight/rect.Height));
+            points[j*5+i]=GlassContrastNative.Physical(new(q.X,q.Y),root.RasterizationScale,new(screen.Left,screen.Top));
+        }
+        return new(hwnd,client,outer,screen,points,data);
+    }
+
+    private void LiquidViewChanged(object? sender,Microsoft.UI.Xaml.Controls.ScrollViewerViewChangedEventArgs e)
+    {
+        if(_pin!=null||_pickerPreview)return;
+        if(e.IsIntermediate)
+        {
+            if(_liquidScrolling)return;_liquidScrolling=true;RefreshLiquidText();
+        }
+        else{_liquidScrolling=false;RefreshLiquidText();}
     }
 
     private Brush? _nonGlassZoomBase;
@@ -155,7 +217,11 @@ public sealed partial class ComputerPage
         if (target.Background is LiquidGlassBrush optical) optical.Configure(dark,amount);
         else target.Background = new LiquidGlassBrush(target,input,dark,amount,
             liveExternal: _pin!=null && !_pickerPreview,
-            canSampleContrast: ()=>CanSampleLiquidText(id,target,compact));
+            canSampleContrast: ()=>_pin==null?OwnedStable(id,target,compact):CanSampleLiquidText(id,target,compact),
+            visibleOwned: _pin==null?()=>OwnedVisible(id,target,compact):null,
+            stableOwned: _pin==null?()=>OwnedStable(id,target,compact):null,
+            ownedContrast: _pin==null?()=>PrepareOwnContrast(id,target,compact):null,
+            ownedRevision: _pin==null?()=>_dashboardWallpaperRevision:null);
     }
 
     private bool CanSampleLiquidText(string id,Microsoft.UI.Xaml.Controls.Border target,bool compact)
@@ -178,7 +244,15 @@ public sealed partial class ComputerPage
     }
     private void RefreshLiquidText(string? id=null)
     {
-        if(_pin==null)return;
+        if(_pin==null)
+        {
+            if(id!=null&&_tiles.TryGetValue(id,out var one)&&one.Background is LiquidGlassBrush single)
+                single.RefreshContrastAfterMotion();
+            else foreach(var card in _tiles.Values)
+                if(card.Background is LiquidGlassBrush glass)glass.RefreshContrastAfterMotion();
+            if(ZoomTint.Background is LiquidGlassBrush detail)detail.RefreshContrastAfterMotion();
+            return;
+        }
         id??=SelectedId(_pin);
         if(_tiles.TryGetValue(id,out var tile)&&tile.Background is LiquidGlassBrush optical)
             optical.RefreshContrastAfterMotion();
@@ -219,13 +293,8 @@ public sealed partial class ComputerPage
             {
                 bool known=DashboardBackdropPlane.Background!=null;
                 optical.LocalPlane(known?DashboardBackdropPlane:null);
-                if(known && _liquidLight!=null)
-                {
-                    var t=tile.TransformToVisual(DashboardBackdropPlane);var start=t.TransformPoint(default);
-                    var end=t.TransformPoint(new(tile.ActualWidth,tile.ActualHeight));
-                    SetLiquidContrast(id,tile,optical,start.X,start.Y,end.X-start.X,end.Y-start.Y,
-                        DashboardBackdropPlane.ActualWidth,DashboardBackdropPlane.ActualHeight,.65);
-                }
+                // No colour/opacity/theme flip on each ViewChanged/Layout pass.
+                // A stable visibility event wakes the shared two-minute sampler.
             }
             return;
         }

@@ -14,10 +14,12 @@ internal static class GlassContrastNative
     {
         internal bool Contains(Pixel p)=>p.X>=Left&&p.Y>=Top&&p.X<Right&&p.Y<Bottom;
     }
-    internal sealed record Request(nint Owner,nint Client,Rect WindowBounds,Rect ClientOnScreen,Pixel[] Points)
+    internal sealed record OwnedImageSample(byte[] Pixels,int Width,int Height,double Left,double Top,
+        double SpanX,double SpanY,double Opacity,byte BaseGray);
+    internal sealed record Request(nint Owner,nint Client,Rect WindowBounds,Rect ClientOnScreen,Pixel[] Points,OwnedImageSample? OwnedImage=null)
     {
         internal bool SameGeometry(Request? other)=>other!=null&&Owner==other.Owner&&Client==other.Client&&
-            WindowBounds==other.WindowBounds&&ClientOnScreen==other.ClientOnScreen&&Points.SequenceEqual(other.Points);
+            WindowBounds==other.WindowBounds&&ClientOnScreen==other.ClientOnScreen&&Points.SequenceEqual(other.Points)&&OwnedImage==other.OwnedImage;
     }
     // Use actual padding, not labels/icons. Blank side gutters at 24/50/76%.
     // A very narrow/full-bleed card cannot be safely sampled; caller abstains.
@@ -79,14 +81,19 @@ internal static class GlassContrastNative
         return Owned(hit)&&(hit==r.Owner||IsChild(r.Owner,hit));
     }
 
+    private static uint OwnedVisibilityMask(Request r,Rect display)
+    {
+        uint mask=0;
+        for(int i=0;i<r.Points.Length;i++)if(VisibleOwnPoint(r,r.Points[i],display))mask|=1u<<i;
+        return mask;
+    }
     // Called by a single shared background worker. RGB values are transient integer
     // locals, reduced immediately to luminance. We never read a covering app's region.
     internal static double?[] ReadBatch(Request[] requests)
     {
         var result=new double?[requests.Length];
         if(requests.Length==0)return result;
-        int x=GetSystemMetrics(76),y=GetSystemMetrics(77);
-        var display=new Rect(x,y,x+GetSystemMetrics(78),y+GetSystemMetrics(79));
+        Rect? display=null;
         nint dc=0;
         try
         {
@@ -94,16 +101,34 @@ internal static class GlassContrastNative
             for(int i=0;i<requests.Length;i++)
             {
                 var r=requests[i];
+                if(r.OwnedImage is {} owned)
+                {
+                    // A real app-owned request carries a geometric 5x5 grid.
+                    // WindowFromPoint is only visibility metadata: never GetDC/GetPixel.
+                    uint mask=0x1ffffff;
+                    if(r.Owner!=0)
+                    {
+                        if(!Stable(r)||r.Points.Length!=25)continue;
+                        if(display==null){int x=GetSystemMetrics(76),y=GetSystemMetrics(77);display=new Rect(x,y,x+GetSystemMetrics(78),y+GetSystemMetrics(79));}
+                        mask=OwnedVisibilityMask(r,display.Value);
+                        if(System.Numerics.BitOperations.PopCount(mask)<4)continue;
+                    }
+                    result[i]=GlassContrastPolicy.ImageMedian(owned.Pixels,owned.Width,owned.Height,
+                        owned.Left,owned.Top,owned.SpanX,owned.SpanY,owned.Opacity,owned.BaseGray,mask);
+                    if(r.Owner!=0&&(!Stable(r)||OwnedVisibilityMask(r,display!.Value)!=mask))result[i]=null;
+                    continue;
+                }
                 if(!Stable(r)||r.Points.Length>values.Length)continue;
+                if(display==null){int x=GetSystemMetrics(76),y=GetSystemMetrics(77);display=new Rect(x,y,x+GetSystemMetrics(78),y+GetSystemMetrics(79));}
                 int count=0;
                 foreach(var p in r.Points)
                 {
-                    if(!VisibleOwnPoint(r,p,display))continue;
+                    if(!VisibleOwnPoint(r,p,display.Value))continue;
                     if(dc==0)dc=GetDC(0);
                     if(dc==0)return result;
                     uint color=GetPixel(dc,p.X,p.Y);
                     // A foreground transition during the call invalidates the sample.
-                    if(!VisibleOwnPoint(r,p,display)||color==uint.MaxValue)continue;
+                    if(!VisibleOwnPoint(r,p,display.Value)||color==uint.MaxValue)continue;
                     values[count++]=GlassContrastPolicy.Luminance((byte)color,(byte)(color>>8),(byte)(color>>16));
                 }
                 if(Stable(r))result[i]=GlassContrastPolicy.Median(values[..count]);

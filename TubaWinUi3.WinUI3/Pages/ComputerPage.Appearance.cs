@@ -26,21 +26,33 @@ public sealed partial class ComputerPage
         ApplyCardColors();
     }
 
-    private void SetWallpaper(string? path)
+    private string? _dashboardWallpaperPath;
+    private int _dashboardWallpaperRevision;
+    private void SetWallpaper(string? path,bool force=false)
     {
-        DashboardBackdropPlane.Background = null;
-        foreach (var id in _tiles.Keys) QueueMaterial(id);
-        if (string.IsNullOrEmpty(path)) return;
+        if(!force&&path==_dashboardWallpaperPath&&DashboardBackdropPlane.Background!=null)return;
+        if(force&&path!=null){LiquidLightMaps.Remove(path);_liquidLightPath=null;_liquidLight=null;}
+        _dashboardWallpaperPath=path;
+        _dashboardWallpaperRevision++;
+        if(string.IsNullOrEmpty(path))
+        {
+            DashboardBackdropPlane.Background=null;
+            foreach(var id in _tiles.Keys)QueueMaterial(id);
+            RefreshLiquidText();return;
+        }
         try
         {
-            if (!System.IO.File.Exists(path)) throw new FileNotFoundException();
-            var image = new BitmapImage { DecodePixelWidth = 1920 };
-            image.ImageFailed += (_, _) => ShowStatus(Caption("ImageError"), "", InfoBarSeverity.Warning);
-            image.UriSource = new Uri(path);
-            DashboardBackdropPlane.Background = new ImageBrush { ImageSource = image, Stretch = Stretch.UniformToFill, Opacity = .65 };
-            foreach (var id in _tiles.Keys) if (MaterialMode(id)==WidgetMaterial.LiquidGlass) PositionMaterial(id);
+            if(!System.IO.File.Exists(path))throw new FileNotFoundException();
+            var image=new BitmapImage{DecodePixelWidth=1920};
+            image.ImageFailed+=(_,_)=>ShowStatus(Caption("ImageError"),"",InfoBarSeverity.Warning);
+            image.UriSource=new Uri(path);
+            // Never clear and reassign the exact same scrolling scene. The
+            // optics use an independent owned texture, not this live visual.
+            DashboardBackdropPlane.Background=new ImageBrush{ImageSource=image,Stretch=Stretch.UniformToFill,Opacity=.65};
+            foreach(var id in _tiles.Keys)QueueMaterial(id);
+            RefreshLiquidText();
         }
-        catch (Exception) { ShowStatus(Caption("ImageError"), "", InfoBarSeverity.Warning); }
+        catch(Exception){DashboardBackdropPlane.Background=null;foreach(var id in _tiles.Keys)QueueMaterial(id);ShowStatus(Caption("ImageError"),"",InfoBarSeverity.Warning);}
     }
 
     private void Customize_Click(object sender, RoutedEventArgs e)
@@ -71,7 +83,7 @@ public sealed partial class ComputerPage
                 if (await picker.PickSingleFileAsync() is { } file)
                 {
                     AppSettings.Set("Computer.Image", file.Path);
-                    SetWallpaper(file.Path);
+                    SetWallpaper(file.Path,force:true);
                 }
             }
             catch (Exception ex) { ShowStatus(Caption("ImageError"), ex.Message, InfoBarSeverity.Warning); }

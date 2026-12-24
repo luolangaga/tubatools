@@ -27,6 +27,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
         _pin = pin;
         InitializeComponent();
         _pickerPreview = pickerPreview;
+        if(pin==null&&!pickerPreview)Scroller.ViewChanged+=LiquidViewChanged;
         if (pickerPreview)
         {
             Toolbar.Visibility = Visibility.Collapsed;

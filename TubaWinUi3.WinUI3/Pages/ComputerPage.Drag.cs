@@ -222,6 +222,7 @@ public sealed partial class ComputerPage
         _preview = null;
         _moving = false;
         PositionMaterial(SelectedId(g.Original.Id));
+        RefreshLiquidText(SelectedId(g.Original.Id));
         if (commit && DropInsertion((target, index) =>
         {
             card.Opacity = 1;

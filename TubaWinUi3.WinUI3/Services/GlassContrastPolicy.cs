@@ -8,7 +8,8 @@ internal sealed class GlassContrastPolicy
     internal const int ConfirmationMs = 650;
     // WCAG black and white have equal contrast at linear relative luminance 0.179.
     private const double Crossover = .1791288;
-    private const double ToBlack = .215, ToWhite = .145;
+    // Hysteresis is only the narrow overlap where both text colours meet 4.5:1.
+    private const double ToBlack = 1.05/4.5-.05, ToWhite = 4.5*.05-.05;
     private static readonly double[] Linear = Enumerable.Range(0,256).Select(i =>
     {
         double c=i/255d;
@@ -21,12 +22,13 @@ internal sealed class GlassContrastPolicy
     // The dashboard owns its static image, so sample its already-decoded 96px
     // luminance map instead of using the screen. Alpha/tint is the dashboard's
     // actual image opacity; never alter the original ClearGlass renderer.
-    internal static double ImageMedian(ReadOnlySpan<byte> pixels,int width,int height,
-        double x,double y,double spanX,double spanY,double opacity,byte baseGray)
+    internal static double? ImageMedian(ReadOnlySpan<byte> pixels,int width,int height,
+        double x,double y,double spanX,double spanY,double opacity,byte baseGray,uint visible=0x1ffffff)
     {
         Span<double> samples=stackalloc double[25];int n=0;
         for(int j=0;j<5;j++)for(int i=0;i<5;i++)
         {
+            if((visible&(1u<<(j*5+i)))==0)continue;
             int px=Math.Clamp((int)((x+(i+.5)*spanX/5)*width),0,width-1);
             int py=Math.Clamp((int)((y+(j+.5)*spanY/5)*height),0,height-1);
             int k=4*(py*width+px);
@@ -35,7 +37,7 @@ internal sealed class GlassContrastPolicy
             byte Blend(byte v)=>(byte)Math.Clamp(Math.Round(v*opacity+baseGray*(1-a)),0,255);
             samples[n++]=Luminance(Blend(pixels[k+2]),Blend(pixels[k+1]),Blend(pixels[k]));
         }
-        return Median(samples)??Crossover;
+        return Median(samples[..n]);
     }
     internal static bool LocalWhite(double luminance,bool? current)=>
         current switch {true=>luminance<ToBlack,false=>luminance<=ToWhite,_=>luminance<Crossover};
