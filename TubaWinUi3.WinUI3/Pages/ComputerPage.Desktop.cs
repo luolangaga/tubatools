@@ -745,10 +745,12 @@ public sealed partial class ComputerPage
         var b = _largeBounds;
         if (point.X < b.X || point.X >= b.X + b.Width || point.Y < b.Y || point.Y >= b.Y + b.Height)
             CloseDetail(true);
-        else if(_fan!=null && _fanCutout!=null && _tear==null && _openDesktopWidget==this && _detailHost!=null)
+        else if(((_fan!=null && _fanCutout!=null) || (_expanded!=null && _zoomRoundGeometry!=null)) &&
+            _tear==null && _openDesktopWidget==this && _detailHost!=null)
         {
-            // Gaps no longer belong to the fan's HWND, so honor outside clicks
-            // there through the existing dismiss hook instead of eating desktop input.
+            // Native shape gaps and rounded corners no longer belong to the
+            // detail HWND. Honor outside clicks there through the existing
+            // dismiss hook, without eating the desktop input.
             var hit=WindowFromPoint(point);
             if(hit!=DetailHandle && !StackIsChild(DetailHandle,hit))CloseDetail(true);
         }
