@@ -21,7 +21,7 @@ public sealed partial class ComputerPage
     private const string GlobalMaterial = "Computer.Material";
     private static int DefaultMaterial => WidgetMaterial.NormalizeDefault(AppSettings.GetInt(GlobalMaterial, 2));
     private static int MaterialOverride(string id) =>
-        AppSettings.GetInt(GlobalMaterial + "." + id, -1) is >= 0 and <= WidgetMaterial.LiquidGlassLiveRefraction and var value ? value : -1;
+        WidgetMaterial.NormalizeOverride(AppSettings.GetInt(GlobalMaterial + "." + id, -1));
 
     private static ComboBox MaterialSelector(string? id = null)
     {
@@ -32,16 +32,6 @@ public sealed partial class ComputerPage
         return selector;
     }
 
-    private FrameworkElement LiveRefractionSourceOptions(ComboBox material,bool perCard)
-    {
-        var panel=LiveWallpaperSourcePanel.Create(Caption);
-        void Update()
-        {
-            int value=perCard?(material.SelectedIndex==0?DefaultMaterial:material.SelectedIndex-1):material.SelectedIndex;
-            panel.Visibility=value==WidgetMaterial.LiquidGlassLiveRefraction?Visibility.Visible:Visibility.Collapsed;
-        }
-        material.SelectionChanged+=(_,_)=>Update();Update();return panel;
-    }
     private void ApplyCardColors(string? only = null)
     {
         UpdateDesktopBackgroundForMaterial();
@@ -218,7 +208,6 @@ public sealed partial class ComputerPage
             }
             var material = MaterialSelector(id);
             form.Children.Add(material);
-            form.Children.Add(LiveRefractionSourceOptions(material,perCard:true));
             form.Children.Add(custom);
             form.Children.Add(colorButton);
             form.Children.Add(opacity);

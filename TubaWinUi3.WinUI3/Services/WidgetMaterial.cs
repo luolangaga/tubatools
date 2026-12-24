@@ -7,11 +7,14 @@ internal static class WidgetMaterial
 {
     internal const int ClearGlass = 3;
     internal const int LiquidGlass = 4;
-    internal const int LiquidGlassLiveRefraction = 5;
-    internal static bool IsLiquid(int mode) => mode is LiquidGlass or LiquidGlassLiveRefraction;
-    internal static int NormalizeDefault(int mode)=>mode==LiquidGlassLiveRefraction?mode:Math.Clamp(mode,0,LiquidGlass);
-    internal static string[] LabelKeys => ["Plain","Frosted","Mica","ClearGlass","LiquidGlass","LiquidGlassLiveRefraction"];
-    internal static bool IsGlass(int mode) => mode is ClearGlass or LiquidGlass or LiquidGlassLiveRefraction;
+    // Keep the retired persisted value as a migration fact, not a selectable material.
+    private const int RetiredLiveRefraction = 5;
+    internal static int NormalizeDefault(int mode) => Math.Clamp(mode,0,LiquidGlass);
+    internal static int NormalizeOverride(int mode) => mode == RetiredLiveRefraction ? LiquidGlass :
+        mode is >= 0 and <= LiquidGlass ? mode : -1;
+    internal static bool IsLiquid(int mode) => mode is LiquidGlass or RetiredLiveRefraction;
+    internal static string[] LabelKeys => ["Plain","Frosted","Mica","ClearGlass","LiquidGlass"];
+    internal static bool IsGlass(int mode) => mode == ClearGlass || IsLiquid(mode);
 
     // Small source-image map for opt-in material legibility. This never reads the screen.
     internal sealed record LightMap(byte[] Pixels, int Width, int Height);

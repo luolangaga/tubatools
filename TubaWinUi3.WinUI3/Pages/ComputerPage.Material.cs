@@ -214,31 +214,16 @@ public sealed partial class ComputerPage
     {
         var dark=ActualTheme==ElementTheme.Dark;
         var amount=Math.Clamp(AppSettings.GetInt("Computer.Opacity."+id,AppSettings.GetInt("Computer.Opacity",90)),20,100)/100d;
-        bool live=MaterialMode(id)==WidgetMaterial.LiquidGlassLiveRefraction;
-        if (target.Background is LiquidGlassBrush optical&&optical.LiveRefractionMode==live) optical.Configure(dark,amount);
+        if (target.Background is LiquidGlassBrush optical) optical.Configure(dark,amount);
         else target.Background = new LiquidGlassBrush(target,input,dark,amount,
             liveExternal: _pin!=null && !_pickerPreview,
             canSampleContrast: ()=>_pin==null?OwnedStable(id,target,compact):CanSampleLiquidText(id,target,compact),
             visibleOwned: _pin==null?()=>OwnedVisible(id,target,compact):null,
             stableOwned: _pin==null?()=>OwnedStable(id,target,compact):null,
             ownedContrast: _pin==null?()=>PrepareOwnContrast(id,target,compact):null,
-            ownedRevision: _pin==null?()=>_dashboardWallpaperRevision:null,
-            liveRefraction:live,visibleRefraction:live&&_pin!=null&&!_pickerPreview?()=>CanSampleLiquidText(id,target,compact):null,
-            visibleMovingRefraction:live&&_pin!=null&&!_pickerPreview?()=>CanWarmLiquidMotion(id,target,compact):null);
+            ownedRevision: _pin==null?()=>_dashboardWallpaperRevision:null);
     }
 
-    // A compact card actively being dragged can keep only its initialized
-    // same-source GPU mailbox warm. Actual capture is still forbidden during
-    // motion. The capture service checks current native scene visibility.
-    private bool CanWarmLiquidMotion(string id,Microsoft.UI.Xaml.Controls.Border target,bool compact)
-    {
-        if(_pin==null||_pickerPreview||!compact||_closing||App.IsExiting||PauseSampling()||
-            (!_desktopDragging&&!_moving)||_expanded!=null||_flightTick!=null||_tear!=null||_tearCommitting||
-            _opening||_closingDetail||_fan!=null||MaterialMode(id)!=WidgetMaterial.LiquidGlassLiveRefraction)return false;
-        if(_widgets.TryGetValue(Kind(id),out var plugin)&&plugin.Definition.FullBleed)return false;
-        if(!_tiles.TryGetValue(id,out var current)||!ReferenceEquals(current,target))return false;
-        return StackFor(id)is not{} group||group.Selected==id;
-    }
     private bool CanSampleLiquidText(string id,Microsoft.UI.Xaml.Controls.Border target,bool compact)
     {
         if(_pin==null||_pickerPreview||_closing||App.IsExiting||_desktopDragging||_moving||

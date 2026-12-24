@@ -5,14 +5,16 @@ namespace TubaWinUi3;
 
 internal static class Program
 {
+    internal static bool IsRetiredCaptureInvocation(string[] args) => args.Length > 0 &&
+        string.Equals(args[0], "--live-wallpaper-capture", StringComparison.OrdinalIgnoreCase);
+
     [STAThread]
     private static void Main(string[] args)
     {
-        // Explicit source capture helper is parent/pipe-bound and must never
-        // touch shell elevation, single-instance, XAML or user startup services.
-        if (Services.LiveWallpaperCaptureHost.IsInvocation(args))
+        // Retired capture invocations must fail closed, never enter ordinary startup.
+        if (IsRetiredCaptureInvocation(args))
         {
-            Environment.ExitCode = Services.LiveWallpaperCaptureHost.Run(args);
+            Environment.ExitCode = 64;
             return;
         }
         Services.StartupTiming.Mark("Main entry");
