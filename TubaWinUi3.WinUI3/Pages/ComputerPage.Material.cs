@@ -62,7 +62,7 @@ public sealed partial class ComputerPage
     {
         if (!_tiles.TryGetValue(id, out var tile)) return;
         int mode = MaterialMode(id);
-        if (mode == WidgetMaterial.LiquidGlass)
+        if (WidgetMaterial.IsLiquid(mode))
         {
             _materials.Remove(id); // cancels a late completion from a previous wallpaper material
             SetLiquidMaterial(id,tile,tile,compact:true);
@@ -122,7 +122,7 @@ public sealed partial class ComputerPage
                 LiquidLightMaps[path]=load=Task.Run(()=>WidgetMaterial.ReadLightMap(path));
             }
             var map=await load;
-            if(path==_liquidLightPath && map!=null && MaterialMode(id)==WidgetMaterial.LiquidGlass)
+            if(path==_liquidLightPath && map!=null && WidgetMaterial.IsLiquid(MaterialMode(id)))
             {
                 _liquidLight=map;PositionMaterial(id);RefreshLiquidText(id);
             }
@@ -138,7 +138,7 @@ public sealed partial class ComputerPage
     {
         if(_pin!=null||_pickerPreview||_closing||App.IsExiting||!IsLoaded||PauseSampling()||
             card.XamlRoot==null||card.Visibility!=Visibility.Visible||card.Opacity<=.001||
-            MaterialMode(id)!=WidgetMaterial.LiquidGlass||DashboardBackdropPlane.Background==null)return false;
+            !WidgetMaterial.IsLiquid(MaterialMode(id))||DashboardBackdropPlane.Background==null)return false;
         if(!compact)return _expanded==id && Shade.Visibility==Visibility.Visible;
         if(_expanded!=null)return false;
         if(_fan!=null)return _fan.Selected==id;
@@ -214,21 +214,23 @@ public sealed partial class ComputerPage
     {
         var dark=ActualTheme==ElementTheme.Dark;
         var amount=Math.Clamp(AppSettings.GetInt("Computer.Opacity."+id,AppSettings.GetInt("Computer.Opacity",90)),20,100)/100d;
-        if (target.Background is LiquidGlassBrush optical) optical.Configure(dark,amount);
+        bool live=MaterialMode(id)==WidgetMaterial.LiquidGlassLiveRefraction;
+        if (target.Background is LiquidGlassBrush optical&&optical.LiveRefractionMode==live) optical.Configure(dark,amount);
         else target.Background = new LiquidGlassBrush(target,input,dark,amount,
             liveExternal: _pin!=null && !_pickerPreview,
             canSampleContrast: ()=>_pin==null?OwnedStable(id,target,compact):CanSampleLiquidText(id,target,compact),
             visibleOwned: _pin==null?()=>OwnedVisible(id,target,compact):null,
             stableOwned: _pin==null?()=>OwnedStable(id,target,compact):null,
             ownedContrast: _pin==null?()=>PrepareOwnContrast(id,target,compact):null,
-            ownedRevision: _pin==null?()=>_dashboardWallpaperRevision:null);
+            ownedRevision: _pin==null?()=>_dashboardWallpaperRevision:null,
+            liveRefraction:live,visibleRefraction:live&&_pin!=null&&!_pickerPreview?()=>CanSampleLiquidText(id,target,compact):null);
     }
 
     private bool CanSampleLiquidText(string id,Microsoft.UI.Xaml.Controls.Border target,bool compact)
     {
         if(_pin==null||_pickerPreview||_closing||App.IsExiting||_desktopDragging||_moving||
             _flightTick!=null||_tear!=null||_tearCommitting||_opening||_closingDetail||
-            PauseSampling()||MaterialMode(id)!=WidgetMaterial.LiquidGlass)return false;
+            PauseSampling()||!WidgetMaterial.IsLiquid(MaterialMode(id)))return false;
         // Full-bleed media has no promised transparent margins.
         if(_widgets.TryGetValue(Kind(id),out var plugin)&&plugin.Definition.FullBleed)return false;
         if(!compact)return _expanded==id && ReferenceEquals(target,ZoomTint) && Shade.Visibility==Visibility.Visible;
@@ -267,7 +269,7 @@ public sealed partial class ComputerPage
 
     private void SetZoomMaterial(string id, Microsoft.UI.Xaml.Controls.Border card)
     {
-        if(MaterialMode(id)==WidgetMaterial.LiquidGlass)
+        if(WidgetMaterial.IsLiquid(MaterialMode(id)))
         {
             if(!_liquidZoomBase){_nonGlassZoomBase=ZoomSurface.Background; _liquidZoomBase=true;}
             ZoomSurface.Background=null;

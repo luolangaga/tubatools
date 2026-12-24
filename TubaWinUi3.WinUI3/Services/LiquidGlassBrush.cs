@@ -36,7 +36,13 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     private readonly Func<bool>? visibleOwned,stableOwned;
     private readonly Func<int>? ownedRevision;
     private readonly Func<GlassContrastNative.Request?>? ownedContrast;
-    private readonly bool liveExternal;
+    private readonly bool liveExternal,liveRefraction;
+    private readonly Func<bool>? visibleRefraction;
+    private LiveWallpaperCaptureService.Subscription? liveLease;
+    private LiveWallpaperLensRenderer? liveLens;
+    internal bool LiveRefractionMode=>liveRefraction;
+    internal bool LiveShaderActive=>liveLens!=null&&shaderRay;
+    internal int LiveShaderRenders {get;private set;}
     private readonly Func<bool>? canSampleContrast;
     private GlassContrastScheduler.Subscription? contrast;
     private bool appliedContrast;
@@ -132,9 +138,9 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     }
     internal string? Failure { get; private set; }
 
-    internal LiquidGlassBrush(FrameworkElement owner, FrameworkElement input, bool dark, double strength, bool liveExternal=false, Func<bool>? canSampleContrast=null,Func<bool>? visibleOwned=null,Func<bool>? stableOwned=null,Func<GlassContrastNative.Request?>? ownedContrast=null,Func<int>? ownedRevision=null)
+    internal LiquidGlassBrush(FrameworkElement owner, FrameworkElement input, bool dark, double strength, bool liveExternal=false, Func<bool>? canSampleContrast=null,Func<bool>? visibleOwned=null,Func<bool>? stableOwned=null,Func<GlassContrastNative.Request?>? ownedContrast=null,Func<int>? ownedRevision=null,bool liveRefraction=false,Func<bool>? visibleRefraction=null)
     {
-        this.owner = owner; this.input = input; this.liveExternal=liveExternal; this.canSampleContrast=canSampleContrast;this.visibleOwned=visibleOwned;this.stableOwned=stableOwned;this.ownedContrast=ownedContrast;this.ownedRevision=ownedRevision; this.dark = dark; this.strength = strength;
+        this.owner = owner; this.input = input; this.liveExternal=liveExternal;this.liveRefraction=liveRefraction;this.visibleRefraction=visibleRefraction; this.canSampleContrast=canSampleContrast;this.visibleOwned=visibleOwned;this.stableOwned=stableOwned;this.ownedContrast=ownedContrast;this.ownedRevision=ownedRevision; this.dark = dark; this.strength = strength;
         fallbackActive=access.HighContrast || !ui.AdvancedEffectsEnabled;
         FallbackColor=fallbackActive?Fallback():Microsoft.UI.Colors.Transparent;
     }
@@ -155,6 +161,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
 
     internal void RefreshContrastAfterMotion()
     {
+        liveLease?.Refresh();
         if(!liveExternal&&visibleOwned!=null)
         {
             if(!visibleOwned())
@@ -271,7 +278,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
         try {access.HighContrastChanged += ContrastChanged;contrastSubscribed=true;}catch(System.Runtime.InteropServices.COMException){}
         try {ui.AdvancedEffectsEnabledChanged += EffectsChanged;effectsSubscribed=true;}catch(System.Runtime.InteropServices.COMException){}
         owner.SizeChanged+=SizeChanged;owner.Loaded+=MaterialLoaded;owner.Unloaded+=MaterialUnloaded;
-        if(canSampleContrast!=null||visibleOwned!=null)
+        if(canSampleContrast!=null||visibleOwned!=null||visibleRefraction!=null)
         {
             ownerVisibilityToken=owner.RegisterPropertyChangedCallback(UIElement.VisibilityProperty,(_,_)=>RefreshContrastAfterMotion());
             if(!ReferenceEquals(owner,input))inputVisibilityToken=input.RegisterPropertyChangedCallback(UIElement.VisibilityProperty,(_,_)=>RefreshContrastAfterMotion());
@@ -284,10 +291,10 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
         Rebuild();
     }
 
-    private void MaterialLoaded(object sender,RoutedEventArgs e)=>RefreshContrastAfterMotion();
+    private void MaterialLoaded(object sender,RoutedEventArgs e){StartLiveRefraction();RefreshContrastAfterMotion();}
     private void MaterialUnloaded(object sender,RoutedEventArgs e)
     {
-        contrast?.Suspend();ApplyLight(false);
+        contrast?.Suspend();ApplyLight(false);liveLease?.Dispose();liveLease=null;ClearLiveRay();
         if(shaderRay){BindScene(null);shaderRay=false;}ownedLens?.ReleaseSurface();
     }
 
@@ -316,6 +323,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
             }
             LocalPlane(localBacking); lightSector=-1; SetLight(5,false,false); CompositionBrush=effect;
             StartContrast();
+            StartLiveRefraction();
             if(visibleOwned!=null)owner.DispatcherQueue.TryEnqueue(()=>
             {if(connected&&effect!=null)RefreshContrastAfterMotion();});
         }
@@ -325,13 +333,14 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
 
     private void BuildLayers(Compositor c,Optics optics,bool rich)
     {
-            effect=(liveExternal?(rich?optics.LiveFactory:optics.BasicLiveFactory):optics.Factory).CreateBrush();
-            if(!liveExternal)
+            bool rayGraph=!liveExternal||liveRefraction&&rich;
+            effect=(rayGraph?optics.Factory:(rich?optics.LiveFactory:optics.BasicLiveFactory)).CreateBrush();
+            if(rayGraph)
             {
                 emptyRay=c.CreateColorBrush(Color.FromArgb(0,0,0,0));
                 owned.Add(emptyRay);BindScene(null);
             }
-            for(int i=liveExternal?1:0; i<(liveExternal&&rich?3:2); i++)
+            for(int i=rayGraph?0:1; i<(!rayGraph&&rich?3:2); i++)
             {
                 var b=c.CreateSurfaceBrush(optics.Surface(i));
                 b.Stretch=CompositionStretch.Fill; b.HorizontalAlignmentRatio=0; b.VerticalAlignmentRatio=0;
@@ -339,7 +348,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
                 owned.Add(nine); owned.Add(b);
                 effect.SetSourceParameter(Optics.Names[i],nine);
             }
-            if(liveExternal&&rich)
+            if(!rayGraph&&rich)
             {
                 var gradient=travelingLight=c.CreateLinearGradientBrush();
                 gradient.MappingMode=CompositionMappingMode.Relative;
@@ -355,7 +364,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
 
     private void SizeChanged(object sender,SizeChangedEventArgs e)
     {
-        SetGeometry();LocalPlane(localBacking);
+        SetGeometry();LocalPlane(localBacking);if(liveLease!=null){ClearLiveRay();liveLease.Refresh();}
         if(canSampleContrast?.Invoke()==true)RefreshContrastAfterMotion();
     }
     private void SetGeometry()
@@ -425,8 +434,41 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     private void Pressed(object sender,PointerRoutedEventArgs e) => SetLight(Sector(e),true,true);
     private void Released(object sender,PointerRoutedEventArgs e) => SetLight(Sector(e),false,true);
 
+    private void StartLiveRefraction()
+    {
+        if(liveLease!=null||!liveRefraction||!liveExternal||fallbackActive||effect==null||emptyRay==null||visibleRefraction==null)return;
+        liveLease=LiveWallpaperCaptureService.Get(owner.DispatcherQueue).Attach(PrepareLiveRegion,PresentLiveRay,ClearLiveRay);
+    }
+    private LiveWallpaperRegion? PrepareLiveRegion()
+    {
+        if(!connected||fallbackActive||effect==null||emptyRay==null||owner.XamlRoot is not{} root||
+            root.Content is not UIElement content||owner.Visibility!=Visibility.Visible||owner.Opacity<=.001||
+            visibleRefraction?.Invoke()!=true||owner.ActualWidth<=0||owner.ActualHeight<=0)return null;
+        nint hwnd=Microsoft.UI.Win32Interop.GetWindowFromWindowId(root.ContentIslandEnvironment.AppWindowId);
+        nint client=GlassContrastNative.ContentIsland(hwnd);
+        if(!GlassContrastNative.TryGeometry(hwnd,client,out _,out var screen))return null;
+        var rect=owner.TransformToVisual(content).TransformBounds(new(0,0,owner.ActualWidth,owner.ActualHeight));
+        double dpi=root.RasterizationScale;
+        var bounds=new LivePhysicalRect(screen.Left+(int)Math.Round(rect.X*dpi),screen.Top+(int)Math.Round(rect.Y*dpi),
+            (int)Math.Round(rect.Width*dpi),(int)Math.Round(rect.Height*dpi));
+        if(!bounds.Valid||!double.IsFinite(dpi)||dpi<=0)return null;
+        return new(hwnd,bounds,owner.ActualWidth,owner.ActualHeight,dpi,strength);
+    }
+    private void PresentLiveRay(LiveWallpaperGpuConsumer consumer,LiveWallpaperSource source,LiveWallpaperRegion region)
+    {
+        if(!connected||effect==null||emptyRay==null||compositor==null||PrepareLiveRegion()!=region){ClearLiveRay();return;}
+        if(liveLens!=null&&!liveLens.Matches(consumer,region))ClearLiveRay();
+        liveLens??=new LiveWallpaperLensRenderer(compositor);
+        var ray=liveLens.Render(consumer,source,region);shaderRay=true;BindScene(ray);LiveShaderRenders++;
+    }
+    private void ClearLiveRay()
+    {
+        if(liveLens==null)return;
+        BindScene(null);shaderRay=false;liveLens.Dispose();liveLens=null;
+    }
     private void Cleanup()
     {
+        liveLease?.Dispose();liveLease=null;ClearLiveRay();
         CompositionBrush=null;
         ownedLens?.Dispose();ownedLens=null;shaderRay=false;
         bound=null;emptyRay=null;localBrush=null;localSurface=null;travelingLight=null;

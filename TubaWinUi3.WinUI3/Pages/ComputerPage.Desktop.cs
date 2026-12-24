@@ -352,7 +352,7 @@ public sealed partial class ComputerPage
     private void UpdateDesktopBackgroundForMaterial()
     {
         if (_pin == null || OperatingSystem.IsWindowsVersionAtLeast(10, 0, 22000)) return;
-        bool legacy=MaterialMode(SelectedId(_pin))!=WidgetMaterial.LiquidGlass;
+        bool legacy=!WidgetMaterial.IsLiquid(MaterialMode(SelectedId(_pin)));
         if(!legacy)
         {
             _legacyBackdropRequested=false;
@@ -697,7 +697,7 @@ public sealed partial class ComputerPage
                     DesktopWidgetHost.Translate(WidgetHandle, frame, aligned);
                     last = aligned;
                     string active=SelectedId(_pin!);
-                    if(MaterialMode(active)!=WidgetMaterial.LiquidGlass)PositionMaterial(active,aligned);
+                    if(!WidgetMaterial.IsLiquid(MaterialMode(active)))PositionMaterial(active,aligned);
                 }
             }
         }

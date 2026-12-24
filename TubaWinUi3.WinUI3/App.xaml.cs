@@ -970,6 +970,8 @@ public partial class App : Application
 
     private static void ExitCore(MainWindow? window)
     {
+        // Stop the optional, independently isolated wallpaper sampler before XAML teardown.
+        try { Services.LiveWallpaperCaptureService.Current?.Stop(); } catch (Exception ex) { Debug.WriteLine(ex.GetType().Name); }
         try
         {
             window?.CloseForExit();

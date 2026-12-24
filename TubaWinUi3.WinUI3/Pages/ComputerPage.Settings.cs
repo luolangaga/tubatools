@@ -19,19 +19,29 @@ public sealed partial class ComputerPage
     }
 
     private const string GlobalMaterial = "Computer.Material";
-    private static int DefaultMaterial => Math.Clamp(AppSettings.GetInt(GlobalMaterial, 2), 0, WidgetMaterial.LiquidGlass);
+    private static int DefaultMaterial => WidgetMaterial.NormalizeDefault(AppSettings.GetInt(GlobalMaterial, 2));
     private static int MaterialOverride(string id) =>
-        AppSettings.GetInt(GlobalMaterial + "." + id, -1) is >= 0 and <= WidgetMaterial.LiquidGlass and var value ? value : -1;
+        AppSettings.GetInt(GlobalMaterial + "." + id, -1) is >= 0 and <= WidgetMaterial.LiquidGlassLiveRefraction and var value ? value : -1;
 
     private static ComboBox MaterialSelector(string? id = null)
     {
         var selector = new ComboBox { Header = Caption("Material"), HorizontalAlignment = HorizontalAlignment.Stretch };
         if (id != null) selector.Items.Add(Caption("InheritMaterial"));
-        foreach (var label in new[] { "Plain", "Frosted", "Mica", "ClearGlass", "LiquidGlass" }) selector.Items.Add(Caption(label));
+        foreach (var label in WidgetMaterial.LabelKeys) selector.Items.Add(Caption(label));
         selector.SelectedIndex = id == null ? DefaultMaterial : MaterialOverride(id) + 1;
         return selector;
     }
 
+    private FrameworkElement LiveRefractionSourceOptions(ComboBox material,bool perCard)
+    {
+        var panel=LiveWallpaperSourcePanel.Create(Caption);
+        void Update()
+        {
+            int value=perCard?(material.SelectedIndex==0?DefaultMaterial:material.SelectedIndex-1):material.SelectedIndex;
+            panel.Visibility=value==WidgetMaterial.LiquidGlassLiveRefraction?Visibility.Visible:Visibility.Collapsed;
+        }
+        material.SelectionChanged+=(_,_)=>Update();Update();return panel;
+    }
     private void ApplyCardColors(string? only = null)
     {
         UpdateDesktopBackgroundForMaterial();
@@ -52,7 +62,7 @@ public sealed partial class ComputerPage
                 Tint(color.R), Tint(color.G), Tint(color.B));
             int mode = MaterialMode(id);
             bool glass = WidgetMaterial.IsGlass(mode);
-            if (!glass || mode == WidgetMaterial.LiquidGlass && card.Background is not LiquidGlassBrush { AdaptiveTextActive:true })
+            if (!glass || WidgetMaterial.IsLiquid(mode) && card.Background is not LiquidGlassBrush { AdaptiveTextActive:true })
                 card.RequestedTheme = ElementTheme.Default;
             card.BorderBrush = CardEdge(id);
             double edge = _pin == null && !glass ? 1 : 0;
@@ -64,7 +74,7 @@ public sealed partial class ComputerPage
                 card.Padding = new(pad.Left + inset, pad.Top + inset, pad.Right + inset, pad.Bottom + inset);
                 card.BorderThickness = new(edge);
             }
-            if (mode != WidgetMaterial.LiquidGlass && (mode == 0 || card.Background is not ImageBrush || _materials.GetValueOrDefault(id).Mode != mode))
+            if (!WidgetMaterial.IsLiquid(mode) && (mode == 0 || card.Background is not ImageBrush || _materials.GetValueOrDefault(id).Mode != mode))
             {
                 if (glass)
                 {
@@ -208,6 +218,7 @@ public sealed partial class ComputerPage
             }
             var material = MaterialSelector(id);
             form.Children.Add(material);
+            form.Children.Add(LiveRefractionSourceOptions(material,perCard:true));
             form.Children.Add(custom);
             form.Children.Add(colorButton);
             form.Children.Add(opacity);

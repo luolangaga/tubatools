@@ -97,6 +97,7 @@ public sealed partial class ComputerPage
             if (material.SelectedIndex >= 0) AppSettings.Set(GlobalMaterial, material.SelectedIndex);
         };
         panel.Children.Add(material);
+        panel.Children.Add(LiveRefractionSourceOptions(material,perCard:false));
         panel.Children.Add(opacity);
         int scaleValue = Math.Clamp(AppSettings.GetInt(CardScaleKey, DefaultCardScale), MinCardScale, MaxCardScale);
         var scalePercent = new TextBlock { Text = $"{scaleValue}%", HorizontalAlignment = HorizontalAlignment.Right, Opacity = .65 };

@@ -7,7 +7,11 @@ internal static class WidgetMaterial
 {
     internal const int ClearGlass = 3;
     internal const int LiquidGlass = 4;
-    internal static bool IsGlass(int mode) => mode is ClearGlass or LiquidGlass;
+    internal const int LiquidGlassLiveRefraction = 5;
+    internal static bool IsLiquid(int mode) => mode is LiquidGlass or LiquidGlassLiveRefraction;
+    internal static int NormalizeDefault(int mode)=>mode==LiquidGlassLiveRefraction?mode:Math.Clamp(mode,0,LiquidGlass);
+    internal static string[] LabelKeys => ["Plain","Frosted","Mica","ClearGlass","LiquidGlass","LiquidGlassLiveRefraction"];
+    internal static bool IsGlass(int mode) => mode is ClearGlass or LiquidGlass or LiquidGlassLiveRefraction;
 
     // Small source-image map for opt-in material legibility. This never reads the screen.
     internal sealed record LightMap(byte[] Pixels, int Width, int Height);
