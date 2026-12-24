@@ -56,7 +56,8 @@ public sealed partial class NetworkAdapterProxyPage : Page
     private readonly Dictionary<int, AdapterCardRefs> _cardRefs = new();
     private bool _cardsBuilt;
     private bool _monitoring = true;
-    private bool _autoScheduling = true;
+    private bool _autoScheduling;
+    private bool _scheduleUiBusy;
     private bool _initialized;
 
     public NetworkAdapterProxyPage()
@@ -107,37 +108,74 @@ public sealed partial class NetworkAdapterProxyPage : Page
         App.MainWindow?.Close();
     }
 
-    private void MonitorToggle_Toggled(object sender, RoutedEventArgs e)
+    private async void MonitorToggle_Toggled(object sender, RoutedEventArgs e)
     {
-        if (!_initialized) return;
+        if (!_initialized || _scheduleUiBusy) return;
         _monitoring = MonitorToggle.IsOn;
         if (_monitoring)
         {
             NetworkAdapterProxyService.StartMonitoring(2000);
             _refreshTimer?.Start();
+            AutoScheduleToggle.IsEnabled = true;
         }
         else
         {
             NetworkAdapterProxyService.StopMonitoring();
             _refreshTimer?.Stop();
+            await RestorePriorityAsync();
         }
     }
 
-    private void AutoScheduleToggle_Toggled(object sender, RoutedEventArgs e)
+    private async void AutoScheduleToggle_Toggled(object sender, RoutedEventArgs e)
     {
-        if (!_initialized) return;
-        _autoScheduling = AutoScheduleToggle.IsOn;
-        if (_autoScheduling)
+        if (!_initialized || _scheduleUiBusy) return;
+        if (AutoScheduleToggle.IsOn)
         {
-            NetworkAdapterProxyService.StartAutoScheduling(5000);
-            ScheduleStatusText.Text = "每 5 秒根据实时负载自动调整路由优先级";
+            if (_monitoring && NetworkAdapterProxyService.StartAutoScheduling(5000))
+            {
+                _autoScheduling = true;
+                ScheduleStatusText.Text = "正在监控 IPv4 接口负载，等价路由仅调整优先级，不聚合带宽或迁移已有连接。";
+            }
+            else
+            {
+                _scheduleUiBusy = true;
+                AutoScheduleToggle.IsOn = false;
+                _scheduleUiBusy = false;
+                ShowToast("暂时无法启动，待上次恢复结束并开启监控后重试。", InfoBarSeverity.Warning);
+            }
         }
-        else
+        else await RestorePriorityAsync();
+    }
+
+    private async Task RestorePriorityAsync()
+    {
+        if (_scheduleUiBusy) return;
+        _scheduleUiBusy = true;
+        _autoScheduling = false;
+        AutoScheduleToggle.IsOn = false;
+        AutoScheduleToggle.IsEnabled = false;
+        MonitorToggle.IsEnabled = false;
+        ResetBtn.IsEnabled = false;
+        ScheduleStatusText.Text = "正在恢复已保存的 IPv4 接口原设置…";
+        try
         {
-            NetworkAdapterProxyService.StopAutoScheduling();
-            ScheduleStatusText.Text = "自动调度已关闭，路由优先级保持不变";
+            var result = await NetworkAdapterProxyService.StopAndRestoreAsync();
             ScheduleEntriesPanel.Children.Clear();
-            ScheduleSummaryText.Text = "";
+            ScheduleSummaryText.Text = result.Summary;
+            ScheduleStatusText.Text = result.Success ? "自动优先级已关闭。" : "自动优先级已关闭，部分原设置尚未恢复，可重试。";
+            ShowToast(result.Summary, result.Success ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
+        }
+        catch (Exception ex)
+        {
+            ScheduleStatusText.Text = "恢复未确认，原值备份未清除。";
+            ShowToast(ex.Message, InfoBarSeverity.Error);
+        }
+        finally
+        {
+            _scheduleUiBusy = false;
+            MonitorToggle.IsEnabled = true;
+            AutoScheduleToggle.IsEnabled = _monitoring;
+            ResetBtn.IsEnabled = true;
         }
     }
 
@@ -145,7 +183,7 @@ public sealed partial class NetworkAdapterProxyPage : Page
     {
         DispatcherQueue.TryEnqueue(() =>
         {
-            if (_initialized) RenderSchedule(result);
+            if (_initialized && _autoScheduling && !_scheduleUiBusy) RenderSchedule(result);
         });
     }
 
@@ -166,7 +204,7 @@ public sealed partial class NetworkAdapterProxyPage : Page
 
             var nameText = new TextBlock
             {
-                Text = entry.Name, FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
+                Text = $"{entry.Name} · {(entry.Metric.HasValue ? $"{entry.Metric} ({(entry.AutomaticMetric == true ? "自动" : "手动")})" : "度量未知")} · {entry.Status}", TextWrapping = TextWrapping.Wrap, FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 Foreground = new SolidColorBrush(ThemeColors.PrimaryText),
                 VerticalAlignment = VerticalAlignment.Center
             };
@@ -224,9 +262,6 @@ public sealed partial class NetworkAdapterProxyPage : Page
         _refreshTimer.Start();
 
         NetworkAdapterProxyService.StartMonitoring(2000);
-
-        if (_autoScheduling)
-            NetworkAdapterProxyService.StartAutoScheduling(5000);
 
         _initialized = true;
 
@@ -315,7 +350,7 @@ public sealed partial class NetworkAdapterProxyPage : Page
                 refs.GwText.Text = a.Gateways.Count > 0 ? $"网关 {a.Gateways[0]}" : "无网关";
 
             var statusColor = hasNet ? AccentGreen : (isUp ? AccentOrange : AccentRed);
-            var statusText = hasNet ? "已联网" : (isUp ? "已连接" : "未连接");
+            var statusText = hasNet ? "有 IPv4 网关" : (isUp ? "接口已启用" : "未连接");
 
             if (refs.StatusText != null)
             {
@@ -362,7 +397,7 @@ public sealed partial class NetworkAdapterProxyPage : Page
         };
 
         var statusColor = hasNet ? AccentGreen : (isUp ? AccentOrange : AccentRed);
-        var statusText = hasNet ? "已联网" : (isUp ? "已连接" : "未连接");
+        var statusText = hasNet ? "有 IPv4 网关" : (isUp ? "接口已启用" : "未连接");
 
         var statusTextBlock = new TextBlock
         {
@@ -508,13 +543,7 @@ public sealed partial class NetworkAdapterProxyPage : Page
 
     #endregion
 
-    private async void ResetBtn_Click(object sender, RoutedEventArgs e)
-    {
-        ResetBtn.IsEnabled = false;
-        await Task.Run(() => NetworkAdapterProxyService.ResetRouting());
-        ResetBtn.IsEnabled = true;
-        ShowToast("已恢复默认路由", InfoBarSeverity.Success);
-    }
+    private async void ResetBtn_Click(object sender, RoutedEventArgs e) => await RestorePriorityAsync();
 
     private DispatcherTimer? _toastBarTimer;
 

@@ -11,6 +11,7 @@ public sealed class AdapterInfo
 {
     public int Index { get; init; }
     public string Name { get; init; } = "";
+    public string Id { get; init; } = "";
     public string Description { get; init; } = "";
     public OperationalStatus Status { get; init; }
     public long Speed { get; init; }
@@ -18,7 +19,7 @@ public sealed class AdapterInfo
     public List<IPAddress> Gateways { get; init; } = [];
     public PhysicalAddress Mac { get; init; } = PhysicalAddress.None;
     public bool IsUp => Status == OperationalStatus.Up;
-    public bool HasInternet => Gateways.Count > 0 && IsUp;
+    public bool HasInternet => Gateways.Count > 0 && Addresses.Count > 0 && IsUp;
     public bool IsWifi => Description.Contains("Wi-Fi", StringComparison.OrdinalIgnoreCase)
                        || Description.Contains("Wireless", StringComparison.OrdinalIgnoreCase)
                        || Description.Contains("WLAN", StringComparison.OrdinalIgnoreCase)
@@ -42,6 +43,8 @@ public sealed class AdapterStats
 
 public sealed class AutoScheduleResult
 {
+    public bool Success { get; init; } = true;
+    public IReadOnlyList<string> Errors { get; init; } = [];
     public string Summary { get; init; } = "";
     public List<AdapterScheduleEntry> Entries { get; init; } = [];
 }
@@ -50,7 +53,9 @@ public sealed record AdapterScheduleEntry
 {
     public int Index { get; init; }
     public string Name { get; init; } = "";
-    public int Metric { get; init; }
+    public int? Metric { get; init; }
+    public bool? AutomaticMetric { get; init; }
+    public string Status { get; init; } = "";
     public double LoadPercent { get; init; }
     public long DownloadSpeed { get; init; }
     public long UploadSpeed { get; init; }
@@ -69,13 +74,18 @@ public static class NetworkAdapterProxyService
     [DllImport("ws2_32.dll")]
     private static extern ushort ntohs(uint netshort);
 
-    private static List<AdapterStats> _prevStats = [];
     private static List<AdapterStats> _currentStats = [];
     private static CancellationTokenSource? _monitorCts;
 
+    private static readonly object ScheduleState = new();
+    private static readonly object MetricOperation = new();
     private static CancellationTokenSource? _autoScheduleCts;
-    private static bool _autoScheduling;
-    private static int _autoScheduleIntervalMs = 5000;
+    private static Task? _autoScheduleWorker;
+    private static volatile bool _autoScheduling;
+    private static int _restoring;
+    private static long _lastStatsAt;
+    private static Ipv4PriorityScheduler PriorityScheduler()=>new(new WindowsIpv4MetricBackend(),
+        new FileNetworkBackupStore(Path.Combine(ConfigManager.GetDataDir(),"network-ipv4-priority-originals.json")));
     private static AutoScheduleResult? _lastScheduleResult;
 
     public static event Action<List<AdapterStats>>? StatsUpdated;
@@ -116,11 +126,11 @@ public static class NetworkAdapterProxyService
             var addresses = ipProps.UnicastAddresses
                 .Where(u => u.Address.AddressFamily == AddressFamily.InterNetwork
                          && !IPAddress.IsLoopback(u.Address)
-                         && !u.Address.ToString().StartsWith("169.254."))
+                         && !u.Address.Equals(IPAddress.Any) && !u.Address.ToString().StartsWith("169.254."))
                 .Select(u => u.Address).ToList();
 
             var gateways = ipProps.GatewayAddresses
-                .Where(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(g.Address))
+                .Where(g => g.Address.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(g.Address) && !g.Address.Equals(IPAddress.Any))
                 .Select(g => g.Address).ToList();
 
             var isRealNic = adapter.NetworkInterfaceType == NetworkInterfaceType.Ethernet
@@ -131,6 +141,7 @@ public static class NetworkAdapterProxyService
             result.Add(new AdapterInfo
             {
                 Index = ifIndex,
+                Id = adapter.Id,
                 Name = adapter.Name,
                 Description = adapter.Description,
                 Status = adapter.OperationalStatus,
@@ -141,7 +152,7 @@ public static class NetworkAdapterProxyService
             });
         }
 
-        return result.OrderByDescending(a => a.HasInternet ? 0 : 1).ThenByDescending(a => a.IsUp ? 0 : 1).ToList();
+        return result.OrderByDescending(a => a.HasInternet).ThenByDescending(a => a.IsUp).ToList();
     }
 
     #endregion
@@ -156,21 +167,25 @@ public static class NetworkAdapterProxyService
 
         _ = Task.Run(async () =>
         {
-            _prevStats = GetRawStats();
+            var prevStats = GetRawStats();
+            long sampleAt=Stopwatch.GetTimestamp();
             while (!token.IsCancellationRequested)
             {
                 try
                 {
                     await Task.Delay(intervalMs, token);
                     var raw = GetRawStats();
+                    long now=Stopwatch.GetTimestamp();
+                    double seconds=Math.Max(.001,Stopwatch.GetElapsedTime(sampleAt,now).TotalSeconds);
+                    sampleAt=now;
                     var computed = new List<AdapterStats>();
 
                     for (int i = 0; i < raw.Count; i++)
                     {
                         var cur = raw[i];
-                        var prev = _prevStats.FirstOrDefault(p => p.Index == cur.Index);
-                        var dlSpeed = prev != null ? Math.Max(0, cur.BytesReceived - prev.BytesReceived) : 0;
-                        var ulSpeed = prev != null ? Math.Max(0, cur.BytesSent - prev.BytesSent) : 0;
+                        var prev = prevStats.FirstOrDefault(p => p.Index == cur.Index);
+                        var dlSpeed = prev != null ? (long)(Math.Max(0, cur.BytesReceived - prev.BytesReceived)/seconds) : 0;
+                        var ulSpeed = prev != null ? (long)(Math.Max(0, cur.BytesSent - prev.BytesSent)/seconds) : 0;
 
                         computed.Add(new AdapterStats
                         {
@@ -182,8 +197,10 @@ public static class NetworkAdapterProxyService
                         });
                     }
 
-                    _prevStats = raw;
+                    prevStats = raw;
+                    if (token.IsCancellationRequested) break;
                     _currentStats = computed;
+                    Interlocked.Exchange(ref _lastStatsAt,now);
                     StatsUpdated?.Invoke(computed);
                 }
                 catch (OperationCanceledException) { break; }
@@ -197,6 +214,8 @@ public static class NetworkAdapterProxyService
         _monitorCts?.Cancel();
         _monitorCts?.Dispose();
         _monitorCts = null;
+        Interlocked.Exchange(ref _lastStatsAt,0);
+        _currentStats = [];
     }
 
     private static List<AdapterStats> GetRawStats()
@@ -235,215 +254,105 @@ public static class NetworkAdapterProxyService
 
     #region Auto Scheduling
 
-    public static void StartAutoScheduling(int intervalMs = 5000)
+    // Explicitly enabled by the UI; never change a metric on navigation.
+    public static bool StartAutoScheduling(int intervalMs=5000)
     {
-        StopAutoScheduling();
-        _autoScheduling = true;
-        _autoScheduleIntervalMs = intervalMs;
-        _autoScheduleCts = new CancellationTokenSource();
-        var token = _autoScheduleCts.Token;
-
-        _ = Task.Run(async () =>
+        lock(ScheduleState)
         {
-            while (!token.IsCancellationRequested)
+            if(_autoScheduling)return true;
+            if(_restoring!=0||_autoScheduleWorker is{IsCompleted:false})return false;
+            _autoScheduling=true;
+            _autoScheduleCts=new CancellationTokenSource();
+            var token=_autoScheduleCts.Token;
+            _autoScheduleWorker=Task.Run(async()=>
             {
-                try
+                while(!token.IsCancellationRequested)
                 {
-                    await Task.Delay(intervalMs, token);
-                    var result = ComputeAndApplySchedule();
-                    if (result != null)
+                    try
                     {
-                        _lastScheduleResult = result;
-                        ScheduleUpdated?.Invoke(result);
+                        await Task.Delay(Math.Max(500,intervalMs),token).ConfigureAwait(false);
+                        AutoScheduleResult result;
+                        lock(MetricOperation)
+                        {
+                            token.ThrowIfCancellationRequested();
+                            if(!_autoScheduling)break;
+                            long measured=Interlocked.Read(ref _lastStatsAt);
+                            bool fresh=measured!=0&&Stopwatch.GetElapsedTime(measured).TotalSeconds<Math.Max(6,intervalMs/1000d+3);
+                            result=PriorityScheduler().Apply(GetAdapters(),i=>fresh?GetStatsForAdapter(i):null);
+                        }
+                        if(!token.IsCancellationRequested)
+                        {_lastScheduleResult=result;ScheduleUpdated?.Invoke(result);}
+                    }
+                    catch(OperationCanceledException){break;}
+                    catch(Exception ex)
+                    {
+                        if(token.IsCancellationRequested)break;
+                        var error=new AutoScheduleResult{Success=false,Summary="IPv4 接口优先级未确认："+ex.Message,Errors=[ex.Message]};
+                        _lastScheduleResult=error;ScheduleUpdated?.Invoke(error);
                     }
                 }
-                catch (OperationCanceledException) { break; }
-                catch { }
-            }
-        }, token);
+            },token);
+            return true;
+        }
     }
 
-    public static void StopAutoScheduling()
+    public static async Task<AutoScheduleResult> StopAndRestoreAsync()
     {
-        _autoScheduling = false;
-        _autoScheduleCts?.Cancel();
-        _autoScheduleCts?.Dispose();
-        _autoScheduleCts = null;
-    }
-
-    private static AutoScheduleResult? ComputeAndApplySchedule()
-    {
-        var adapters = GetAdapters().Where(a => a.HasInternet).ToList();
-        if (adapters.Count == 0) return null;
-
-        if (adapters.Count == 1)
+        Task? worker;CancellationTokenSource? cts;
+        lock(ScheduleState)
         {
-            var a = adapters[0];
-            SetInterfaceMetric(a.Index, 10);
-            var st = GetStatsForAdapter(a.Index);
-            var load = a.Speed > 0 ? (double)(st?.SpeedDownload ?? 0) * 8 / a.Speed * 100 : 0;
-            return new AutoScheduleResult
-            {
-                Summary = $"单网络模式 · {a.Name}",
-                Entries =
-                [
-                    new AdapterScheduleEntry
-                    {
-                        Index = a.Index, Name = a.Name, Metric = 10,
-                        LoadPercent = Math.Round(load, 1),
-                        DownloadSpeed = st?.SpeedDownload ?? 0,
-                        UploadSpeed = st?.SpeedUpload ?? 0,
-                        LinkSpeed = a.Speed
-                    }
-                ]
-            };
+            _autoScheduling=false;
+            _restoring++;
+            cts=_autoScheduleCts;
+            cts?.Cancel();
+            worker=_autoScheduleWorker;
         }
-
-        var entries = new List<AdapterScheduleEntry>();
-        foreach (var a in adapters)
-        {
-            var st = GetStatsForAdapter(a.Index);
-            var dlSpeed = st?.SpeedDownload ?? 0;
-            var ulSpeed = st?.SpeedUpload ?? 0;
-            var totalBps = (dlSpeed + ulSpeed) * 8;
-            var load = a.Speed > 0 ? (double)totalBps / a.Speed * 100 : 0;
-
-            entries.Add(new AdapterScheduleEntry
-            {
-                Index = a.Index,
-                Name = a.Name,
-                LoadPercent = Math.Round(load, 1),
-                DownloadSpeed = dlSpeed,
-                UploadSpeed = ulSpeed,
-                LinkSpeed = a.Speed
-            });
-        }
-
-        var totalLoad = entries.Sum(e => e.LoadPercent);
-        var avgLoad = totalLoad / entries.Count;
-
-        foreach (var e in entries)
-        {
-            var ratio = avgLoad > 0.1 ? e.LoadPercent / avgLoad : 1.0;
-            int metric;
-
-            if (ratio < 0.3)
-            {
-                metric = 5;
-            }
-            else if (ratio < 0.7)
-            {
-                metric = 10;
-            }
-            else if (ratio < 1.3)
-            {
-                metric = 15;
-            }
-            else if (ratio < 2.0)
-            {
-                metric = 25;
-            }
-            else if (ratio < 3.5)
-            {
-                metric = 40;
-            }
-            else
-            {
-                metric = 55;
-            }
-
-            var entry = entries.First(x => x.Index == e.Index);
-            entries[entries.IndexOf(entry)] = new AdapterScheduleEntry
-            {
-                Index = e.Index,
-                Name = e.Name,
-                Metric = metric,
-                LoadPercent = e.LoadPercent,
-                DownloadSpeed = e.DownloadSpeed,
-                UploadSpeed = e.UploadSpeed,
-                LinkSpeed = e.LinkSpeed
-            };
-        }
-
-        var minMetric = entries.Min(e => e.Metric);
-        if (entries.Count(e => e.Metric == minMetric) > 1)
-        {
-            var bestIdx = entries
-                .OrderBy(e => e.Metric)
-                .ThenByDescending(e => e.LinkSpeed)
-                .First().Index;
-            var updated = new List<AdapterScheduleEntry>();
-            foreach (var e in entries)
-            {
-                if (e.Index == bestIdx && e.Metric == minMetric)
-                    updated.Add(e with { Metric = e.Metric - 1 });
-                else
-                    updated.Add(e);
-            }
-            entries = updated;
-        }
-
-        foreach (var e in entries)
-        {
-            SetInterfaceMetric(e.Index, Math.Max(1, e.Metric));
-        }
-
-        var parts = entries
-            .OrderBy(e => e.Metric)
-            .Select(e => $"{e.Name} {FormatSpeedFriendly(e.DownloadSpeed)}↓ (负载 {e.LoadPercent:0.0}%)");
-        var summary = $"自动均衡 · {string.Join(" | ", parts)}";
-
-        return new AutoScheduleResult
-        {
-            Summary = summary,
-            Entries = entries
-        };
-    }
-
-    public static void ResetRouting()
-    {
-        var adapters = GetAdapters();
-        foreach (var adapter in adapters.Where(a => a.HasInternet))
-        {
-            SetInterfaceMetric(adapter.Index, 0);
-        }
-        _lastScheduleResult = null;
-    }
-
-    #endregion
-
-    #region Interface Metric
-
-    public static bool SetInterfaceMetric(int ifIndex, int metric)
-    {
         try
         {
-            var adapter = NetworkInterface.GetAllNetworkInterfaces()
-                .FirstOrDefault(a =>
-                {
-                    try { return a.GetIPProperties().GetIPv4Properties()?.Index == ifIndex; }
-                    catch { return false; }
-                });
-            if (adapter == null) return false;
-
-            var args = metric == 0
-                ? $"interface ip set interface \"{adapter.Name}\" metric=automatic"
-                : $"interface ip set interface \"{adapter.Name}\" metric={metric}";
-
-            var psi = new ProcessStartInfo("netsh")
+            if(worker!=null)
             {
-                Arguments = args,
-                CreateNoWindow = true,
-                UseShellExecute = false,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            };
-            using var proc = Process.Start(psi);
-            proc?.WaitForExit(5000);
-            return proc?.ExitCode == 0;
+                try{await worker.ConfigureAwait(false);}
+                catch(OperationCanceledException){}
+            }
+            return await Task.Run(()=>
+            {
+                lock(MetricOperation)
+                {
+                    try
+                    {
+                        var result=PriorityScheduler().Restore();
+                        _lastScheduleResult=result;return result;
+                    }
+                    catch(Exception ex)
+                    {
+                        var error=new AutoScheduleResult{Success=false,Summary="恢复 IPv4 原优先级失败："+ex.Message,Errors=[ex.Message]};
+                        _lastScheduleResult=error;return error;
+                    }
+                }
+            }).ConfigureAwait(false);
         }
-        catch { return false; }
+        finally
+        {
+            lock(ScheduleState)
+            {
+                if(ReferenceEquals(_autoScheduleCts,cts))
+                {
+                    cts?.Dispose();_autoScheduleCts=null;_autoScheduleWorker=null;
+                }
+                _restoring--;
+            }
+        }
     }
+
+    // Legacy lifetime callers may be synchronous. The durable original-value
+    // journal also survives exit if a network adapter becomes unavailable.
+    public static void StopAutoScheduling()
+    {
+        if(!_autoScheduling)return;
+        _=StopAndRestoreAsync();
+    }
+
+    public static Task<AutoScheduleResult> ResetRoutingAsync()=>StopAndRestoreAsync();
 
     #endregion
 
