@@ -797,7 +797,7 @@
         "\u786C\u4EF6\u68C0\u6D4B"
       ],
       "downloadUrl": "gc:Tools/\u5185\u5B58\u5DE5\u5177/ZenTimings",
-      "version": 1,
+      "version": 2,
       "dir": "ZenTimings",
       "launch": {
         "x64": "ZenTimings/ZenTimings.exe"

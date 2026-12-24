@@ -1,0 +1,52 @@
+# v144 Dec 20, 2026
+ - Ryzen 7000: nově se zobrazují napětí VDDG CCD a VDDG IOD
+ - Nové okno Nápověda > Odeslané ladicí zprávy zobrazuje odeslané zprávy (ID a datum), otevírá je a maže jejich místní kopie
+ - SuperIO: do seznamu podporovaných přidány další základní desky
+
+# v143.791 Dec 8, 2026
+ - Diagnostické zprávy inpoutx64 byly upraveny tak, aby upřednostňovaly bezpečnost před zprovozněním ovladače (upozornění: jsou generovány a překládány strojově a nemusí být přesné)
+ 
+ Zahrnuje všechny změny ze sestavení 789
+ - Vydání jsou nyní podepsána kódem pomocí bezplatného certifikátu od SignPath Foundation
+ - Překlad rozhraní do 24 jazyků s novou volbou Jazyk
+ - Ovladač InpOut: srozumitelnější chyby při spuštění s tlačítkem Znovu nezobrazovat, volba pro vypnutí jeho načítání (AOD a BCLK ho potřebují) a vyčištění, které uvádí, co jej drží otevřený
+ - Okno Senzory: nové tlačítko vedle tlačítka snímku obrazovky; při zapnutém minimalizování do oznamovací oblasti se do ní také minimalizuje a zachová velikost i polohu
+ - Okno Senzory: sekce CPU se změřeným BCLK procesoru a paměti, počítadlo chyb WHEA a senzory ASUS WMI na deskách, které je mají
+ - Pokud soubor ZenStates-Core.dll chybí nebo ho nelze načíst, zobrazí se při spuštění srozumitelná chyba místo pádu
+ - Ladicí zprávy lze nyní odesílat přímo z aplikace
+ - Rozšířené dekódování SPD (skupiny tCCD) a zkrácené názvy výrobců paměťových modulů
+ - Nové okno APCB (pokročilý režim) zobrazující volby BIOSu uložené ve spuštěném APCB s jejich názvy a výchozími hodnotami
+ - BCLK: referenční takt paměti se nyní měří a režim eCLK (sync / async) se detekuje správně; MCLK, FCLK, UCLK, frekvence paměti a časování v ns se jím řídí
+ - APU: časování a frekvence paměti sledují aktivní paměťový P-stav
+ - Opraveny chybné tRFC2 / tRFC4 při jediném DIMM na kanál ve druhém slotu
+ - Opraveno nezobrazování loga Asus TUF
+ - Vylepšená detekce verze AGESA, jako záloha slouží SMBIOS
+ - APOB: tabulka se najde podle své adresy v obrazu BIOSu; dekódují se časování DDR4 pro Raven Ridge, Picasso a Dali, natrénovaná data PHY a výsledky tréninku DRAM
+ - SuperIO: synchronizováno s LibreHardwareMonitor, přidány nové desky (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) a DDR4 VDIMM na dalších deskách Gigabyte
+ - Nastavení se ukládá atomicky a nečitelný soubor nastavení se před nahrazením zálohuje
+ - Aktualizátor: okno zůstává responzivní během stahování a neúspěšná aktualizace je oznámena
+ - Výzva k instalaci PawnIO: srozumitelnější text a tlačítko otevírající stránku PawnIO na GitHubu
+ - Upozornění při zapnutí automatického spuštění ze složky, do které mohou zapisovat uživatelé bez práv správce
+
+# v143.789 Dec 7, 2026
+ - Vydání jsou nyní podepsána kódem pomocí bezplatného certifikátu od SignPath Foundation
+ - Překlad rozhraní do 24 jazyků s novou volbou Jazyk
+ - Ovladač InpOut: srozumitelnější chyby při spuštění s tlačítkem Znovu nezobrazovat, volba pro vypnutí jeho načítání (AOD a BCLK ho potřebují) a vyčištění, které uvádí, co jej drží otevřený
+ - Okno Senzory: nové tlačítko vedle tlačítka snímku obrazovky; při zapnutém minimalizování do oznamovací oblasti se do ní také minimalizuje a zachová velikost i polohu
+ - Okno Senzory: sekce CPU se změřeným BCLK procesoru a paměti, počítadlo chyb WHEA a senzory ASUS WMI na deskách, které je mají
+ - Pokud soubor ZenStates-Core.dll chybí nebo ho nelze načíst, zobrazí se při spuštění srozumitelná chyba místo pádu
+ - Ladicí zprávy lze nyní odesílat přímo z aplikace
+ - Rozšířené dekódování SPD (skupiny tCCD) a zkrácené názvy výrobců paměťových modulů
+ - Nové okno APCB (pokročilý režim) zobrazující volby BIOSu uložené ve spuštěném APCB s jejich názvy a výchozími hodnotami
+ - BCLK: referenční takt paměti se nyní měří a režim eCLK (sync / async) se detekuje správně; MCLK, FCLK, UCLK, frekvence paměti a časování v ns se jím řídí
+ - APU: časování a frekvence paměti sledují aktivní paměťový P-stav
+ - Opraveny chybné tRFC2 / tRFC4 při jediném DIMM na kanál ve druhém slotu
+ - Opraveno nezobrazování loga Asus TUF
+ - Vylepšená detekce verze AGESA, jako záloha slouží SMBIOS
+ - APOB: tabulka se najde podle své adresy v obrazu BIOSu; dekódují se časování DDR4 pro Raven Ridge, Picasso a Dali, natrénovaná data PHY a výsledky tréninku DRAM
+ - SuperIO: synchronizováno s LibreHardwareMonitor, přidány nové desky (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) a DDR4 VDIMM na dalších deskách Gigabyte
+ - Nastavení se ukládá atomicky a nečitelný soubor nastavení se před nahrazením zálohuje
+ - Aktualizátor: okno zůstává responzivní během stahování a neúspěšná aktualizace je oznámena
+ - Výzva k instalaci PawnIO: srozumitelnější text a tlačítko otevírající stránku PawnIO na GitHubu
+ - Upozornění při zapnutí automatického spuštění ze složky, do které mohou zapisovat uživatelé bez práv správce
+

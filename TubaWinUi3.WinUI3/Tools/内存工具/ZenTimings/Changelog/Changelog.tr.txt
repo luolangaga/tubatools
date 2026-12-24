@@ -1,0 +1,52 @@
+# v144 Dec 20, 2026
+ - Ryzen 7000: VDDG CCD ve VDDG IOD voltajları artık gösteriliyor
+ - Yeni Yardım > Gönderilen hata ayıklama raporları penceresi gönderilen raporları (kimlik ve tarih) listeler, açar ve yerel kopyalarını siler
+ - SuperIO: desteklenenler listesine daha fazla anakart eklendi
+
+# v143.791 Dec 8, 2026
+ - inpoutx64 tanılama iletileri, sürücünün çalışmasından çok güvenliği önceleyecek şekilde güncellendi (bunların makine tarafından üretildiğini ve çevrildiğini, doğru olmayabileceğini unutmayın)
+ 
+ 789 derlemesindeki tüm değişiklikleri içerir
+ - Sürümler artık SignPath Foundation'ın ücretsiz sertifikasıyla kod imzalıdır
+ - Arayüz yeni Dil seçeneğiyle 24 dile çevrildi
+ - InpOut sürücüsü: Tekrar gösterme düğmeli daha anlaşılır başlangıç hataları, yüklenmesini devre dışı bırakma seçeneği (AOD ve BCLK buna ihtiyaç duyar) ve neyin açık tuttuğunu belirten temizleme
+ - Sensörler penceresi: ekran görüntüsü düğmesinin yanında yeni düğme; Tepsiye küçült açıkken tepsiye de küçülür ve boyutunu ile konumunu korur
+ - Sensörler penceresi: ölçülen CPU ve bellek BCLK değerlerini içeren bir CPU bölümü, WHEA hata sayacı ve bu sensörlere sahip kartlarda ASUS WMI sensörleri
+ - ZenStates-Core.dll eksik olduğunda veya yüklenemediğinde başlangıçta çökmek yerine açık bir hata gösterir
+ - Hata ayıklama raporları artık doğrudan uygulamadan gönderilebilir
+ - Genişletilmiş SPD çözümlemesi (tCCD grupları) ve bellek modülleri için kısa üretici adları
+ - Önyüklenen APCB içinde saklanan BIOS seçeneklerini adları ve varsayılan değerleriyle gösteren yeni APCB penceresi (Gelişmiş mod)
+ - BCLK: bellek referans saati artık ölçülüyor ve eCLK modu (sync / async) doğru algılanıyor; MCLK, FCLK, UCLK, bellek frekansı ve ns cinsinden zamanlamalar bunu izliyor
+ - APU'lar: zamanlamalar ve bellek frekansı etkin bellek P-durumunu izler
+ - İkinci yuvada kanal başına tek DIMM olduğunda yanlış tRFC2 / tRFC4 değerleri düzeltildi
+ - Görüntülenmeyen Asus TUF logosu düzeltildi
+ - AGESA sürüm algılaması iyileştirildi, yedek olarak SMBIOS kullanılır
+ - APOB: tablo, BIOS görüntüsündeki adresinden bulunur; Raven Ridge, Picasso ve Dali DDR4 zamanlamaları, eğitilmiş PHY verileri ve DRAM eğitim sonuçları çözümlenir
+ - SuperIO: LibreHardwareMonitor ile eşitlendi, yeni kartlar eklendi (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) ve daha fazla Gigabyte kartında DDR4 VDIMM desteği
+ - Ayarlar atomik olarak kaydedilir ve okunamayan bir ayar dosyası değiştirilmeden önce yedeklenir
+ - Güncelleyici: güncelleme indirilirken pencere yanıt vermeye devam eder ve başarısız bir güncelleme bildirilir
+ - PawnIO kurulum istemi: daha anlaşılır metin ve PawnIO GitHub sayfasını açan bir düğme
+ - Otomatik başlatmayı, yönetici olmayan kullanıcıların yazabildiği bir klasörden etkinleştirirken uyarı
+
+# v143.789 Dec 7, 2026
+ - Sürümler artık SignPath Foundation'ın ücretsiz sertifikasıyla kod imzalıdır
+ - Arayüz yeni Dil seçeneğiyle 24 dile çevrildi
+ - InpOut sürücüsü: Tekrar gösterme düğmeli daha anlaşılır başlangıç hataları, yüklenmesini devre dışı bırakma seçeneği (AOD ve BCLK buna ihtiyaç duyar) ve neyin açık tuttuğunu belirten temizleme
+ - Sensörler penceresi: ekran görüntüsü düğmesinin yanında yeni düğme; Tepsiye küçült açıkken tepsiye de küçülür ve boyutunu ile konumunu korur
+ - Sensörler penceresi: ölçülen CPU ve bellek BCLK değerlerini içeren bir CPU bölümü, WHEA hata sayacı ve bu sensörlere sahip kartlarda ASUS WMI sensörleri
+ - ZenStates-Core.dll eksik olduğunda veya yüklenemediğinde başlangıçta çökmek yerine açık bir hata gösterir
+ - Hata ayıklama raporları artık doğrudan uygulamadan gönderilebilir
+ - Genişletilmiş SPD çözümlemesi (tCCD grupları) ve bellek modülleri için kısa üretici adları
+ - Önyüklenen APCB içinde saklanan BIOS seçeneklerini adları ve varsayılan değerleriyle gösteren yeni APCB penceresi (Gelişmiş mod)
+ - BCLK: bellek referans saati artık ölçülüyor ve eCLK modu (sync / async) doğru algılanıyor; MCLK, FCLK, UCLK, bellek frekansı ve ns cinsinden zamanlamalar bunu izliyor
+ - APU'lar: zamanlamalar ve bellek frekansı etkin bellek P-durumunu izler
+ - İkinci yuvada kanal başına tek DIMM olduğunda yanlış tRFC2 / tRFC4 değerleri düzeltildi
+ - Görüntülenmeyen Asus TUF logosu düzeltildi
+ - AGESA sürüm algılaması iyileştirildi, yedek olarak SMBIOS kullanılır
+ - APOB: tablo, BIOS görüntüsündeki adresinden bulunur; Raven Ridge, Picasso ve Dali DDR4 zamanlamaları, eğitilmiş PHY verileri ve DRAM eğitim sonuçları çözümlenir
+ - SuperIO: LibreHardwareMonitor ile eşitlendi, yeni kartlar eklendi (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) ve daha fazla Gigabyte kartında DDR4 VDIMM desteği
+ - Ayarlar atomik olarak kaydedilir ve okunamayan bir ayar dosyası değiştirilmeden önce yedeklenir
+ - Güncelleyici: güncelleme indirilirken pencere yanıt vermeye devam eder ve başarısız bir güncelleme bildirilir
+ - PawnIO kurulum istemi: daha anlaşılır metin ve PawnIO GitHub sayfasını açan bir düğme
+ - Otomatik başlatmayı, yönetici olmayan kullanıcıların yazabildiği bir klasörden etkinleştirirken uyarı
+

@@ -1,0 +1,52 @@
+# v144 Dec 20, 2026
+ - Ryzen 7000: VDDG CCD- ja VDDG IOD -jännitteet näytetään nyt
+ - Uusi Ohje > Lähetetyt virheenkorjausraportit -ikkuna listaa lähetetyt raportit (tunnus ja päivämäärä), avaa ne ja poistaa niiden paikalliset kopiot
+ - SuperIO: tuettujen luetteloon lisätty lisää emolevyjä
+
+# v143.791 Dec 8, 2026
+ - inpoutx64-diagnostiikkaviestit on päivitetty asettamaan tietoturva ohjaimen toimimista tärkeämmäksi (huomaa, että ne on tuotettu ja käännetty koneellisesti, eivätkä ne välttämättä ole tarkkoja)
+ 
+ Sisältää kaikki koontiversion 789 muutokset
+ - Julkaisut allekirjoitetaan nyt SignPath Foundationin ilmaisella varmenteella
+ - Käyttöliittymä käännetty 24 kielelle, uusi Kieli-asetus
+ - InpOut-ohjain: selkeämmät käynnistysvirheet Älä näytä uudelleen -painikkeella, asetus lataamisen poistamiseksi käytöstä (AOD ja BCLK tarvitsevat sen) ja puhdistus, joka kertoo, mikä pitää sen auki
+ - Sensori-ikkuna: uusi painike kuvakaappauspainikkeen vieressä; Pienennä ilmoitusalueelle -asetuksella se pienenee myös ilmoitusalueelle ja säilyttää kokonsa ja sijaintinsa
+ - Sensori-ikkuna: suoritinosio mitatulla suorittimen ja muistin BCLK:lla, WHEA-virhelaskuri sekä ASUS WMI -sensorit emolevyillä, joilla ne ovat
+ - Näyttää käynnistyksessä selkeän virheilmoituksen kaatumisen sijaan, kun ZenStates-Core.dll puuttuu tai sitä ei voi ladata
+ - Virheenkorjausraportit voi nyt lähettää suoraan sovelluksesta
+ - Laajennettu SPD-dekoodaus (tCCD-ryhmät) ja lyhyet valmistajien nimet muistimoduuleille
+ - Uusi APCB-ikkuna (Lisäasetustila), joka näyttää käynnistetyn APCB:n BIOS-asetukset nimineen ja oletusarvoineen
+ - BCLK: muistin vertailukello mitataan nyt ja eCLK-tila (sync / async) tunnistetaan oikein; MCLK, FCLK, UCLK, muistin taajuus ja ajoitukset ns:ina seuraavat sitä
+ - APU:t: ajoitukset ja muistin taajuus seuraavat aktiivista muistin P-tilaa
+ - Korjattu virheelliset tRFC2 / tRFC4, kun kanavassa on vain yksi DIMM toisessa paikassa
+ - Korjattu Asus TUF -logo, joka ei näkynyt
+ - Parannettu AGESA-version tunnistusta, varana SMBIOS
+ - APOB: taulukko löytyy sen osoitteesta BIOS-kuvasta; Raven Ridgen, Picasson ja Dalin DDR4-ajoitukset, koulutettu PHY-data ja DRAM-koulutustulokset dekoodataan
+ - SuperIO: synkronoitu LibreHardwareMonitorin kanssa, uusia emolevyjä (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) ja DDR4-VDIMM useammilla Gigabyte-emolevyillä
+ - Asetukset tallennetaan atomisesti, ja lukukelvoton asetustiedosto varmuuskopioidaan ennen sen korvaamista
+ - Päivitys: ikkuna pysyy responsiivisena latauksen aikana, ja epäonnistunut päivitys ilmoitetaan
+ - PawnIO-asennuskehote: selkeämpi teksti ja painike, joka avaa PawnIO:n GitHub-sivun
+ - Varoitus, kun automaattinen käynnistys otetaan käyttöön kansiosta, johon muut kuin pääkäyttäjät voivat kirjoittaa
+
+# v143.789 Dec 7, 2026
+ - Julkaisut allekirjoitetaan nyt SignPath Foundationin ilmaisella varmenteella
+ - Käyttöliittymä käännetty 24 kielelle, uusi Kieli-asetus
+ - InpOut-ohjain: selkeämmät käynnistysvirheet Älä näytä uudelleen -painikkeella, asetus lataamisen poistamiseksi käytöstä (AOD ja BCLK tarvitsevat sen) ja puhdistus, joka kertoo, mikä pitää sen auki
+ - Sensori-ikkuna: uusi painike kuvakaappauspainikkeen vieressä; Pienennä ilmoitusalueelle -asetuksella se pienenee myös ilmoitusalueelle ja säilyttää kokonsa ja sijaintinsa
+ - Sensori-ikkuna: suoritinosio mitatulla suorittimen ja muistin BCLK:lla, WHEA-virhelaskuri sekä ASUS WMI -sensorit emolevyillä, joilla ne ovat
+ - Näyttää käynnistyksessä selkeän virheilmoituksen kaatumisen sijaan, kun ZenStates-Core.dll puuttuu tai sitä ei voi ladata
+ - Virheenkorjausraportit voi nyt lähettää suoraan sovelluksesta
+ - Laajennettu SPD-dekoodaus (tCCD-ryhmät) ja lyhyet valmistajien nimet muistimoduuleille
+ - Uusi APCB-ikkuna (Lisäasetustila), joka näyttää käynnistetyn APCB:n BIOS-asetukset nimineen ja oletusarvoineen
+ - BCLK: muistin vertailukello mitataan nyt ja eCLK-tila (sync / async) tunnistetaan oikein; MCLK, FCLK, UCLK, muistin taajuus ja ajoitukset ns:ina seuraavat sitä
+ - APU:t: ajoitukset ja muistin taajuus seuraavat aktiivista muistin P-tilaa
+ - Korjattu virheelliset tRFC2 / tRFC4, kun kanavassa on vain yksi DIMM toisessa paikassa
+ - Korjattu Asus TUF -logo, joka ei näkynyt
+ - Parannettu AGESA-version tunnistusta, varana SMBIOS
+ - APOB: taulukko löytyy sen osoitteesta BIOS-kuvasta; Raven Ridgen, Picasson ja Dalin DDR4-ajoitukset, koulutettu PHY-data ja DRAM-koulutustulokset dekoodataan
+ - SuperIO: synkronoitu LibreHardwareMonitorin kanssa, uusia emolevyjä (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) ja DDR4-VDIMM useammilla Gigabyte-emolevyillä
+ - Asetukset tallennetaan atomisesti, ja lukukelvoton asetustiedosto varmuuskopioidaan ennen sen korvaamista
+ - Päivitys: ikkuna pysyy responsiivisena latauksen aikana, ja epäonnistunut päivitys ilmoitetaan
+ - PawnIO-asennuskehote: selkeämpi teksti ja painike, joka avaa PawnIO:n GitHub-sivun
+ - Varoitus, kun automaattinen käynnistys otetaan käyttöön kansiosta, johon muut kuin pääkäyttäjät voivat kirjoittaa
+

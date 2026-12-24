@@ -1,0 +1,52 @@
+# v144 Dec 20, 2026
+ - Ryzen 7000 : les tensions VDDG CCD et VDDG IOD sont désormais affichées
+ - Nouvelle fenêtre Aide > Rapports de débogage envoyés : liste les rapports envoyés (ID et date), les ouvre et supprime leurs copies locales
+ - SuperIO : d'autres cartes mères ont été ajoutées à la liste des cartes prises en charge
+
+# v143.791 Dec 8, 2026
+ - Les messages de diagnostic d'inpoutx64 ont été mis à jour pour privilégier la sécurité plutôt que le fonctionnement du pilote (veuillez noter qu'ils sont générés et traduits automatiquement et peuvent être inexacts)
+ 
+ Inclut toutes les modifications de la version 789
+ - Les versions sont désormais signées avec un certificat gratuit de SignPath Foundation
+ - Interface traduite en 24 langues, avec une nouvelle option Langue
+ - Pilote InpOut : erreurs de démarrage plus claires avec un bouton Ne plus afficher, option pour désactiver son chargement (AOD et BCLK en ont besoin) et nettoyage qui indique ce qui le garde ouvert
+ - Fenêtre Capteurs : nouveau bouton à côté du bouton de capture d'écran ; avec Réduire dans la zone de notification, elle y est aussi réduite et conserve sa taille et sa position
+ - Fenêtre Capteurs : une section CPU avec le BCLK mesuré du CPU et de la mémoire, un compteur d'erreurs WHEA et les capteurs ASUS WMI sur les cartes qui en disposent
+ - Affiche une erreur claire au lieu de planter au démarrage lorsque ZenStates-Core.dll est introuvable ou ne peut pas être chargé
+ - Les rapports de débogage peuvent désormais être envoyés directement depuis l'application
+ - Décodage SPD étendu (groupes tCCD) et noms de fabricants abrégés pour les modules mémoire
+ - Nouvelle fenêtre APCB (mode Avancé) affichant les options du BIOS stockées dans l'APCB démarré, avec leurs noms et valeurs par défaut
+ - BCLK : l'horloge de référence mémoire est désormais mesurée et le mode eCLK (sync / async) est correctement détecté ; MCLK, FCLK, UCLK, la fréquence mémoire et les timings en ns la suivent
+ - APU : les timings et la fréquence mémoire suivent le P-state mémoire actif
+ - Correction de tRFC2 / tRFC4 erronés avec un seul DIMM par canal dans le second emplacement
+ - Correction du logo Asus TUF qui ne s'affichait pas
+ - Détection améliorée de la version AGESA, avec SMBIOS en solution de repli
+ - APOB : la table est trouvée à partir de son adresse dans l'image du BIOS ; les timings DDR4 de Raven Ridge, Picasso et Dali, les données PHY entraînées et les résultats d'entraînement DRAM sont décodés
+ - SuperIO : synchronisé avec LibreHardwareMonitor, avec de nouvelles cartes (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) et VDIMM DDR4 sur davantage de cartes Gigabyte
+ - Les paramètres sont enregistrés de façon atomique, et un fichier de paramètres illisible est sauvegardé avant d'être remplacé
+ - Mise à jour : la fenêtre reste réactive pendant le téléchargement, et une mise à jour échouée est signalée
+ - Invite d'installation de PawnIO : texte plus clair et bouton ouvrant la page GitHub de PawnIO
+ - Avertissement lors de l'activation du démarrage automatique depuis un dossier modifiable par les utilisateurs non administrateurs
+
+# v143.789 Dec 7, 2026
+ - Les versions sont désormais signées avec un certificat gratuit de SignPath Foundation
+ - Interface traduite en 24 langues, avec une nouvelle option Langue
+ - Pilote InpOut : erreurs de démarrage plus claires avec un bouton Ne plus afficher, option pour désactiver son chargement (AOD et BCLK en ont besoin) et nettoyage qui indique ce qui le garde ouvert
+ - Fenêtre Capteurs : nouveau bouton à côté du bouton de capture d'écran ; avec Réduire dans la zone de notification, elle y est aussi réduite et conserve sa taille et sa position
+ - Fenêtre Capteurs : une section CPU avec le BCLK mesuré du CPU et de la mémoire, un compteur d'erreurs WHEA et les capteurs ASUS WMI sur les cartes qui en disposent
+ - Affiche une erreur claire au lieu de planter au démarrage lorsque ZenStates-Core.dll est introuvable ou ne peut pas être chargé
+ - Les rapports de débogage peuvent désormais être envoyés directement depuis l'application
+ - Décodage SPD étendu (groupes tCCD) et noms de fabricants abrégés pour les modules mémoire
+ - Nouvelle fenêtre APCB (mode Avancé) affichant les options du BIOS stockées dans l'APCB démarré, avec leurs noms et valeurs par défaut
+ - BCLK : l'horloge de référence mémoire est désormais mesurée et le mode eCLK (sync / async) est correctement détecté ; MCLK, FCLK, UCLK, la fréquence mémoire et les timings en ns la suivent
+ - APU : les timings et la fréquence mémoire suivent le P-state mémoire actif
+ - Correction de tRFC2 / tRFC4 erronés avec un seul DIMM par canal dans le second emplacement
+ - Correction du logo Asus TUF qui ne s'affichait pas
+ - Détection améliorée de la version AGESA, avec SMBIOS en solution de repli
+ - APOB : la table est trouvée à partir de son adresse dans l'image du BIOS ; les timings DDR4 de Raven Ridge, Picasso et Dali, les données PHY entraînées et les résultats d'entraînement DRAM sont décodés
+ - SuperIO : synchronisé avec LibreHardwareMonitor, avec de nouvelles cartes (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) et VDIMM DDR4 sur davantage de cartes Gigabyte
+ - Les paramètres sont enregistrés de façon atomique, et un fichier de paramètres illisible est sauvegardé avant d'être remplacé
+ - Mise à jour : la fenêtre reste réactive pendant le téléchargement, et une mise à jour échouée est signalée
+ - Invite d'installation de PawnIO : texte plus clair et bouton ouvrant la page GitHub de PawnIO
+ - Avertissement lors de l'activation du démarrage automatique depuis un dossier modifiable par les utilisateurs non administrateurs
+

@@ -1,0 +1,52 @@
+# v144 Dec 20, 2026
+ - Ryzen 7000: de VDDG CCD- en VDDG IOD-spanningen worden nu getoond
+ - Nieuw venster Help > Verzonden foutopsporingsrapporten toont de verzonden rapporten (ID en datum), opent ze en verwijdert hun lokale kopieën
+ - SuperIO: meer moederborden toegevoegd aan de lijst met ondersteunde borden
+
+# v143.791 Dec 8, 2026
+ - De diagnoseberichten van inpoutx64 zijn bijgewerkt om veiligheid boven het werkend krijgen van het stuurprogramma te stellen (let op: ze zijn machinaal gegenereerd en vertaald en kunnen onnauwkeurig zijn)
+ 
+ Bevat alle wijzigingen uit build 789
+ - Releases zijn nu ondertekend met een gratis certificaat van SignPath Foundation
+ - Interface vertaald in 24 talen, met een nieuwe optie Taal
+ - InpOut-stuurprogramma: duidelijkere opstartfouten met een knop Niet meer weergeven, een optie om het laden uit te schakelen (AOD en BCLK hebben het nodig) en opschoning die vermeldt wat het open houdt
+ - Sensorenvenster: nieuwe knop naast de screenshotknop; met Minimaliseren naar systeemvak wordt het ook naar het systeemvak geminimaliseerd en behoudt het formaat en positie
+ - Sensorenvenster: een CPU-sectie met de gemeten CPU- en geheugen-BCLK, een WHEA-foutenteller en ASUS WMI-sensoren op borden die ze hebben
+ - Toont bij het opstarten een duidelijke foutmelding in plaats van te crashen wanneer ZenStates-Core.dll ontbreekt of niet kan worden geladen
+ - Debugrapporten kunnen nu rechtstreeks vanuit de toepassing worden verzonden
+ - Uitgebreide SPD-decodering (tCCD-groepen) en korte fabrikantnamen voor geheugenmodules
+ - Nieuw APCB-venster (Geavanceerde modus) met de BIOS-opties die in de opgestarte APCB zijn opgeslagen, met namen en standaardwaarden
+ - BCLK: de geheugenreferentieklok wordt nu gemeten en de eCLK-modus (sync / async) wordt correct gedetecteerd; MCLK, FCLK, UCLK, geheugenfrequentie en timings in ns volgen die klok
+ - APU's: timings en geheugenfrequentie volgen de actieve geheugen-P-state
+ - Onjuiste tRFC2 / tRFC4 verholpen bij één DIMM per kanaal in de tweede sleuf
+ - Asus TUF-logo dat niet werd weergegeven opgelost
+ - Verbeterde detectie van de AGESA-versie, met SMBIOS als terugval
+ - APOB: de tabel wordt gevonden via het adres in de BIOS-image; DDR4-timings van Raven Ridge, Picasso en Dali, getrainde PHY-gegevens en DRAM-trainingsresultaten worden gedecodeerd
+ - SuperIO: gesynchroniseerd met LibreHardwareMonitor, met nieuwe borden (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) en DDR4-VDIMM op meer Gigabyte-borden
+ - Instellingen worden atomair opgeslagen en een onleesbaar instellingenbestand wordt geback-upt voordat het wordt vervangen
+ - Updater: het venster blijft responsief tijdens het downloaden en een mislukte update wordt gemeld
+ - PawnIO-installatiemelding: duidelijkere tekst en een knop die de PawnIO-GitHub-pagina opent
+ - Waarschuwing bij het inschakelen van automatisch starten vanuit een map waarin niet-beheerders kunnen schrijven
+
+# v143.789 Dec 7, 2026
+ - Releases zijn nu ondertekend met een gratis certificaat van SignPath Foundation
+ - Interface vertaald in 24 talen, met een nieuwe optie Taal
+ - InpOut-stuurprogramma: duidelijkere opstartfouten met een knop Niet meer weergeven, een optie om het laden uit te schakelen (AOD en BCLK hebben het nodig) en opschoning die vermeldt wat het open houdt
+ - Sensorenvenster: nieuwe knop naast de screenshotknop; met Minimaliseren naar systeemvak wordt het ook naar het systeemvak geminimaliseerd en behoudt het formaat en positie
+ - Sensorenvenster: een CPU-sectie met de gemeten CPU- en geheugen-BCLK, een WHEA-foutenteller en ASUS WMI-sensoren op borden die ze hebben
+ - Toont bij het opstarten een duidelijke foutmelding in plaats van te crashen wanneer ZenStates-Core.dll ontbreekt of niet kan worden geladen
+ - Debugrapporten kunnen nu rechtstreeks vanuit de toepassing worden verzonden
+ - Uitgebreide SPD-decodering (tCCD-groepen) en korte fabrikantnamen voor geheugenmodules
+ - Nieuw APCB-venster (Geavanceerde modus) met de BIOS-opties die in de opgestarte APCB zijn opgeslagen, met namen en standaardwaarden
+ - BCLK: de geheugenreferentieklok wordt nu gemeten en de eCLK-modus (sync / async) wordt correct gedetecteerd; MCLK, FCLK, UCLK, geheugenfrequentie en timings in ns volgen die klok
+ - APU's: timings en geheugenfrequentie volgen de actieve geheugen-P-state
+ - Onjuiste tRFC2 / tRFC4 verholpen bij één DIMM per kanaal in de tweede sleuf
+ - Asus TUF-logo dat niet werd weergegeven opgelost
+ - Verbeterde detectie van de AGESA-versie, met SMBIOS als terugval
+ - APOB: de tabel wordt gevonden via het adres in de BIOS-image; DDR4-timings van Raven Ridge, Picasso en Dali, getrainde PHY-gegevens en DRAM-trainingsresultaten worden gedecodeerd
+ - SuperIO: gesynchroniseerd met LibreHardwareMonitor, met nieuwe borden (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) en DDR4-VDIMM op meer Gigabyte-borden
+ - Instellingen worden atomair opgeslagen en een onleesbaar instellingenbestand wordt geback-upt voordat het wordt vervangen
+ - Updater: het venster blijft responsief tijdens het downloaden en een mislukte update wordt gemeld
+ - PawnIO-installatiemelding: duidelijkere tekst en een knop die de PawnIO-GitHub-pagina opent
+ - Waarschuwing bij het inschakelen van automatisch starten vanuit een map waarin niet-beheerders kunnen schrijven
+

@@ -1,0 +1,52 @@
+# v144 Dec 20, 2026
+ - Ryzen 7000：现在会显示 VDDG CCD 和 VDDG IOD 电压
+ - 新增“帮助 > 已发送的调试报告”窗口，可列出已发送的报告（ID 和日期）、打开报告并删除其本地副本
+ - SuperIO：在支持列表中添加了更多主板
+
+# v143.791 Dec 8, 2026
+ - 更新 inpoutx64 诊断消息，使安全性优先于让驱动程序正常工作（请注意，这些消息为机器生成和翻译，可能不准确）
+ 
+ 包含 789 版本的所有更改
+ - 发行版现已使用 SignPath Foundation 提供的免费证书进行代码签名
+ - 界面已翻译为 24 种语言，并新增语言选项
+ - InpOut 驱动程序：启动错误更清晰并新增“不再显示”按钮，可选择禁用加载（AOD 和 BCLK 需要它），清理时会指出占用它的程序或服务
+ - 传感器窗口：截图按钮旁新增按钮；启用“最小化到托盘”后它也会最小化到托盘并保留大小和位置
+ - 传感器窗口：新增 CPU 分区，显示测得的 CPU 和内存 BCLK，并新增 WHEA 错误计数器，以及支持的主板上的 ASUS WMI 传感器
+ - ZenStates-Core.dll 缺失或无法加载时，启动时显示清晰的错误提示，而不是崩溃
+ - 现在可直接从应用程序发送调试报告
+ - 扩展 SPD 解码（tCCD 组）并为内存模块使用简短的厂商名称
+ - 新增 APCB 窗口（高级模式），显示已启动 APCB 中保存的 BIOS 选项及其名称和默认值
+ - BCLK：现在会测量内存参考时钟，并能正确检测 eCLK 模式（sync / async）；MCLK、FCLK、UCLK、内存频率和以 ns 为单位的时序随之变化
+ - APU：时序和内存频率跟随当前的内存 P-state
+ - 修复第二个插槽中每通道仅有一根 DIMM 时 tRFC2 / tRFC4 错误的问题
+ - 修复 Asus TUF 徽标不显示的问题
+ - 改进 AGESA 版本检测，并以 SMBIOS 作为备用
+ - APOB：根据 BIOS 映像中的地址找到该表；解码 Raven Ridge、Picasso 和 Dali 的 DDR4 时序、已训练的 PHY 数据以及 DRAM 训练结果
+ - SuperIO：与 LibreHardwareMonitor 同步，新增主板（ROG CROSSHAIR X870E GLACIAL、ROG CROSSHAIR VI HERO、ROG STRIX X570-E GAMING、ROG STRIX B450-F GAMING、X570 AORUS ELITE、B850M FORCE），并在更多技嘉主板上支持 DDR4 VDIMM
+ - 设置以原子方式保存，无法读取的设置文件在被替换前会先备份
+ - 更新程序：下载更新时窗口保持响应，更新失败会给出提示
+ - PawnIO 安装提示：文字更清晰，并新增打开 PawnIO GitHub 页面的按钮
+ - 从非管理员用户可写入的文件夹启用自启动时显示警告
+
+# v143.789 Dec 7, 2026
+ - 发行版现已使用 SignPath Foundation 提供的免费证书进行代码签名
+ - 界面已翻译为 24 种语言，并新增语言选项
+ - InpOut 驱动程序：启动错误更清晰并新增“不再显示”按钮，可选择禁用加载（AOD 和 BCLK 需要它），清理时会指出占用它的程序或服务
+ - 传感器窗口：截图按钮旁新增按钮；启用“最小化到托盘”后它也会最小化到托盘并保留大小和位置
+ - 传感器窗口：新增 CPU 分区，显示测得的 CPU 和内存 BCLK，并新增 WHEA 错误计数器，以及支持的主板上的 ASUS WMI 传感器
+ - ZenStates-Core.dll 缺失或无法加载时，启动时显示清晰的错误提示，而不是崩溃
+ - 现在可直接从应用程序发送调试报告
+ - 扩展 SPD 解码（tCCD 组）并为内存模块使用简短的厂商名称
+ - 新增 APCB 窗口（高级模式），显示已启动 APCB 中保存的 BIOS 选项及其名称和默认值
+ - BCLK：现在会测量内存参考时钟，并能正确检测 eCLK 模式（sync / async）；MCLK、FCLK、UCLK、内存频率和以 ns 为单位的时序随之变化
+ - APU：时序和内存频率跟随当前的内存 P-state
+ - 修复第二个插槽中每通道仅有一根 DIMM 时 tRFC2 / tRFC4 错误的问题
+ - 修复 Asus TUF 徽标不显示的问题
+ - 改进 AGESA 版本检测，并以 SMBIOS 作为备用
+ - APOB：根据 BIOS 映像中的地址找到该表；解码 Raven Ridge、Picasso 和 Dali 的 DDR4 时序、已训练的 PHY 数据以及 DRAM 训练结果
+ - SuperIO：与 LibreHardwareMonitor 同步，新增主板（ROG CROSSHAIR X870E GLACIAL、ROG CROSSHAIR VI HERO、ROG STRIX X570-E GAMING、ROG STRIX B450-F GAMING、X570 AORUS ELITE、B850M FORCE），并在更多技嘉主板上支持 DDR4 VDIMM
+ - 设置以原子方式保存，无法读取的设置文件在被替换前会先备份
+ - 更新程序：下载更新时窗口保持响应，更新失败会给出提示
+ - PawnIO 安装提示：文字更清晰，并新增打开 PawnIO GitHub 页面的按钮
+ - 从非管理员用户可写入的文件夹启用自启动时显示警告
+

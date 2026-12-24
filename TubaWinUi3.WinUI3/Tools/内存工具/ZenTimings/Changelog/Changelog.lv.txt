@@ -1,0 +1,52 @@
+# v144 Dec 20, 2026
+ - Ryzen 7000: tagad tiek rādīti VDDG CCD un VDDG IOD spriegumi
+ - Jauns logs Palīdzība > Nosūtītie atkļūdošanas pārskati rāda nosūtītos pārskatus (ID un datums), atver tos un dzēš to vietējās kopijas
+ - SuperIO: atbalstīto sarakstam pievienotas papildu mātesplates
+
+# v143.791 Dec 8, 2026
+ - inpoutx64 diagnostikas ziņojumi atjaunināti, lai drošību izvirzītu augstāk par draivera darbināšanu (lūdzu, ņemiet vērā, ka tie ir ģenerēti un tulkoti automātiski un var būt neprecīzi)
+ 
+ Iekļauj visas izmaiņas no būves 789
+ - Laidieni tagad ir parakstīti ar SignPath Foundation bezmaksas sertifikātu
+ - Saskarne tulkota 24 valodās, ar jaunu valodas opciju
+ - InpOut draiveris: skaidrākas palaišanas kļūdas ar pogu Vairs nerādīt, opcija ielādes atspējošanai (AOD un BCLK to prasa) un tīrīšana, kas norāda, kas to tur atvērtu
+ - Sensoru logs: jauna poga blakus ekrānuzņēmuma pogai; ar ieslēgtu minimizēšanu uz sistēmas teknes tas arī tiek minimizēts uz tekni un saglabā izmēru un pozīciju
+ - Sensoru logs: CPU sadaļa ar izmērīto procesora un atmiņas BCLK, WHEA kļūdu skaitītājs un ASUS WMI sensori plātnēm, kurām tie ir
+ - Ja ZenStates-Core.dll trūkst vai to nevar ielādēt, startēšanas laikā tiek rādīta skaidra kļūda, nevis avārija
+ - Atkļūdošanas ziņojumus tagad var nosūtīt tieši no lietojumprogrammas
+ - Paplašināta SPD atkodēšana (tCCD grupas) un īsi ražotāju nosaukumi atmiņas moduļiem
+ - Jauns APCB logs (Papildu režīms), kas rāda palaistajā APCB saglabātās BIOS opcijas ar nosaukumiem un noklusējuma vērtībām
+ - BCLK: atmiņas atsauces takts tagad tiek mērīta, un eCLK režīms (sync / async) tiek noteikts pareizi; MCLK, FCLK, UCLK, atmiņas frekvence un laiki ns tai seko
+ - APU: laiki un atmiņas frekvence seko aktīvajam atmiņas P-stāvoklim
+ - Labots nepareizs tRFC2 / tRFC4, ja uz kanālu ir tikai viens DIMM otrajā slotā
+ - Labots Asus TUF logotips, kas netika rādīts
+ - Uzlabota AGESA versijas noteikšana, kā rezerves avotu izmantojot SMBIOS
+ - APOB: tabula tiek atrasta pēc tās adreses BIOS attēlā; tiek atkodēti Raven Ridge, Picasso un Dali DDR4 laiki, apmācītie PHY dati un DRAM apmācības rezultāti
+ - SuperIO: sinhronizēts ar LibreHardwareMonitor, pievienotas jaunas plates (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) un DDR4 VDIMM vairākās Gigabyte platēs
+ - Iestatījumi tiek saglabāti atomiski, un nelasāms iestatījumu fails pirms aizstāšanas tiek dublēts
+ - Atjauninātājs: logs paliek atsaucīgs lejupielādes laikā, un neizdevies atjauninājums tiek paziņots
+ - PawnIO instalēšanas uzvedne: skaidrāks teksts un poga, kas atver PawnIO GitHub lapu
+ - Brīdinājums, iespējojot automātisko palaišanu no mapes, kurā var rakstīt lietotāji bez administratora tiesībām
+
+# v143.789 Dec 7, 2026
+ - Laidieni tagad ir parakstīti ar SignPath Foundation bezmaksas sertifikātu
+ - Saskarne tulkota 24 valodās, ar jaunu valodas opciju
+ - InpOut draiveris: skaidrākas palaišanas kļūdas ar pogu Vairs nerādīt, opcija ielādes atspējošanai (AOD un BCLK to prasa) un tīrīšana, kas norāda, kas to tur atvērtu
+ - Sensoru logs: jauna poga blakus ekrānuzņēmuma pogai; ar ieslēgtu minimizēšanu uz sistēmas teknes tas arī tiek minimizēts uz tekni un saglabā izmēru un pozīciju
+ - Sensoru logs: CPU sadaļa ar izmērīto procesora un atmiņas BCLK, WHEA kļūdu skaitītājs un ASUS WMI sensori plātnēm, kurām tie ir
+ - Ja ZenStates-Core.dll trūkst vai to nevar ielādēt, startēšanas laikā tiek rādīta skaidra kļūda, nevis avārija
+ - Atkļūdošanas ziņojumus tagad var nosūtīt tieši no lietojumprogrammas
+ - Paplašināta SPD atkodēšana (tCCD grupas) un īsi ražotāju nosaukumi atmiņas moduļiem
+ - Jauns APCB logs (Papildu režīms), kas rāda palaistajā APCB saglabātās BIOS opcijas ar nosaukumiem un noklusējuma vērtībām
+ - BCLK: atmiņas atsauces takts tagad tiek mērīta, un eCLK režīms (sync / async) tiek noteikts pareizi; MCLK, FCLK, UCLK, atmiņas frekvence un laiki ns tai seko
+ - APU: laiki un atmiņas frekvence seko aktīvajam atmiņas P-stāvoklim
+ - Labots nepareizs tRFC2 / tRFC4, ja uz kanālu ir tikai viens DIMM otrajā slotā
+ - Labots Asus TUF logotips, kas netika rādīts
+ - Uzlabota AGESA versijas noteikšana, kā rezerves avotu izmantojot SMBIOS
+ - APOB: tabula tiek atrasta pēc tās adreses BIOS attēlā; tiek atkodēti Raven Ridge, Picasso un Dali DDR4 laiki, apmācītie PHY dati un DRAM apmācības rezultāti
+ - SuperIO: sinhronizēts ar LibreHardwareMonitor, pievienotas jaunas plates (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) un DDR4 VDIMM vairākās Gigabyte platēs
+ - Iestatījumi tiek saglabāti atomiski, un nelasāms iestatījumu fails pirms aizstāšanas tiek dublēts
+ - Atjauninātājs: logs paliek atsaucīgs lejupielādes laikā, un neizdevies atjauninājums tiek paziņots
+ - PawnIO instalēšanas uzvedne: skaidrāks teksts un poga, kas atver PawnIO GitHub lapu
+ - Brīdinājums, iespējojot automātisko palaišanu no mapes, kurā var rakstīt lietotāji bez administratora tiesībām
+

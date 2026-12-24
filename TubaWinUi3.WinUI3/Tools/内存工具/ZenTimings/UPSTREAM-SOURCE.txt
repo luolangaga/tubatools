@@ -1,0 +1,10 @@
+ZenTimings v144.797 original portable upstream payload, GPL-3.0.
+https://github.com/irusanov/ZenTimings/releases/tag/v144.797
+Source: https://github.com/irusanov/ZenTimings/tree/v144.797
+Use the tagged source and its pinned ZenStates-Core submodule (git clone --recursive --branch v144.797).
+ZenStates-Core source: https://github.com/irusanov/ZenStates-Core
+PawnIO GPL-2.0-or-later plus exception as in PawnIO.LICENSE.txt: https://github.com/namazso/PawnIO
+PawnIO release source and modules: https://pawnio.eu/
+InpOut MIT notice is retained separately from the previous version because inpoutx64.dll is byte-identical (SHA256 5f27ed4d5cd58a1ee23deeb802e09e73f3a1d884ce2135f6e827f67b171269e7).
+InpOut source and notice: https://www.highrez.co.uk/downloads/inpout32/
+Other upstream dependencies and attributions: https://github.com/irusanov/ZenTimings/blob/v144.797/README.md

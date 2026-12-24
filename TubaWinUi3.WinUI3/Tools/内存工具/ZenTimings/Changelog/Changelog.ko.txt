@@ -1,0 +1,52 @@
+# v144 Dec 20, 2026
+ - Ryzen 7000: VDDG CCD 및 VDDG IOD 전압이 이제 표시됩니다
+ - 새 도움말 > 보낸 디버그 보고서 창에서 보낸 보고서(ID 및 날짜)를 확인하고, 열고, 로컬 사본을 삭제할 수 있습니다
+ - SuperIO: 지원 목록에 메인보드를 더 추가했습니다
+
+# v143.791 Dec 8, 2026
+ - inpoutx64 진단 메시지를 드라이버 작동보다 보안을 우선하도록 업데이트(기계로 생성 및 번역된 메시지이므로 정확하지 않을 수 있음)
+ 
+ 빌드 789의 모든 변경 사항 포함
+ - 릴리스에 SignPath Foundation의 무료 인증서로 코드 서명이 적용됩니다
+ - 인터페이스를 24개 언어로 번역하고 새 언어 옵션 추가
+ - InpOut 드라이버: '다시 표시 안 함' 버튼이 있는 더 명확한 시작 오류, 로드를 비활성화하는 옵션(AOD와 BCLK에 필요), 드라이버를 열어 둔 대상을 알려 주는 정리 기능
+ - 센서 창: 스크린샷 버튼 옆의 새 버튼, '트레이로 최소화'를 켜면 트레이로도 최소화되며 크기와 위치를 유지
+ - 센서 창: 측정된 CPU 및 메모리 BCLK가 있는 CPU 섹션, WHEA 오류 카운터, 지원하는 보드의 ASUS WMI 센서
+ - ZenStates-Core.dll이 없거나 불러올 수 없을 때 시작 시 충돌하는 대신 명확한 오류를 표시
+ - 이제 애플리케이션에서 디버그 보고서를 바로 전송할 수 있음
+ - 확장된 SPD 디코딩(tCCD 그룹)과 메모리 모듈의 짧은 제조사 이름
+ - 부팅된 APCB에 저장된 BIOS 옵션을 이름 및 기본값과 함께 보여 주는 새 APCB 창(고급 모드)
+ - BCLK: 메모리 기준 클럭을 이제 측정하며 eCLK 모드(sync / async)를 올바르게 감지합니다. MCLK, FCLK, UCLK, 메모리 주파수 및 ns 단위 타이밍이 이를 따릅니다
+ - APU: 타이밍과 메모리 주파수가 활성 메모리 P-state를 따름
+ - 두 번째 슬롯에 채널당 DIMM이 하나만 있을 때 tRFC2 / tRFC4가 잘못 표시되던 문제 수정
+ - Asus TUF 로고가 표시되지 않던 문제 수정
+ - AGESA 버전 감지를 개선하고 SMBIOS를 대체 수단으로 사용
+ - APOB: BIOS 이미지의 주소로 테이블을 찾고, Raven Ridge, Picasso, Dali의 DDR4 타이밍, 학습된 PHY 데이터, DRAM 학습 결과를 디코딩
+ - SuperIO: LibreHardwareMonitor와 동기화하고 새 보드(ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE)를 추가했으며 더 많은 Gigabyte 보드에서 DDR4 VDIMM 지원
+ - 설정을 원자적으로 저장하고, 읽을 수 없는 설정 파일은 교체하기 전에 백업
+ - 업데이터: 업데이트를 다운로드하는 동안 창이 응답하며, 업데이트 실패 시 알림
+ - PawnIO 설치 안내: 더 명확한 문구와 PawnIO GitHub 페이지를 여는 버튼
+ - 관리자가 아닌 사용자가 쓸 수 있는 폴더에서 자동 시작을 켤 때 경고
+
+# v143.789 Dec 7, 2026
+ - 릴리스에 SignPath Foundation의 무료 인증서로 코드 서명이 적용됩니다
+ - 인터페이스를 24개 언어로 번역하고 새 언어 옵션 추가
+ - InpOut 드라이버: '다시 표시 안 함' 버튼이 있는 더 명확한 시작 오류, 로드를 비활성화하는 옵션(AOD와 BCLK에 필요), 드라이버를 열어 둔 대상을 알려 주는 정리 기능
+ - 센서 창: 스크린샷 버튼 옆의 새 버튼, '트레이로 최소화'를 켜면 트레이로도 최소화되며 크기와 위치를 유지
+ - 센서 창: 측정된 CPU 및 메모리 BCLK가 있는 CPU 섹션, WHEA 오류 카운터, 지원하는 보드의 ASUS WMI 센서
+ - ZenStates-Core.dll이 없거나 불러올 수 없을 때 시작 시 충돌하는 대신 명확한 오류를 표시
+ - 이제 애플리케이션에서 디버그 보고서를 바로 전송할 수 있음
+ - 확장된 SPD 디코딩(tCCD 그룹)과 메모리 모듈의 짧은 제조사 이름
+ - 부팅된 APCB에 저장된 BIOS 옵션을 이름 및 기본값과 함께 보여 주는 새 APCB 창(고급 모드)
+ - BCLK: 메모리 기준 클럭을 이제 측정하며 eCLK 모드(sync / async)를 올바르게 감지합니다. MCLK, FCLK, UCLK, 메모리 주파수 및 ns 단위 타이밍이 이를 따릅니다
+ - APU: 타이밍과 메모리 주파수가 활성 메모리 P-state를 따름
+ - 두 번째 슬롯에 채널당 DIMM이 하나만 있을 때 tRFC2 / tRFC4가 잘못 표시되던 문제 수정
+ - Asus TUF 로고가 표시되지 않던 문제 수정
+ - AGESA 버전 감지를 개선하고 SMBIOS를 대체 수단으로 사용
+ - APOB: BIOS 이미지의 주소로 테이블을 찾고, Raven Ridge, Picasso, Dali의 DDR4 타이밍, 학습된 PHY 데이터, DRAM 학습 결과를 디코딩
+ - SuperIO: LibreHardwareMonitor와 동기화하고 새 보드(ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE)를 추가했으며 더 많은 Gigabyte 보드에서 DDR4 VDIMM 지원
+ - 설정을 원자적으로 저장하고, 읽을 수 없는 설정 파일은 교체하기 전에 백업
+ - 업데이터: 업데이트를 다운로드하는 동안 창이 응답하며, 업데이트 실패 시 알림
+ - PawnIO 설치 안내: 더 명확한 문구와 PawnIO GitHub 페이지를 여는 버튼
+ - 관리자가 아닌 사용자가 쓸 수 있는 폴더에서 자동 시작을 켤 때 경고
+

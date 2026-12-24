@@ -1,0 +1,52 @@
+# v144 Dec 20, 2026
+ - Ryzen 7000: giờ đây hiển thị điện áp VDDG CCD và VDDG IOD
+ - Cửa sổ mới Trợ giúp > Báo cáo gỡ lỗi đã gửi liệt kê các báo cáo đã gửi (ID và ngày), mở chúng và xóa bản sao cục bộ
+ - SuperIO: thêm nhiều bo mạch chủ hơn vào danh sách được hỗ trợ
+
+# v143.791 Dec 8, 2026
+ - Cập nhật thông báo chẩn đoán inpoutx64 để ưu tiên bảo mật hơn việc làm cho trình điều khiển hoạt động (lưu ý: các thông báo được tạo và dịch tự động nên có thể không chính xác)
+ 
+ Bao gồm tất cả thay đổi từ bản dựng 789
+ - Các bản phát hành nay được ký mã bằng chứng chỉ miễn phí của SignPath Foundation
+ - Giao diện được dịch sang 24 ngôn ngữ, có thêm tùy chọn Ngôn ngữ
+ - Trình điều khiển InpOut: lỗi khởi động rõ ràng hơn với nút Không hiển thị lại, tùy chọn tắt việc tải nó (AOD và BCLK cần đến nó) và trình dọn dẹp cho biết thứ đang giữ nó mở
+ - Cửa sổ Cảm biến: nút mới cạnh nút chụp màn hình; khi bật thu nhỏ xuống khay, nó cũng thu nhỏ xuống khay và giữ kích thước, vị trí
+ - Cửa sổ Cảm biến: phần CPU với BCLK CPU và bộ nhớ đã đo, bộ đếm lỗi WHEA và cảm biến ASUS WMI trên các bo mạch có hỗ trợ
+ - Hiển thị lỗi rõ ràng thay vì bị treo khi khởi động nếu thiếu ZenStates-Core.dll hoặc không thể tải tệp này
+ - Giờ đây có thể gửi báo cáo gỡ lỗi trực tiếp từ ứng dụng
+ - Mở rộng giải mã SPD (nhóm tCCD) và tên nhà sản xuất rút gọn cho các module bộ nhớ
+ - Cửa sổ APCB mới (chế độ Nâng cao) hiển thị các tùy chọn BIOS lưu trong APCB đã khởi động, kèm tên và giá trị mặc định
+ - BCLK: xung nhịp tham chiếu của bộ nhớ nay được đo và chế độ eCLK (sync / async) được phát hiện đúng; MCLK, FCLK, UCLK, tần số bộ nhớ và timing theo ns đi theo giá trị này
+ - APU: timing và tần số bộ nhớ theo P-state bộ nhớ đang hoạt động
+ - Đã sửa tRFC2 / tRFC4 sai khi chỉ có một DIMM mỗi kênh ở khe thứ hai
+ - Đã sửa logo Asus TUF không hiển thị
+ - Cải thiện phát hiện phiên bản AGESA, dùng SMBIOS làm phương án dự phòng
+ - APOB: bảng được tìm theo địa chỉ trong ảnh BIOS; giải mã timing DDR4 của Raven Ridge, Picasso và Dali, dữ liệu PHY đã huấn luyện và kết quả huấn luyện DRAM
+ - SuperIO: đồng bộ với LibreHardwareMonitor, thêm bo mạch mới (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) và DDR4 VDIMM trên nhiều bo mạch Gigabyte hơn
+ - Cài đặt được lưu nguyên tử, và tệp cài đặt không đọc được sẽ được sao lưu trước khi bị thay thế
+ - Trình cập nhật: cửa sổ vẫn phản hồi khi đang tải bản cập nhật, và cập nhật thất bại sẽ được báo
+ - Lời nhắc cài đặt PawnIO: văn bản rõ ràng hơn và nút mở trang GitHub của PawnIO
+ - Cảnh báo khi bật tự khởi động từ thư mục mà người dùng không phải quản trị viên có thể ghi
+
+# v143.789 Dec 7, 2026
+ - Các bản phát hành nay được ký mã bằng chứng chỉ miễn phí của SignPath Foundation
+ - Giao diện được dịch sang 24 ngôn ngữ, có thêm tùy chọn Ngôn ngữ
+ - Trình điều khiển InpOut: lỗi khởi động rõ ràng hơn với nút Không hiển thị lại, tùy chọn tắt việc tải nó (AOD và BCLK cần đến nó) và trình dọn dẹp cho biết thứ đang giữ nó mở
+ - Cửa sổ Cảm biến: nút mới cạnh nút chụp màn hình; khi bật thu nhỏ xuống khay, nó cũng thu nhỏ xuống khay và giữ kích thước, vị trí
+ - Cửa sổ Cảm biến: phần CPU với BCLK CPU và bộ nhớ đã đo, bộ đếm lỗi WHEA và cảm biến ASUS WMI trên các bo mạch có hỗ trợ
+ - Hiển thị lỗi rõ ràng thay vì bị treo khi khởi động nếu thiếu ZenStates-Core.dll hoặc không thể tải tệp này
+ - Giờ đây có thể gửi báo cáo gỡ lỗi trực tiếp từ ứng dụng
+ - Mở rộng giải mã SPD (nhóm tCCD) và tên nhà sản xuất rút gọn cho các module bộ nhớ
+ - Cửa sổ APCB mới (chế độ Nâng cao) hiển thị các tùy chọn BIOS lưu trong APCB đã khởi động, kèm tên và giá trị mặc định
+ - BCLK: xung nhịp tham chiếu của bộ nhớ nay được đo và chế độ eCLK (sync / async) được phát hiện đúng; MCLK, FCLK, UCLK, tần số bộ nhớ và timing theo ns đi theo giá trị này
+ - APU: timing và tần số bộ nhớ theo P-state bộ nhớ đang hoạt động
+ - Đã sửa tRFC2 / tRFC4 sai khi chỉ có một DIMM mỗi kênh ở khe thứ hai
+ - Đã sửa logo Asus TUF không hiển thị
+ - Cải thiện phát hiện phiên bản AGESA, dùng SMBIOS làm phương án dự phòng
+ - APOB: bảng được tìm theo địa chỉ trong ảnh BIOS; giải mã timing DDR4 của Raven Ridge, Picasso và Dali, dữ liệu PHY đã huấn luyện và kết quả huấn luyện DRAM
+ - SuperIO: đồng bộ với LibreHardwareMonitor, thêm bo mạch mới (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) và DDR4 VDIMM trên nhiều bo mạch Gigabyte hơn
+ - Cài đặt được lưu nguyên tử, và tệp cài đặt không đọc được sẽ được sao lưu trước khi bị thay thế
+ - Trình cập nhật: cửa sổ vẫn phản hồi khi đang tải bản cập nhật, và cập nhật thất bại sẽ được báo
+ - Lời nhắc cài đặt PawnIO: văn bản rõ ràng hơn và nút mở trang GitHub của PawnIO
+ - Cảnh báo khi bật tự khởi động từ thư mục mà người dùng không phải quản trị viên có thể ghi
+

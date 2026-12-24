@@ -1,0 +1,52 @@
+# v144 Dec 20, 2026
+ - Ryzen 7000: VDDG CCD- og VDDG IOD-spenningene vises nå
+ - Nytt vindu Hjelp > Sendte feilsøkingsrapporter viser rapportene du har sendt (ID og dato), åpner dem og sletter de lokale kopiene
+ - SuperIO: flere hovedkort lagt til i listen over støttede
+
+# v143.791 Dec 8, 2026
+ - inpoutx64-diagnosemeldingene er oppdatert for å prioritere sikkerhet framfor å få driveren til å fungere (merk at de er maskingenererte og maskinoversatte og kanskje ikke er nøyaktige)
+ 
+ Inkluderer alle endringer fra build 789
+ - Utgivelser er nå kodesignert med et gratis sertifikat fra SignPath Foundation
+ - Grensesnittet er oversatt til 24 språk, med et nytt Språk-valg
+ - InpOut-driver: tydeligere oppstartsfeil med en knapp Ikke vis igjen, et alternativ for å slå av lastingen (AOD og BCLK trenger den) og opprydding som viser hva som holder den åpen
+ - Sensorvindu: ny knapp ved siden av skjermbildeknappen; med Minimer til systemstatusfeltet minimeres det også dit og beholder størrelse og plassering
+ - Sensorvindu: en CPU-seksjon med målt CPU- og minne-BCLK, en WHEA-feilteller og ASUS WMI-sensorer på hovedkort som har dem
+ - Viser en tydelig feilmelding i stedet for å krasje ved oppstart når ZenStates-Core.dll mangler eller ikke kan lastes
+ - Feilrapporter kan nå sendes direkte fra programmet
+ - Utvidet SPD-dekoding (tCCD-grupper) og korte produsentnavn for minnemoduler
+ - Nytt APCB-vindu (Avansert modus) som viser BIOS-alternativene lagret i den startede APCB-en, med navn og standardverdier
+ - BCLK: minnets referanseklokke måles nå, og eCLK-modus (sync / async) oppdages riktig; MCLK, FCLK, UCLK, minnefrekvens og timinger i ns følger den
+ - APU-er: timinger og minnefrekvens følger den aktive minne-P-state
+ - Rettet feil tRFC2 / tRFC4 med én DIMM per kanal i den andre sporet
+ - Rettet Asus TUF-logoen som ikke ble vist
+ - Forbedret oppdagelse av AGESA-versjon, med SMBIOS som reserve
+ - APOB: tabellen finnes ut fra adressen i BIOS-avbildet; DDR4-timinger for Raven Ridge, Picasso og Dali, trente PHY-data og DRAM-treningsresultater dekodes
+ - SuperIO: synkronisert med LibreHardwareMonitor, med nye hovedkort (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) og DDR4-VDIMM på flere Gigabyte-kort
+ - Innstillinger lagres atomisk, og en uleselig innstillingsfil sikkerhetskopieres før den erstattes
+ - Oppdatering: vinduet forblir responsivt under nedlasting, og en mislykket oppdatering rapporteres
+ - PawnIO-installasjonsforespørsel: tydeligere tekst og en knapp som åpner PawnIO sin GitHub-side
+ - Advarsel når autostart aktiveres fra en mappe som ikke-administratorer kan skrive til
+
+# v143.789 Dec 7, 2026
+ - Utgivelser er nå kodesignert med et gratis sertifikat fra SignPath Foundation
+ - Grensesnittet er oversatt til 24 språk, med et nytt Språk-valg
+ - InpOut-driver: tydeligere oppstartsfeil med en knapp Ikke vis igjen, et alternativ for å slå av lastingen (AOD og BCLK trenger den) og opprydding som viser hva som holder den åpen
+ - Sensorvindu: ny knapp ved siden av skjermbildeknappen; med Minimer til systemstatusfeltet minimeres det også dit og beholder størrelse og plassering
+ - Sensorvindu: en CPU-seksjon med målt CPU- og minne-BCLK, en WHEA-feilteller og ASUS WMI-sensorer på hovedkort som har dem
+ - Viser en tydelig feilmelding i stedet for å krasje ved oppstart når ZenStates-Core.dll mangler eller ikke kan lastes
+ - Feilrapporter kan nå sendes direkte fra programmet
+ - Utvidet SPD-dekoding (tCCD-grupper) og korte produsentnavn for minnemoduler
+ - Nytt APCB-vindu (Avansert modus) som viser BIOS-alternativene lagret i den startede APCB-en, med navn og standardverdier
+ - BCLK: minnets referanseklokke måles nå, og eCLK-modus (sync / async) oppdages riktig; MCLK, FCLK, UCLK, minnefrekvens og timinger i ns følger den
+ - APU-er: timinger og minnefrekvens følger den aktive minne-P-state
+ - Rettet feil tRFC2 / tRFC4 med én DIMM per kanal i den andre sporet
+ - Rettet Asus TUF-logoen som ikke ble vist
+ - Forbedret oppdagelse av AGESA-versjon, med SMBIOS som reserve
+ - APOB: tabellen finnes ut fra adressen i BIOS-avbildet; DDR4-timinger for Raven Ridge, Picasso og Dali, trente PHY-data og DRAM-treningsresultater dekodes
+ - SuperIO: synkronisert med LibreHardwareMonitor, med nye hovedkort (ROG CROSSHAIR X870E GLACIAL, ROG CROSSHAIR VI HERO, ROG STRIX X570-E GAMING, ROG STRIX B450-F GAMING, X570 AORUS ELITE, B850M FORCE) og DDR4-VDIMM på flere Gigabyte-kort
+ - Innstillinger lagres atomisk, og en uleselig innstillingsfil sikkerhetskopieres før den erstattes
+ - Oppdatering: vinduet forblir responsivt under nedlasting, og en mislykket oppdatering rapporteres
+ - PawnIO-installasjonsforespørsel: tydeligere tekst og en knapp som åpner PawnIO sin GitHub-side
+ - Advarsel når autostart aktiveres fra en mappe som ikke-administratorer kan skrive til
+
