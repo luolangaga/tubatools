@@ -82,7 +82,7 @@ internal sealed class Fixture: Application
             }
             CompositionTarget.Rendering+=Frame;await Task.WhenAny(done.Task,Task.Delay(7000));CompositionTarget.Rendering-=Frame;
             var values=intervals.Where(x=>x>0).Order().ToArray();if(values.Length>0)Log($"WinUI render callbacks n={values.Length} p50={values[values.Length/2]:F2} p95={values[(int)(values.Length*.95)]:F2} max={values[^1]:F2}");
-            Validate(); await LiveWallpaperFixture(); await LiquidEdgeFixture(); await ContrastFixture(); await Showcase(); Log("OK");Environment.Exit(0);
+            Validate(); await OwnedShaderFixture(); await OwnedScrollFixture(); await LiveWallpaperFixture(); await LiquidEdgeFixture(); await ContrastFixture(); await OwnedOcclusionFixture(); await Showcase(); Log("OK");Environment.Exit(0);
         }catch(Exception e){Log(e.ToString());Environment.Exit(1);}
     }
     void Validate()
@@ -113,6 +113,130 @@ internal sealed class Fixture: Application
     [DllImport("user32.dll")] static extern bool SetWindowPos(nint hwnd,nint after,int x,int y,int w,int h,uint flags);
     [DllImport("user32.dll")] static extern bool GetWindowRect(nint hwnd,out R rect);
     [DllImport("user32.dll")] static extern nint SendMessageTimeout(nint hwnd,uint msg,nint wParam,nint lParam,uint flags,uint timeout,out nint result);
+    async Task OwnedShaderFixture()
+    {
+        var device=Microsoft.Graphics.Canvas.CanvasDevice.GetSharedDevice();
+        const int w=264,h=172;
+        using var source=new Microsoft.Graphics.Canvas.CanvasRenderTarget(device,w,h,96);
+        // Achromatic stripes make actual RGB dispersion unambiguous. This is
+        // a synthetic GPU texture, not a screenshot of any real content.
+        using(var ds=source.CreateDrawingSession())
+        {
+            ds.Clear(WColor.FromArgb(255,24,24,24));
+            for(int x=0;x<w;x+=11)ds.FillRectangle(x,0,4,h,WColor.FromArgb(255,230,230,230));
+            for(int y=0;y<h;y+=12)ds.FillRectangle(0,y,w,1,WColor.FromArgb(255,130,130,130));
+        }
+        byte[] code=File.ReadAllBytes(P.Combine(AppContext.BaseDirectory,"Assets","LiquidGlass","OwnedLens.bin"));
+        using var shader=OwnedGlassLens.MakeEffect(code,source,w,h,1,.9f);
+        using var output=new Microsoft.Graphics.Canvas.CanvasRenderTarget(device,w,h,96);
+        var clock=Stopwatch.StartNew();
+        using(var ds=output.CreateDrawingSession()){ds.Clear(Microsoft.UI.Colors.Transparent);ds.DrawImage(shader);}
+        double submitted=clock.Elapsed.TotalMilliseconds;
+        // Test-only readback of our own GPU test image.
+        var before=source.GetPixelBytes();var after=output.GetPixelBytes();
+        int edge=0,centre=0,chroma=0;
+        for(int y=0;y<h;y++)for(int x=0;x<w;x++)
+        {
+            int k=4*(y*w+x);
+            if(before[k]!=after[k]||before[k+1]!=after[k+1]||before[k+2]!=after[k+2])
+            {
+                if(x>=32&&x<w-32&&y>=32&&y<h-32)centre++;else edge++;
+            }
+            if(Math.Max(after[k],Math.Max(after[k+1],after[k+2]))-
+                Math.Min(after[k],Math.Min(after[k+1],after[k+2]))>14)chroma++;
+        }
+        Log($"Standard Win2D GPU lens: edge differences={edge}, centre differences={centre}, physical spectral pixels={chroma}, GPU draw enqueue={submitted:F2}ms");
+        if(edge<4000||centre!=0||chroma<350)throw new Exception("Per-pixel lens or chromatic separation failed");
+        // Save only the synthetic source and its genuine GPU-rendered output.
+        await source.SaveAsync(P.Combine(Dir,"owned-shader-source.png"));
+        await output.SaveAsync(P.Combine(Dir,"owned-shader-result.png"));
+    }
+
+    async Task OwnedScrollFixture()
+    {
+        // Actual WinUI ScrollViewer and user-facing XamlCompositionBrushBase,
+        // with a generated image owned by this fixture. Never sample the desktop.
+        root.Children.Clear();root.Background=Color(10,13,17);
+        string path=P.Combine(Dir,"owned-scroll-bands.png");
+        using(var bands=new System.Drawing.Bitmap(834,1270))
+        {
+            using var g=System.Drawing.Graphics.FromImage(bands);
+            for(int y=0;y<1270;y+=25)
+            {
+                using var paint=new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(255,(y*3)%255,80+(y%170),(y*5)%255));
+                g.FillRectangle(paint,0,y,834,25);
+            }
+            bands.Save(path,ImageFormat.Png);
+        }
+        var scroll=new ScrollViewer{Width=834,Height=594,VerticalScrollBarVisibility=ScrollBarVisibility.Hidden,
+            HorizontalScrollMode=ScrollMode.Disabled,VerticalScrollMode=ScrollMode.Enabled};
+        var layout=new Grid{Width=834,Height=1270};
+        var plane=new Border {Background=new ImageBrush{ImageSource=new BitmapImage(new Uri(path)),
+            Stretch=Stretch.UniformToFill,Opacity=1}};
+        layout.Children.Add(plane);
+        var board=new Canvas {Width=834,Height=1270};layout.Children.Add(board);
+        scroll.Content=layout;root.Children.Add(scroll);
+        card=new Border{Width=264,Height=172,CornerRadius=new(20),Padding=new(16)};
+        Canvas.SetLeft(card,55);Canvas.SetTop(card,180);board.Children.Add(card);
+        bool moving=false;bool visible=true;
+        var brush=new LiquidGlassBrush(card,card,true,.9,visibleOwned:()=>visible,stableOwned:()=>visible&&!moving);
+        var activeBrush=brush;card.Background=brush;
+        scroll.ViewChanged+=(_,e)=>
+        {
+            moving=e.IsIntermediate;double top=180-scroll.VerticalOffset;
+            visible=top+172>0&&top<594;
+            if(!moving)activeBrush.RefreshContrastAfterMotion();
+        };
+        await Task.Delay(250);brush.LocalPlane(plane);
+        async Task Wait(Func<bool> ready,string what)
+        {
+            var clock=Stopwatch.StartNew();
+            while(!ready()&&clock.ElapsedMilliseconds<5000)await Task.Delay(60);
+            if(!ready())throw new Exception("Owned scrolling fixture timeout "+what);
+        }
+        await Wait(()=>brush.OwnedShaderActive,"actual WinUI texture setup");
+        int first=brush.OwnedShaderRenders;
+        if(first!=1)throw new Exception("owned image should upload once");
+        int tested=0;int maxError=0;
+        // Repeated scroll positions while the glass remains visible; no rebind,
+        // white fallback, new texture allocation or steady render loop.
+        foreach(int offset in new[]{0,35,75,15,100,25,90,45,5,110,30,0})
+        {
+            moving=true;scroll.ChangeView(null,offset,null,true);
+            await Task.Delay(110);
+            moving=false;brush.RefreshContrastAfterMotion();
+            await Task.Delay(140);
+            await Snapshot("owned-scroll-"+tested);
+            using var frame=new System.Drawing.Bitmap(P.Combine(Dir,"owned-scroll-"+tested+"-win.png"));
+            int actualTop=(int)Math.Round(180-scroll.VerticalOffset);
+            for(int y=actualTop+42;y<actualTop+130;y+=12)
+            {
+                var center=frame.GetPixel(185,y);var outside=frame.GetPixel(390,y);
+                maxError=Math.Max(maxError,Math.Max(Math.Abs(center.R-outside.R),Math.Max(Math.Abs(center.G-outside.G),Math.Abs(center.B-outside.B))));
+            }
+            if(!brush.OwnedShaderActive||brush.OwnedShaderRenders!=first||brush.FallbackColor.A!=0)
+                throw new Exception($"scroll #{tested} offset={scroll.VerticalOffset} shader={brush.OwnedShaderActive} draws={brush.OwnedShaderRenders}/{first} fallback={brush.FallbackColor.A} error={brush.Failure}");
+            tested++;
+        }
+        Log($"Owned ScrollViewer: {tested} rapid offset changes, max centre RGB error={maxError}, GPU uploads while still visible={brush.OwnedShaderRenders-first}");
+        if(maxError>2)throw new Exception("white/duplicate backdrop appeared while scrolling");
+        scroll.ChangeView(null,790,null,true);visible=false;moving=false;brush.RefreshContrastAfterMotion();
+        await Task.Delay(180);
+        if(brush.OwnedShaderActive)throw new Exception("offscreen card retained a drawing surface");
+        scroll.ChangeView(null,0,null,true);visible=true;moving=false;brush.RefreshContrastAfterMotion();
+        await Wait(()=>brush.OwnedShaderActive,"reveal");
+        if(brush.OwnedShaderRenders!=first+1)throw new Exception("reveal should require only one GPU submission");
+        await Snapshot("owned-return");
+        card.Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent);
+        await Task.Delay(90);
+        var switched=new LiquidGlassBrush(card,card,true,.9,visibleOwned:()=>visible,stableOwned:()=>visible&&!moving);
+        activeBrush=switched;card.Background=switched;switched.LocalPlane(plane);
+        await Task.Delay(180);moving=false;visible=true;switched.RefreshContrastAfterMotion();
+        try{await Wait(()=>switched.OwnedShaderActive,"material reselect "+switched.Failure+" optical="+switched.OpticalPathActive);}catch{Log(switched.OwnedDiagnostic);throw;}
+        Log("Owned visibility and material switch: hidden texture released, reveal uploads once, reselect valid, no white fallback");
+        card.Background=null;root.Children.Clear();
+    }
+
     async Task LiveWallpaperFixture()
     {
         // The test window itself is opaque; only its synthetic content and our
@@ -303,6 +427,12 @@ internal sealed class Fixture: Application
         if(screen.Right>=-1000 || GlassContrastNative.IsVisibleOwner(hwnd)||GlassContrastNative.ReadBatch([request])[0]!=null)
             throw new Exception("native read should reject offscreen sample");
         Log("Native offscreen safety: no permitted display points");
+        // A fully offscreen app-owned request has 25 geometry-only points.
+        // Deliberately unusable pixels prove the map is never read when invisible.
+        var ownedOffscreen=new GlassContrastNative.Request(hwnd,client,native,screen,
+            Enumerable.Repeat(points[0],25).ToArray(),new([],16,16,0,0,1,1,1,0));
+        if(GlassContrastNative.ReadBatch([ownedOffscreen])[0]!=null)
+            throw new Exception("offscreen owned map was sampled");
 
         using var subscription=scheduler.Attach(()=>eligible,()=>request,choice=>
         {observed=choice;apply.Invoke(glass,[choice]);});
@@ -351,8 +481,55 @@ internal sealed class Fixture: Application
         await Task.Delay(180);
         if(observed!=false||reads!=4||!scheduler.Sleeping)throw new Exception("disposed subscription accepted a late sample or left timer awake");
         Log("Lifecycle: pending worker completed after detach without applying/stale timer; user wallpaper not sampled");
+        // Same real shared worker path used by app-owned image cards. Use a
+        // two-region synthetic light map; this request has no HWND or screen points.
+        byte[] colors=new byte[16*16*4];
+        for(int y=0;y<16;y++)for(int x=0;x<16;x++)
+        {
+            int i=4*(16*y+x);colors[i]=(byte)(x<8?85:255);
+            colors[i+1]=colors[i+2]=(byte)(x<8?10:255);colors[i+3]=255;
+        }
+        double left=0;bool? actualOwned=null;
+        var ownedScheduler=new GlassContrastScheduler(DispatcherQueue.GetForCurrentThread(),GlassContrastNative.ReadBatch);
+        using var ownedSub=ownedScheduler.Attach(()=>true,()=>new(0,0,default,default,[],new(colors,16,16,left,0,.45,1,1,0)),
+            choice=>{actualOwned=choice;apply.Invoke(glass,[choice]);});
+        await Wait(()=>actualOwned==true,"own backdrop dark-blue region");await CheckText(true);
+        left=.55;ownedSub.RequestSoon();await Wait(()=>actualOwned==false,"own backdrop white region");await CheckText(false);
+        Log("Owned image worker: actual XAML text white on mapped dark blue, black on mapped bright region; zero desktop points");
     }
 
+    // A brief, nonactivating pair of small fixture-only Win32 windows.
+    // No desktop capture or screen pixels: verify only visibility metadata.
+    [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern nint CreateWindowExW(uint ex,string cls,string name,uint style,int x,int y,int w,int h,nint parent,nint menu,nint instance,nint param);
+    [DllImport("user32.dll")] static extern bool DestroyWindow(nint w);
+    [DllImport("user32.dll")] static extern int GetSystemMetrics(int metric);
+    async Task OwnedOcclusionFixture()
+    {
+        int x=Math.Max(16,GetSystemMetrics(0)-160),y=Math.Max(16,GetSystemMetrics(1)-190);
+        nint Make()=>CreateWindowExW(0x08000088,"BUTTON","",0x80000000,x,y,96,96,0,0,0,0);
+        nint target=0,cover=0;
+        try
+        {
+            target=Make();if(target==0)throw new Exception("own native visibility target creation failed");
+            SetWindowPos(target,-1,x,y,96,96,0x50);await Task.Delay(100);DwmFlush();
+            if(!GlassContrastNative.TryGeometry(target,target,out var bounds,out var client))throw new Exception("own visibility fixture geometry");
+            var points=new GlassContrastNative.Pixel[25];
+            for(int j=0;j<5;j++)for(int i=0;i<5;i++)points[j*5+i]=new(client.Left+12+16*i,client.Top+12+16*j);
+            byte[] dark=new byte[16*16*4];for(int k=0;k<dark.Length;k+=4){dark[k]=65;dark[k+3]=255;}
+            var real=new GlassContrastNative.Request(target,target,bounds,client,points,new(dark,16,16,0,0,1,1,1,0));
+            if(GlassContrastNative.ReadBatch([real])[0] is not{} initial||initial>.10)
+                throw new Exception("own native visibility target not visible");
+            cover=Make();if(cover==0)throw new Exception("own native cover creation failed");
+            SetWindowPos(cover,-1,x,y,96,96,0x50);await Task.Delay(100);DwmFlush();
+            var unReadable=real with {OwnedImage=real.OwnedImage! with{Pixels=[]}};
+            if(GlassContrastNative.ReadBatch([unReadable])[0]!=null)throw new Exception("fully covered fixture image was sampled");
+            DestroyWindow(cover);cover=0;await Task.Delay(100);DwmFlush();
+            if(GlassContrastNative.ReadBatch([real])[0] is not{} restored||restored!=initial)
+                throw new Exception("own region visibility not restored");
+            Log("Native cover: own visible region sampled, unrelated fixture fully covers -> zero image reads, reveal -> one valid mapped result; no screen pixels");
+        }
+        finally{if(cover!=0)DestroyWindow(cover);if(target!=0)DestroyWindow(target);}
+    }
     async Task Showcase()
     {
         root.Children.Clear();root.Background=Color(18,24,42);

@@ -24,7 +24,7 @@ public sealed class GlassContrastPolicyTests
     {
         var policy=new GlassContrastPolicy();
         Assert.Equal(true,policy.Observe(.08).WhiteText);
-        Assert.False(policy.Observe(.19).Confirm);
+        Assert.False(policy.Observe(.18).Confirm);
         Assert.True(policy.Observe(.42).Confirm);
         Assert.Equal(true,policy.Observe(.17).WhiteText);
         Assert.True(policy.Observe(.43).Confirm);
@@ -62,5 +62,43 @@ public sealed class GlassContrastPolicyTests
         }
         Assert.Empty(GlassContrastNative.MarginPoints(264,172,0,0,0,0));
         Assert.Empty(GlassContrastNative.MarginPoints(40,40,8,8,8,8));
+    }
+    [Fact]
+    public void OwnedImageContrastUsesMappedPortionWithoutAWindowOrScreen()
+    {
+        const int size=16;
+        byte[] bgra=new byte[size*size*4];
+        for(int y=0;y<size;y++)for(int x=0;x<size;x++)
+        {
+            int i=4*(y*size+x);
+            bgra[i]=(byte)(x<size/2?100:255);
+            bgra[i+1]=bgra[i+2]=(byte)(x<size/2?12:255);
+            bgra[i+3]=255;
+        }
+        GlassContrastNative.Request From(double left)=>new(0,0,default,default,[],
+            new(bgra,size,size,left,0,.45,1,1,0));
+        var measured=GlassContrastNative.ReadBatch([From(0),From(.55)]);
+        Assert.NotNull(measured[0]);Assert.NotNull(measured[1]);
+        Assert.True(new GlassContrastPolicy().Observe(measured[0]).WhiteText);
+        Assert.False(new GlassContrastPolicy().Observe(measured[1]).WhiteText);
+        uint leftMask=0,rightMask=0;
+        for(int y=0;y<5;y++)for(int x=0;x<5;x++)
+        {if(x<2)leftMask|=1u<<(y*5+x);else if(x>2)rightMask|=1u<<(y*5+x);}
+        Assert.True(new GlassContrastPolicy().Observe(GlassContrastPolicy.ImageMedian(bgra,size,size,0,0,1,1,1,0,leftMask)).WhiteText);
+        Assert.False(new GlassContrastPolicy().Observe(GlassContrastPolicy.ImageMedian(bgra,size,size,0,0,1,1,1,0,rightMask)).WhiteText);
+        Assert.Null(GlassContrastPolicy.ImageMedian(bgra,size,size,0,0,1,1,1,0,0));
+    }
+    [Fact]
+    public void HysteresisNeverRetainsInsufficientContrastAfterConfirmation()
+    {
+        static double Gray(byte x)=>GlassContrastPolicy.Luminance(x,x,x);
+        var policy=new GlassContrastPolicy();
+        Assert.Equal(true,policy.Observe(Gray(0x74)).WhiteText);
+        Assert.False(policy.Observe(Gray(0x76)).Confirm);
+        Assert.True(policy.Observe(Gray(0x77)).Confirm);
+        Assert.Equal(false,policy.Observe(Gray(0x77)).WhiteText);
+        Assert.False(policy.Observe(Gray(0x76)).Confirm);
+        Assert.True(policy.Observe(Gray(0x74)).Confirm);
+        Assert.Equal(true,policy.Observe(Gray(0x74)).WhiteText);
     }
 }
