@@ -71,10 +71,15 @@ internal static class DesktopWidgetHost
         if (actual.Width != bounds.Width || actual.Height != bounds.Height) Move(hwnd, bounds);
     }
 
-    internal static RectInt32 Fit(RectInt32 bounds)
+    internal static RectInt32 WorkArea(RectInt32 bounds)
     {
         var center = new PointInt32(bounds.X + bounds.Width / 2, bounds.Y + bounds.Height / 2);
-        var area = Microsoft.UI.Windowing.DisplayArea.GetFromPoint(center, Microsoft.UI.Windowing.DisplayAreaFallback.Nearest).WorkArea;
+        return Microsoft.UI.Windowing.DisplayArea.GetFromPoint(center, Microsoft.UI.Windowing.DisplayAreaFallback.Nearest).WorkArea;
+    }
+
+    internal static RectInt32 Fit(RectInt32 bounds)
+    {
+        var area = WorkArea(bounds);
         bounds.Width = Math.Min(bounds.Width, area.Width);
         bounds.Height = Math.Min(bounds.Height, area.Height);
         bounds.X = Math.Clamp(bounds.X, area.X, area.X + area.Width - bounds.Width);
@@ -243,17 +248,18 @@ internal static class DesktopWidgetHost
             throw new Win32Exception(Marshal.GetLastWin32Error());
     }
 
-    internal static void PositionDetail(nint hwnd, RectInt32 bounds, bool show = false,bool cutout=false)
+    internal static void PositionDetail(nint hwnd, RectInt32 bounds, bool show = false,bool cutout=false,bool preserveOrder=false)
     {
         // Fan only: resizing a visible single-card HWND must not expose an empty
         // backing rectangle. Install the union of actual faces before showing it.
         if(cutout && !show)StackFaceRegion.Apply(hwnd,0,0,0,0,[]);
         var frame = Frame(hwnd);
         var desktop = Desktop();
-        var above = GetWindow(desktop, 3); // GW_HWNDPREV, below ordinary application windows
+        var above = preserveOrder ? 0 : GetWindow(desktop, 3); // GW_HWNDPREV, below ordinary application windows
         if (above == hwnd) above = GetWindow(hwnd, 3);
+        uint flags=(show ? 0x10u|0x40u : 0x10u)|(preserveOrder?0x4u:0u);
         if (!SetWindowPos(hwnd, above, bounds.X - frame.X, bounds.Y - frame.Y,
-            bounds.Width + frame.Width, bounds.Height + frame.Height, show ? 0x10u | 0x40 : 0x10u))
+            bounds.Width + frame.Width, bounds.Height + frame.Height, flags))
             throw new Win32Exception(Marshal.GetLastWin32Error());
         // Clip the WinUI presenter inset once, before showing. Only XAML moves during the animation.
         if (!show && !cutout)

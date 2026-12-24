@@ -105,12 +105,20 @@ internal sealed unsafe class ExpandedDesktopBlurWindow : IDisposable
         finally{if(target!=0)Marshal.Release(target);if(interop!=0)Marshal.Release(interop);}
     }
 
+    // The same detail HWND can be reparented between fan, preview and large
+    // detail. Retain its layer only when the physical monitor and exact visible
+    // native order are still the original ones. A deliberately closing detail
+    // may be temporarily hidden while its work-area fade finishes.
+    internal bool CanRetain(nint foreground,nint desktop,RectInt32 bounds) =>
+        Active && detail==foreground && lowerAnchor==desktop && area.Equals(bounds) &&
+        (IsWindowVisible(detail)||fadeTimer!=null) && !IsIconic(detail) && !IsCloaked(detail) &&
+        Intersects(detail,area) && NextVisible(detail)==hwnd && NextVisible(hwnd)==lowerAnchor &&
+        !CoveredBy(GetForegroundWindow());
+
     /// <summary>Undo an in-progress fade on the same scene without recreating an HWND.</summary>
     internal bool Resume(nint foreground,nint desktop,RectInt32 bounds)
     {
-        if(!Active||detail!=foreground||lowerAnchor!=desktop||!area.Equals(bounds)||
-            !IsWindowVisible(detail)||IsIconic(detail)||IsCloaked(detail)||!Intersects(detail,area)||
-            NextVisible(detail)!=hwnd||NextVisible(hwnd)!=lowerAnchor)return false;
+        if(!IsWindowVisible(detail)||!CanRetain(foreground,desktop,bounds))return false;
         if(fadeTimer!=null){fadeTimer.Stop();fadeTimer=null;blur?.Reveal();}
         return true;
     }
@@ -128,8 +136,15 @@ internal sealed unsafe class ExpandedDesktopBlurWindow : IDisposable
         queue.TryEnqueue(()=>
         {
             if(disposed)return;
-            if(type is 0x8001 or 0x8003||IsCloaked(detail)||!IsWindowVisible(detail)||!Intersects(detail,area)||NextVisible(detail)!=hwnd||NextVisible(hwnd)!=lowerAnchor)
-                Dispose();
+            if(type==0x8001||IsCloaked(detail)||NextVisible(hwnd)!=lowerAnchor)
+            {Dispose();return;}
+            // A normal scene close may hide its detail before the visible
+            // 180ms background fade ends. Retain only this already-closing,
+            // click-through layer while it remains anchored above the shell.
+            // Unexpected hide (no deliberate fade) still releases at once.
+            if(type==0x8003||!IsWindowVisible(detail))
+            {if(fadeTimer==null)Dispose();return;}
+            if(!Intersects(detail,area)||NextVisible(detail)!=hwnd)Dispose();
         });
     }
     private void OnForegroundEvent(nint hook,uint type,nint window,int obj,int child,uint thread,uint time)
@@ -171,7 +186,7 @@ internal sealed unsafe class ExpandedDesktopBlurWindow : IDisposable
         if(armed&&!disposed&&(msg is 0x7E or 0x02E0||msg==0x001A&&w==0x2F||msg==0x47&&
            (!GetWindowRect(hwnd,out var box)||box.Left!=area.X||box.Top!=area.Y||
             box.Right!=area.X+area.Width||box.Bottom!=area.Y+area.Height||
-            NextVisible(detail)!=hwnd||NextVisible(hwnd)!=lowerAnchor)))
+            NextVisible(hwnd)!=lowerAnchor||(IsWindowVisible(detail)||fadeTimer==null)&&NextVisible(detail)!=hwnd)))
             queue.TryEnqueue(Dispose);
         if(msg==0x82)RemoveWindowSubclass(window,nativeCallback,id);
         return DefSubclassProc(window,msg,w,l);
