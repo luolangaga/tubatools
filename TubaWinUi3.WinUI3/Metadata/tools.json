@@ -1289,7 +1289,7 @@
           "arch": "ARM64"
         }
       ],
-      "version": 1,
+      "version": 2,
       "dir": "ventoy",
       "launch": {
         "x64": "ventoy/Ventoy2Disk.exe",

@@ -1,0 +1,8 @@
+Ventoy v1.1.19 - original, unmodified upstream Windows release
+Release: https://github.com/ventoy/Ventoy/releases/tag/v1.1.19
+ZIP SHA-256: 08c5b2ffabcb81da89eb24fc3607842cb58ada3ee67579f16682208aef685b00
+Complete corresponding upstream source (same version/tag):
+https://github.com/ventoy/Ventoy/archive/refs/tags/v1.1.19.tar.gz
+https://github.com/ventoy/Ventoy/tree/ddea24e438671d4ce84e2223ae050ad9f5e0766c
+Original GPLv3+ and bundled third-party licenses are retained in License/.
+Ventoy2Disk.ini is the existing separate CE default configuration.
