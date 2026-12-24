@@ -78,6 +78,7 @@ public sealed partial class ComputerPage
             if (_openDesktopWidget is { } previous && previous != this)
             {
                 previous._preserveBackgroundForHandoff=TryCarryBackgroundTo(id,preferFan:afterExpand==null);
+                previous._afterDesktopClose = () =>
                 {
                     if (!_closing && _openDesktopWidget == null) Expand(id, afterExpand);
                 };
