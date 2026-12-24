@@ -1018,7 +1018,7 @@
           "arch": "ARM64"
         }
       ],
-      "version": 1,
+      "version": 2,
       "dir": "HWMonitor",
       "launch": {
         "arm64": "HWMonitor/hwmonitor_arm64.exe",

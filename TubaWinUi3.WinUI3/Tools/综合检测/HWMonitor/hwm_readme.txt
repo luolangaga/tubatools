@@ -1,13 +1,27 @@
 HWMonitor ARM64 Readme file
 ---------------------------
 
-Version 1.04
-December 2025
+Version 1.06
+September 2026
 Contact : cpuz@cpuid.com
 Web page: https://www.cpuid.com/softwares/hwmonitor-arm64.html
 
 History
 -------
+-----------------------------------------------------------------------------------------------------------
+1.06 - September 2026
+- NVIDIA RTX Spark telemetry (System, CPU and GPU).
+- Qualcomm Snapdragon C.
+- Qualcomm Snapdragon X2 Elite Extreme "EG".
+- New HDD metrics (IOPS, average latency).
+- New themes.
+- Remembers devices & sensor types nodes state.
+
+-----------------------------------------------------------------------------------------------------------
+1.05 - August 2026
+- NVIDIA RTX Spark (N1X & N1).
+- Improved core clock computation.
+
 -----------------------------------------------------------------------------------------------------------
 1.04 - December 2025
 - Ampere Altra & Altra Max.

@@ -178,3 +178,7 @@ AI 助手调用 OpenCode CLI V2（本次验证版本 2.2.5），上游 https://g
 BatteryInfoView 是 NirSoft 的独立 freeware 组件，不受本项目 GPL-3.0 许可授权。官方 CE 发行仅免费、非商业分发此组件；出售或随商业产品/付费包分发时必须排除该组件，或取得权利人另行授权。原版 x86 压缩包的全部三个文件（`BatteryInfoView.exe`、`BatteryInfoView.chm`、`readme.txt`）均原样保留。项目另附的中文语言文件及配置并不替换原版文件。官方许可及下载：https://www.nirsoft.net/utils/battery_information_view.html
 
 BatteryInfoView is an independent NirSoft freeware component and is not relicensed under this project's GPL-3.0. The official CE bundle distributes it only free of charge and noncommercially. Omit this component from any paid or commercial product unless separately authorized by its rightsholder. The complete three-file original x86 distribution is included unchanged, with the existing Chinese translation and configuration as separate additions. Official terms and download: https://www.nirsoft.net/utils/battery_information_view.html
+
+## CPUID HWMonitor standard edition / ARM64
+
+仅 ARM64 标准版由 1.04 更新至 1.06；沿用 CPUID HWMonitor 标准版 EULA（允许使用与分发，非 PRO 付费版），保留现有 CPUID `hwm_readme.pdf` 及新 ARM64 原版说明。HWMonitor remains proprietary CPUID freeware; the standard edition's license permits use and redistribution. The ARM64 1.06 package includes no separate contrary licensing term; the x64 binary remains unchanged. Official ARM64 package: https://www.cpuid.com/softwares/hwmonitor-arm64.html ; CPUID standard license: https://download.cpuid.com/hwmonitor/hwm_readme.pdf#page=7
