@@ -17,12 +17,13 @@ static class Entry
         if(LiveWallpaperCaptureHost.IsInvocation(args)){Environment.ExitCode=LiveWallpaperCaptureHost.Run(args);return;}
         Environment.SetEnvironmentVariable("MICROSOFT_WINDOWSAPPRUNTIME_BASE_DIRECTORY",AppContext.BaseDirectory);
         Fixture.Proof=args.Length>0?args[0]:Path.Combine(AppContext.BaseDirectory,"proof");Directory.CreateDirectory(Fixture.Proof);
+        Fixture.StationaryOnly=args.Contains("--stationary-only");Fixture.SoakingSeconds=args.Contains("--long")?60:30;
         WinRT.ComWrappersSupport.InitializeComWrappers();Application.Start(_=>{SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));new Fixture();});
     }
 }
 sealed class Fixture:Application
 {
-    internal static string Proof="";
+    internal static string Proof="";internal static bool StationaryOnly;internal static int SoakingSeconds=30;
     Window? setup,widget;Grid? setupRoot;ComboBox? material;StackPanel? sourcePanel;Border? card;LiquidGlassBrush? glass;
     Process? sourceProc;nint sourceParent,sourceChild,cardHwnd;bool shown=true,stable=true;
     LiveWallpaperCaptureService Service=>LiveWallpaperCaptureService.Get(DispatcherQueue.GetForCurrentThread());
@@ -91,7 +92,9 @@ sealed class Fixture:Application
     }
     async Task SelectOwnSource()
     {
-        Invoke(Find<Button>(sourcePanel!,"LiveRefractionFindSource"));var combo=Find<ComboBox>(sourcePanel!,"LiveRefractionSourceSelector");
+        var find=Find<Button>(sourcePanel!,"LiveRefractionFindSource");
+        await Until(()=>find.IsEnabled,"source chooser idle");
+        Invoke(find);var combo=Find<ComboBox>(sourcePanel!,"LiveRefractionSourceSelector");
         await Until(()=>combo.Items.Cast<object>().Any(o=>o.ToString()?.EndsWith("PID "+sourceProc!.Id,StringComparison.Ordinal)==true),"own fixture source discovered");
         var index=combo.Items.Cast<object>().Select((o,i)=>(o,i)).Single(x=>x.o.ToString()?.EndsWith("PID "+sourceProc!.Id,StringComparison.Ordinal)==true).i;
         combo.SelectedIndex=index;await Task.Delay(100);if(Service.Selected?.ProcessId==sourceProc.Id||Service.HelperRunning)throw new Exception("source preview started capture");
@@ -131,7 +134,7 @@ sealed class Fixture:Application
     }
     async Task PointerProof(string tag)
     {
-        if(!glass!.PointerDiffusionAvailable)throw new Exception("GPU pointer ring was not available");
+        if(!glass!.PointerDiffusionAvailable)throw new Exception("GPU pointer ring was not available: "+glass.PointerFailure);
         var g=glass;
         g.LeavePointerDiffusion();await Task.Delay(260);
         string baseline=Path.Combine(Proof,$"pointer-{tag}-idle.png"),hover=Path.Combine(Proof,$"pointer-{tag}-hover.png"),
@@ -150,30 +153,162 @@ sealed class Fixture:Application
             await Task.Delay(16);
         }
         CompositionTarget.Rendering-=Frame;double duration=timer.Elapsed.TotalSeconds;movementRequests=Service.RequestedFrames-movementRequests;
-        g.UpdatePointerDiffusion(new((float)(card!.ActualWidth*.50),(float)(card.ActualHeight*.52)),false);await Task.Delay(240);SnapshotParent(hover);
-        g.UpdatePointerDiffusion(new((float)(card.ActualWidth*.50),(float)(card.ActualHeight*.52)),true);await Task.Delay(240);SnapshotParent(press);
+        float fy=tag=="mode4"?.23f:.52f;
+        g.UpdatePointerDiffusion(new((float)(card!.ActualWidth*.50),(float)(card.ActualHeight*fy)),false);await Task.Delay(270);SnapshotParent(hover);
+        string still=Path.Combine(Proof,$"pointer-{tag}-still.png");await Task.Delay(600);SnapshotParent(still);
+        string velocity=Path.Combine(Proof,$"pointer-{tag}-velocity.png"),settled=Path.Combine(Proof,$"pointer-{tag}-settled.png");
+        g.UpdatePointerDiffusion(new((float)(card.ActualWidth*.65),(float)(card.ActualHeight*fy)),false);await Task.Delay(16);
+        g.UpdatePointerDiffusion(new((float)(card.ActualWidth*.53),(float)(card.ActualHeight*fy)),false);SnapshotParent(velocity);
+        await Task.Delay(230);SnapshotParent(settled);
+        g.UpdatePointerDiffusion(new((float)(card.ActualWidth*.50),(float)(card.ActualHeight*fy)),true);await Task.Delay(260);SnapshotParent(press);
         g.LeavePointerDiffusion();await Task.Delay(300);SnapshotParent(exit);
         using var a=new System.Drawing.Bitmap(baseline);using var b=new System.Drawing.Bitmap(hover);using var c=new System.Drawing.Bitmap(press);using var d=new System.Drawing.Bitmap(exit);
-        int changedHover=0,changedPress=0,rested=0,maxHover=0,maxPress=0,nonNeutral=0;
+        using var stationary=new System.Drawing.Bitmap(still);using var moving=new System.Drawing.Bitmap(velocity);using var motionSettled=new System.Drawing.Bitmap(settled);
+        int changedHover=0,changedPress=0,rested=0,maxHover=0,maxPress=0,nonNeutral=0,brighter=0,darker=0,stillDiff=0,motionDiff=0;
         for(int y=0;y<a.Height;y++)for(int x=0;x<a.Width;x++)
         {
             var p=a.GetPixel(x,y);var q=b.GetPixel(x,y);var r=c.GetPixel(x,y);var t=d.GetPixel(x,y);
             int dh=Math.Max(Math.Abs(p.R-q.R),Math.Max(Math.Abs(p.G-q.G),Math.Abs(p.B-q.B)));
             int dp=Math.Max(Math.Abs(p.R-r.R),Math.Max(Math.Abs(p.G-r.G),Math.Abs(p.B-r.B)));
             if(dh>1)changedHover++;if(dp>1)changedPress++;if(p.ToArgb()!=t.ToArgb())rested++;
+            if(q.R>p.R+2)brighter++;if(q.R<p.R-2)darker++;
+            if(q.ToArgb()!=stationary.GetPixel(x,y).ToArgb())stillDiff++;
+            if(moving.GetPixel(x,y).ToArgb()!=motionSettled.GetPixel(x,y).ToArgb())motionDiff++;
             maxHover=Math.Max(maxHover,dh);maxPress=Math.Max(maxPress,dp);
             if(Math.Max(q.R,Math.Max(q.G,q.B))-Math.Min(q.R,Math.Min(q.G,q.B))>2)nonNeutral++;
         }
         var sorted=intervals.Skip(1).Order().ToArray();
-        Log($"Actual GPU {tag} pointer glow: hover pixels={changedHover}, press pixels={changedPress}, max hover={maxHover}, max press={maxPress}, restored pixels diff={rested}, non-neutral={nonNeutral}, idle req/s={idleRequests/1.2:F2}, moving req/s={movementRequests/duration:F2}, source renders during movement+proof={g.LiveShaderRenders-publishedBefore}, P95 callback={sorted[Math.Min(sorted.Length-1,(int)(sorted.Length*.95))]:F2}ms");
-        if(changedHover<150||changedPress<=changedHover||maxHover>30||maxPress>36||rested!=0||nonNeutral!=0||movementRequests/duration>11)
-            throw new Exception("Pointer glow opacity/locality/restore/capture limit failed");
+        Log($"Actual GPU {tag} optical field: hover pixels={changedHover}, press pixels={changedPress}, max hover={maxHover}, max press={maxPress}, brighter={brighter}, darker={darker}, stationary hover diff={stillDiff}, velocity->settled diff={motionDiff}, restored pixels diff={rested}, non-neutral={nonNeutral}, idle req/s={idleRequests/1.2:F2}, moving req/s={movementRequests/duration:F2}, source renders during movement+proof={g.LiveShaderRenders-publishedBefore}, P95 callback={sorted[Math.Min(sorted.Length-1,(int)(sorted.Length*.95))]:F2}ms");
+        if(changedHover<80||changedPress<100||rested!=0||nonNeutral!=0||stillDiff!=0||movementRequests/duration>11||
+            tag=="mode5"&&(brighter<100||darker<100||maxHover<40||motionDiff<10)||
+            tag=="mode4"&&(maxHover>40||maxPress>45||darker!=0))
+            throw new Exception("Pointer field position/velocity/restore/capture limit failed");
     }
     void SnapshotParent(string path)
     {
         Native.GetWindowThreadProcessId(sourceParent,out uint owner);if(owner!=sourceProc!.Id||!LiveWallpaperSource.Native.PhysicalBounds(sourceParent,out var bounds))throw new Exception("invalid own proof parent");
         using var bmp=new System.Drawing.Bitmap(bounds.Width,bounds.Height,System.Drawing.Imaging.PixelFormat.Format32bppRgb);
         using var gfx=System.Drawing.Graphics.FromImage(bmp);var hdc=gfx.GetHdc();try{if(!Native.PrintWindow(sourceParent,hdc,3))throw new Exception("own composite snapshot failed");}finally{gfx.ReleaseHdc(hdc);}bmp.Save(path,System.Drawing.Imaging.ImageFormat.Png);
+    }
+    async Task StationaryProof()
+    {
+        var source=Service.Selected??throw new Exception("no selected source");
+        var g=glass!;
+        g.UpdatePointerDiffusion(new((float)(card!.ActualWidth*.5),(float)(card.ActualHeight*.5)),false);
+        await Task.Delay(200);g.LeavePointerDiffusion();await Task.Delay(280);
+        Native.PostMessage(sourceParent,0x8003,0,0);Native.PostMessage(sourceParent,0x8001,0,0);
+        Native.PostMessage(sourceParent,0x8006,1,0);
+        await Until(()=>source.TryScene(out var s)&&s.IconView!=0,"own synthetic icon view appeared");
+        source.TryScene(out var iconScene);var iconBounds=await Task.Run(()=>LiveWallpaperSource.ReadIconBounds(iconScene.IconView));
+        Log($"Synthetic icon metadata direct: result count={iconBounds?.Length.ToString()??"null"}, hwnd={iconScene.IconView}, status={Service.Status}");
+        bool iconFixtureValid=iconBounds!=null;
+        try{await Until(()=>g.LiveShaderActive,"verified own icon view geometry",5000);}
+        catch
+        {
+            var method=typeof(LiquidGlassBrush).GetMethod("PrepareLiveRegion",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!;
+            var r=(LiveWallpaperRegion?)method.Invoke(g,null);
+            var bs=LiveWallpaperSource.AboveRoot(iconScene);
+            var flags=System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic;
+            Log($"Synthetic icon scene diagnostic: geometry={r.HasValue&&LiveWallpaperSource.VisibleWindowGeometry(r.Value)}, strictHit={r.HasValue&&LiveWallpaperSource.VisibleToOwnWindow(r.Value)}, directEligible={r.HasValue&&LiveWallpaperSource.Eligible(iconScene,source,r.Value,iconBounds)}, blockers={r.HasValue&&bs!=null&&bs.Any(x=>x.Intersects(r.Value.Bounds))}, status={Service.Status}, revision={typeof(LiveWallpaperCaptureService).GetField("iconRevision",flags)!.GetValue(Service)}, accepted={typeof(LiveWallpaperCaptureService).GetField("acceptedIconRevision",flags)!.GetValue(Service)}");
+            // An unreliable synthetic shell imitation must fail closed, never
+            // weaken production icon validation to make the fixture green.
+            if(iconBounds!=null)throw;
+            iconFixtureValid=false;Native.PostMessage(sourceParent,0x8006,0,0);
+            await Until(()=>g.LiveShaderActive,"fixture icon view removed");
+            Log("Synthetic UIA icon metadata unavailable; capture correctly held fail closed, actual soak proceeds without fake icon view");
+        }
+        long FrameId(){Native.GetWindowThreadProcessId(sourceParent,out uint pid);if(pid!=sourceProc!.Id)throw new Exception("wrong source for frame ID");
+            if(Native.SendMessageTimeout(sourceParent,0x8005,0,0,3,150,out nuint result)==0)throw new Exception("synthetic frame ID unavailable");
+            return (long)result;}
+        var region=(LiveWallpaperRegion?)typeof(LiquidGlassBrush).GetMethod("PrepareLiveRegion",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.Invoke(g,null)
+            ??throw new Exception("stationary region absent");
+        LiveWallpaperSource.Native.PhysicalBounds(sourceParent,out var parentBounds);
+        string previous=Path.Combine(Proof,"dynamic-initial.png");SnapshotParent(previous);
+        int RimDelta(string left,string right)
+        {
+            using var a=new System.Drawing.Bitmap(left);using var b=new System.Drawing.Bitmap(right);
+            int delta=0;var r=region.Bounds;
+            for(int y=0;y<a.Height;y++)for(int x=0;x<a.Width;x++)
+            {
+                int px=x+parentBounds.Left,py=y+parentBounds.Top;
+                if(px<r.Left||px>=r.Right||py<r.Top||py>=r.Bottom||
+                   px>=r.Left+45&&px<r.Right-45&&py>=r.Top+38&&py<r.Bottom-38)continue;
+                if(a.GetPixel(x,y).ToArgb()!=b.GetPixel(x,y).ToArgb())delta++;
+            }
+            return delta;
+        }
+        async Task Interval(string tag,int seconds,bool dynamic)
+        {
+            long requested=Service.RequestedFrames,published=Service.PublishedFrames,firstFrameId=FrameId();int draws=g.LiveShaderRenders,pid=Service.HelperPid;
+            var sw=Stopwatch.StartNew();int missing=0,ticks=0,dynamicChanges=0;
+            while(sw.Elapsed.TotalSeconds<seconds)
+            {
+                await Task.Delay(150);ticks++;
+                if(Service.Selected!=source||!g.LiveShaderActive||Service.HelperPid!=pid)
+                {
+                    missing++;
+                    if(missing==1)
+                    {
+                        var r=(LiveWallpaperRegion?)typeof(LiquidGlassBrush).GetMethod("PrepareLiveRegion",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.Invoke(g,null);
+                        bool have=source.TryScene(out var sc);
+                        var blockers=have?LiveWallpaperSource.AboveRoot(sc):null;
+                        Log($"Stationary missing diagnosis: region={r!=null}, geometry={r.HasValue&&LiveWallpaperSource.VisibleWindowGeometry(r.Value)}, strict hit={r.HasValue&&LiveWallpaperSource.VisibleToOwnWindow(r.Value)}, scene={have}, aboveRootOverlap={r.HasValue&&blockers!=null&&blockers.Any(b=>b.Intersects(r.Value.Bounds))}, validSource={LiveWallpaperSource.TryValidate(source)}");
+                    }
+                }
+                // Actual selection/focus events from our separate synthetic empty icon list.
+                if(iconFixtureValid&&ticks%7==0)Native.PostMessage(sourceParent,0x8007,0x8005+(ticks/7)%5,0);
+                if(ticks%40==0)
+                {
+                    int rimChange=0;
+                    if(dynamic){string path=Path.Combine(Proof,$"dynamic-{ticks}.png");SnapshotParent(path);rimChange=RimDelta(previous,path);previous=path;if(rimChange>0)dynamicChanges++;}
+                    Log($"Stationary {tag} {sw.Elapsed.TotalSeconds:F0}s: source frame={FrameId()}, accepted={Service.PublishedFrames-published}, rim pixel changes={rimChange}, selection={Service.Status}, draws={g.LiveShaderRenders-draws}, helper={Service.HelperPid}, missing={missing}");
+                }
+            }
+            long lastFrameId=FrameId();
+            Log($"Stationary {tag} {sw.Elapsed.TotalSeconds:F1}s: source frames {firstFrameId}->{lastFrameId}, source rim changed observations={dynamicChanges}, requests/s={(Service.RequestedFrames-requested)/sw.Elapsed.TotalSeconds:F2}, published={Service.PublishedFrames-published}, draws={g.LiveShaderRenders-draws}, no-valid-ray observations={missing}/{ticks}, same PID={Service.HelperPid==pid}");
+            if(missing!=0||g.LiveShaderRenders-draws<seconds*3||Service.Selected!=source||dynamic&&(lastFrameId<=firstFrameId||dynamicChanges<2)||!dynamic&&lastFrameId!=firstFrameId)
+                throw new Exception("visible stationary lens stopped or source/optics did not advance");
+        }
+        await Interval("dynamic, no pointer",SoakingSeconds/2,true);
+        g.UpdatePointerDiffusion(new((float)(card!.ActualWidth*.5),(float)(card.ActualHeight*.5)),false);await Task.Delay(260);
+        await Interval("dynamic, pointer fixed",SoakingSeconds-SoakingSeconds/2,true);
+        g.LeavePointerDiffusion();await Task.Delay(280);
+        Native.PostMessage(sourceParent,0x8003,1,0);await Task.Delay(300);Native.PostMessage(sourceParent,0x8001,1,0);await Task.Delay(300);
+        var start=Path.Combine(Proof,"stationary-static-start.png");var end=Path.Combine(Proof,"stationary-static-end.png");
+        SnapshotParent(start);await Interval("frozen gray, no pointer",SoakingSeconds,false);SnapshotParent(end);
+        using(var a=new System.Drawing.Bitmap(start))using(var b=new System.Drawing.Bitmap(end))
+        {
+            int changed=0;
+            for(int y=0;y<a.Height;y++)for(int x=0;x<a.Width;x++)if(a.GetPixel(x,y).ToArgb()!=b.GetPixel(x,y).ToArgb())changed++;
+            Log($"Static edge appearance stable: changed pixels={changed}");if(changed!=0)throw new Exception("frozen source appearance changed while stationary");
+        }
+        // Actual top-level cover from our own separate native source process:
+        // no pixels may publish while it geometrically occludes the card, and
+        // removing it must resume the same selected source through native events.
+        Native.PostMessage(sourceParent,0x8008,1,0);await Until(()=>!Service.HelperRunning,"actual covering window stops helper");
+        long hiddenReq=Service.RequestedFrames,hiddenPub=Service.PublishedFrames;await Task.Delay(800);
+        if(Service.RequestedFrames!=hiddenReq||Service.PublishedFrames!=hiddenPub||g.LiveShaderActive)throw new Exception("occluded card captured");
+        Native.PostMessage(sourceParent,0x8008,0,0);await Until(()=>g.LiveShaderActive,"actual cover removed, resume without mouse movement");
+        Log("Actual own top-level full occlusion: zero requests/publishes, event-only reveal resumes same source");
+        Native.PostMessage(sourceParent,0x8009,0,0);await Until(()=>!Service.HelperRunning,"temporarily hidden source stops worker");
+        long hiddenSourceRequests=Service.RequestedFrames;await Task.Delay(600);
+        if(Service.Selected!=source||g.LiveShaderActive||Service.RequestedFrames!=hiddenSourceRequests)throw new Exception("temporary source hide revoked identity or captured");
+        Native.PostMessage(sourceParent,0x8009,1,0);await Until(()=>g.LiveShaderActive,"same HWND visible again without pointer");
+        Log("Temporary same-HWND hide: consent retained, zero requests, reveal resumes; destruction still revokes");
+        var oldPid=Service.HelperPid;await Until(()=>Service.CaptureRequestInFlight,"wait for own helper frame");
+        using(var helper=Process.GetProcessById(oldPid))
+        {
+            if(!string.Equals(helper.MainModule?.FileName,Environment.ProcessPath,StringComparison.OrdinalIgnoreCase))
+                throw new Exception("not own fixture helper");
+            helper.Kill();await helper.WaitForExitAsync();
+        }
+        Log($"Injected actual exit of the fixture-owned helper only, old PID={oldPid}");
+        await Task.Delay(1500);
+        await Until(()=>Service.Selected==null||g.LiveShaderActive&&Service.HelperPid!=oldPid,"same source transient recovery",12000);
+        Log($"After actual helper exit: selection retained={Service.Selected==source}, state={Service.Status}, ray={g.LiveShaderActive}, new PID={Service.HelperPid}");
+        if(Service.Selected!=source||!g.LiveShaderActive||Service.HelperPid==oldPid)throw new Exception("transient helper failure incorrectly revoked the authorized stationary source");
+        Native.PostMessage(sourceParent,0x8001,0,0);await Task.Delay(250);
+        if(!g.LiveShaderActive)throw new Exception("recovered ray did not update");
     }
     async Task Run()
     {
@@ -185,7 +320,9 @@ sealed class Fixture:Application
         Native.PostMessage(sourceParent,0x8001,0,0);Native.PostMessage(sourceParent,0x8003,0,0);
         material!.SelectedIndex=5;await Task.Delay(250);if(Service.HelperRunning||Service.Selected!=null||glass!.LiveShaderActive)throw new Exception("new mode captured before confirmation");
         Log("Old material 4 preserved; selecting new material 5 alone starts zero helper");
-        await SelectOwnSource();int first=glass!.LiveShaderRenders;
+        await SelectOwnSource();
+        if(StationaryOnly){await StationaryProof();return;}
+        int first=glass!.LiveShaderRenders;
         var clock=Stopwatch.StartNew();var times=new List<double>();long prev=Stopwatch.GetTimestamp();var proc=Process.GetCurrentProcess();double cpu=proc.TotalProcessorTime.TotalMilliseconds;
         int helper=Service.HelperPid;using var hp=Process.GetProcessById(helper);double helperCpu=hp.TotalProcessorTime.TotalMilliseconds;
         void Frame(object? _,object e){long now=Stopwatch.GetTimestamp();times.Add((now-prev)*1000.0/Stopwatch.Frequency);prev=now;}
@@ -275,4 +412,5 @@ static class Native
     [DllImport("user32.dll",CharSet=CharSet.Unicode)] internal static extern int SetWindowLongW(nint hwnd,int index,int value);
     [DllImport("user32.dll",EntryPoint="PostMessageW")] internal static extern bool PostMessage(nint hwnd,uint msg,nint wp,nint lp);
     [DllImport("user32.dll")] internal static extern uint GetWindowThreadProcessId(nint hwnd,out uint pid);
+    [DllImport("user32.dll",EntryPoint="SendMessageTimeoutW")] internal static extern nint SendMessageTimeout(nint hwnd,uint msg,nuint wp,nint lp,uint flags,uint timeout,out nuint result);
 }

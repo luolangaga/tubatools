@@ -4,6 +4,7 @@
 #include <d3d11_1.h>
 #include <dxgi1_2.h>
 #include <dcomp.h>
+#include <commctrl.h>
 #include <wrl/client.h>
 #include <string>
 #include <filesystem>
@@ -12,11 +13,28 @@
 #include <algorithm>
 using Microsoft::WRL::ComPtr;
 static UINT W=320,H=220;static bool paused=false,replaceRequested=false;static unsigned pattern=0;
-static HWND parent=nullptr,child=nullptr;
+static HWND parent=nullptr,child=nullptr,iconFrame=nullptr,iconList=nullptr,cover=nullptr;static unsigned displayedFrame=0;
+static void CreateOwnIconView(){
+    if(iconList)return;
+    INITCOMMONCONTROLSEX cc{sizeof(INITCOMMONCONTROLSEX),ICC_LISTVIEW_CLASSES};InitCommonControlsEx(&cc);
+    WNDCLASSW c{};c.lpfnWndProc=DefWindowProcW;c.hInstance=GetModuleHandleW(nullptr);c.lpszClassName=L"SHELLDLL_DefView";RegisterClassW(&c);
+    iconFrame=CreateWindowExW(WS_EX_NOACTIVATE,c.lpszClassName,L"Synthetic empty icon view",WS_CHILD|WS_VISIBLE,0,0,10,10,parent,nullptr,c.hInstance,nullptr);
+    iconList=CreateWindowExW(WS_EX_NOACTIVATE,WC_LISTVIEWW,L"Synthetic empty list",WS_CHILD|WS_VISIBLE|LVS_ICON,0,0,10,10,iconFrame,nullptr,c.hInstance,nullptr);
+}
 static LRESULT CALLBACK WindowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
     if(msg==WM_APP+1&&hwnd==parent){paused=(wp!=0);return 0;}
     if(msg==WM_APP+2&&hwnd==parent){replaceRequested=true;return 0;}
     if(msg==WM_APP+3&&hwnd==parent){pattern=(unsigned)wp;return 0;}
+    if(msg==WM_APP+5&&hwnd==parent)return displayedFrame;
+    if(msg==WM_APP+6&&hwnd==parent){if(wp)CreateOwnIconView();else if(iconFrame){DestroyWindow(iconFrame);iconFrame=nullptr;iconList=nullptr;}return 0;}
+    if(msg==WM_APP+7&&hwnd==parent&&iconList){NotifyWinEvent((DWORD)wp,iconList,OBJID_CLIENT,CHILDID_SELF);return 0;}
+    if(msg==WM_APP+9&&hwnd==parent){ShowWindow(child,wp?SW_SHOWNA:SW_HIDE);return 0;}
+    if(msg==WM_APP+8&&hwnd==parent){
+        if(wp&&!cover){RECT r{};GetWindowRect(parent,&r);wchar_t cls[128]{};GetClassNameW(parent,cls,128);
+            cover=CreateWindowExW(WS_EX_TOPMOST|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,cls,L"Synthetic visible cover",WS_POPUP,r.left,r.top,r.right-r.left,r.bottom-r.top,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
+            SetWindowPos(cover,HWND_TOPMOST,r.left,r.top,r.right-r.left,r.bottom-r.top,SWP_NOACTIVATE|SWP_SHOWWINDOW);}
+        else if(!wp&&cover){DestroyWindow(cover);cover=nullptr;}return 0;
+    }
     if(msg==WM_DESTROY&&hwnd==parent){PostQuitMessage(0);return 0;}
     if(msg==WM_ERASEBKGND)return 1;
     if(msg==WM_PAINT){PAINTSTRUCT ps{};BeginPaint(hwnd,&ps);EndPaint(hwnd,&ps);return 0;}
@@ -30,7 +48,7 @@ int wmain(int argc,wchar_t**argv){
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const std::wstring cls=L"TubaGpuSource-"+token;
     WNDCLASSW wc{};wc.lpfnWndProc=WindowProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=cls.c_str();RegisterClassW(&wc);
-    const int x=fullSize?0:std::max(40,GetSystemMetrics(SM_CXSCREEN)-430),y=fullSize?0:std::max(40,GetSystemMetrics(SM_CYSCREEN)-330);const int parentW=fullSize?(int)W:(large?344:(int)W+24),parentH=fullSize?(int)H:(large?244:(int)H+24);
+    const int x=fullSize?0:40,y=fullSize?0:80;const int parentW=fullSize?(int)W:(large?344:(int)W+24),parentH=fullSize?(int)H:(large?244:(int)H+24);
     parent=CreateWindowExW((fullSize?0:WS_EX_TOPMOST)|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,cls.c_str(),L"Tuba synthetic hardware GPU source",WS_POPUP,x,y,parentW,parentH,nullptr,nullptr,wc.hInstance,nullptr);
     if(!parent){std::cerr<<"Create parent error="<<GetLastError()<<"\n";return 4;}
     child=CreateWindowExW(WS_EX_LAYERED|WS_EX_NOACTIVATE,cls.c_str(),L"Synthetic layered GPU child",WS_CHILD|WS_VISIBLE,fullSize?0:12,fullSize?0:12,W,H,parent,nullptr,wc.hInstance,nullptr);
@@ -91,7 +109,7 @@ int wmain(int argc,wchar_t**argv){
                     for(int y=12;y<245;y+=37){D3D11_RECT line{0,y,345,y+4};ctx1->ClearView(view.Get(),(y/37)%2?warm:deep,&line,1);}
                     D3D11_RECT patch{145,52,171,206};ctx1->ClearView(view.Get(),warm,&patch,1);
                 }
-                HRESULT hr=swap->Present(1,0);if(FAILED(hr))Check(hr,"palette Present");if(hr==DXGI_STATUS_OCCLUDED)Sleep(12);frame++;continue;
+                HRESULT hr=swap->Present(1,0);if(FAILED(hr))Check(hr,"palette Present");if(hr==DXGI_STATUS_OCCLUDED)Sleep(12);frame++;displayedFrame++;continue;
             }
             context->ClearRenderTargetView(view.Get(),dark);
             const int phase=(int)(frame%20);const float gold[4]={1,.65f,.12f,1};
@@ -114,7 +132,7 @@ int wmain(int argc,wchar_t**argv){
                 ComPtr<IDCompositionDesktopDevice> modern;wrapper.Reset();a=DCompositionCreateDevice2(dxgi.Get(),IID_PPV_ARGS(&modern));b=SUCCEEDED(a)?modern->CreateSurfaceFromHwnd(child,&wrapper):a;
                 std::cerr<<"same-process modern CreateSurfaceFromHwnd HRESULT=0x"<<(unsigned)b<<"\n";
             }
-            frame++;
+            frame++;displayedFrame++;
         }
     }catch(...){if(parent&&IsWindow(parent))DestroyWindow(parent);return 10;}
 }
