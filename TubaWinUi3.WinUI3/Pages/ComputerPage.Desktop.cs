@@ -100,7 +100,8 @@ public sealed partial class ComputerPage
             if (e.Key != Windows.System.VirtualKey.Escape) return;
             e.Handled = true;
             if (_openDesktopWidget is { _tear: not null } tearing) tearing.CancelTear(true);
-            else _openDesktopWidget?.CloseDetail(true);
+            else if(_openDesktopWidget is{} closing)
+            {closing.CancelDesktopCloseHandoff();closing.CloseDetail(true);}
         };
         return host;
     }
@@ -478,8 +479,12 @@ public sealed partial class ComputerPage
         {
             if(UsesExpandedDesktopBackground())
             {
-                var area=DesktopWidgetHost.WorkArea(_largeBounds);
-                keep=current.CanRetain(DetailHandle,DesktopWidgetHost.FindDesktop(),area);
+                try
+                {
+                    var area=DesktopWidgetHost.WorkArea(_largeBounds);
+                    keep=current.CanRetain(DetailHandle,DesktopWidgetHost.FindDesktop(),area);
+                }
+                catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);}
             }
             if(!keep)HideExpandedDesktopBackground(false);
         }
@@ -516,6 +521,14 @@ public sealed partial class ComputerPage
             return current.Resume(DetailHandle,DesktopWidgetHost.FindDesktop(),area);
         }
         catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);return false;}
+    }
+
+    private void CancelDesktopCloseHandoff(bool animate=true)
+    {
+        _afterDesktopClose=null;
+        if(!_preserveBackgroundForHandoff)return;
+        _preserveBackgroundForHandoff=false;
+        if(_openDesktopWidget==this)HideExpandedDesktopBackground(animate);
     }
 
     private void CompleteDetailCloseHandoff()

@@ -22,7 +22,7 @@ public sealed partial class ComputerPage
         if (_widgetPlaceholders.Count != 0 && RefreshStackWidgets()) BuildBoard(update: true);
         if (!_stackFrames.TryGetValue(group.Root, out var frame))
         {
-            if (_openDesktopWidget == this) _openDesktopWidget = null;
+            if (_openDesktopWidget == this) {_openDesktopWidget = null;HideExpandedDesktopBackground(true);}
             return;
         }
         MarkStackAnimationUsed();

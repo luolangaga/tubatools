@@ -95,12 +95,20 @@ sealed class Probe:Application
       source=await StartOwnChild("--source");var sh=source.Value.Hwnd;var dh=Hwnd(detail);
       Native.SetWindowPos(sh,0,sourceBounds.X,sourceBounds.Y,sourceBounds.Width,sourceBounds.Height,0x50);
       Place(detail,new(157,150,226,146),0);await Task.Delay(250);
-      Log($"source={sh}, detail={dh}, next={Native.GetWindow(dh,2)}, next visible={ExpandedDesktopBlurWindow.NextVisible(dh)}");
+      // Re-anchor only the two fixture-owned HWNDs. The machine can have
+      // other visible windows; never reorder one of those or relax production
+      // adjacency simply to get a test to pass.
+      void AdjacentToSyntheticShell()
+      {
+        var previous=Native.GetWindow(sh,3);
+        if(previous!=dh)Waited(Native.SetWindowPos(dh,previous,0,0,0,0,0x13),"own native placement failed");
+      }
+      AdjacentToSyntheticShell();      Log($"source={sh}, detail={dh}, next={Native.GetWindow(dh,2)}, next visible={ExpandedDesktopBlurWindow.NextVisible(dh)}");
       Waited(ExpandedDesktopBlurWindow.NextVisible(dh)==sh,"own test z-order not adjacent");
       Place(detail,new(-30000,-30000,226,146),0);
       Waited(ExpandedDesktopBlurWindow.TryShow(DispatcherQueue.GetForCurrentThread(),dh,sh,work)==null,
           "offscreen foreground was allowed to create work-area backdrop");
-      Place(detail,new(157,150,226,146),0);await Task.Delay(80);
+      Place(detail,new(157,150,226,146),0);await Task.Delay(80);AdjacentToSyntheticShell();
       var before=Native.GetForegroundWindow();var timer=Stopwatch.StartNew();
       blur=ExpandedDesktopBlurWindow.TryShow(DispatcherQueue.GetForCurrentThread(),dh,sh,work);
       Waited(blur!=null,"native backdrop unavailable");

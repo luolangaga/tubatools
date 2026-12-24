@@ -77,7 +77,7 @@ public sealed partial class ComputerPage
         {
             if (_openDesktopWidget is { } previous && previous != this)
             {
-                previous._preserveBackgroundForHandoff=TryCarryBackgroundTo(id,preferFan:afterExpand==null);
+                if(previous._insertPreview!=null)return; // the moving card still owns capture                previous._preserveBackgroundForHandoff=TryCarryBackgroundTo(id,preferFan:afterExpand==null);
                 previous._afterDesktopClose = () =>
                 {
                     if (!_closing && _openDesktopWidget == null) Expand(id, afterExpand);
@@ -352,7 +352,7 @@ public sealed partial class ComputerPage
         if (point.X < 0 || point.Y < 0 || point.X > Zoom.ActualWidth || point.Y > Zoom.ActualHeight)
             CloseDetail(true);
     }
-    private void CloseZoom_Click(object sender, RoutedEventArgs e) => CloseDetail(true);
+    private void CloseZoom_Click(object sender, RoutedEventArgs e) { CancelDesktopCloseHandoff();CloseDetail(true); }
 
     protected override void OnKeyDown(KeyRoutedEventArgs e)
     {
@@ -360,7 +360,7 @@ public sealed partial class ComputerPage
         if (e.Key == Windows.System.VirtualKey.Escape && (_expanded != null || _gesture != null || _fan != null))
         {
             if (_tear != null) CancelTear(true);
-            else { EndDrag(false); CloseDetail(true); }
+            else { CancelDesktopCloseHandoff();EndDrag(false);CloseDetail(true); }
             e.Handled = true;
         }
         else base.OnKeyDown(e);

@@ -89,9 +89,12 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
 
     internal void DetachFromTab()
     {
+        bool releaseBackground=_pin!=null&&(_openDesktopWidget==this||_insertPreview?.Target==_openDesktopWidget&&_insertPreview!=null);
+        CancelDesktopCloseHandoff(false);
         EndDesktopRules(); EndBoardRules();
         EndDesktopFlight();
         ClearMergePreview();
+        if(releaseBackground)HideExpandedDesktopBackground(false);
         StopWatchingCoverage();
         ReleaseWidgetViews();
         StopFolderDrag();
