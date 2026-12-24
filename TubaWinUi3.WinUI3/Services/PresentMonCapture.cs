@@ -8,7 +8,7 @@ namespace TubaWinUi3.Services;
 internal sealed class PresentMonCapture : IDisposable
 {
     private const string SessionName = "TubaWinUi3_PresentMon";
-    private const string ExpectedHash = "B2A706BC6AD475749E3B7E3409263AA1E6906D45BDCF993F6DBC0F660188F1AF";
+    private const string ExpectedHash = "809C339627136CB618B1C702A330045614D90BED42A9A4C74F0D817D8142845A";
     private readonly object _gate = new();
     private Process? _process;
     private Task? _reader;
@@ -50,7 +50,7 @@ internal sealed class PresentMonCapture : IDisposable
         try
         {
             // Packaged installs use the same LocalState tool root as the tool bundle.
-            var path = Path.Combine(ToolCatalog.ToolsRoot, "其他工具", "PresentMon", "PresentMon-2.6.0-x64.exe");
+            var path = Path.Combine(ToolCatalog.ToolsRoot, "其他工具", "PresentMon", "PresentMon-2.6.1-x64.exe");
             if (!File.Exists(path)) return;
             // This helper starts automatically, including from a downloaded tool bundle.
             using var executable = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -59,18 +59,7 @@ internal sealed class PresentMonCapture : IDisposable
                 LogService.Warn(LogService.GameOverlay, "PresentMon checksum mismatch. Using ETW fallback.");
                 return;
             }
-            var start = new ProcessStartInfo(path)
-            {
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                WorkingDirectory = Environment.SystemDirectory,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            };
-            foreach (var arg in new[] { "--output_stdout", "--no_console_stats", "--v1_metrics",
-                         "--qpc_time", "--no_track_gpu", "--no_track_input",
-                         "--session_name", SessionName, "--stop_existing_session" })
-                start.ArgumentList.Add(arg);
+            var start = CreateStartInfo(path);
 
             var process = Process.Start(start);
             if (process is null) return;
@@ -92,6 +81,24 @@ internal sealed class PresentMonCapture : IDisposable
             Stop();
             LogService.Warn(LogService.GameOverlay, $"PresentMon start failed: {ex.GetType().Name}");
         }
+    }
+
+    // A pure launch description: tests can verify arguments without starting the collector.
+    internal static ProcessStartInfo CreateStartInfo(string path)
+    {
+        var start = new ProcessStartInfo(path)
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            WorkingDirectory = Environment.SystemDirectory,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        foreach (var arg in new[] { "--output_stdout", "--no_console_stats", "--v1_metrics",
+                     "--qpc_time", "--no_track_gpu", "--no_track_input",
+                     "--session_name", SessionName, "--stop_existing_session" })
+            start.ArgumentList.Add(arg);
+        return start;
     }
 
     private static async Task ReadAsync(StreamReader output, PresentMonFrames frames)

@@ -8,6 +8,20 @@ public sealed class PresentMonFramesTests
     private const string Header = "Application,ProcessID,SwapChainAddress,QPCTime,MsBetweenPresents,MsUntilRenderComplete,MsUntilDisplayed,PresentMode";
 
     [Fact]
+    public void PresentMon26LaunchArgumentsStayCompatibleWithoutStartingCollector()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "PresentMon-2.6.1-x64.exe");
+        var info = PresentMonCapture.CreateStartInfo(path);
+        Assert.Equal(path, info.FileName);
+        Assert.False(info.UseShellExecute);
+        Assert.True(info.CreateNoWindow);
+        Assert.True(info.RedirectStandardOutput);
+        Assert.True(info.RedirectStandardError);
+        Assert.Equal(new[] { "--output_stdout", "--no_console_stats", "--v1_metrics",
+            "--qpc_time", "--no_track_gpu", "--no_track_input", "--session_name",
+            "TubaWinUi3_PresentMon", "--stop_existing_session" }, info.ArgumentList);
+    }
+    [Fact]
     public void MissingLatencyColumnDoesNotDisableFps()
     {
         var frames = new PresentMonFrames();
@@ -52,7 +66,7 @@ public sealed class PresentMonFramesTests
     public void PresentMon26CsvReportsSelectedProcessAndExpiresWhenFramesStop()
     {
         var frames = new PresentMonFrames();
-        // PresentMon 2.6.0's v1 console format, including the legacy QPC suffix.
+        // PresentMon 2.6.x's v1 console format, including the legacy QPC suffix.
         Assert.True(frames.ReadHeader("Application,ProcessID,SwapChainAddress,Runtime,SyncInterval,PresentFlags,Dropped," +
             "TimeInSeconds,msInPresentAPI,msBetweenPresents,AllowsTearing,PresentMode,msUntilRenderComplete," +
             "msUntilDisplayed,msBetweenDisplayChange,msFlipDelay,QPCTime"));
