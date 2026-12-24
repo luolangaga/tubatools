@@ -94,3 +94,31 @@ the first new valid lens after settling took 741ms. Full logs are written locall
 to the chosen output directory only. User desktop, wallpaper, and other windows are
 never read for this test.
 
+
+
+## Expanded desktop fan system blur probe
+
+Run the Release executable with a fresh proof directory and `--expanded-blur`.
+The probe creates its own GPU stripe background and a separate top-level WinUI host
+with two rounded faces, using the same native StackFaceRegion clipping routine as
+the expanded desktop fan. It binds the production system host-backdrop brush
+through Windows.UI.Composition (Windows 11), not a captured background or a
+fixed tint. There is no additional capture helper, polling, or texture readback.
+
+The initial test passed: actual system backdrop binding, 1163 pure-yellow
+foreground text pixels in a PrintWindow capture of the probe-owned foreground
+HWND, 241 composition callbacks over 2 seconds with none exceeding 16.67ms, and
+clear backdrop restoration plus resource disposal before hiding. The attribute
+setter succeeded; DwmGetWindowAttribute(17) returns unsupported for this setter
+attribute, so its return is not used to claim visual correctness. PrintWindow of
+the foreground excludes the external DWM backdrop; **no external background
+pixel-level blur or physical scan-out claim is made.**
+
+The production backdrop is only enabled after the native fan's exact rounded
+face union has been successfully installed, for a fully liquid-glass fan.
+It fades in briefly on the compositor and clears before paging, close, tear or
+rehost, including before the native rectangular paging hit-region is installed.
+Normal compact cards, mixed-material fans, single detail windows, and dashboard
+cards remain unchanged. Unsupported systems, accessibility effects disabled,
+or composite creation failure retain the existing transparent backdrop.
+

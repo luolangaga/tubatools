@@ -108,6 +108,7 @@ public sealed partial class ComputerPage
     {
         _detailHost ??= CreateDetailHost();
         _detailGeneration++;
+        SetExpandedDesktopBlur(false);
         var root = (Grid)_detailHost.Content;
         CancelDetailHoldover();
         root.RequestedTheme = ActualTheme;
@@ -121,6 +122,7 @@ public sealed partial class ComputerPage
     private void ReleaseDetailHost(Border? cover=null)
     {
         if (_shadeParent == null || _detailHost == null) return;
+        SetExpandedDesktopBlur(false);
         if(_fanCutout!=null)
         {
             StopFanCutout();
@@ -409,9 +411,37 @@ public sealed partial class ComputerPage
         catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);}
     }
 
+    private static void SetExpandedDesktopBlur(bool enabled)
+    {
+        if(_detailHost?.SystemBackdrop is WidgetBackdrop backdrop)
+            backdrop.SetBlur(enabled,DetailHandle);
+    }
+
     private sealed class WidgetBackdrop : SystemBackdrop
     {
         private static Windows.UI.Composition.Compositor? _compositor;
+        private Microsoft.UI.Composition.ICompositionSupportsSystemBackdrop? _target;
+        private Windows.UI.Composition.CompositionColorBrush? _clear;
+        private ExpandedGlassSystemBlur? _expandedBlur;
+
+        internal void SetBlur(bool enabled,nint hwnd)
+        {
+            if(_target==null||_compositor==null)return;
+            if(enabled)
+            {
+                if(_expandedBlur!=null)return;
+                var blur=ExpandedGlassSystemBlur.TryCreate(_compositor,hwnd);
+                if(blur?.Brush==null){blur?.Dispose();return;}
+                try{_target.SystemBackdrop=blur.Brush;_expandedBlur=blur;}
+                catch{blur.Dispose();}
+            }
+            else if(_expandedBlur!=null)
+            {
+                try{_target.SystemBackdrop=_clear;}
+                catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);}
+                finally{_expandedBlur.Dispose();_expandedBlur=null;}
+            }
+        }
 
         protected override void OnTargetConnected(Microsoft.UI.Composition.ICompositionSupportsSystemBackdrop target, XamlRoot root)
         {
@@ -426,12 +456,16 @@ public sealed partial class ComputerPage
                 }
                 catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);return;}
             }
-            target.SystemBackdrop = _compositor.CreateColorBrush(Microsoft.UI.Colors.Transparent);
+            _target=target;
+            _clear=_compositor.CreateColorBrush(Microsoft.UI.Colors.Transparent);
+            target.SystemBackdrop = _clear;
         }
 
         protected override void OnTargetDisconnected(Microsoft.UI.Composition.ICompositionSupportsSystemBackdrop target)
         {
             target.SystemBackdrop = null;
+            _expandedBlur?.Dispose();_expandedBlur=null;
+            _clear?.Dispose();_clear=null;_target=null;
             base.OnTargetDisconnected(target);
         }
     }

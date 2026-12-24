@@ -74,12 +74,23 @@ public sealed partial class ComputerPage
                 now[n++]=StackFacePixels.At((sw/2+a.X+(b.X-a.X)*q)*dpi,(sh/2+a.Y+(b.Y-a.Y)*q)*dpi,
                     width*s,height*s,DesktopWidgetHost.CornerRadiusDip*s,a.Angle+(b.Angle-a.Angle)*q);
             }
-            if(_width==w && _height==h && n==_count && now[..n].SequenceEqual(_last.AsSpan(0,n)))return;
+            if(_width==w && _height==h && n==_count && now[..n].SequenceEqual(_last.AsSpan(0,n)))
+            {if(t>=1)EnableSettledBlur(n);return;}
             if(!StackFaceRegion.Apply(DetailHandle,_frame.X,_frame.Y,w,h,now[..n]))return;
             now[..n].CopyTo(_last);_count=n;_width=w;_height=h;
+            if(t>=1)EnableSettledBlur(n);
+        }
+        private void EnableSettledBlur(int visible)
+        {
+            // All fan faces must be liquid glass: a compositor-wide host
+            // backdrop is not permitted to modify mixed-material cards.
+            bool liquid=visible>0 && owner._fan is {} group &&
+                group.Members.All(id=>WidgetMaterial.IsLiquid(MaterialMode(id))) &&
+                owner._tear==null && !owner._closingDetail;
+            SetExpandedDesktopBlur(liquid);
         }
     }
     private FanCutout? _fanCutout;
     private FanCutout? DesktopFanCutout()=>_pin!=null && _detailHost!=null && _openDesktopWidget==this?new(this):null;
-    private void StopFanCutout(){_fanCutout?.Stop();_fanCutout=null;}
+    private void StopFanCutout(){_fanCutout?.Stop();_fanCutout=null;SetExpandedDesktopBlur(false);}
 }
