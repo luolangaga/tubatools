@@ -90,6 +90,9 @@ public sealed partial class ComputerPage
             if (update && _positions.Any(t => t.Id == id) &&
                 !(_widgetPlaceholders.Contains(id) && _widgets.ContainsKey(Kind(id)))) continue;
             _widgetPlaceholders.Remove(id);
+            // Removal from a desktop host can be a split/merge handoff, not
+            // identity removal. Only actual dashboard deletion forgets color.
+            if(_pickerPreview||_pin==null&&!_positions.Any(t=>t.Id==id))ForgetTextColor(id);
             Board.Children.Remove(_tiles[id]);
             if (_widgetViews.Remove(id, out var oldView)) ReleaseView(oldView);
             _tiles.Remove(id);

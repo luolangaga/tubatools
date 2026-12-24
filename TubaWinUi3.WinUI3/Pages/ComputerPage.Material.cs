@@ -14,6 +14,25 @@ public sealed partial class ComputerPage
     private readonly record struct SurfaceKey(int Mode, string? Image, Color Accent, bool Dark);
     private static readonly Dictionary<SurfaceKey, Task<WriteableBitmap?>> Surfaces = [];
     private readonly Dictionary<string, SurfaceKey> _materials = [];
+    // Desktop grouping transfers IDs between native hosts. The dashboard can
+    // show the same ID on a different background, so keep these scopes separate.
+    // These session caches store only a nullable black/white choice, not pixels.
+    private static readonly Dictionary<string,GlassContrastMemory> DesktopTextColors=[];
+    private static readonly Dictionary<string,GlassContrastMemory> BoardTextColors=[];
+    private readonly Dictionary<string,GlassContrastMemory> _pickerTextColors=[];
+    private Dictionary<string,GlassContrastMemory> TextColors=>_pickerPreview?_pickerTextColors:
+        _pin==null?BoardTextColors:DesktopTextColors;
+    private GlassContrastMemory TextColorFor(string id)
+    {
+        if(!TextColors.TryGetValue(id,out var memory))TextColors[id]=memory=new();
+        return memory;
+    }
+    private void ForgetTextColor(string id)
+    {
+        if(_tiles.TryGetValue(id,out var tile)&&tile.Background is LiquidGlassBrush brush)brush.RetireContrast();
+        if(_expanded==id&&ZoomTint.Background is LiquidGlassBrush detail)detail.RetireContrast();
+        if(TextColors.Remove(id,out var memory))memory.Reset();
+    }
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<WriteableBitmap, byte[]> GlassPixels = new();
     private ImageBrush? _desktopBackdrop;
     private RectInt32 _materialMonitor;
@@ -107,10 +126,12 @@ public sealed partial class ComputerPage
     private async void QueueLiquidContrast(string id,string? path)
     {
         if(path!=_liquidLightPath){_liquidLightPath=path;_liquidLight=null;}
-        if(path==null)
+        // An explicitly removed dashboard wallpaper returns to the system
+        // background. A failed decode or a temporarily hidden plane does not.
+        if(string.IsNullOrEmpty(path))
         {
-            if(_tiles.TryGetValue(id,out var tile)&&tile.Background is LiquidGlassBrush optical)optical.ApplyLocalText(null);
-            if(_expanded==id&&ZoomTint.Background is LiquidGlassBrush zoom)zoom.ApplyLocalText(null);
+            if(_tiles.TryGetValue(id,out var tile)&&tile.Background is LiquidGlassBrush optical)optical.ResetAdaptiveText();
+            if(_expanded==id&&ZoomTint.Background is LiquidGlassBrush zoom)zoom.ResetAdaptiveText();
             return;
         }
         if(_liquidLight!=null)return;
@@ -140,7 +161,7 @@ public sealed partial class ComputerPage
             card.XamlRoot==null||card.Visibility!=Visibility.Visible||card.Opacity<=.001||
             !WidgetMaterial.IsLiquid(MaterialMode(id))||DashboardBackdropPlane.Background==null)return false;
         if(!compact)return _expanded==id && Shade.Visibility==Visibility.Visible;
-        if(_expanded!=null)return false;
+        if(!_tiles.TryGetValue(id,out var current)||!ReferenceEquals(card,current)||_expanded!=null)return false;
         if(_fan!=null)return _fan.Selected==id;
         if(StackFor(id)is{} group&&group.Selected!=id)return false;
         return TryOwnedViewport(card,compact,out _,out _);
@@ -214,14 +235,24 @@ public sealed partial class ComputerPage
     {
         var dark=ActualTheme==ElementTheme.Dark;
         var amount=Math.Clamp(AppSettings.GetInt("Computer.Opacity."+id,AppSettings.GetInt("Computer.Opacity",90)),20,100)/100d;
-        if (target.Background is LiquidGlassBrush optical) optical.Configure(dark,amount);
-        else target.Background = new LiquidGlassBrush(target,input,dark,amount,
+        var memory=TextColorFor(id);
+        if (target.Background is LiquidGlassBrush optical&&ReferenceEquals(optical.ContrastMemory,memory))
+        {
+            optical.Configure(dark,amount);optical.RestoreRememberedContrast();return;
+        }
+        // ZoomTint is shared by successive card identities. Never keep a
+        // previous card's closure, remembered color or in-flight observation.
+        if(target.Background is LiquidGlassBrush previous)previous.RetireContrast();
+        bool Current()=>target.Background is LiquidGlassBrush current&&ReferenceEquals(current.ContrastMemory,memory);
+        var brush = new LiquidGlassBrush(target,input,dark,amount,
             liveExternal: _pin!=null && !_pickerPreview,
-            canSampleContrast: ()=>_pin==null?OwnedStable(id,target,compact):CanSampleLiquidText(id,target,compact),
-            visibleOwned: _pin==null?()=>OwnedVisible(id,target,compact):null,
-            stableOwned: _pin==null?()=>OwnedStable(id,target,compact):null,
+            canSampleContrast: ()=>Current()&&(_pin==null?OwnedStable(id,target,compact):CanSampleLiquidText(id,target,compact)),
+            visibleOwned: _pin==null?()=>Current()&&OwnedVisible(id,target,compact):null,
+            stableOwned: _pin==null?()=>Current()&&OwnedStable(id,target,compact):null,
             ownedContrast: _pin==null?()=>PrepareOwnContrast(id,target,compact):null,
-            ownedRevision: _pin==null?()=>_dashboardWallpaperRevision:null);
+            ownedRevision: _pin==null?()=>_dashboardWallpaperRevision:null,contrastMemory:memory);
+        target.Background=brush;
+        brush.RestoreRememberedContrast();
     }
 
     private bool CanSampleLiquidText(string id,Microsoft.UI.Xaml.Controls.Border target,bool compact)

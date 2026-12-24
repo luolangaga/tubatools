@@ -46,7 +46,8 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     private readonly bool liveExternal;
     private readonly Func<bool>? canSampleContrast;
     private GlassContrastScheduler.Subscription? contrast;
-    private bool appliedContrast;
+    private bool appliedContrast,contrastRetired;
+    internal GlassContrastMemory ContrastMemory { get; }
     private long ownerVisibilityToken,inputVisibilityToken;
 
     private CompositionColorBrush? emptyRay;
@@ -132,17 +133,27 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     internal int OwnedShaderRenders=>ownedLens?.Renders??0;
     internal bool AdaptiveTextActive=>appliedContrast;
     internal bool AllowsAdaptiveText=>!fallbackActive&&effect!=null;
-    internal void ApplyLocalText(bool? white)
+    internal void RestoreRememberedContrast()
     {
-        if(liveExternal)return;
-        if(white==null||AllowsAdaptiveText)ApplyContrast(white);
+        // Reparenting never changes a material's chosen text color. Accessibility
+        // and disabled transparency are the only automatic system-theme resets.
+        if(contrastRetired)return;
+        if(access.HighContrast||!ui.AdvancedEffectsEnabled)
+        {if(ContrastMemory.WhiteText.HasValue)ContrastMemory.Reset();ApplyContrast(null);}
+        else ApplyContrast(ContrastMemory.WhiteText);
     }
+    internal void ResetAdaptiveText()
+    {
+        contrast?.Suspend();ContrastMemory.Reset();ApplyContrast(null);
+    }
+    internal void RetireContrast(){contrastRetired=true;StopContrast(restore:false);}
     internal string? Failure { get; private set; }
     internal string? PointerFailure { get; private set; }
 
-    internal LiquidGlassBrush(FrameworkElement owner, FrameworkElement input, bool dark, double strength, bool liveExternal=false, Func<bool>? canSampleContrast=null,Func<bool>? visibleOwned=null,Func<bool>? stableOwned=null,Func<GlassContrastNative.Request?>? ownedContrast=null,Func<int>? ownedRevision=null)
+    internal LiquidGlassBrush(FrameworkElement owner, FrameworkElement input, bool dark, double strength, bool liveExternal=false, Func<bool>? canSampleContrast=null,Func<bool>? visibleOwned=null,Func<bool>? stableOwned=null,Func<GlassContrastNative.Request?>? ownedContrast=null,Func<int>? ownedRevision=null,GlassContrastMemory? contrastMemory=null)
     {
         this.owner = owner; this.input = input; this.liveExternal=liveExternal;this.canSampleContrast=canSampleContrast;this.visibleOwned=visibleOwned;this.stableOwned=stableOwned;this.ownedContrast=ownedContrast;this.ownedRevision=ownedRevision; this.dark = dark; this.strength = strength;
+        ContrastMemory=contrastMemory??new();
         fallbackActive=access.HighContrast || !ui.AdvancedEffectsEnabled;
         FallbackColor=fallbackActive?Fallback():Microsoft.UI.Colors.Transparent;
     }
@@ -173,11 +184,12 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
             }
             else if(stableOwned?.Invoke()==true)LocalPlane(localBacking);
         }
+        RestoreRememberedContrast();
         if(contrast==null)return;
         if(ContrastEligible())contrast.RequestSoon();
         else {contrast.Suspend();ApplyLight(false);}
     }
-    private bool ContrastEligible()=>connected&&!fallbackActive&&effect!=null&&(liveExternal?owner.IsLoaded&&input.IsLoaded:owner.XamlRoot!=null&&input.XamlRoot!=null)&&
+    private bool ContrastEligible()=>connected&&!contrastRetired&&!fallbackActive&&effect!=null&&(liveExternal?owner.IsLoaded&&input.IsLoaded:owner.XamlRoot!=null&&input.XamlRoot!=null)&&
         owner.Visibility==Visibility.Visible&&input.Visibility==Visibility.Visible&&
         !access.HighContrast&&ui.AdvancedEffectsEnabled&&canSampleContrast?.Invoke()==true&&
         owner.XamlRoot is {} root&&GlassContrastNative.IsVisibleOwner(Microsoft.UI.Win32Interop.GetWindowFromWindowId(root.ContentIslandEnvironment.AppWindowId));
@@ -206,7 +218,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     }
     private void ApplyContrast(bool? white)
     {
-        if(!connected)return;
+        if(contrastRetired)return;
         var theme=white switch {true=>ElementTheme.Dark,false=>ElementTheme.Light,_=>ElementTheme.Default};
         // Change only the inheritable theme/text resources. Do not edit plugin
         // brushes, explicit accent/status colours, fonts, layout or glass alpha.
@@ -215,17 +227,15 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     }
     private void StartContrast()
     {
-        if((!liveExternal&&ownedContrast==null)||canSampleContrast==null||fallbackActive||effect==null)return;
-        contrast??=GlassContrastScheduler.Subscribe(owner.DispatcherQueue,ContrastEligible,PlanContrast,ApplyContrast);
+        if(contrastRetired||(!liveExternal&&ownedContrast==null)||canSampleContrast==null||fallbackActive||effect==null)return;
+        RestoreRememberedContrast();
+        contrast??=GlassContrastScheduler.Subscribe(owner.DispatcherQueue,ContrastEligible,PlanContrast,ApplyContrast,ContrastMemory);
         RefreshContrastAfterMotion();
     }
     private void StopContrast(bool restore)
     {
         contrast?.Dispose();contrast=null;
-        if(restore&&appliedContrast)
-        {
-            input.RequestedTheme=ElementTheme.Default;appliedContrast=false;
-        }
+        if(restore)ResetAdaptiveText();
     }
 
     private sealed class Optics
@@ -373,7 +383,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
             {if(connected&&effect!=null)RefreshContrastAfterMotion();});
         }
         catch(Exception ex) {Failure=ex.GetType().Name+": "+ex.Message; System.Diagnostics.Debug.WriteLine(Failure);fallbackActive=true;FallbackColor=access.HighContrast||!ui.AdvancedEffectsEnabled?Fallback():Microsoft.UI.Colors.Transparent;
-            StopContrast(restore:true);Cleanup();}
+            StopContrast(restore:access.HighContrast||!ui.AdvancedEffectsEnabled);RestoreRememberedContrast();Cleanup();}
     }
 
     private void BuildLayers(Compositor c,Optics optics,bool rich,bool withPointer)

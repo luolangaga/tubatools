@@ -52,8 +52,11 @@ public sealed partial class ComputerPage
                 Tint(color.R), Tint(color.G), Tint(color.B));
             int mode = MaterialMode(id);
             bool glass = WidgetMaterial.IsGlass(mode);
-            if (!glass || WidgetMaterial.IsLiquid(mode) && card.Background is not LiquidGlassBrush { AdaptiveTextActive:true })
-                card.RequestedTheme = ElementTheme.Default;
+            if (!WidgetMaterial.IsLiquid(mode))
+            {
+                ForgetTextColor(id);
+                if(!glass)card.RequestedTheme=ElementTheme.Default;
+            }
             card.BorderBrush = CardEdge(id);
             double edge = _pin == null && !glass ? 1 : 0;
             double inset = card.BorderThickness.Left - edge;

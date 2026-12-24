@@ -75,7 +75,11 @@ public sealed partial class ComputerPage
             DesktopStacks.Remove(group);
             SaveDesktopStacks();
         }
-        foreach (var member in members) ReleaseUnusedFolder(member);
+        foreach (var member in members)
+        {
+            DesktopTextColors.Remove(member); // departing animation keeps its own existing color
+            ReleaseUnusedFolder(member);
+        }
         if (leaving != null) leaving.LeaveDesktop(root);
         else CloseWidget(root);
     }
