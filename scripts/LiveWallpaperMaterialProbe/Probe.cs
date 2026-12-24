@@ -77,7 +77,7 @@ sealed class Fixture:Application
         if(card==null)return;
         bool live=mode==WidgetMaterial.LiquidGlassLiveRefraction;
         card.Background=glass=new LiquidGlassBrush(card,card,true,.9,liveExternal:true,liveRefraction:live,
-            visibleRefraction:live?()=>shown&&stable:null);
+            visibleRefraction:live?()=>shown&&stable:null,visibleMovingRefraction:live?()=>shown&&!stable:null);
     }
     static T Find<T>(Panel p,string id) where T:FrameworkElement
     {
@@ -129,8 +129,34 @@ sealed class Fixture:Application
             if(changedEdge<1500||changedCenter!=0||pattern==1&&nonNeutral!=0)throw new Exception("Actual coherent rim regression");
         }
         await SelectOwnSource();
-        if(pattern==1)await PointerProof("mode5");
+        if(pattern==1){await PointerProof("mode5");await SolidPointerProof("mode5");}
         Native.PostMessage(sourceParent,0x8001,0,0);Native.PostMessage(sourceParent,0x8003,0,0);
+    }
+    async Task SolidPointerProof(string tag)
+    {
+        var g=glass!;
+        Native.PostMessage(sourceParent,0x8001,0,0);Native.PostMessage(sourceParent,0x8003,4,0);await Task.Delay(260);
+        Native.PostMessage(sourceParent,0x8001,1,0);await Task.Delay(300);
+        g.LeavePointerDiffusion();await Task.Delay(250);
+        string a=Path.Combine(Proof,$"solid-{tag}-idle.png"),b=Path.Combine(Proof,$"solid-{tag}-hover.png"),
+            c=Path.Combine(Proof,$"solid-{tag}-press.png"),d=Path.Combine(Proof,$"solid-{tag}-leave.png");
+        SnapshotParent(a);
+        var pos=new System.Numerics.Vector2((float)(card!.ActualWidth*.5),(float)(card.ActualHeight*.5));
+        g.UpdatePointerDiffusion(pos,false);await Task.Delay(260);SnapshotParent(b);
+        g.UpdatePointerDiffusion(pos,true);await Task.Delay(260);SnapshotParent(c);
+        g.LeavePointerDiffusion();await Task.Delay(290);SnapshotParent(d);
+        using var aa=new System.Drawing.Bitmap(a);using var bb=new System.Drawing.Bitmap(b);using var cc=new System.Drawing.Bitmap(c);using var dd=new System.Drawing.Bitmap(d);
+        int hover=0,press=0,restored=0,maxH=0,maxP=0,color=0;
+        for(int y=0;y<aa.Height;y++)for(int x=0;x<aa.Width;x++)
+        {
+            var idle=aa.GetPixel(x,y);var h=bb.GetPixel(x,y);var p=cc.GetPixel(x,y);var l=dd.GetPixel(x,y);
+            var dh=Math.Max(Math.Abs(h.R-idle.R),Math.Max(Math.Abs(h.G-idle.G),Math.Abs(h.B-idle.B)));
+            var dp=Math.Max(Math.Abs(p.R-idle.R),Math.Max(Math.Abs(p.G-idle.G),Math.Abs(p.B-idle.B)));
+            if(dh>1)hover++;if(dp>1)press++;maxH=Math.Max(maxH,dh);maxP=Math.Max(maxP,dp);
+            if(idle.ToArgb()!=l.ToArgb())restored++;if(Math.Max(h.R,Math.Max(h.G,h.B))-Math.Min(h.R,Math.Min(h.G,h.B))>2)color++;
+        }
+        Log($"Solid background {tag}: hover={hover}, press={press}, maxH={maxH}, maxP={maxP}, leave diff={restored}, nonNeutral={color}");
+        if(hover<1000||press<=hover||maxH>32||maxP>40||restored!=0||color!=0)throw new Exception("Solid background's restored follower light is missing, too strong, coloured or not restored");
     }
     async Task PointerProof(string tag)
     {
@@ -315,7 +341,7 @@ sealed class Fixture:Application
         await CreateSource("first");MakeSetup();await MakeWidget();
         if(Service.HelperRunning||glass?.LiveShaderActive==true||!glass!.OpticalPathActive)throw new Exception("mode 4 started live capture");
         Native.PostMessage(sourceParent,0x8003,1,0);await Task.Delay(280);Native.PostMessage(sourceParent,0x8001,1,0);await Task.Delay(150);
-        await PointerProof("mode4");
+        await PointerProof("mode4");await SolidPointerProof("mode4");
         if(Service.HelperRunning||Service.RequestedFrames!=0)throw new Exception("mode 4 pointer changed capture lifecycle");
         Native.PostMessage(sourceParent,0x8001,0,0);Native.PostMessage(sourceParent,0x8003,0,0);
         material!.SelectedIndex=5;await Task.Delay(250);if(Service.HelperRunning||Service.Selected!=null||glass!.LiveShaderActive)throw new Exception("new mode captured before confirmation");
@@ -357,9 +383,21 @@ sealed class Fixture:Application
         }
         finally{secondCard.Background=null;second.Close();}
         stable=false;glass.RefreshContrastAfterMotion();Native.SetWindowPos(cardHwnd,0,35,35,264,172,0x50);stable=true;glass.RefreshContrastAfterMotion();await Until(()=>glass.LiveShaderActive,"restored card shape");
+        int warmedPid=Service.HelperPid;
         stable=false;glass.RefreshContrastAfterMotion();if(glass.LiveShaderActive)throw new Exception("stale lens while moving");
+        long dragRequests=Service.RequestedFrames,dragPublishes=Service.PublishedFrames;
         for(int i=0;i<6;i++){Native.SetWindowPos(cardHwnd,0,25+i*4,27+i*3,264,172,0x54);await Task.Delay(25);if(glass.LiveShaderActive)throw new Exception("stale drag frame");}
-        await Until(()=>!Service.HelperRunning,"drag invisible-to-sampler stop");stable=true;glass.RefreshContrastAfterMotion();await Until(()=>glass.LiveShaderActive,"settled drag resumes correct texture");Log("Dragging clears stale ray once; settles and recaptures");
+        await Task.Delay(120);if(Service.RequestedFrames!=dragRequests||Service.PublishedFrames!=dragPublishes||Service.HelperPid!=warmedPid)
+            throw new Exception("visible short drag issued capture, published stale ray or failed mailbox retention");
+        stable=true;var settle=Stopwatch.StartNew();glass.RefreshContrastAfterMotion();await Until(()=>glass.LiveShaderActive,"settled drag resumes correct texture");
+        Log($"Visible drag paused with zero capture/publish, same warm PID={Service.HelperPid==warmedPid}, settle to first correct ray={settle.Elapsed.TotalMilliseconds:F1}ms");
+        if(Service.HelperPid!=warmedPid||settle.ElapsedMilliseconds>500)throw new Exception("short visible drag did not reuse initialized helper");
+        long expiries=Service.ExpiredRays,rejected=Service.StaleFramesRejected;
+        Service.ProbeDelayNextResponseMs=280;
+        await Until(()=>Service.ExpiredRays>expiries&&!glass.LiveShaderActive,"actual renderer clears aged source frame");
+        await Until(()=>Service.StaleFramesRejected>rejected&&glass.LiveShaderActive,"next timely frame restores visual");
+        if(Service.HelperPid!=warmedPid)throw new Exception("one delayed response unnecessarily recreated helper");
+        Log($"Actual GPU delayed-response probe: expired +{Service.ExpiredRays-expiries}, rejected +{Service.StaleFramesRejected-rejected}; stale layer unbound and same helper restores timely frame");
                 glass.UpdatePointerDiffusion(new((float)(card!.ActualWidth*.5),(float)(card.ActualHeight*.5)),false);
         await Task.Delay(180);
         if(!(bool)typeof(LiquidGlassBrush).GetField("pointerWithin",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.GetValue(glass)!)

@@ -48,7 +48,7 @@ int wmain(int argc,wchar_t**argv){
     SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
     const std::wstring cls=L"TubaGpuSource-"+token;
     WNDCLASSW wc{};wc.lpfnWndProc=WindowProc;wc.hInstance=GetModuleHandleW(nullptr);wc.lpszClassName=cls.c_str();RegisterClassW(&wc);
-    const int x=fullSize?0:40,y=fullSize?0:80;const int parentW=fullSize?(int)W:(large?344:(int)W+24),parentH=fullSize?(int)H:(large?244:(int)H+24);
+    const int x=fullSize?0:std::max(40,GetSystemMetrics(SM_CXSCREEN)-430),y=fullSize?0:std::max(80,GetSystemMetrics(SM_CYSCREEN)/3);const int parentW=fullSize?(int)W:(large?344:(int)W+24),parentH=fullSize?(int)H:(large?244:(int)H+24);
     parent=CreateWindowExW((fullSize?0:WS_EX_TOPMOST)|WS_EX_NOACTIVATE|WS_EX_TOOLWINDOW,cls.c_str(),L"Tuba synthetic hardware GPU source",WS_POPUP,x,y,parentW,parentH,nullptr,nullptr,wc.hInstance,nullptr);
     if(!parent){std::cerr<<"Create parent error="<<GetLastError()<<"\n";return 4;}
     child=CreateWindowExW(WS_EX_LAYERED|WS_EX_NOACTIVATE,cls.c_str(),L"Synthetic layered GPU child",WS_CHILD|WS_VISIBLE,fullSize?0:12,fullSize?0:12,W,H,parent,nullptr,wc.hInstance,nullptr);
@@ -88,10 +88,11 @@ int wmain(int argc,wchar_t**argv){
                 setupSwap();WriteIdentity();frame=0;
             }
             if(paused){Sleep(6);continue;}
-            if(pattern==1||pattern==2){
+            if(pattern==1||pattern==2||pattern==4){
                 const float grayDark[4]={.08f,.08f,.08f,1},grayLight[4]={.90f,.90f,.90f,1};
-                context->ClearRenderTargetView(view.Get(),pattern==1?grayDark:dark);
-                if(pattern==1){
+                const float solid[4]={.23f,.23f,.23f,1};
+                context->ClearRenderTargetView(view.Get(),pattern==4?solid:pattern==1?grayDark:dark);
+                if(pattern==4){}else if(pattern==1){
                     for(int x=0;x<345;x+=17){D3D11_RECT stripe{x,0,x+8,245};ctx1->ClearView(view.Get(),grayLight,&stripe,1);}
                     const float mid[4]={.48f,.48f,.48f,1};
                     for(int y=0;y<245;y+=21){D3D11_RECT line{0,y,345,y+2};ctx1->ClearView(view.Get(),mid,&line,1);}
