@@ -134,7 +134,7 @@ internal sealed class Fixture: Application
         double submitted=clock.Elapsed.TotalMilliseconds;
         // Test-only readback of our own GPU test image.
         var before=source.GetPixelBytes();var after=output.GetPixelBytes();
-        int edge=0,centre=0,chroma=0;
+        int edge=0,centre=0,chroma=0,maxChroma=0,premulErrors=0;
         for(int y=0;y<h;y++)for(int x=0;x<w;x++)
         {
             int k=4*(y*w+x);
@@ -142,14 +142,70 @@ internal sealed class Fixture: Application
             {
                 if(x>=32&&x<w-32&&y>=32&&y<h-32)centre++;else edge++;
             }
-            if(Math.Max(after[k],Math.Max(after[k+1],after[k+2]))-
-                Math.Min(after[k],Math.Min(after[k+1],after[k+2]))>14)chroma++;
+            int spread=Math.Max(after[k],Math.Max(after[k+1],after[k+2]))-
+                Math.Min(after[k],Math.Min(after[k+1],after[k+2]));
+            maxChroma=Math.Max(maxChroma,spread);if(spread>1)chroma++;
+            if(after[k+3]!=255||after[k]>after[k+3]||after[k+1]>after[k+3]||after[k+2]>after[k+3])premulErrors++;
         }
-        Log($"Standard Win2D GPU lens: edge differences={edge}, centre differences={centre}, physical spectral pixels={chroma}, GPU draw enqueue={submitted:F2}ms");
-        if(edge<4000||centre!=0||chroma<350)throw new Exception("Per-pixel lens or chromatic separation failed");
+        Log($"Standard Win2D GPU lens: edge differences={edge}, centre differences={centre}, non-neutral pixels={chroma}, max chroma={maxChroma}, premul violations={premulErrors}, GPU draw enqueue={submitted:F2}ms");
+        if(edge<3500||centre!=0||chroma!=0||maxChroma>1||premulErrors!=0)throw new Exception("Neutral coherent RGB lens regression");
         // Save only the synthetic source and its genuine GPU-rendered output.
         await source.SaveAsync(P.Combine(Dir,"owned-shader-source.png"));
         await output.SaveAsync(P.Combine(Dir,"owned-shader-result.png"));
+        // Uniform primary/skin/near-black and translucent swatches establish BGRA
+        // channel identity, no invented hue, and coherent premultiplied alpha.
+        foreach(var c in new[]{WColor.FromArgb(255,220,35,40),WColor.FromArgb(255,35,220,50),
+            WColor.FromArgb(255,28,50,220),WColor.FromArgb(255,210,154,128),
+            WColor.FromArgb(255,18,23,29),WColor.FromArgb(113,204,131,103)})
+        {
+            using(var ds=source.CreateDrawingSession()){ds.Clear(c);}
+            using(var ds=output.CreateDrawingSession()){ds.Clear(Microsoft.UI.Colors.Transparent);ds.DrawImage(shader);}
+            var baseline=source.GetPixelBytes();var actual=output.GetPixelBytes();
+            int maxError=0,bad=0;
+            for(int k=0;k<baseline.Length;k+=4)
+            {
+                for(int n=0;n<4;n++)maxError=Math.Max(maxError,Math.Abs(actual[k+n]-baseline[k+n]));
+                if(actual[k]>actual[k+3]||actual[k+1]>actual[k+3]||actual[k+2]>actual[k+3])bad++;
+            }
+            Log($"Coherent source BGRA=({baseline[0]},{baseline[1]},{baseline[2]},{baseline[3]}) max error={maxError}, premul violations={bad}");
+            if(maxError>1||bad!=0)throw new Exception("Uniform source hue/alpha changed");
+        }
+        // Test a smoothly changing, richly coloured skin/earth/foliage palette
+        // with strong luminance contrast. Every output must remain within the
+        // nearby source's channel range (plus one quantization code).
+        using(var ds=source.CreateDrawingSession())
+        {
+            ds.Clear(WColor.FromArgb(255,15,20,25));
+            for(int x=0;x<w;x++)
+            {
+                float t=x/(float)(w-1);
+                int r,g,b;
+                if(t<.33f){float z=t/.33f;r=(int)(24+195*z);g=(int)(31+122*z);b=(int)(34+99*z);}
+                else if(t<.66f){float z=(t-.33f)/.33f;r=(int)(219-172*z);g=(int)(153-12*z);b=(int)(133-49*z);}
+                else{float z=(t-.66f)/.34f;r=(int)(47-21*z);g=(int)(141-99*z);b=(int)(84+96*z);}
+                ds.FillRectangle(x,0,1,h,WColor.FromArgb(255,(byte)r,(byte)g,(byte)b));
+            }
+        }
+        using(var ds=output.CreateDrawingSession()){ds.Clear(Microsoft.UI.Colors.Transparent);ds.DrawImage(shader);}
+        before=source.GetPixelBytes();after=output.GetPixelBytes();
+        int outOfRange=0,naturalEdge=0,naturalCenter=0;
+        for(int y=0;y<h;y++)for(int x=0;x<w;x++)
+        {
+            int k=4*(y*w+x);bool changed=false,invalid=false;
+            for(int n=0;n<3;n++)
+            {
+                int lo=255,hi=0;
+                for(int xx=Math.Max(0,x-16);xx<=Math.Min(w-1,x+16);xx++)
+                {int q=before[4*(y*w+xx)+n];lo=Math.Min(lo,q);hi=Math.Max(hi,q);}
+                invalid|=after[k+n]<lo-1||after[k+n]>hi+1;
+                changed|=after[k+n]!=before[k+n];
+            }
+            if(invalid)outOfRange++;
+            if(changed){if(x>=32&&x<w-32&&y>=32&&y<h-32)naturalCenter++;else naturalEdge++;}
+        }
+        Log($"Natural palette coherent RGB: edge differences={naturalEdge}, centre differences={naturalCenter}, out-of-source colour range={outOfRange}");
+        if(naturalEdge<500||naturalCenter!=0||outOfRange!=0)throw new Exception("Natural palette hue/optical deformation regression");
+        await source.SaveAsync(P.Combine(Dir,"owned-natural-source.png"));await output.SaveAsync(P.Combine(Dir,"owned-natural-result.png"));
     }
 
     async Task OwnedScrollFixture()

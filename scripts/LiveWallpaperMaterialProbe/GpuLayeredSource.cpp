@@ -11,11 +11,12 @@
 #include <iostream>
 #include <algorithm>
 using Microsoft::WRL::ComPtr;
-static UINT W=320,H=220;static bool paused=false,replaceRequested=false;
+static UINT W=320,H=220;static bool paused=false,replaceRequested=false;static unsigned pattern=0;
 static HWND parent=nullptr,child=nullptr;
 static LRESULT CALLBACK WindowProc(HWND hwnd,UINT msg,WPARAM wp,LPARAM lp){
     if(msg==WM_APP+1&&hwnd==parent){paused=(wp!=0);return 0;}
     if(msg==WM_APP+2&&hwnd==parent){replaceRequested=true;return 0;}
+    if(msg==WM_APP+3&&hwnd==parent){pattern=(unsigned)wp;return 0;}
     if(msg==WM_DESTROY&&hwnd==parent){PostQuitMessage(0);return 0;}
     if(msg==WM_ERASEBKGND)return 1;
     if(msg==WM_PAINT){PAINTSTRUCT ps{};BeginPaint(hwnd,&ps);EndPaint(hwnd,&ps);return 0;}
@@ -69,6 +70,29 @@ int wmain(int argc,wchar_t**argv){
                 setupSwap();WriteIdentity();frame=0;
             }
             if(paused){Sleep(6);continue;}
+            if(pattern==1||pattern==2){
+                const float grayDark[4]={.08f,.08f,.08f,1},grayLight[4]={.90f,.90f,.90f,1};
+                context->ClearRenderTargetView(view.Get(),pattern==1?grayDark:dark);
+                if(pattern==1){
+                    for(int x=0;x<345;x+=17){D3D11_RECT stripe{x,0,x+8,245};ctx1->ClearView(view.Get(),grayLight,&stripe,1);}
+                    const float mid[4]={.48f,.48f,.48f,1};
+                    for(int y=0;y<245;y+=21){D3D11_RECT line{0,y,345,y+2};ctx1->ClearView(view.Get(),mid,&line,1);}
+                }else{
+                    // Paint a smooth, natural palette of dark sky, warm skin,
+                    // earthy yellow, deep foliage and cool blue, plus fine
+                    // high-contrast structure across the rim. Entirely synthetic.
+                    const float colors[6][3]={{.07f,.10f,.15f},{.79f,.52f,.42f},{.91f,.74f,.62f},{.38f,.43f,.24f},{.12f,.27f,.24f},{.18f,.30f,.46f}};
+                    for(int x=0;x<345;x+=3){
+                        float u=x/344.f*5,blend=u-(int)u;int i=std::min(4,(int)u);
+                        float pixel[4]={colors[i][0]*(1-blend)+colors[i+1][0]*blend,colors[i][1]*(1-blend)+colors[i+1][1]*blend,colors[i][2]*(1-blend)+colors[i+1][2]*blend,1};
+                        D3D11_RECT col{x,0,std::min(345,x+3),245};ctx1->ClearView(view.Get(),pixel,&col,1);
+                    }
+                    const float warm[4]={.91f,.72f,.60f,1},deep[4]={.07f,.09f,.14f,1};
+                    for(int y=12;y<245;y+=37){D3D11_RECT line{0,y,345,y+4};ctx1->ClearView(view.Get(),(y/37)%2?warm:deep,&line,1);}
+                    D3D11_RECT patch{145,52,171,206};ctx1->ClearView(view.Get(),warm,&patch,1);
+                }
+                HRESULT hr=swap->Present(1,0);if(FAILED(hr))Check(hr,"palette Present");if(hr==DXGI_STATUS_OCCLUDED)Sleep(12);frame++;continue;
+            }
             context->ClearRenderTargetView(view.Get(),dark);
             const int phase=(int)(frame%20);const float gold[4]={1,.65f,.12f,1};
             for(int xx=-40+phase;xx<(int)W;xx+=40){

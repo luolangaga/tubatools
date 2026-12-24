@@ -99,24 +99,75 @@ sealed class Fixture:Application
         await Until(()=>glass?.LiveShaderActive==true||Service.Status==LiveWallpaperCaptureService.State.Unavailable,"first valid refracted frame");
         if(glass?.LiveShaderActive!=true)throw new Exception("source authorized but live optical path unavailable: "+Service.Status);
     }
-    async Task RealCardProof()
+    async Task RealCardProof(string tag,int pattern)
     {
         // Only the source process launched by this fixture; never the desktop or user WPE.
         Native.GetWindowThreadProcessId(sourceParent,out uint pid);if(pid!=sourceProc!.Id)throw new Exception("proof source ownership mismatch");
-        Native.PostMessage(sourceParent,0x8001,1,0);await Task.Delay(250);
+        glass!.LeavePointerDiffusion();Native.PostMessage(sourceParent,0x8001,0,0);Native.PostMessage(sourceParent,0x8003,pattern,0);await Task.Delay(300);
+        Native.PostMessage(sourceParent,0x8001,1,0);await Task.Delay(350);
         var region=(LiveWallpaperRegion?)typeof(LiquidGlassBrush).GetMethod("PrepareLiveRegion",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.Invoke(glass,null);
         if(region==null)throw new Exception("proof card no mapped region");
-        string withRay=Path.Combine(Proof,"actual-card-live.png"),without=Path.Combine(Proof,"actual-card-clear.png");
+        string withRay=Path.Combine(Proof,$"actual-card-{tag}-live.png"),without=Path.Combine(Proof,$"actual-card-{tag}-clear.png");
         SnapshotParent(withRay);Invoke(Find<Button>(sourcePanel!,"LiveRefractionStopSource"));await Until(()=>!Service.HelperRunning,"proof stop ray");await Task.Delay(120);SnapshotParent(without);
         using(var a=new System.Drawing.Bitmap(withRay))using(var b=new System.Drawing.Bitmap(without))
         {
             LiveWallpaperSource.Native.PhysicalBounds(sourceParent,out var root);var r=region.Value.Bounds;
-            int changedEdge=0,changedCenter=0,changedTotal=0;
+            int changedEdge=0,changedCenter=0,changedTotal=0,maxChroma=0,nonNeutral=0;
             for(int y=0;y<a.Height;y++)for(int x=0;x<a.Width;x++)
-            {if(a.GetPixel(x,y).ToArgb()==b.GetPixel(x,y).ToArgb())continue;changedTotal++;int px=x+root.Left,py=y+root.Top;if(px<r.Left||px>=r.Right||py<r.Top||py>=r.Bottom)continue;if(px>=r.Left+45&&px<r.Right-45&&py>=r.Top+38&&py<r.Bottom-38)changedCenter++;else changedEdge++;}
-            Log($"Actual parent PrintWindow composite: edge changes={changedEdge}, center changes={changedCenter}, total={changedTotal}; screenshot only our synthetic source/root and WinUI card");
+            {
+                var c=a.GetPixel(x,y);var clear=b.GetPixel(x,y);
+                int px=x+root.Left,py=y+root.Top;if(px<r.Left||px>=r.Right||py<r.Top||py>=r.Bottom)continue;
+                int chroma=Math.Max(c.R,Math.Max(c.G,c.B))-Math.Min(c.R,Math.Min(c.G,c.B));
+                maxChroma=Math.Max(maxChroma,chroma);if(chroma>2)nonNeutral++;
+                if(c.ToArgb()==clear.ToArgb())continue;changedTotal++;
+                if(px>=r.Left+45&&px<r.Right-45&&py>=r.Top+38&&py<r.Bottom-38)changedCenter++;else changedEdge++;
+            }
+            Log($"Actual {tag} PrintWindow composite: edge changes={changedEdge}, center changes={changedCenter}, max chroma={maxChroma}, non-neutral pixels={nonNeutral}; screenshot only our synthetic source/root and WinUI card");
+            if(changedEdge<1500||changedCenter!=0||pattern==1&&nonNeutral!=0)throw new Exception("Actual coherent rim regression");
         }
-        await SelectOwnSource();Native.PostMessage(sourceParent,0x8001,0,0);
+        await SelectOwnSource();
+        if(pattern==1)await PointerProof("mode5");
+        Native.PostMessage(sourceParent,0x8001,0,0);Native.PostMessage(sourceParent,0x8003,0,0);
+    }
+    async Task PointerProof(string tag)
+    {
+        if(!glass!.PointerDiffusionAvailable)throw new Exception("GPU pointer ring was not available");
+        var g=glass;
+        g.LeavePointerDiffusion();await Task.Delay(260);
+        string baseline=Path.Combine(Proof,$"pointer-{tag}-idle.png"),hover=Path.Combine(Proof,$"pointer-{tag}-hover.png"),
+            press=Path.Combine(Proof,$"pointer-{tag}-press.png"),exit=Path.Combine(Proof,$"pointer-{tag}-exit.png");
+        SnapshotParent(baseline);
+        long idleRequests=Service.RequestedFrames;await Task.Delay(1200);idleRequests=Service.RequestedFrames-idleRequests;
+        long movementRequests=Service.RequestedFrames;
+        int publishedBefore=g.LiveShaderRenders;
+        var timer=Stopwatch.StartNew();
+        var intervals=new List<double>();long prev=Stopwatch.GetTimestamp();
+        void Frame(object? s,object e){long now=Stopwatch.GetTimestamp();intervals.Add((now-prev)*1000.0/Stopwatch.Frequency);prev=now;}
+        CompositionTarget.Rendering+=Frame;
+        for(int i=0;i<70;i++)
+        {
+            g.UpdatePointerDiffusion(new((float)(card!.ActualWidth*.50+Math.Sin(i*.2)*10),(float)(card.ActualHeight*.52+Math.Cos(i*.21)*8)),false);
+            await Task.Delay(16);
+        }
+        CompositionTarget.Rendering-=Frame;double duration=timer.Elapsed.TotalSeconds;movementRequests=Service.RequestedFrames-movementRequests;
+        g.UpdatePointerDiffusion(new((float)(card!.ActualWidth*.50),(float)(card.ActualHeight*.52)),false);await Task.Delay(240);SnapshotParent(hover);
+        g.UpdatePointerDiffusion(new((float)(card.ActualWidth*.50),(float)(card.ActualHeight*.52)),true);await Task.Delay(240);SnapshotParent(press);
+        g.LeavePointerDiffusion();await Task.Delay(300);SnapshotParent(exit);
+        using var a=new System.Drawing.Bitmap(baseline);using var b=new System.Drawing.Bitmap(hover);using var c=new System.Drawing.Bitmap(press);using var d=new System.Drawing.Bitmap(exit);
+        int changedHover=0,changedPress=0,rested=0,maxHover=0,maxPress=0,nonNeutral=0;
+        for(int y=0;y<a.Height;y++)for(int x=0;x<a.Width;x++)
+        {
+            var p=a.GetPixel(x,y);var q=b.GetPixel(x,y);var r=c.GetPixel(x,y);var t=d.GetPixel(x,y);
+            int dh=Math.Max(Math.Abs(p.R-q.R),Math.Max(Math.Abs(p.G-q.G),Math.Abs(p.B-q.B)));
+            int dp=Math.Max(Math.Abs(p.R-r.R),Math.Max(Math.Abs(p.G-r.G),Math.Abs(p.B-r.B)));
+            if(dh>1)changedHover++;if(dp>1)changedPress++;if(p.ToArgb()!=t.ToArgb())rested++;
+            maxHover=Math.Max(maxHover,dh);maxPress=Math.Max(maxPress,dp);
+            if(Math.Max(q.R,Math.Max(q.G,q.B))-Math.Min(q.R,Math.Min(q.G,q.B))>2)nonNeutral++;
+        }
+        var sorted=intervals.Skip(1).Order().ToArray();
+        Log($"Actual GPU {tag} pointer glow: hover pixels={changedHover}, press pixels={changedPress}, max hover={maxHover}, max press={maxPress}, restored pixels diff={rested}, non-neutral={nonNeutral}, idle req/s={idleRequests/1.2:F2}, moving req/s={movementRequests/duration:F2}, source renders during movement+proof={g.LiveShaderRenders-publishedBefore}, P95 callback={sorted[Math.Min(sorted.Length-1,(int)(sorted.Length*.95))]:F2}ms");
+        if(changedHover<150||changedPress<=changedHover||maxHover>30||maxPress>36||rested!=0||nonNeutral!=0||movementRequests/duration>11)
+            throw new Exception("Pointer glow opacity/locality/restore/capture limit failed");
     }
     void SnapshotParent(string path)
     {
@@ -128,6 +179,10 @@ sealed class Fixture:Application
     {
         await CreateSource("first");MakeSetup();await MakeWidget();
         if(Service.HelperRunning||glass?.LiveShaderActive==true||!glass!.OpticalPathActive)throw new Exception("mode 4 started live capture");
+        Native.PostMessage(sourceParent,0x8003,1,0);await Task.Delay(280);Native.PostMessage(sourceParent,0x8001,1,0);await Task.Delay(150);
+        await PointerProof("mode4");
+        if(Service.HelperRunning||Service.RequestedFrames!=0)throw new Exception("mode 4 pointer changed capture lifecycle");
+        Native.PostMessage(sourceParent,0x8001,0,0);Native.PostMessage(sourceParent,0x8003,0,0);
         material!.SelectedIndex=5;await Task.Delay(250);if(Service.HelperRunning||Service.Selected!=null||glass!.LiveShaderActive)throw new Exception("new mode captured before confirmation");
         Log("Old material 4 preserved; selecting new material 5 alone starts zero helper");
         await SelectOwnSource();int first=glass!.LiveShaderRenders;
@@ -138,7 +193,7 @@ sealed class Fixture:Application
         int advanced=glass.LiveShaderRenders-first;var a=times.Skip(1).Order().ToArray();
         Log($"Actual material5 entry: render frames={advanced}, samples/s={advanced/clock.Elapsed.TotalSeconds:F2}, UI callbacks={a.Length}, P95={a[Math.Min(a.Length-1,(int)(a.Length*.95))]:F2}ms, >16.67ms={a.Count(t=>t>16.67)}, host CPU={(proc.TotalProcessorTime.TotalMilliseconds-cpu)/clock.Elapsed.TotalSeconds:F2}ms/s, helper CPU={(hp.TotalProcessorTime.TotalMilliseconds-helperCpu)/clock.Elapsed.TotalSeconds:F2}ms/s");
         if(advanced<5)throw new Exception("live material stopped updating");
-        await RealCardProof();
+        await RealCardProof("stripe",0);await RealCardProof("gray",1);await RealCardProof("natural",2);
         // A second real WinUI card shares the same source and helper; no per-card capture.
         stable=false;glass.RefreshContrastAfterMotion();Native.SetWindowPos(cardHwnd,0,20,20,138,100,0x50);stable=true;glass.RefreshContrastAfterMotion();
         await Until(()=>glass.LiveShaderActive,"first resized for two-card scene");
@@ -168,8 +223,15 @@ sealed class Fixture:Application
         stable=false;glass.RefreshContrastAfterMotion();if(glass.LiveShaderActive)throw new Exception("stale lens while moving");
         for(int i=0;i<6;i++){Native.SetWindowPos(cardHwnd,0,25+i*4,27+i*3,264,172,0x54);await Task.Delay(25);if(glass.LiveShaderActive)throw new Exception("stale drag frame");}
         await Until(()=>!Service.HelperRunning,"drag invisible-to-sampler stop");stable=true;glass.RefreshContrastAfterMotion();await Until(()=>glass.LiveShaderActive,"settled drag resumes correct texture");Log("Dragging clears stale ray once; settles and recaptures");
-                await Until(()=>Service.CaptureRequestInFlight,"wait for an actual capture request in-flight");long requested=Service.RequestedFrames,published=Service.PublishedFrames;
+                glass.UpdatePointerDiffusion(new((float)(card!.ActualWidth*.5),(float)(card.ActualHeight*.5)),false);
+        await Task.Delay(180);
+        if(!(bool)typeof(LiquidGlassBrush).GetField("pointerWithin",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.GetValue(glass)!)
+            throw new Exception("pointer glow missing before hiding");
+        await Until(()=>Service.CaptureRequestInFlight,"wait for an actual capture request in-flight");long requested=Service.RequestedFrames,published=Service.PublishedFrames;
         shown=false;card!.Visibility=Visibility.Collapsed;glass.RefreshContrastAfterMotion();int hidden=glass.LiveShaderRenders;
+        glass.UpdatePointerDiffusion(new((float)(card.ActualWidth*.5),(float)(card.ActualHeight*.5)),false);
+        if((bool)typeof(LiquidGlassBrush).GetField("pointerWithin",System.Reflection.BindingFlags.Instance|System.Reflection.BindingFlags.NonPublic)!.GetValue(glass)!)
+            throw new Exception("hidden card kept pointer animation");
         await Until(()=>!Service.HelperRunning,"hidden stop");await Task.Delay(350);
         if(Service.RequestedFrames!=requested||Service.PublishedFrames!=published)throw new Exception("in-flight hidden session issued/published stale frame");
         Log("Hide while capture in-flight: scheduling stopped immediately, zero new requests/publishes, worker drain completed");
