@@ -56,7 +56,13 @@ public sealed partial class ComputerPage
             if(cover.Parent==root)root.Children.Remove(cover);
             if(_cancelDetailHoldover==Cancel)_cancelDetailHoldover=null;
         }
-        void Cancel()=>Finish(false);
+        void Cancel()
+        {
+            // A successor can reuse this HWND in the same dispatcher turn.
+            // Remove its old native coverage before removing the old snapshot.
+            if(!finished&&host==_detailHost)StackFaceRegion.Apply(DetailHandle,0,0,0,0,[]);
+            Finish(false);
+        }
         void Presented(object? sender,object args)
         {
             // XAML sends Rendering before submission. Allow two complete

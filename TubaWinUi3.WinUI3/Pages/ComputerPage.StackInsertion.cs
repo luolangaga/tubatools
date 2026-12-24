@@ -300,7 +300,7 @@ public sealed partial class ComputerPage
                 // Bind the work-area background while that region is still
                 // empty, before starting either the card storyboard or its
                 // cutout tracking. No full rectangular fan frame is exposed.
-                owner.PositionExpandedDetail(show:true);
+                owner.PositionExpandedDetail(show:true,cutout:true);
                 owner.ShowExpandedDesktopBackground();
             }
             PlaceInsertion(state, true);

@@ -250,9 +250,12 @@ internal static class DesktopWidgetHost
 
     internal static void PositionDetail(nint hwnd, RectInt32 bounds, bool show = false,bool cutout=false,bool preserveOrder=false)
     {
-        // Fan only: resizing a visible single-card HWND must not expose an empty
-        // backing rectangle. Install the union of actual faces before showing it.
-        if(cutout && !show)StackFaceRegion.Apply(hwnd,0,0,0,0,[]);
+        // All preparations happen with an empty region, especially when a new
+        // card reuses a visible detail HWND at a different position. A fan
+        // opens only its face union; a single detail reveals its measured client
+        // when show=true, never while the old Shade is being reparented.
+        if(!show&&!StackFaceRegion.Apply(hwnd,0,0,0,0,[]))
+            throw new InvalidOperationException("Unable to clear the detail window region before layout.");
         var frame = Frame(hwnd);
         var desktop = Desktop();
         var above = preserveOrder ? 0 : GetWindow(desktop, 3); // GW_HWNDPREV, below ordinary application windows
@@ -261,12 +264,15 @@ internal static class DesktopWidgetHost
         if (!SetWindowPos(hwnd, above, bounds.X - frame.X, bounds.Y - frame.Y,
             bounds.Width + frame.Width, bounds.Height + frame.Height, flags))
             throw new Win32Exception(Marshal.GetLastWin32Error());
-        // Clip the WinUI presenter inset once, before showing. Only XAML moves during the animation.
-        if (!show && !cutout)
+        // The detail's layout is now ready. The fan/insert caller instead
+        // starts its retained face-region animation without a full-window flash.
+        if (show && !cutout)
         {
             var client = Frame(hwnd);
             var region = CreateRectRgn(client.X, client.Y, client.X + bounds.Width, client.Y + bounds.Height);
-            if (region != 0 && SetWindowRgn(hwnd, region, false) == 0) DeleteObject(region);
+            if(region==0)throw new InvalidOperationException("Unable to create the detail window region.");
+            if(SetWindowRgn(hwnd,region,true)==0)
+            {DeleteObject(region);throw new Win32Exception(Marshal.GetLastWin32Error());}
         }
     }
 
