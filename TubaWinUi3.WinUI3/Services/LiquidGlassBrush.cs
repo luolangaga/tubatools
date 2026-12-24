@@ -31,6 +31,10 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     private int lightSector = -1;
     private bool pressed;
     private CompositionLinearGradientBrush? travelingLight;
+    private CompositionRadialGradientBrush? pointerLight;
+    private bool pointerWithin,pointerDown;
+    private Vector2 pointerPosition;
+    private long lastPointerMove;
     private OwnedGlassLens? ownedLens;
     private bool shaderRay;
     private readonly Func<bool>? visibleOwned,stableOwned;
@@ -162,6 +166,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     internal void RefreshContrastAfterMotion()
     {
         liveLease?.Refresh();
+        if(pointerLight!=null&&(!PointerEligible()||pointerWithin&&!PointerSceneVisible()))ResetPointerGlow();
         if(!liveExternal&&visibleOwned!=null)
         {
             if(!visibleOwned())
@@ -229,17 +234,17 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     private sealed class Optics
     {
         internal static readonly string[] Names = ["rim","coat","caustic"];
-        private CompositionEffectFactory? opticalFactory,liveFactory,basicLiveFactory;
+        private CompositionEffectFactory? opticalFactory,opticalWithoutPointer,liveFactory,liveWithoutPointer,basicLiveFactory;
         private readonly LoadedImageSurface?[] surfaces=new LoadedImageSurface?[3];
         private readonly Compositor compositor;
         internal Optics(Compositor c)=>compositor=c;
-        internal CompositionEffectFactory Factory=>opticalFactory??=CreateOptical(compositor);
-        internal CompositionEffectFactory LiveFactory=>liveFactory??=CreateLive(compositor);
+        internal CompositionEffectFactory Factory(bool pointer)=>pointer?opticalFactory??=CreateOptical(compositor,true):opticalWithoutPointer??=CreateOptical(compositor,false);
+        internal CompositionEffectFactory LiveFactory(bool pointer)=>pointer?liveFactory??=CreateLive(compositor,true):liveWithoutPointer??=CreateLive(compositor,false);
         internal CompositionEffectFactory BasicLiveFactory=>basicLiveFactory??=compositor.CreateEffectFactory(
             new OpacityEffect{Name="Light",Opacity=.64f,Source=new CompositionEffectSourceParameter("coat")},["Light.Opacity"]);
         internal LoadedImageSurface Surface(int i)=>surfaces[i]??=LoadedImageSurface.StartLoadFromUri(
             new Uri("ms-appx:///Assets/LiquidGlass/"+Names[i]+".png"),new Windows.Foundation.Size(64,64));
-        private static CompositionEffectFactory CreateOptical(Compositor c)
+        private static CompositionEffectFactory CreateOptical(Compositor c,bool pointer)
         {
             // The WinUI composition API accepts at most four external inputs per graph.
             // A spatially tapered magnified ray forms the rounded meniscus. Its band is
@@ -252,9 +257,11 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
                 InterpolationMode=CanvasImageInterpolation.Linear};
             graph.Sources.Add(new AlphaMaskEffect {Source=ray,AlphaMask=new CompositionEffectSourceParameter("rim")});
             graph.Sources.Add(new OpacityEffect {Name="Light", Opacity=.7f, Source=new CompositionEffectSourceParameter("coat")});
-            return c.CreateEffectFactory(graph, ["Lens.TransformMatrix","Light.Opacity"]);
+            if(pointer)graph.Sources.Add(PointerLayer());
+            return c.CreateEffectFactory(graph,pointer?["Lens.TransformMatrix","Light.Opacity","Pointer.Opacity"]:["Lens.TransformMatrix","Light.Opacity"]);
         }
-        private static CompositionEffectFactory CreateLive(Compositor c)
+        private static OpacityEffect PointerLayer()=>new(){Name="Pointer",Opacity=0,Source=new CompositionEffectSourceParameter("pointerLight")};
+        private static CompositionEffectFactory CreateLive(Compositor c,bool pointer)
         {
             // Two local optical reflections, never a background image or tint.
             // A narrow directional caustic sweeps along the rim under pointer
@@ -265,7 +272,8 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
             live.Sources.Add(new OpacityEffect{Name="Travel",Opacity=.54f,
                 Source=new AlphaMaskEffect{Source=new CompositionEffectSourceParameter("glint"),
                     AlphaMask=new CompositionEffectSourceParameter("caustic")}});
-            return c.CreateEffectFactory(live,["Light.Opacity","Travel.Opacity"]);
+            if(pointer)live.Sources.Add(PointerLayer());
+            return c.CreateEffectFactory(live,pointer?["Light.Opacity","Travel.Opacity","Pointer.Opacity"]:["Light.Opacity","Travel.Opacity"]);
         }
     }
 
@@ -283,6 +291,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
             ownerVisibilityToken=owner.RegisterPropertyChangedCallback(UIElement.VisibilityProperty,(_,_)=>RefreshContrastAfterMotion());
             if(!ReferenceEquals(owner,input))inputVisibilityToken=input.RegisterPropertyChangedCallback(UIElement.VisibilityProperty,(_,_)=>RefreshContrastAfterMotion());
         }
+        input.PointerEntered += Moved;
         input.PointerMoved += Moved;
         input.PointerExited += Exited;
         input.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Pressed), true);
@@ -294,7 +303,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     private void MaterialLoaded(object sender,RoutedEventArgs e){StartLiveRefraction();RefreshContrastAfterMotion();}
     private void MaterialUnloaded(object sender,RoutedEventArgs e)
     {
-        contrast?.Suspend();ApplyLight(false);liveLease?.Dispose();liveLease=null;ClearLiveRay();
+        contrast?.Suspend();ApplyLight(false);ResetPointerGlow();liveLease?.Dispose();liveLease=null;ClearLiveRay();
         if(shaderRay){BindScene(null);shaderRay=false;}ownedLens?.ReleaseSurface();
     }
 
@@ -313,13 +322,19 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
             var c=ElementCompositionPreview.GetElementVisual(owner).Compositor;
             compositor=c;
             var optics=Cache.GetValue(c,static compositor=>new Optics(compositor));
-            try {BuildLayers(c,optics,rich:liveExternal);}
-            catch(Exception ex) when(liveExternal)
+            try {BuildLayers(c,optics,rich:liveExternal,withPointer:true);}
+            catch(Exception ex)
             {
-                // A GPU that rejects the optional gradient keeps the clear,
-                // single-coating material. Never substitute a tinted surface.
-                System.Diagnostics.Debug.WriteLine("[LiquidGlass.Flow] "+ex.GetType().Name);
-                Cleanup();compositor=c;BuildLayers(c,optics,rich:false);
+                // The optional fourth input may be unsupported. Preserve the
+                // original optical ray and transparent centre without that input.
+                System.Diagnostics.Debug.WriteLine("[LiquidGlass.Pointer] "+ex.GetType().Name);
+                Cleanup();compositor=c;
+                try {BuildLayers(c,optics,rich:liveExternal,withPointer:false);}
+                catch(Exception second) when(liveExternal)
+                {
+                    System.Diagnostics.Debug.WriteLine("[LiquidGlass.Flow] "+second.GetType().Name);
+                    Cleanup();compositor=c;BuildLayers(c,optics,rich:false,withPointer:false);
+                }
             }
             LocalPlane(localBacking); lightSector=-1; SetLight(5,false,false); CompositionBrush=effect;
             StartContrast();
@@ -331,10 +346,11 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
             StopContrast(restore:true);Cleanup();}
     }
 
-    private void BuildLayers(Compositor c,Optics optics,bool rich)
+    private void BuildLayers(Compositor c,Optics optics,bool rich,bool withPointer)
     {
             bool rayGraph=!liveExternal||liveRefraction&&rich;
-            effect=(rayGraph?optics.Factory:(rich?optics.LiveFactory:optics.BasicLiveFactory)).CreateBrush();
+            bool usePointer=withPointer&&(rayGraph||rich);
+            effect=(rayGraph?optics.Factory(usePointer):(rich?optics.LiveFactory(usePointer):optics.BasicLiveFactory)).CreateBrush();
             if(rayGraph)
             {
                 emptyRay=c.CreateColorBrush(Color.FromArgb(0,0,0,0));
@@ -355,16 +371,29 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
                 void Stop(float at,byte a,byte r,byte g,byte b)=>
                     gradient.ColorStops.Add(c.CreateColorGradientStop(at,Color.FromArgb(a,r,g,b)));
                 Stop(0,0,255,255,255);Stop(.36f,0,255,255,255);
-                Stop(.43f,32,165,224,255);Stop(.485f,155,215,245,255);
-                Stop(.5f,230,255,255,255);Stop(.515f,150,255,228,194);
-                Stop(.57f,25,210,202,255);Stop(.64f,0,255,255,255);Stop(1,0,255,255,255);
+                Stop(.43f,32,255,255,255);Stop(.485f,155,255,255,255);
+                Stop(.5f,230,255,255,255);Stop(.515f,150,255,255,255);
+                Stop(.57f,25,255,255,255);Stop(.64f,0,255,255,255);Stop(1,0,255,255,255);
                 owned.Add(gradient);effect.SetSourceParameter("glint",gradient);
+            }
+            if(usePointer)
+            {
+                var radial=pointerLight=c.CreateRadialGradientBrush();
+                radial.MappingMode=CompositionMappingMode.Relative;
+                radial.EllipseCenter=new(.5f,.5f);radial.EllipseRadius=new(.25f,.25f);
+                // Soft, colourless meniscus around the cursor, transparent
+                // away from the small interacting region. Never a standing tint.
+                void Ring(float at,byte a)=>radial.ColorStops.Add(c.CreateColorGradientStop(at,Color.FromArgb(a,255,255,255)));
+                Ring(0,8);Ring(.24f,17);Ring(.43f,27);Ring(.65f,12);Ring(.86f,3);Ring(1,0);
+                owned.Add(radial);effect.SetSourceParameter("pointerLight",radial);
+                effect.Properties.InsertScalar("Pointer.Opacity",0);
             }
     }
 
     private void SizeChanged(object sender,SizeChangedEventArgs e)
     {
         SetGeometry();LocalPlane(localBacking);if(liveLease!=null){ClearLiveRay();liveLease.Refresh();}
+        if(pointerWithin&&pointerLight!=null)pointerLight.EllipseRadius=PointerRadius(pointerDown);
         if(canSampleContrast?.Invoke()==true)RefreshContrastAfterMotion();
     }
     private void SetGeometry()
@@ -429,10 +458,91 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
         if(Math.Abs(x)+Math.Abs(y)<.14)return Math.Max(0,lightSector);
         return ((int)Math.Round(Math.Atan2(y,x)*4/Math.PI)+8)%8;
     }
-    private void Moved(object sender,PointerRoutedEventArgs e) => SetLight(Sector(e),pressed,true);
-    private void Exited(object sender,PointerRoutedEventArgs e) => SetLight(5,false,true);
-    private void Pressed(object sender,PointerRoutedEventArgs e) => SetLight(Sector(e),true,true);
-    private void Released(object sender,PointerRoutedEventArgs e) => SetLight(Sector(e),false,true);
+    // No capture, sampling, timers or ray rerendering: only compositor brush
+    // properties. Continuous motion directly follows the latest eligible input;
+    // entry/press/release/exit use a few finite GPU keyframes.
+    // Native desktop child windows can retain a valid XamlRoot without
+    // reporting IsLoaded after Win32 reparenting. Scene visibility is provided
+    // by the host, and the Unloaded/visibility/motion paths still reset the glow.
+    private bool PointerEligible()=>connected&&!fallbackActive&&pointerLight!=null&&owner.XamlRoot!=null&&input.XamlRoot!=null&&
+        owner.Visibility==Visibility.Visible&&input.Visibility==Visibility.Visible&&owner.Opacity>.001;
+    private bool PointerSceneVisible()=>(visibleOwned?.Invoke()??true)&&(visibleRefraction?.Invoke()??true);
+    private Vector2 PointerRadius(bool down)
+    {
+        float dip=down?53:39;
+        return new(Math.Clamp(dip/(float)Math.Max(1,owner.ActualWidth),.06f,.65f),
+            Math.Clamp(dip/(float)Math.Max(1,owner.ActualHeight),.06f,.65f));
+    }
+    private void PointerScalar(float value,bool motion,int milliseconds)
+    {
+        if(effect==null||compositor==null||pointerLight==null)return;
+        if(!motion){effect.Properties.StopAnimation("Pointer.Opacity");effect.Properties.InsertScalar("Pointer.Opacity",value);return;}
+        using var a=compositor.CreateScalarKeyFrameAnimation();
+        a.Duration=TimeSpan.FromMilliseconds(milliseconds);a.InsertKeyFrame(1,value);
+        effect.Properties.StartAnimation("Pointer.Opacity",a);
+    }
+    private void PointerRadiusTo(Vector2 value,bool motion,int milliseconds)
+    {
+        if(pointerLight==null||compositor==null)return;
+        if(!motion){pointerLight.StopAnimation("EllipseRadius");pointerLight.EllipseRadius=value;return;}
+        using var a=compositor.CreateVector2KeyFrameAnimation();
+        a.Duration=TimeSpan.FromMilliseconds(milliseconds);a.InsertKeyFrame(1,value);
+        pointerLight.StartAnimation("EllipseRadius",a);
+    }
+    private void ResetPointerGlow()
+    {
+        pointerWithin=pointerDown=false;lastPointerMove=0;
+        PointerScalar(0,false,0);
+        if(pointerLight!=null)pointerLight.StopAnimation("EllipseRadius");
+    }
+    // DIP position relative to the brush owner, so padding/narrow cards do not
+    // shift the ripple. Called only from a pointer event (or the own test fixture).
+    internal bool PointerDiffusionAvailable=>pointerLight!=null;
+    internal void UpdatePointerDiffusion(Vector2 dip,bool down)
+    {
+        if(!PointerEligible()||!pointerWithin&&!PointerSceneVisible()){ResetPointerGlow();return;}
+        float w=(float)owner.ActualWidth,h=(float)owner.ActualHeight;
+        if(w<=0||h<=0||dip.X<0||dip.Y<0||dip.X>w||dip.Y>h){LeavePointerDiffusion();return;}
+        bool motion=ui.AnimationsEnabled;
+        var position=new Vector2(dip.X/w,dip.Y/h);
+        bool entering=!pointerWithin,pressChanged=pointerDown!=down;
+        long now=System.Diagnostics.Stopwatch.GetTimestamp();
+        // At most one inexpensive direct compositor position update per 10ms,
+        // unless the state changes. No per-move animation allocations.
+        if(entering||pressChanged||
+            (now-lastPointerMove)*1000.0/System.Diagnostics.Stopwatch.Frequency>=10&&
+            Vector2.DistanceSquared(pointerPosition*new Vector2(w,h),dip)>=1)
+        {
+            pointerPosition=position;lastPointerMove=now;pointerLight!.EllipseCenter=position;
+        }
+        if(entering||pressChanged)
+        {
+            var radius=PointerRadius(down);
+            if(entering)PointerRadiusTo(radius*.73f,false,0);
+            PointerRadiusTo(radius,motion,down?150:210);
+            PointerScalar((down?.88f:.62f)*(float)(.7+.3*strength),motion,down?110:155);
+        }
+        pointerWithin=true;pointerDown=down;
+    }
+    internal void LeavePointerDiffusion()
+    {
+        if(!pointerWithin)return;
+        if(!PointerEligible()){ResetPointerGlow();return;}
+        pointerWithin=pointerDown=false;lastPointerMove=0;
+        bool motion=ui.AnimationsEnabled;
+        PointerRadiusTo(PointerRadius(false)*1.13f,motion,200);
+        PointerScalar(0,motion,210);
+    }
+    private void Diffuse(PointerRoutedEventArgs e,bool down)
+    {
+        if(e.Pointer.PointerDeviceType!=Microsoft.UI.Input.PointerDeviceType.Mouse){LeavePointerDiffusion();return;}
+        var p=e.GetCurrentPoint(owner).Position;
+        UpdatePointerDiffusion(new((float)p.X,(float)p.Y),down);
+    }
+    private void Moved(object sender,PointerRoutedEventArgs e){SetLight(Sector(e),pressed,true);Diffuse(e,pressed);}
+    private void Exited(object sender,PointerRoutedEventArgs e){SetLight(5,false,true);LeavePointerDiffusion();}
+    private void Pressed(object sender,PointerRoutedEventArgs e){SetLight(Sector(e),true,true);Diffuse(e,true);}
+    private void Released(object sender,PointerRoutedEventArgs e){SetLight(Sector(e),false,true);Diffuse(e,false);}
 
     private void StartLiveRefraction()
     {
@@ -468,10 +578,10 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     }
     private void Cleanup()
     {
-        liveLease?.Dispose();liveLease=null;ClearLiveRay();
+        ResetPointerGlow();liveLease?.Dispose();liveLease=null;ClearLiveRay();
         CompositionBrush=null;
         ownedLens?.Dispose();ownedLens=null;shaderRay=false;
-        bound=null;emptyRay=null;localBrush=null;localSurface=null;travelingLight=null;
+        bound=null;emptyRay=null;localBrush=null;localSurface=null;travelingLight=null;pointerLight=null;
         CompositionBrush=null;effect?.Dispose();effect=null;
         foreach(var brush in owned) brush.Dispose();
         owned.Clear();compositor=null;
@@ -486,7 +596,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
         owner.SizeChanged-=SizeChanged;owner.Loaded-=MaterialLoaded;owner.Unloaded-=MaterialUnloaded;
         if(ownerVisibilityToken!=0){owner.UnregisterPropertyChangedCallback(UIElement.VisibilityProperty,ownerVisibilityToken);ownerVisibilityToken=0;}
         if(inputVisibilityToken!=0){input.UnregisterPropertyChangedCallback(UIElement.VisibilityProperty,inputVisibilityToken);inputVisibilityToken=0;}
-        input.PointerMoved-=Moved;input.PointerExited-=Exited;
+        input.PointerEntered-=Moved;input.PointerMoved-=Moved;input.PointerExited-=Exited;
         input.RemoveHandler(UIElement.PointerPressedEvent,new PointerEventHandler(Pressed));
         input.RemoveHandler(UIElement.PointerReleasedEvent,new PointerEventHandler(Released));
         input.RemoveHandler(UIElement.PointerCaptureLostEvent,new PointerEventHandler(Released));
