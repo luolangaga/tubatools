@@ -52,7 +52,8 @@ public sealed partial class ComputerPage
                 Tint(color.R), Tint(color.G), Tint(color.B));
             int mode = MaterialMode(id);
             bool glass = WidgetMaterial.IsGlass(mode);
-            if (!glass || mode == WidgetMaterial.LiquidGlass) card.RequestedTheme = ElementTheme.Default;
+            if (!glass || mode == WidgetMaterial.LiquidGlass && card.Background is not LiquidGlassBrush { AdaptiveTextActive:true })
+                card.RequestedTheme = ElementTheme.Default;
             card.BorderBrush = CardEdge(id);
             double edge = _pin == null && !glass ? 1 : 0;
             double inset = card.BorderThickness.Left - edge;
@@ -75,7 +76,7 @@ public sealed partial class ComputerPage
             QueueMaterial(id);
             if (_expanded == id)
             {
-                Zoom.RequestedTheme = card.RequestedTheme;
+                if(ZoomTint.Background is not LiquidGlassBrush { AdaptiveTextActive:true })Zoom.RequestedTheme = card.RequestedTheme;
                 SetZoomMaterial(id, card);
                 ZoomSurface.BorderBrush = card.BorderBrush;
                 ZoomSurface.BorderThickness = card.BorderThickness;

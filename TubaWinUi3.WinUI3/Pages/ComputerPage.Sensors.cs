@@ -224,6 +224,7 @@ public sealed partial class ComputerPage
         {
             _covered = hidden;
             if (hidden) StopSampling();
+            RefreshLiquidText();
         }
         UpdateWidgetActivity();
     }

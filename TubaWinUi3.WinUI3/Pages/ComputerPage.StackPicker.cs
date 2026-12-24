@@ -200,10 +200,12 @@ public sealed partial class ComputerPage
                 if(_fanSurface==null || _tear!=null || _closingDetail || _fan==null)return;
                 foreach(Border face in _fanSurface.Children)
                     if(face.Opacity<=.001)face.Visibility=Visibility.Collapsed;
+                RefreshLiquidText(_fan.Selected);
             };
             story.Begin();
         }
         cutout?.Begin(story,motion?duration:0, paging: direction != 0);
+        if(!motion)RefreshLiquidText(_fan?.Selected);
     }
 
     private void CloseStack(bool animate,string? selectedAfterTear=null)
@@ -267,6 +269,7 @@ public sealed partial class ComputerPage
         if (_openDesktopWidget == this) _openDesktopWidget = null;
         ResetRotation(group);
         PositionTiles();
+        RefreshLiquidText(selectedAfterTear??group.Selected);
         UpdateWidgetActivity();
         var next = _afterDesktopClose;
         _afterDesktopClose = null;

@@ -293,6 +293,7 @@ public sealed partial class ComputerPage
                 if (finish == 0) { CloseDetail(false); return; }
                 StopZoom();
                 _opening = false;
+                RefreshLiquidText(id);
                 if (_closingDetail) { _closingDetail = false; CloseDetail(true); }
                 else RunAfterExpand();
             };

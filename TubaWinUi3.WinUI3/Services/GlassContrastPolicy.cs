@@ -1,0 +1,76 @@
+namespace TubaWinUi3.Services;
+
+/// <summary>Color-only policy. No capture, I/O, dispatcher or UI dependencies.</summary>
+internal sealed class GlassContrastPolicy
+{
+    internal const int StationaryMs = 120_000;
+    internal const int SettleMs = 350;
+    internal const int ConfirmationMs = 650;
+    // WCAG black and white have equal contrast at linear relative luminance 0.179.
+    private const double Crossover = .1791288;
+    private const double ToBlack = .215, ToWhite = .145;
+    private static readonly double[] Linear = Enumerable.Range(0,256).Select(i =>
+    {
+        double c=i/255d;
+        return c<=.04045 ? c/12.92 : Math.Pow((c+.055)/1.055,2.4);
+    }).ToArray();
+
+    internal static double Luminance(byte red,byte green,byte blue)=>
+        .2126*Linear[red]+.7152*Linear[green]+.0722*Linear[blue];
+
+    // The dashboard owns its static image, so sample its already-decoded 96px
+    // luminance map instead of using the screen. Alpha/tint is the dashboard's
+    // actual image opacity; never alter the original ClearGlass renderer.
+    internal static double ImageMedian(ReadOnlySpan<byte> pixels,int width,int height,
+        double x,double y,double spanX,double spanY,double opacity,byte baseGray)
+    {
+        Span<double> samples=stackalloc double[25];int n=0;
+        for(int j=0;j<5;j++)for(int i=0;i<5;i++)
+        {
+            int px=Math.Clamp((int)((x+(i+.5)*spanX/5)*width),0,width-1);
+            int py=Math.Clamp((int)((y+(j+.5)*spanY/5)*height),0,height-1);
+            int k=4*(py*width+px);
+            // Skia map is premultiplied BGRA.
+            double a=pixels[k+3]*opacity/255d;
+            byte Blend(byte v)=>(byte)Math.Clamp(Math.Round(v*opacity+baseGray*(1-a)),0,255);
+            samples[n++]=Luminance(Blend(pixels[k+2]),Blend(pixels[k+1]),Blend(pixels[k]));
+        }
+        return Median(samples)??Crossover;
+    }
+    internal static bool LocalWhite(double luminance,bool? current)=>
+        current switch {true=>luminance<ToBlack,false=>luminance<=ToWhite,_=>luminance<Crossover};
+
+    internal bool? WhiteText { get; private set; }
+    private bool? pending;
+    internal readonly record struct Decision(bool? WhiteText,bool Confirm);
+
+    internal Decision Observe(double? luminance)
+    {
+        if(luminance is not {} l || !double.IsFinite(l))
+        {
+            Reset();return new(null,false);
+        }
+        if(WhiteText is not {} white)
+        {
+            WhiteText=l<Crossover;pending=null;return new(WhiteText,false);
+        }
+        bool opposite=white?l>=ToBlack:l<=ToWhite;
+        if(!opposite){pending=null;return new(WhiteText,false);}
+        if(pending==!white)
+        {
+            WhiteText=!white;pending=null;return new(WhiteText,false);
+        }
+        pending=!white;
+        // Only one finite confirm on a credible reversal; not a fast polling mode.
+        return new(WhiteText,true);
+    }
+    internal void Reset(){WhiteText=null;pending=null;}
+
+    internal static double? Median(Span<double> observations)
+    {
+        if(observations.Length<4)return null;
+        observations.Sort();
+        int i=observations.Length/2;
+        return observations.Length%2==0?(observations[i-1]+observations[i])*.5:observations[i];
+    }
+}

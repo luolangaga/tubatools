@@ -14,7 +14,8 @@ using Windows.UI.ViewManagement;
 namespace TubaWinUi3.Services;
 
 // Retained GPU graph. Samples only pixels behind this element in its own composition tree.
-// Never opens GraphicsCapture, duplicates the desktop, reads frames back, or runs a render timer.
+// Never opens GraphicsCapture, duplicates the desktop or reads composition frames.
+// Optional black/white text contrast has a separate shared point sampler; optical rendering stays independent.
 internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
 {
     private static readonly ConditionalWeakTable<Compositor, Optics> Cache = new();
@@ -31,6 +32,11 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     private bool pressed;
     private CompositionBrush? scene;
     private readonly bool liveExternal;
+    private readonly Func<bool>? canSampleContrast;
+    private GlassContrastScheduler.Subscription? contrast;
+    private bool appliedContrast;
+    private long ownerVisibilityToken,inputVisibilityToken;
+
     private CompositionColorBrush? emptyRay;
     private CompositionSurfaceBrush? localBrush;
     private CompositionVisualSurface? localSurface;
@@ -79,11 +85,13 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
         BindScene(localBrush);
     }
     internal bool OpticalPathActive => effect != null;
+    internal bool AdaptiveTextActive=>appliedContrast;
+    internal bool AllowsAdaptiveText=>!fallbackActive&&effect!=null;
     internal string? Failure { get; private set; }
 
-    internal LiquidGlassBrush(FrameworkElement owner, FrameworkElement input, bool dark, double strength, bool liveExternal=false)
+    internal LiquidGlassBrush(FrameworkElement owner, FrameworkElement input, bool dark, double strength, bool liveExternal=false, Func<bool>? canSampleContrast=null)
     {
-        this.owner = owner; this.input = input; this.liveExternal=liveExternal; this.dark = dark; this.strength = strength;
+        this.owner = owner; this.input = input; this.liveExternal=liveExternal; this.canSampleContrast=canSampleContrast; this.dark = dark; this.strength = strength;
         fallbackActive=access.HighContrast || !ui.AdvancedEffectsEnabled;
         FallbackColor=fallbackActive?Fallback():Microsoft.UI.Colors.Transparent;
     }
@@ -100,6 +108,61 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
         dark=newDark;strength=amount;
         if(fallbackActive)FallbackColor=Fallback();
         if(strengthChanged){SetGeometry();ApplyLight(false);}
+    }
+
+    internal void RefreshContrastAfterMotion()
+    {
+        if(contrast==null)return;
+        if(ContrastEligible())contrast.RequestSoon();else contrast.Suspend();
+    }
+    private bool ContrastEligible()=>connected&&!fallbackActive&&effect!=null&&owner.IsLoaded&&input.IsLoaded&&
+        owner.Visibility==Visibility.Visible&&input.Visibility==Visibility.Visible&&
+        !access.HighContrast&&ui.AdvancedEffectsEnabled&&canSampleContrast?.Invoke()==true&&
+        owner.XamlRoot is {} root&&GlassContrastNative.IsVisibleOwner(Microsoft.UI.Win32Interop.GetWindowFromWindowId(root.ContentIslandEnvironment.AppWindowId));
+
+    private GlassContrastNative.Request? PlanContrast()
+    {
+        if(!ContrastEligible() || owner.XamlRoot is not {} root || root.Content is not UIElement content ||
+            input.XamlRoot!=root || owner.ActualWidth<=0||owner.ActualHeight<=0)return null;
+        // Only sample known unpainted padding, never contents or arbitrary neighbouring apps.
+        var pad=ReferenceEquals(owner,input)&&owner is Microsoft.UI.Xaml.Controls.Border b?b.Padding:
+            input is Microsoft.UI.Xaml.Controls.Grid grid?grid.Padding:default;
+        var margins=GlassContrastNative.MarginPoints(owner.ActualWidth,owner.ActualHeight,pad.Left,pad.Top,pad.Right,pad.Bottom);
+        if(margins.Length<4)return null;
+        nint hwnd=Microsoft.UI.Win32Interop.GetWindowFromWindowId(root.ContentIslandEnvironment.AppWindowId);
+        nint client=GlassContrastNative.ContentIsland(hwnd);
+        if(!GlassContrastNative.TryGeometry(hwnd,client,out var outer,out var screen))return null;
+        var transform=owner.TransformToVisual(content);
+        var points=margins.Select(p=>
+        {
+            var q=transform.TransformPoint(new Windows.Foundation.Point(p.X,p.Y));
+            return GlassContrastNative.Physical(new(q.X,q.Y),root.RasterizationScale,new(screen.Left,screen.Top));
+        }).Distinct().Where(screen.Contains).ToArray();
+        if(points.Length<4)return null;
+        return new(hwnd,client,outer,screen,points);
+    }
+    private void ApplyContrast(bool? white)
+    {
+        if(!connected)return;
+        var theme=white switch {true=>ElementTheme.Dark,false=>ElementTheme.Light,_=>ElementTheme.Default};
+        // Change only the inheritable theme/text resources. Do not edit plugin
+        // brushes, explicit accent/status colours, fonts, layout or glass alpha.
+        if(input.RequestedTheme!=theme)input.RequestedTheme=theme;
+        appliedContrast=white.HasValue;
+    }
+    private void StartContrast()
+    {
+        if(!liveExternal || canSampleContrast==null || fallbackActive || effect==null)return;
+        contrast??=GlassContrastScheduler.Subscribe(owner.DispatcherQueue,ContrastEligible,PlanContrast,ApplyContrast);
+        RefreshContrastAfterMotion();
+    }
+    private void StopContrast(bool restore)
+    {
+        contrast?.Dispose();contrast=null;
+        if(restore&&appliedContrast)
+        {
+            input.RequestedTheme=ElementTheme.Default;appliedContrast=false;
+        }
     }
 
     private sealed class Optics
@@ -146,13 +209,22 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
         // CoreWindow event subscriptions. Do not fail XAML brush attachment.
         try {access.HighContrastChanged += ContrastChanged;contrastSubscribed=true;}catch(System.Runtime.InteropServices.COMException){}
         try {ui.AdvancedEffectsEnabledChanged += EffectsChanged;effectsSubscribed=true;}catch(System.Runtime.InteropServices.COMException){}
-        owner.SizeChanged+=SizeChanged;input.PointerMoved += Moved;
+        owner.SizeChanged+=SizeChanged;owner.Loaded+=MaterialLoaded;owner.Unloaded+=MaterialUnloaded;
+        if(liveExternal&&canSampleContrast!=null)
+        {
+            ownerVisibilityToken=owner.RegisterPropertyChangedCallback(UIElement.VisibilityProperty,(_,_)=>RefreshContrastAfterMotion());
+            if(!ReferenceEquals(owner,input))inputVisibilityToken=input.RegisterPropertyChangedCallback(UIElement.VisibilityProperty,(_,_)=>RefreshContrastAfterMotion());
+        }
+        input.PointerMoved += Moved;
         input.PointerExited += Exited;
         input.AddHandler(UIElement.PointerPressedEvent, new PointerEventHandler(Pressed), true);
         input.AddHandler(UIElement.PointerReleasedEvent, new PointerEventHandler(Released), true);
         input.AddHandler(UIElement.PointerCaptureLostEvent, new PointerEventHandler(Released), true);
         Rebuild();
     }
+
+    private void MaterialLoaded(object sender,RoutedEventArgs e)=>RefreshContrastAfterMotion();
+    private void MaterialUnloaded(object sender,RoutedEventArgs e)=>contrast?.Suspend();
 
     private void ContrastChanged(AccessibilitySettings sender, object args) => owner.DispatcherQueue.TryEnqueue(() => {if(connected) Rebuild();});
     private void EffectsChanged(UISettings sender, object args) => owner.DispatcherQueue.TryEnqueue(() => {if(connected) Rebuild();});
@@ -163,7 +235,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
         fallbackActive=access.HighContrast || !ui.AdvancedEffectsEnabled;
         FallbackColor=fallbackActive?Fallback():Microsoft.UI.Colors.Transparent;
         Cleanup();Failure=null;
-        if(fallbackActive)return;
+        if(fallbackActive){StopContrast(restore:true);return;}
         try
         {
             var c=ElementCompositionPreview.GetElementVisual(owner).Compositor;
@@ -185,11 +257,16 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
                 effect.SetSourceParameter(Optics.Names[i],nine);
             }
             LocalPlane(localBacking); lightSector=-1; SetLight(2,false,false); CompositionBrush=effect;
+            StartContrast();
         }
-        catch(Exception ex) {Failure=ex.GetType().Name+": "+ex.Message; System.Diagnostics.Debug.WriteLine(Failure);fallbackActive=true;FallbackColor=Fallback();Cleanup();}
+        catch(Exception ex) {Failure=ex.GetType().Name+": "+ex.Message; System.Diagnostics.Debug.WriteLine(Failure);fallbackActive=true;FallbackColor=Fallback();StopContrast(restore:true);Cleanup();}
     }
 
-    private void SizeChanged(object sender,SizeChangedEventArgs e){SetGeometry();LocalPlane(localBacking);}
+    private void SizeChanged(object sender,SizeChangedEventArgs e)
+    {
+        SetGeometry();LocalPlane(localBacking);
+        if(canSampleContrast?.Invoke()==true)RefreshContrastAfterMotion();
+    }
     private void SetGeometry()
     {
         if(effect==null || liveExternal) return;
@@ -239,9 +316,13 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     {
         if (!connected) return;
         connected=false;
+        StopContrast(restore:false);
         if(contrastSubscribed){try{access.HighContrastChanged-=ContrastChanged;}catch(System.Runtime.InteropServices.COMException){}contrastSubscribed=false;}
         if(effectsSubscribed){try{ui.AdvancedEffectsEnabledChanged-=EffectsChanged;}catch(System.Runtime.InteropServices.COMException){}effectsSubscribed=false;}
-        owner.SizeChanged-=SizeChanged;input.PointerMoved-=Moved;input.PointerExited-=Exited;
+        owner.SizeChanged-=SizeChanged;owner.Loaded-=MaterialLoaded;owner.Unloaded-=MaterialUnloaded;
+        if(ownerVisibilityToken!=0){owner.UnregisterPropertyChangedCallback(UIElement.VisibilityProperty,ownerVisibilityToken);ownerVisibilityToken=0;}
+        if(inputVisibilityToken!=0){input.UnregisterPropertyChangedCallback(UIElement.VisibilityProperty,inputVisibilityToken);inputVisibilityToken=0;}
+        input.PointerMoved-=Moved;input.PointerExited-=Exited;
         input.RemoveHandler(UIElement.PointerPressedEvent,new PointerEventHandler(Pressed));
         input.RemoveHandler(UIElement.PointerReleasedEvent,new PointerEventHandler(Released));
         input.RemoveHandler(UIElement.PointerCaptureLostEvent,new PointerEventHandler(Released));

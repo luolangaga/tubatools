@@ -496,6 +496,16 @@ public sealed partial class ComputerPage
                 page.UpdateDesktopBackgroundForMaterial();
                 page.SetCompactSize(bounds, scale);
             }
+            // Event-only visibility recovery. Position notifications during our
+            // native gesture/flight are ignored; the gesture's final settle wakes once.
+            Windows.Foundation.TypedEventHandler<AppWindow,AppWindowChangedEventArgs> visibilityChanged=(_,args)=>
+            {
+                if(args.DidVisibilityChange||
+                    (!_desktopDragging&&page._flightTick==null&&(args.DidPositionChange||args.DidSizeChange)))
+                    page.RefreshLiquidText();
+            };
+            app.Changed+=visibilityChanged;
+            window.Closed+=(_,_)=>app.Changed-=visibilityChanged;
             using (StartupTiming.Measure("desktop pin attach native window")) DesktopWidgetHost.Attach(hwnd, launch);
             page.PositionDesktopBackdrop(launch);
             if (launch.X != bounds.X || launch.Y != bounds.Y)
@@ -751,7 +761,7 @@ public sealed partial class ComputerPage
                     PositionMaterial(SelectedId(_pin),bounds);
                 }
                 catch(Exception ex){ LogService.Warn(LogService.App,$"[DesktopDrag.Cancel] {ex.Message}"); }
-                finally { cancelling=false; _desktopDragging=false; }
+                finally { cancelling=false; _desktopDragging=false; RefreshAllDesktopLiquidText(); }
             })) { cancelling=false; _desktopDragging=false; }
         }
 
@@ -790,6 +800,7 @@ public sealed partial class ComputerPage
             {
                 pointer = e.Pointer.PointerId;
                 _desktopDragging = true;
+                RefreshAllDesktopLiquidText();
             }
         };
         header.PointerMoved += (_, e) =>
@@ -833,6 +844,7 @@ public sealed partial class ComputerPage
             if (pointer==null) { e.Handled=true; return; }
             _dragSnapshot = null;
             _desktopDragging = false;
+            RefreshAllDesktopLiquidText();
             pointer = null; // framework releases capture at the end of this input event
             if (resize) { e.Handled = true; return; }
             if (!moved) { e.Handled = true; HeaderTap(_pin!, e.GetCurrentPoint(header).Position); return; }

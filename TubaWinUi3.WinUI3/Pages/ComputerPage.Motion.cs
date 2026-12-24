@@ -74,6 +74,7 @@ public sealed partial class ComputerPage
         if (!Motion)
         {
             _opening = false;
+            RefreshLiquidText(id);
             card.Opacity = 0;
             Details.Opacity = Scrim.Opacity = 1;
             return;

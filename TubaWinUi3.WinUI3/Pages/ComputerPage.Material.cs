@@ -130,11 +130,11 @@ public sealed partial class ComputerPage
         if(_moving || _liquidLight is not {} map || w<=0||h<=0||aw<=0||ah<=0)return;
         double scale=Math.Max(aw/map.Width,ah/map.Height);
         double iw=map.Width*scale,ih=map.Height*scale;
-        int lum=WidgetMaterial.GlassBrightness(map.Pixels,map.Width,map.Height,(x-(aw-iw)/2)/iw,
-            (y-(ah-ih)/2)/ih,w/iw,h/ih);
-        lum=(int)(lum*opacity+(ActualTheme==ElementTheme.Dark?32:244)*(1-opacity));
-        int crossover=tile.RequestedTheme switch {ElementTheme.Dark=>138,ElementTheme.Light=>114,_=>126};
-        var theme=lum<crossover?ElementTheme.Dark:ElementTheme.Light;
+        if(!optical.AllowsAdaptiveText)return;
+        double luminance=GlassContrastPolicy.ImageMedian(map.Pixels,map.Width,map.Height,(x-(aw-iw)/2)/iw,
+            (y-(ah-ih)/2)/ih,w/iw,h/ih,opacity,ActualTheme==ElementTheme.Dark?(byte)32:(byte)244);
+        bool? white=tile.RequestedTheme switch {ElementTheme.Dark=>true,ElementTheme.Light=>false,_=>null};
+        var theme=GlassContrastPolicy.LocalWhite(luminance,white)?ElementTheme.Dark:ElementTheme.Light;
         if(tile.RequestedTheme!=theme)tile.RequestedTheme=theme;
         optical.ConfigureTheme(theme==ElementTheme.Dark);
         if(_expanded==id)
@@ -153,7 +153,41 @@ public sealed partial class ComputerPage
         var amount=Math.Clamp(AppSettings.GetInt("Computer.Opacity."+id,AppSettings.GetInt("Computer.Opacity",90)),20,100)/100d;
         if (target.Background is LiquidGlassBrush optical) optical.Configure(dark,amount);
         else target.Background = new LiquidGlassBrush(target,input,dark,amount,
-            liveExternal: _pin!=null && !_pickerPreview);
+            liveExternal: _pin!=null && !_pickerPreview,
+            canSampleContrast: ()=>CanSampleLiquidText(id,target,compact));
+    }
+
+    private bool CanSampleLiquidText(string id,Microsoft.UI.Xaml.Controls.Border target,bool compact)
+    {
+        if(_pin==null||_pickerPreview||_closing||App.IsExiting||_desktopDragging||_moving||
+            _flightTick!=null||_tear!=null||_tearCommitting||_opening||_closingDetail||
+            PauseSampling()||MaterialMode(id)!=WidgetMaterial.LiquidGlass)return false;
+        // Full-bleed media has no promised transparent margins.
+        if(_widgets.TryGetValue(Kind(id),out var plugin)&&plugin.Definition.FullBleed)return false;
+        if(!compact)return _expanded==id && ReferenceEquals(target,ZoomTint) && Shade.Visibility==Visibility.Visible;
+        if(!_tiles.TryGetValue(id,out var current)||!ReferenceEquals(current,target))return false;
+        if(_expanded!=null)return false;
+        if(_fan!=null)return _fan.Selected==id && _fanMotion==null;
+        if(StackFor(id)is{} group)
+        {
+            if(group.Selected!=id)return false;
+            if(_stackFrames.TryGetValue(group.Root,out var frame)&&frame.Slide!=null)return false;
+        }
+        return true;
+    }
+    private void RefreshLiquidText(string? id=null)
+    {
+        if(_pin==null)return;
+        id??=SelectedId(_pin);
+        if(_tiles.TryGetValue(id,out var tile)&&tile.Background is LiquidGlassBrush optical)
+            optical.RefreshContrastAfterMotion();
+        if(ZoomTint.Background is LiquidGlassBrush zoom)zoom.RefreshContrastAfterMotion();
+    }
+
+    private static void RefreshAllDesktopLiquidText()
+    {
+        foreach(var window in WindowsById.Values)
+            if(window.Content is ComputerPage page)page.RefreshLiquidText();
     }
 
     private void SetZoomMaterial(string id, Microsoft.UI.Xaml.Controls.Border card)
@@ -179,6 +213,7 @@ public sealed partial class ComputerPage
         if (_pin!=null) UpdateDesktopBackgroundForMaterial();
         if (tile.Background is LiquidGlassBrush optical)
         {
+            if(_pin!=null && !_desktopDragging && _flightTick==null)optical.RefreshContrastAfterMotion();
             if(_pin==null)
             {
                 bool known=DashboardBackdropPlane.Background!=null;

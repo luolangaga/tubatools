@@ -406,6 +406,7 @@ public sealed partial class ComputerPage
         _smallBounds = null;
         StopWatchingOutside();
         PositionTiles();
+        RefreshLiquidText(id);
         var next = _afterDesktopClose;
         _afterDesktopClose = null;
         next?.Invoke();

@@ -359,6 +359,7 @@ public sealed partial class ComputerPage
                 t.ScaleX=t.ScaleY=1; t.TranslateX=t.TranslateY=t.Rotation=0;
             }
         }
+        RefreshLiquidText(selected);
     }
 
     private void StepStack(string root, int step, bool automatic = false)
