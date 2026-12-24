@@ -182,3 +182,9 @@ BatteryInfoView is an independent NirSoft freeware component and is not relicens
 ## CPUID HWMonitor standard edition / ARM64
 
 仅 ARM64 标准版由 1.04 更新至 1.06；沿用 CPUID HWMonitor 标准版 EULA（允许使用与分发，非 PRO 付费版），保留现有 CPUID `hwm_readme.pdf` 及新 ARM64 原版说明。HWMonitor remains proprietary CPUID freeware; the standard edition's license permits use and redistribution. The ARM64 1.06 package includes no separate contrary licensing term; the x64 binary remains unchanged. Official ARM64 package: https://www.cpuid.com/softwares/hwmonitor-arm64.html ; CPUID standard license: https://download.cpuid.com/hwmonitor/hwm_readme.pdf#page=7
+
+## DesktopOK 12.89 / SoftwareOK
+
+DesktopOK 是独立 freeware；SoftwareOK 允许分发未改动的副本，但禁止出售该软件。CE 免费发行保留原版可执行文件及说明，不将其重新授权为 GPL。官方许可：https://www.softwareok.com/?seite=Freeware%2FDesktopOK%2FEula
+
+DesktopOK is independent freeware; SoftwareOK permits redistribution of unmodified copies but prohibits sale. CE preserves the original executable and accompanying notices and does not relicense it under GPL. Official terms: https://www.softwareok.com/?seite=Freeware%2FDesktopOK%2FEula

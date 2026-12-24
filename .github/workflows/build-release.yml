@@ -443,17 +443,38 @@ jobs:
           name: lite-x64
           path: TubaWinUi3_Lite_${{ inputs.version }}_x64.zip
 
+  build-msix:
+    needs: quality
+    uses: ./.github/workflows/build-store-msix.yml
+    with:
+      version: ${{ inputs.version }}
+    secrets: inherit
+
   generate-changelog:
     needs: [build, build-tools]
     runs-on: ubuntu-latest
     outputs:
-      changelog: ${{ steps.ai-changelog.outputs.result }}
+      changelog: ${{ steps.checked-changelog.outputs.result || steps.ai-changelog.outputs.result }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
+      - name: Use checked-in version notes when available
+        id: checked-changelog
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
+          NOTES="docs/releases/$VERSION.md"
+          if [ -f "$NOTES" ]; then
+            echo 'result<<TUBA_CHECKED_NOTES' >> "$GITHUB_OUTPUT"
+            sed "s#../../TubaWinUi3.WinUI3/WidgetGuidePreview/Desktop.jpg#https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/TubaWinUi3.WinUI3/WidgetGuidePreview/Desktop.jpg#g" "$NOTES" >> "$GITHUB_OUTPUT"
+            echo 'TUBA_CHECKED_NOTES' >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Resolve changelog start ref
+        if: steps.checked-changelog.outputs.result == ''
         id: prev-ref
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -491,6 +512,7 @@ jobs:
           fi
 
       - name: Generate changelog via DeepSeek
+        if: steps.checked-changelog.outputs.result == ''
         id: ai-changelog
         env:
           DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
@@ -512,7 +534,7 @@ jobs:
           python3 .github/generate-changelog.py "$TMPDIR"
 
   release:
-    needs: [build, build-tools, generate-changelog]
+    needs: [build, build-tools, build-msix, generate-changelog]
     runs-on: ubuntu-latest
     steps:
       - name: Download all artifacts
@@ -525,7 +547,7 @@ jobs:
         run: |
           mkdir -p release_files
           # 排除签名流程的临时 artifact（未签名副本，文件名与正式包相同）
-          find artifacts -type f \( -name '*.exe' -o -name '*.zip' \) \
+          find artifacts -type f \( -name '*.exe' -o -name '*.zip' -o -name '*.msix' -o -name '*.msixbundle' \) \
             ! -path 'artifacts/launcher-unsigned-*/*' \
             ! -path 'artifacts/installer-unsigned-*/*' \
             -exec cp {} release_files/ \;
@@ -544,7 +566,7 @@ jobs:
           echo "" >> ../hash_table.md
           echo "| 文件 | SHA256 |" >> ../hash_table.md
           echo "|------|--------|" >> ../hash_table.md
-          for f in *.exe *.zip; do
+          for f in *.exe *.zip *.msix *.msixbundle; do
             [ -f "$f" ] || continue
             HASH=$(sha256sum "$f" | awk '{print $1}')
             echo "| \`$f\` | \`$HASH\` |" >> ../hash_table.md
@@ -555,6 +577,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ inputs.version }}
+          target_commitish: ${{ github.sha }}
           name: 图吧工具箱CE v${{ inputs.version }}
           draft: ${{ inputs.draft }}
           prerelease: ${{ inputs.prerelease }}
@@ -580,6 +603,9 @@ jobs:
             | `TubaWinUi3_Portable_${{ inputs.version }}_x64.zip` | x64 便携版（含工具） |
             | `TubaWinUi3_Portable_${{ inputs.version }}_arm64.zip` | ARM64 便携版（含工具） |
             | `TubaWinUi3_Lite_${{ inputs.version }}_x64.zip` | x64 精简版（内置 CPU-Z/GPU-Z/HWiNFO/FurMark 等必要工具，可在设置中升级完整版内核） |
+            | `TubaWinUi3_${{ inputs.version }}.0_x64.msix` | x64 微软商店提交包（未签名） |
+            | `TubaWinUi3_${{ inputs.version }}.0_arm64.msix` | ARM64 微软商店提交包（未签名） |
+            | `TubaWinUi3_${{ inputs.version }}.0.msixbundle` | x64 + ARM64 微软商店提交包（未签名；由 Store 重新签名） |
             | `Tools.zip` | 完整版工具内核包（商店版首次启动可选下载） |
             | `Tools_Lite.zip` | 精简版工具内核包（仅必要检测工具） |
 
@@ -597,4 +623,4 @@ jobs:
           fi
           printf '%s\n\n' "$BODY" > release_body.md
           cat hash_table.md >> release_body.md
-          gh release edit "$TAG" --repo "$REPO" --notes-file release_body.md
+          gh release edit "$TAG" --repo "$REPO" --notes-file release_body.md --draft=${{ inputs.draft }}

@@ -1,5 +1,5 @@
 ﻿#define MyAppName "图吧工具箱CE"
-#define MyAppVersion "1.9.3"
+#define MyAppVersion "2.0.1"
 #define MyAppPublisher "罗澜嘎嘎"
 #define MyAppExeName "TubaWinUi3.exe"
 #define MyTuiExeName "图吧工具箱TUI兼容版.exe"

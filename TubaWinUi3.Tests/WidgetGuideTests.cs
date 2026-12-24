@@ -6,15 +6,19 @@ namespace TubaWinUi3.Tests;
 public sealed class WidgetGuideTests
 {
     [Fact]
-    public void PrivateCoverIsOptInAndNotAnOrdinaryBundledAsset()
+    public void OwnerApprovedCompressedCoverIsTheOnlyDefaultGuideAsset()
     {
         var project = XDocument.Load(Path.Combine(TestPaths.AppRoot, "TubaWinUi3.csproj"));
         var item = Assert.Single(project.Descendants("Content").Where(x =>
-            (string?)x.Attribute("Include") == "$(WidgetGuidePrivateScreenshot)"));
-        Assert.Equal("WidgetGuidePreview\\Desktop.jpg", (string?)item.Attribute("Link"));
-        Assert.Contains("Exists('$(WidgetGuidePrivateScreenshot)')", (string?)item.Parent!.Attribute("Condition") ?? "");
-        Assert.False(Directory.Exists(Path.Combine(TestPaths.AppRoot, "WidgetGuidePreview")));
-        Assert.Empty(Directory.EnumerateFiles(Path.Combine(TestPaths.AppRoot, "Assets"), "WidgetGuide.Desktop.local.*", SearchOption.AllDirectories));
+            ((string?)x.Attribute("Include"))?.StartsWith("WidgetGuidePreview", StringComparison.Ordinal) == true));
+        Assert.Equal(@"WidgetGuidePreview\Desktop.jpg", (string?)item.Attribute("Include"));
+        Assert.Equal("PreserveNewest", (string?)item.Attribute("CopyToPublishDirectory"));
+        Assert.Null(item.Parent!.Attribute("Condition"));
+        var cover = Assert.Single(Directory.EnumerateFiles(Path.Combine(TestPaths.AppRoot, "WidgetGuidePreview"), "*", SearchOption.AllDirectories));
+        Assert.Equal("Desktop.jpg", Path.GetFileName(cover));
+        Assert.Equal(319237, new FileInfo(cover).Length);
+        Assert.Equal("BB4B2DE4246372B97E90DAB6DD9EC3CA4F75D793C5CC4789EF941637814DCD24",
+            Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(cover))));
     }
 
     [Theory]

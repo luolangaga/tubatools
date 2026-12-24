@@ -27,7 +27,7 @@
     <CETCompat>false</CETCompat>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
-    <Version>1.9.5</Version>
+    <Version>2.0.1</Version>
     <SatelliteResourceLanguages>zh-Hans;zh-Hant;en</SatelliteResourceLanguages>
     <DefaultItemExcludes>$(DefaultItemExcludes);bin\**;obj\**;artifacts\**;publish*\**;bin-verify\**</DefaultItemExcludes>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -49,10 +49,10 @@
     <AssemblyMetadata Include="AxiomIngestToken" Value="$(AxiomIngestToken)" />
   </ItemGroup>
 
-  <!-- The owner's explicitly selected screenshot is a private local opt-in.
-       No default/source-controlled asset, and no CI/public release dependency. -->
-  <ItemGroup Condition="'$(WidgetGuidePrivateScreenshot)' != '' and Exists('$(WidgetGuidePrivateScreenshot)')">
-    <Content Include="$(WidgetGuidePrivateScreenshot)" Link="WidgetGuidePreview\Desktop.jpg"
+  <!-- Owner-approved compressed public guide cover; one explicitly listed file. -->
+  <ItemGroup>
+    <Content Remove="WidgetGuidePreview\Desktop.jpg" />
+    <Content Include="WidgetGuidePreview\Desktop.jpg"
              CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
