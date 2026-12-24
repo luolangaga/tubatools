@@ -8,6 +8,13 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        // Explicit source capture helper is parent/pipe-bound and must never
+        // touch shell elevation, single-instance, XAML or user startup services.
+        if (Services.LiveWallpaperCaptureHost.IsInvocation(args))
+        {
+            Environment.ExitCode = Services.LiveWallpaperCaptureHost.Run(args);
+            return;
+        }
         Services.StartupTiming.Mark("Main entry");
         // The Windows computer-use provider runs as a hidden mode of this executable so it
         // shares the app runtime. It must not initialize XAML or any UI service.
