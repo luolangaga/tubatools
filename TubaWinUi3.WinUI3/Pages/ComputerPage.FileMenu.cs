@@ -2,8 +2,6 @@ using Microsoft.UI.Xaml.Controls;
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using TubaWinUi3.Services;
-using Windows.ApplicationModel.DataTransfer;
-using Windows.Storage;
 
 namespace TubaWinUi3.Pages;
 
@@ -101,19 +99,15 @@ public sealed partial class ComputerPage
         });
         Add("CopySource", "\uE8C8", async () =>
         {
-            IStorageItem file = Directory.Exists(path)
-                ? await StorageFolder.GetFolderFromPathAsync(path)
-                : await StorageFile.GetFileFromPathAsync(path);
-            var data = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
-            data.SetStorageItems([file]);
-            Clipboard.SetContent(data);
+            var copied = await ClipboardService.TrySetStorageItemAsync(path);
+            if (!copied.Success)
+                ShowStatus(Caption("CopyFailed"), copied.Error?.Message ?? copied.HResultHex, InfoBarSeverity.Warning);
         });
-        Add("CopySourcePath", "\uE71B", () =>
+        Add("CopySourcePath", "\uE71B", async () =>
         {
-            var data = new DataPackage();
-            data.SetText(path);
-            Clipboard.SetContent(data);
-            return Task.CompletedTask;
+            var copied = await ClipboardService.TrySetTextAsync(path);
+            if (!copied.Success)
+                ShowStatus(Caption("CopyFailed"), copied.Error?.Message ?? copied.HResultHex, InfoBarSeverity.Warning);
         });
         Add("SourceProperties", "\uE946", () =>
         {

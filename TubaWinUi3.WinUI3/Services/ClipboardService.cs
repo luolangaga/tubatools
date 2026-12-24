@@ -3,6 +3,7 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using Microsoft.UI.Dispatching;
 using TubaWinUi3.Services.Telemetry;
 using Windows.ApplicationModel.DataTransfer;
+using Windows.Storage;
 using Windows.Storage.Streams;
 
 namespace TubaWinUi3.Services;
@@ -97,11 +98,40 @@ internal static class ClipboardService
     /// <summary>一次文本写入尝试（每次重建 DataPackage：上一次的包可能仍被剪贴板持有）。</summary>
     private static ClipboardCopyResult WriteText(string text, bool flush)
     {
+        return WritePackage(CreateTextPackage(text), flush);
+    }
+
+    internal static DataPackage CreateTextPackage(string text)
+    {
         var package = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
         package.SetText(text);
+        return package;
+    }
+
+    private static ClipboardCopyResult WritePackage(DataPackage package, bool flush)
+    {
         Clipboard.SetContent(package);
         FlushQuietly(flush);
         return new ClipboardCopyResult(true, 0, null);
+    }
+
+    // Explorer's Paste needs the actual StorageItems format (not a text path).
+    // Resolve the item and create a fresh package on each retry, on the UI thread.
+    public static Task<ClipboardCopyResult> TrySetStorageItemAsync(string path, bool flush = false) =>
+        RunOnUiThreadAsync(() => RetryCoreAsync(
+            attempt: async _ => WritePackage(await CreateStorageItemPackageAsync(path).ConfigureAwait(true), flush),
+            delaysMs: RetryDelaysMs,
+            delayAsync: static ms => Task.Delay(ms)));
+
+    internal static async Task<DataPackage> CreateStorageItemPackageAsync(string path)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(path);
+        IStorageItem item = Directory.Exists(path)
+            ? await StorageFolder.GetFolderFromPathAsync(path)
+            : await StorageFile.GetFileFromPathAsync(path);
+        var package = new DataPackage { RequestedOperation = DataPackageOperation.Copy };
+        package.SetStorageItems([item]);
+        return package;
     }
 
     /// <summary>
