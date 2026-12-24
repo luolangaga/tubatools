@@ -205,15 +205,20 @@ public sealed partial class ComputerPage
 
         Windows.Foundation.Point start = default;
         string? pressedCard = null;
+        bool pressedPluginContent = false;
         panel.PointerPressed += (_, e) =>
         {
             var point = e.GetCurrentPoint(panel);
             if (!point.Properties.IsLeftButtonPressed || _tear!=null || _tearCommitting || _gesture != null || _desktopDragging) return;
             pointer = null;
             pressedCard = null;
+            pressedPluginContent = false;
+            var pluginContent = panel == _fanSurface && _fan is { } selected &&
+                _widgetViews.TryGetValue(selected.Selected, out var view) ? view.Content as DependencyObject : null;
             for (var node = e.OriginalSource as DependencyObject; node != null && node != panel; node = VisualTreeHelper.GetParent(node))
             {
                 if (IsCardActionControl(node)) return;
+                if (node == pluginContent) pressedPluginContent = true;
                 if (panel == _fanSurface && node is Border item && item.Parent == panel) pressedCard = item.Tag as string;
             }
             pointer = point.PointerId;
@@ -253,6 +258,9 @@ public sealed partial class ComputerPage
             }
             // A release can only select or dismiss a fan if the press began in it.
             if (axis != 0 || panel != _fanSurface || _fan is not { } group || _closingDetail) return;
+            // Let a selected plugin's own Tap/Click be recognized after release.
+            // Vertical drag still pages the fan; adjacent faces still select.
+            if (pressedPluginContent && pressedCard == group.Selected) return;
             e.Handled = true;
             if (pressedCard == null || pressedCard == group.Selected) DispatcherQueue.TryEnqueue(() => { if(_fan==group && _tear==null) CloseDetail(true); });
             else StepStack(root, Array.IndexOf(group.Members, pressedCard) - Array.IndexOf(group.Members, group.Selected));
