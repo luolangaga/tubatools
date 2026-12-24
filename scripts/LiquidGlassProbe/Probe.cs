@@ -82,7 +82,7 @@ internal sealed class Fixture: Application
             }
             CompositionTarget.Rendering+=Frame;await Task.WhenAny(done.Task,Task.Delay(7000));CompositionTarget.Rendering-=Frame;
             var values=intervals.Where(x=>x>0).Order().ToArray();if(values.Length>0)Log($"WinUI render callbacks n={values.Length} p50={values[values.Length/2]:F2} p95={values[(int)(values.Length*.95)]:F2} max={values[^1]:F2}");
-            Validate(); await LiveWallpaperFixture(); await ContrastFixture(); await Showcase(); Log("OK");Environment.Exit(0);
+            Validate(); await LiveWallpaperFixture(); await LiquidEdgeFixture(); await ContrastFixture(); await Showcase(); Log("OK");Environment.Exit(0);
         }catch(Exception e){Log(e.ToString());Environment.Exit(1);}
     }
     void Validate()
@@ -227,6 +227,48 @@ internal sealed class Fixture: Application
         }
     }
 
+    async Task LiquidEdgeFixture()
+    {
+        // Pure synthetic opaque backdrop; fixed lighting exposes direction,
+        // not content changes. Verify the effect before/after the GPU transition.
+        root.Children.Clear();root.Background=Color(20,30,44);
+        card=new Border{Width=264,Height=172,CornerRadius=new(20)};
+        Canvas.SetLeft(card,55);Canvas.SetTop(card,57);root.Children.Add(card);
+        var brush=new LiquidGlassBrush(card,card,true,.9,liveExternal:true);card.Background=brush;
+        await Task.Delay(250);
+        if(!brush.OpticalPathActive||brush.HasRefractedScene)throw new Exception("external liquid brush inactive");
+        if(typeof(LiquidGlassBrush).GetField("travelingLight",BindingFlags.Instance|BindingFlags.NonPublic)!.GetValue(brush)==null)
+            throw new Exception("This GPU did not support the richer caustic; static safe fallback active");
+        var set=typeof(LiquidGlassBrush).GetMethod("SetLight",BindingFlags.Instance|BindingFlags.NonPublic)!;
+        set.Invoke(brush,[6,false,true]);await Task.Delay(360);await Snapshot("flow-top");
+        set.Invoke(brush,[0,false,true]);await Task.Delay(100);await Snapshot("flow-mid");
+        await Task.Delay(300);await Snapshot("flow-right");
+        set.Invoke(brush,[0,true,true]);await Task.Delay(250);await Snapshot("flow-press");
+        using var top=new System.Drawing.Bitmap(P.Combine(Dir,"flow-top-win.png"));
+        using var mid=new System.Drawing.Bitmap(P.Combine(Dir,"flow-mid-win.png"));
+        using var right=new System.Drawing.Bitmap(P.Combine(Dir,"flow-right-win.png"));
+        using var press=new System.Drawing.Bitmap(P.Combine(Dir,"flow-press-win.png"));
+        double Bright(System.Drawing.Bitmap bitmap,int x,int y,int w,int h)
+        {
+            long sum=0;for(int j=y;j<y+h;j++)for(int i=x;i<x+w;i++)
+            {var c=bitmap.GetPixel(i,j);sum+=c.R+c.G+c.B;}
+            return sum/(3d*w*h);
+        }
+        double topGain=Bright(top,95,57,184,8)-Bright(right,95,57,184,8);
+        double rightGain=Bright(right,311,90,8,110)-Bright(top,311,90,8,110);
+        int changed=0,inside=0,pressChanged=0,intermediate=0;
+        for(int y=57;y<229;y++)for(int x=55;x<319;x++)
+        {
+            var a=top.GetPixel(x,y);var b=right.GetPixel(x,y);var m=mid.GetPixel(x,y);var p=press.GetPixel(x,y);
+            if(a!=b){changed++;if(x>95&&x<279&&y>86&&y<200)inside++;}
+            if(b!=p)pressChanged++;
+            if(m!=a&&m!=b)intermediate++;
+        }
+        Log($"Liquid edge: top gain={topGain:F2}, right gain={rightGain:F2}, direction pixels={changed}, intermediate movement pixels={intermediate}, press pixels={pressChanged}, centre changes={inside}");
+        if(topGain<1.5||rightGain<1.5||changed<300||intermediate<120||pressChanged<200||inside!=0)
+            throw new Exception("Flowing glint did not visibly travel along the two edges while keeping transparent centre");
+    }
+
     async Task ContrastFixture()
     {
         // The real scheduler and theme application entry are exercised with
@@ -350,6 +392,9 @@ internal sealed class Fixture: Application
         // widgets; no third-party background or desktop screenshot is involved.
         glass=new LiquidGlassBrush(card,card,true,.9,liveExternal:true);card.Background=glass;
         await Task.Delay(220);await Snapshot("LiquidGlass-ClearDesktop");
+        var edge=typeof(LiquidGlassBrush).GetMethod("SetLight",BindingFlags.Instance|BindingFlags.NonPublic)!;
+        edge.Invoke(glass,[0,true,true]);await Task.Delay(300);
+        await Snapshot("LiquidGlass-FlowPressed");
         card.Background=new SolidColorBrush(Microsoft.UI.Colors.Transparent);
         await Task.Delay(220);await Snapshot("LiquidGlass-DesktopBaseline");
     }
