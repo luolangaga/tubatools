@@ -242,7 +242,7 @@ public sealed partial class ComputerPage
                         DispatcherQueue.TryEnqueue(() =>
                         {
                             if (!button.IsLoaded || _closing || (_fan != null && _fan.Selected != id)) return;
-                            try { ExpandFolderContents(id); }
+                            try { ExpandCardDetails(id); }
                             catch (Exception ex) { ShowStatus(Caption("OpenFailed"), ex.Message, InfoBarSeverity.Error); }
                         });
                         return;

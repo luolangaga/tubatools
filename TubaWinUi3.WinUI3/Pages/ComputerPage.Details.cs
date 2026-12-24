@@ -64,9 +64,9 @@ public sealed partial class ComputerPage
     private void Expand(string id, Action? afterExpand = null) =>
         ExpandCore(id, afterExpand, preferFan: afterExpand == null);
 
-    // A folder overflow is an explicit request for this card’s contents, not
-    // for the surrounding composite. Keep it distinct from a tap on the face.
-    private void ExpandFolderContents(string id) => ExpandCore(id, null, preferFan: false);
+    // An explicit card action opens its own details, not the surrounding
+    // composite. Generic face taps and the stack indicator still open a fan.
+    private void ExpandCardDetails(string id) => ExpandCore(id, null, preferFan: false);
 
     private void ExpandCore(string id, Action? afterExpand, bool preferFan)
     {

@@ -213,7 +213,7 @@ public sealed partial class ComputerPage
             pressedCard = null;
             for (var node = e.OriginalSource as DependencyObject; node != null && node != panel; node = VisualTreeHelper.GetParent(node))
             {
-                if (node is Button or TextBox or Slider) return;
+                if (IsCardActionControl(node)) return;
                 if (panel == _fanSurface && node is Border item && item.Parent == panel) pressedCard = item.Tag as string;
             }
             pointer = point.PointerId;

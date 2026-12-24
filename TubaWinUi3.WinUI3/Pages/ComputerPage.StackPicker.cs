@@ -164,11 +164,11 @@ public sealed partial class ComputerPage
             // actual fade until this storyboard (not an interrupted one) ends.
             item.Visibility= item.Opacity>.001 || motion && alpha>.001
                 ? Visibility.Visible : Visibility.Collapsed;
-            // Keep the selected image carousel and folder buttons interactive.
+            // The selected folder/plugin keeps its own interactive controls.
             // Neighbour faces still only select a card, not a nested action.
             if (item.Child is Grid layers && layers.Children[0] is Border tile)
                 tile.IsHitTestVisible = center && (IsFolder((string)item.Tag) ||
-                    UsesMediaDragStrip(_widgets.GetValueOrDefault(Kind((string)item.Tag))));
+                    _widgets.ContainsKey(Kind((string)item.Tag)));
             Canvas.SetZIndex(item, center ? 2 : Math.Abs(slot) == 1 ? 1 : 0);
             // In a four-card stack the opposite slot can wrap to either side.
             // Send the outgoing card past its own edge, never across the center.

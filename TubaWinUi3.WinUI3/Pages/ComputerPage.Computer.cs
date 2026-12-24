@@ -122,6 +122,10 @@ public sealed partial class ComputerPage
         }
     }
 
+    private static bool IsCardActionControl(DependencyObject node) =>
+        node is Microsoft.UI.Xaml.Controls.Primitives.ButtonBase or TextBox or RichEditBox or
+            PasswordBox or Slider or ComboBox or NumberBox or ToggleSwitch;
+
     private void BuildBoard(bool update = false, bool retainStacks = false)
     {
         EndDrag(false);
@@ -244,7 +248,7 @@ public sealed partial class ComputerPage
                 {
                     if (!NeedsDoubleTap(id) || _moving || Shade.Visibility == Visibility.Visible) return;
                     for (var node = e.OriginalSource as DependencyObject; node != null && node != card; node = VisualTreeHelper.GetParent(node))
-                        if (node == header || node == grip || node is Button or TextBox) return;
+                        if (node == header || node == grip || IsCardActionControl(node)) return;
                     e.Handled = true;
                     Expand(id);
                 };
@@ -254,7 +258,8 @@ public sealed partial class ComputerPage
                 if (StackFor(id) == null && (NeedsDoubleTap(id) || widget?.Definition.ExpandOnTap == false)) return;
                 if (_moving || _gesture != null || Shade.Visibility == Visibility.Visible) return;
                 for (var node = e.OriginalSource as DependencyObject; node != null && node != card; node = VisualTreeHelper.GetParent(node))
-                    if (node == header || node == grip || node is Button or TextBox) return;
+                    if (node == header || node == grip || IsCardActionControl(node) ||
+                        (node == body && widget?.Definition.ExpandOnTap == false)) return;
                 Expand(id);
             };
             if (Kind(id) is "Folder" or "Locks") EnableDrop(card, id);

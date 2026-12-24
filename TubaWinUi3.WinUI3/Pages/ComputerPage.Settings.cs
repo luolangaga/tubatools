@@ -154,7 +154,7 @@ public sealed partial class ComputerPage
             });
             menu.Items.Add(item);
         }
-        Option("Expand", () => Expand(id));
+        Option("Expand", () => ExpandCardDetails(id));
         if (Kind(id) == "GameMonitor") Option("Edit", () => _ = LaunchAsync("game-monitor"));
         Option("Customize", () => _ = EditStyleAsync(id));
         if (Kind(id) == "Folder")

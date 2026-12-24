@@ -56,8 +56,15 @@ public sealed partial class ComputerPage
                 IsDesktop = _pin != null,
                 Expand = _pickerPreview ? static () => { } : () =>
                 {
-                    if (!expanded && view != null && _widgetViews.GetValueOrDefault(id) == view && !_moving && _gesture == null)
-                        Expand(id);
+                    // A plugin explicitly asks for its own large view. Defer until
+                    // its input callback finishes, and ignore a stale or hidden face.
+                    DispatcherQueue.TryEnqueue(() =>
+                    {
+                        if (!expanded && view != null && _widgetViews.GetValueOrDefault(id) == view &&
+                            !_closing && !_moving && _gesture == null && SelectedId(id) == id &&
+                            (_fan == null || _fan.Selected == id))
+                            ExpandCardDetails(id);
+                    });
                 },
                 Collapse = _pickerPreview ? static () => { } : () =>
                 {
