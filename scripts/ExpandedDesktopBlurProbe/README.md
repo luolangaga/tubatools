@@ -58,3 +58,43 @@ foreground, cloak, visibility, work-area and DPI events replace polling.
 After a full foreground cover or a cloak the layer is destroyed; a new
 visible fan layout or re-expansion can create it again. Closing, tear-out
 and application exit release all effect resources.
+
+## Shared desktop detail contexts and rapid scene changes
+
+The one native work-area layer is also used by a desktop insertion preview and
+an ordinary expanded single-card detail when the relevant material is liquid
+glass. A same-monitor, same-detail-HWND, still-adjacent layer can be carried into
+another detail/fan or have its intentional close fade reversed. Source pointer
+capture remains with the compact drag host; the visible incoming marker is in
+the detail above the blur. Plain groups/details never obtain a backdrop. A
+cancelled preview may hide the detail before the visible 180ms fade ends; only
+that deliberate, bounded fade may keep the anchored layer temporarily. Unsolicited
+hide, cloak, invalid geometry, teardown and external full cover remain fail-closed.
+
+The controlled native fixture passed Exit 0: 242 steady callbacks P95 9.09ms,
+zero over 16.67ms; 72 intentional hidden-close/rapid-reopen callbacks P95 9.06ms,
+zero over 16.67ms, same HWND on reversal, different-work-area reuse rejected,
+and destruction after close. Separate synthetic processes showed correct disabled
+click-through hit routing, ordinary application z-order and unchanged focus.
+The actual DWM external background pixels and physical scan-out were not measured.
+
+The separate private full-app WinUI regression (offscreen, fixture-owned parent
+and configuration only) initially reproduced a real edge case: cancellation and
+immediate preview re-entry before XAML layout yielded zero measured geometry.
+Using the target compact HWND bounds and DPI only when measured bounds are
+missing, without forcing layout, resolved it. The same-tick regression on
+`cfd8531f` passed 94 assertions, zero failures, with production source hashes
+and private entry-point replacements verified against its PDB. It exercised
+single-card large detail, actual insertion/track/cancel/instant re-entry with
+the same backdrop handle, actual drop/remerge, two-member group preview, fan
+paging to detail handoff on the same handle, plain-material exclusion, normal
+close/dismiss, focus and one-layer/native-order checks. Previous board tear,
+remerge, expanded split and five independent restored desktop homes passed.
+An additional real desktop pointer tear/cancel gesture was not injected.
+
+There were 563 actual mixed-scene composition callbacks (P95 10.37ms, 11 over
+16.67ms, 4 over 33ms, max 108.74ms, including initial creation/layout), and at
+most one live blur layer. The five-card split motion itself had 36 callbacks,
+P95 15.2ms, max 16.9ms, zero over 25ms or 40ms and zero native-window creation
+overlapping motion. All these are measured callbacks, not a physical 60FPS or
+zero-stall promise. No user desktop, wallpaper, or normal app was captured.
