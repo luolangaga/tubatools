@@ -35,7 +35,8 @@ for scale in [1,2]:
             a=sat(white+black); cov=sat(dist*scale+.5)
             shade_mix=white/max(a,.00001)
             masks[0].extend((255,255,255,round(255*ray*cov)))
-            masks[1].extend((round(15+234*shade_mix),round(23+230*shade_mix),round(38+217*shade_mix),round(255*a*cov)))
+            gray=round(.2126*round(15+234*shade_mix)+.7152*round(23+230*shade_mix)+.0722*round(38+217*shade_mix))
+            masks[1].extend((gray,gray,gray,round(255*a*cov)))
             # Narrow meniscus caustic. Only an animated directional patch lights it;
             # the centre remains exactly transparent even in the pressed state.
             caustic=(math.exp(-((dist-1.6)/.85)**2)*.88

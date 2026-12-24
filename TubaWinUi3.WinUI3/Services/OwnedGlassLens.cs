@@ -162,7 +162,7 @@ internal sealed class OwnedGlassLens : IDisposable
         effect.Properties["Radius"]=20f*scale;
         effect.Properties["EdgeWidth"]=17.5f*scale;
         effect.Properties["BendPixels"]=Math.Min(15f*scale,.13f*Math.Min(width,height))*(.55f+.45f*strength);
-        effect.Properties["DispersionPixels"]=Math.Min(3.4f*scale,5f)*(.6f+.4f*strength);
+        effect.Properties["DispersionPixels"]=Math.Min(.16f*scale,.30f)*(.6f+.4f*strength);
         effect.Properties["RefIndex"]=1.48f;
         effect.Properties["Enabled"]=1f;
         return effect;
