@@ -156,6 +156,26 @@ sealed class Probe:Application
       Waited(blur.Resume(dh,sh,work),"rapid reverse fade failed");await Task.Delay(250);
       Waited(blur.Active&&blur.Handle==bh&&Native.IsWindow(bh),"rapid reverse recreated or destroyed layer");
       Log("Rapid fade reversal preserves the exact same HWND; no stale timer disposal.");
+
+      // The real scene teardown can hide its foreground before the finite
+      // background release ends. That is not an unsolicited visibility loss.
+      intervals.Clear();prev=Stopwatch.GetTimestamp();CompositionTarget.Rendering+=Frame;
+      blur.Hide(true);Native.ShowWindow(dh,0);await Task.Delay(50);
+      Waited(blur.Active&&Native.IsWindow(bh)&&blur.CanRetain(dh,sh,work),"intentional close lost anchored layer before its fade ended");
+      Waited(!blur.CanRetain(dh,sh,new RectInt32(work.X+1,work.Y,work.Width,work.Height)),"different work area could reuse old layer");
+      Waited(Native.SetWindowPos(dh,0,0,0,0,0,0x57),"native non-activating preserved-order reveal failed");
+      Waited(blur.Resume(dh,sh,work),"rapid hidden detail reopen could not reverse its same-layer fade");
+      await Task.Delay(260);
+      Waited(blur.Active&&blur.Handle==bh&&Native.IsWindow(bh),"reopening allowed an old fade callback to destroy layer");
+      Waited(ExpandedDesktopBlurWindow.NextVisible(dh)==bh&&ExpandedDesktopBlurWindow.NextVisible(bh)==sh,"reopen reversed desktop z-order");
+      blur.Hide(true);Native.ShowWindow(dh,0);await Task.Delay(250);
+      Waited(!blur.Active&&!Native.IsWindow(bh),"intentional hidden close did not dispose after fade");
+      CompositionTarget.Rendering-=Frame;
+      var transition=intervals.Order().ToArray();
+      Log($"Intentional hidden close/reopen uses one HWND, rejects new monitor, fully releases. Transition samples={transition.Length} P95={(transition.Length==0?0:transition[(int)((transition.Length-1)*.95)]):F2}ms >16.67={transition.Count(x=>x>16.67)}");
+      Waited(Native.SetWindowPos(dh,0,0,0,0,0,0x57),"native detail reopen after release failed");
+      blur=ExpandedDesktopBlurWindow.TryShow(DispatcherQueue.GetForCurrentThread(),dh,sh,work);
+      Waited(blur!=null,"new layer before unsolicited hide test unavailable");bh=blur!.Handle;
       Native.ShowWindow(dh,0);await Task.Delay(150);
       Waited(!blur.Active&&!Native.IsWindow(bh),"hidden foreground did not release native backdrop");
       Native.ShowWindow(dh,4);await Task.Delay(100);
