@@ -223,9 +223,22 @@ public sealed partial class ComputerPage
             stableOwned: _pin==null?()=>OwnedStable(id,target,compact):null,
             ownedContrast: _pin==null?()=>PrepareOwnContrast(id,target,compact):null,
             ownedRevision: _pin==null?()=>_dashboardWallpaperRevision:null,
-            liveRefraction:live,visibleRefraction:live&&_pin!=null&&!_pickerPreview?()=>CanSampleLiquidText(id,target,compact):null);
+            liveRefraction:live,visibleRefraction:live&&_pin!=null&&!_pickerPreview?()=>CanSampleLiquidText(id,target,compact):null,
+            visibleMovingRefraction:live&&_pin!=null&&!_pickerPreview?()=>CanWarmLiquidMotion(id,target,compact):null);
     }
 
+    // A compact card actively being dragged can keep only its initialized
+    // same-source GPU mailbox warm. Actual capture is still forbidden during
+    // motion. The capture service checks current native scene visibility.
+    private bool CanWarmLiquidMotion(string id,Microsoft.UI.Xaml.Controls.Border target,bool compact)
+    {
+        if(_pin==null||_pickerPreview||!compact||_closing||App.IsExiting||PauseSampling()||
+            (!_desktopDragging&&!_moving)||_expanded!=null||_flightTick!=null||_tear!=null||_tearCommitting||
+            _opening||_closingDetail||_fan!=null||MaterialMode(id)!=WidgetMaterial.LiquidGlassLiveRefraction)return false;
+        if(_widgets.TryGetValue(Kind(id),out var plugin)&&plugin.Definition.FullBleed)return false;
+        if(!_tiles.TryGetValue(id,out var current)||!ReferenceEquals(current,target))return false;
+        return StackFor(id)is not{} group||group.Selected==id;
+    }
     private bool CanSampleLiquidText(string id,Microsoft.UI.Xaml.Controls.Border target,bool compact)
     {
         if(_pin==null||_pickerPreview||_closing||App.IsExiting||_desktopDragging||_moving||

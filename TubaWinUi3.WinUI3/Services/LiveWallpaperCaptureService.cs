@@ -13,14 +13,16 @@ internal sealed partial class LiveWallpaperCaptureService
     internal static LiveWallpaperCaptureService Get(DispatcherQueue queue)=>instance??=new(queue);
     internal static LiveWallpaperCaptureService? Current=>instance;
     private readonly DispatcherQueue queue;
-    private readonly DispatcherQueueTimer timer;
+    private readonly DispatcherQueueTimer timer,frameExpiryTimer,warmIdleTimer; // single shared age deadline, never a render loop
     private readonly List<Subscription> clients=[];
     private LiveWallpaperSource? selected;private LiveWallpaperSource? revokedSource;private nint identityHook;
     private readonly WinEventProc identityCallback;
     private LiveWallpaperSource.Scene scene;
     private LivePhysicalRect[]? icons;
     private bool readingIcons,inFlight;
-    private long generation,sequence,lastFrame;
+    private long generation,sequence,lastFrame,lastSourceTick;
+    // Conservative helper pre-PrintWindow timestamp, not the later receipt.
+    private const int MaxAcceptAgeMs=165,MaxVisibleAgeMs=190;
     private int rate=10;
     private CaptureClient? client;
     private LiveWallpaperGpuConsumer? consumer;
@@ -36,7 +38,7 @@ internal sealed partial class LiveWallpaperCaptureService
     private long iconRetryAfter,sourceRetryAfter;
     private int iconFailures,sourceFailures,stalledResponses,sceneWaits;
     private enum SceneCheck { Valid, Waiting, Changed }
-    private bool sourceRetrySuspended,wasInvisible;
+    private bool sourceRetrySuspended,wasInvisible,warmPaused,dropPendingFrame;
     internal State Status {get;private set;}=State.NotSelected;
     internal LiveWallpaperSource? Selected=>selected;
     internal int Rate=>rate;
@@ -46,10 +48,19 @@ internal sealed partial class LiveWallpaperCaptureService
     internal bool CaptureRequestInFlight {get;private set;}
     internal long RequestedFrames {get;private set;}
     internal long PublishedFrames {get;private set;}
+    internal long StaleFramesRejected {get;private set;}
+    internal long ExpiredRays {get;private set;}
+#if LIVE_WALLPAPER_PROBE
+    internal long EligibilityPasses {get;private set;}
+    internal long EligibilityCpuTicks {get;private set;}
+    internal int ProbeDelayNextResponseMs; // test-only actual GPU frame stall
+#endif
     internal event Action? Changed;
     private LiveWallpaperCaptureService(DispatcherQueue q)
     {
         queue=q;timer=q.CreateTimer();timer.IsRepeating=false;timer.Tick+=(_,_)=>Tick();
+        frameExpiryTimer=q.CreateTimer();frameExpiryTimer.IsRepeating=false;frameExpiryTimer.Tick+=(_,_)=>ExpireRay();
+        warmIdleTimer=q.CreateTimer();warmIdleTimer.IsRepeating=false;warmIdleTimer.Tick+=(_,_)=>{if(warmPaused){StopSession();SetStatus(State.WaitingVisible);}};
         iconRetryTimer=q.CreateTimer();iconRetryTimer.IsRepeating=false;iconRetryTimer.Tick+=(_,_)=>{if(selected!=null&&Potential().Count>0)RequestIconBounds();};
         eventCallback=OnWindowEvent;identityCallback=OnIdentityEvent;
     }
@@ -58,18 +69,24 @@ internal sealed partial class LiveWallpaperCaptureService
     {
         private LiveWallpaperCaptureService? service;
         internal readonly Func<LiveWallpaperRegion?> Region;
+        internal readonly Func<LiveWallpaperRegion?>? MovingRegion;
         internal readonly Action<LiveWallpaperGpuConsumer,LiveWallpaperSource,LiveWallpaperRegion> Render;
-        internal readonly Action Clear;
+        private readonly Action clear,unpublish;
+        internal LiveWallpaperRegion? LastPublishedRegion {get;private set;}
         internal Subscription(LiveWallpaperCaptureService owner,Func<LiveWallpaperRegion?> region,
-            Action<LiveWallpaperGpuConsumer,LiveWallpaperSource,LiveWallpaperRegion> render,Action clear)
-        {service=owner;Region=region;Render=render;Clear=clear;}
+            Action<LiveWallpaperGpuConsumer,LiveWallpaperSource,LiveWallpaperRegion> render,Action clear,Action? unpublish,Func<LiveWallpaperRegion?>? movingRegion)
+        {service=owner;Region=region;Render=render;this.clear=clear;this.unpublish=unpublish??clear;MovingRegion=movingRegion;}
+        internal void Clear(){LastPublishedRegion=null;clear();}
+        internal void Unpublish(){LastPublishedRegion=null;unpublish();}
+        internal void Paint(LiveWallpaperGpuConsumer consumer,LiveWallpaperSource source,LiveWallpaperRegion region)
+        {Render(consumer,source,region);LastPublishedRegion=region;}
         internal void Refresh()=>service?.Refresh();
         public void Dispose(){if(service is not{} owner)return;service=null;Clear();owner.clients.Remove(this);owner.Refresh();}
     }
     internal Subscription Attach(Func<LiveWallpaperRegion?> region,
-        Action<LiveWallpaperGpuConsumer,LiveWallpaperSource,LiveWallpaperRegion> render,Action clear)
+        Action<LiveWallpaperGpuConsumer,LiveWallpaperSource,LiveWallpaperRegion> render,Action clear,Action? unpublish=null,Func<LiveWallpaperRegion?>? movingRegion=null)
     {
-        var sub=new Subscription(this,region,render,clear);clients.Add(sub);Refresh();return sub;
+        var sub=new Subscription(this,region,render,clear,unpublish,movingRegion);clients.Add(sub);Refresh();return sub;
     }
     internal bool Select(LiveWallpaperSource source,int framesPerSecond)
     {
@@ -149,7 +166,7 @@ internal sealed partial class LiveWallpaperCaptureService
         int attempt=++sourceFailures;
         if(attempt>4){sourceRetrySuspended=true;return;}
         sourceRetryAfter=Environment.TickCount64+(attempt switch {1=>250,2=>750,3=>1500,_=>4000});
-        if(Eligible().Count>0)Schedule(15);
+        if(EvaluateEligibility().Ready.Count>0)Schedule(15);
     }
 
     private List<(Subscription Client,LiveWallpaperRegion Region)> Potential()
@@ -157,27 +174,91 @@ internal sealed partial class LiveWallpaperCaptureService
         var result=new List<(Subscription,LiveWallpaperRegion)>();
         foreach(var c in clients.ToArray())
         {
-            try{if(c.Region() is{} r&&selected is{} s&&s.Bounds.Contains(r.Bounds)&&LiveWallpaperSource.VisibleWindowGeometry(r))result.Add((c,r));else c.Clear();}
+            try
+            {
+                if(c.Region() is{} r&&selected is{} s&&s.Bounds.Contains(r.Bounds)&&LiveWallpaperSource.VisibleWindowGeometry(r))
+                {
+                    if(c.LastPublishedRegion is{} old&&old!=r)c.Clear();
+                    result.Add((c,r));
+                }
+                else c.Clear();
+            }
             catch{c.Clear();}
         }
         return result;
     }
-    private List<(Subscription Client,LiveWallpaperRegion Region)> Eligible()
+    private enum VisibilityGate { Visible, MovingVisible, HiddenOrCovered, WaitingMetadata }
+    private readonly record struct EligibilitySnapshot(List<(Subscription Client,LiveWallpaperRegion Region)> Ready,VisibilityGate Gate);
+    private EligibilitySnapshot EvaluateEligibility()
     {
-        var list=Potential();if(list.Count==0||selected==null)return [];
+#if LIVE_WALLPAPER_PROBE
+        long start=Stopwatch.GetTimestamp();EligibilityPasses++;
+        try
+        {
+#endif
+        var list=Potential();if(selected==null)return new([],VisibilityGate.HiddenOrCovered);
+        if(list.Count==0)return new([],MovingMayRetain()?VisibilityGate.MovingVisible:VisibilityGate.HiddenOrCovered);
         var source=selected;
+        var blockers=LiveWallpaperSource.AboveRoot(scene);
+        // One native top-level enumeration for all cards. Do not start a
+        // metadata query for cards already geometrically covered.
+        for(int i=list.Count-1;i>=0;i--)
+            if(blockers==null||blockers.Any(b=>b.Intersects(list[i].Region.Bounds))){list[i].Client.Clear();list.RemoveAt(i);}
+        if(list.Count==0)return new([],MovingMayRetain(blockers)?VisibilityGate.MovingVisible:VisibilityGate.HiddenOrCovered);
         if(scene.IconView!=0&&(icons==null||acceptedIconRevision!=Interlocked.Read(ref iconRevision)))
         {
-            foreach(var x in list)x.Client.Clear();RequestIconBounds();return [];
+            foreach(var x in list)x.Client.Clear();RequestIconBounds();return new([],VisibilityGate.WaitingMetadata);
         }
-        var blockers=LiveWallpaperSource.AboveRoot(scene);
-        var good=new List<(Subscription,LiveWallpaperRegion)>();
+        var good=new List<(Subscription Client,LiveWallpaperRegion Region)>();
         foreach(var x in list)
         {
-            bool eligibility=false;try{eligibility=blockers!=null&&!blockers.Any(b=>b.Intersects(x.Region.Bounds))&&LiveWallpaperSource.Eligible(scene,source,x.Region,icons);}catch{}
+            bool eligibility=false;try{eligibility=LiveWallpaperSource.Eligible(scene,source,x.Region,icons);}catch{}
             if(eligibility)good.Add(x);else x.Client.Clear();
         }
-        return good;
+        return new(good,good.Count>0?VisibilityGate.Visible:MovingMayRetain(blockers)?VisibilityGate.MovingVisible:VisibilityGate.HiddenOrCovered);
+#if LIVE_WALLPAPER_PROBE
+        }
+        finally{EligibilityCpuTicks+=Stopwatch.GetTimestamp()-start;}
+#endif
+    }
+    // A drag can still be visibly on the already verified wallpaper plane
+    // while acquisition is deliberately paused. Retain only the initialized
+    // helper/mailbox for a short bounded time; no CAP, no old ray, no image
+    // read. Hidden, covered, revoked, or long-paused cases always release.
+    private bool MovingMayRetain(LivePhysicalRect[]? blockers=null)
+    {
+        if(client==null||consumer==null||selected is not{} source||
+            scene.IconView!=0&&(icons==null||acceptedIconRevision!=Interlocked.Read(ref iconRevision)))return false;
+        blockers??=LiveWallpaperSource.AboveRoot(scene);
+        if(blockers==null)return false;
+        foreach(var c in clients.ToArray())
+        {
+            try
+            {
+                if(c.MovingRegion?.Invoke() is{} r&&source.Bounds.Contains(r.Bounds)&&
+                    LiveWallpaperSource.VisibleWindowGeometry(r)&&!blockers.Any(b=>b.Intersects(r.Bounds))&&
+                    LiveWallpaperSource.Eligible(scene,source,r,icons))return true;
+            }
+            catch{}
+        }
+        return false;
+    }
+    private void PauseWarm()
+    {
+        timer.Stop();ClearAll();
+        if(CaptureRequestInFlight)dropPendingFrame=true;
+        if(!warmPaused)
+        {
+            warmPaused=true;warmIdleTimer.Interval=TimeSpan.FromMilliseconds(1800);warmIdleTimer.Start();
+        }
+        SetStatus(State.WaitingVisible);
+    }
+    private void StopForGate(VisibilityGate gate)
+    {
+        if(gate==VisibilityGate.MovingVisible&&client!=null&&consumer!=null){PauseWarm();return;}
+        StopSession();
+        if(gate==VisibilityGate.HiddenOrCovered){wasInvisible=true;iconRetryTimer.Stop();}
+        if(Status!=State.Unavailable)SetStatus(State.WaitingVisible);
     }
     private async void RequestIconBounds()
     {
@@ -209,29 +290,27 @@ internal sealed partial class LiveWallpaperCaptureService
         {StopSession();StopWatching();iconRetryTimer.Stop();ResetSourceRetry();return;}
         StartWatching();
         if(!ConfirmScene(selected))return;
-        var good=Eligible();
-        if(good.Count==0)
-        {
-            StopSession();if(Potential().Count==0){wasInvisible=true;iconRetryTimer.Stop();}
-            if(Status!=State.Unavailable)SetStatus(State.WaitingVisible);return;
-        }
+        var visible=EvaluateEligibility();
+        if(visible.Ready.Count==0){StopForGate(visible.Gate);return;}
         // A visibility recovery grants another bounded attempt on the exact same
         // explicitly selected identity. It does not choose any other source.
         if(wasInvisible)ResetSourceRetry();
+        if(warmPaused){warmPaused=false;warmIdleTimer.Stop();}
         if(!timer.IsRunning&&!inFlight&&!sourceRetrySuspended)Schedule(15);
     }
     private void Schedule(int ms)
     {
-        if(selected==null||clients.Count==0||sourceRetrySuspended)return;
+        if(selected==null||clients.Count==0||sourceRetrySuspended||warmPaused)return;
         long interval=Math.Max(Math.Max(15,ms),sourceRetryAfter-Environment.TickCount64);
         timer.Stop();timer.Interval=TimeSpan.FromMilliseconds(interval);timer.Start();
     }
     private async void Tick()
     {
-        timer.Stop();if(inFlight||sourceRetrySuspended||selected is not{} source)return;
+        timer.Stop();if(inFlight||sourceRetrySuspended||warmPaused||selected is not{} source)return;
         if(!ConfirmScene(source))return;
-        var ready=Eligible();if(ready.Count==0){StopSession();if(Potential().Count==0){wasInvisible=true;iconRetryTimer.Stop();}SetStatus(State.WaitingVisible);return;}
+        var before=EvaluateEligibility();if(before.Ready.Count==0){StopForGate(before.Gate);return;}
         inFlight=true;long epoch=generation;long begin=Environment.TickCount64;
+        VisibilityGate next=VisibilityGate.Visible;
         try
         {
             if(client==null||consumer==null)
@@ -252,14 +331,19 @@ internal sealed partial class LiveWallpaperCaptureService
                 catch{await fresh.DisposeAsync();client=null;throw;}
                 if(epoch!=generation||selected!=source)return;
             }
+            if(warmPaused){next=VisibilityGate.MovingVisible;return;}
             long seq=++sequence;
             CaptureRequestInFlight=true;RequestedFrames++;
             var response=await client.RequestAsync(seq,sessionCancel!.Token);
+#if LIVE_WALLPAPER_PROBE
+            int delay=Interlocked.Exchange(ref ProbeDelayNextResponseMs,0);if(delay>0)await Task.Delay(delay);
+#endif
             if(epoch==generation)CaptureRequestInFlight=false;
             if(epoch!=generation||selected!=source)return;
+            bool discard=dropPendingFrame;dropPendingFrame=false;
             if(response.Kind=="BUSY")
             {
-                if(Environment.TickCount64-lastFrame>250)ClearAll();
+                ExpireRay();
                 if(++stalledResponses>=5)throw new TimeoutException("Wallpaper GPU mailbox did not advance");
             }
             else if(response.Kind=="FRAME")
@@ -270,25 +354,32 @@ internal sealed partial class LiveWallpaperCaptureService
                 if(!acquired){ClearAll();throw new InvalidOperationException("GPU capture mailbox busy");}
                 try
                 {
+                    if(discard){next=warmPaused?VisibilityGate.MovingVisible:VisibilityGate.Visible;return;}
                     var check=ValidateScene(source);
                     if(check==SceneCheck.Waiting){ClearAll();throw new SceneWaitingException();}
                     if(check==SceneCheck.Changed){ClearAll();throw new SourceChangedException();}
                     // No stale captured texture may appear over a moved, hidden or covered widget.
-                    var eligible=Eligible();
-                    if(Environment.TickCount64-response.Tick is <0 or >250||eligible.Count==0)
-                    {ClearAll();if(eligible.Count>0&&++stalledResponses>=3)throw new TimeoutException("Wallpaper frames are stale");}
+                    var visible=EvaluateEligibility();next=visible.Gate;
+                    if(visible.Ready.Count==0)ClearAll();
+                    else if(Environment.TickCount64-response.Tick is <0 or >MaxAcceptAgeMs)
+                    {
+                        StaleFramesRejected++;ExpireRay();
+                        if(++stalledResponses>=3)throw new TimeoutException("Wallpaper frames are stale");
+                    }
                     else
                     {
                         int painted=0;
-                        foreach(var entry in eligible)
+                        foreach(var entry in visible.Ready)
                         {
                             // A consumer gets the frame only while the helper's shared
                             // keyed mutex is acquired; no CPU pixel access or blocking Acquire.
-                            try{entry.Client.Render(consumer,source,entry.Region);painted++;}
+                            if(Environment.TickCount64-response.Tick>MaxAcceptAgeMs){entry.Client.Unpublish();StaleFramesRejected++;continue;}
+                            try{entry.Client.Paint(consumer,source,entry.Region);painted++;}
                             catch{entry.Client.Clear();}
                         }
-                        if(painted==0)throw new InvalidOperationException("Wallpaper GPU surfaces could not paint");
-                        stalledResponses=0;lastFrame=Environment.TickCount64;PublishedFrames++;ResetSourceRetry();SetStatus(State.Active);
+                        if(painted==0){ExpireRay();throw new InvalidOperationException("Wallpaper GPU surfaces could not paint a timely frame");}
+                        stalledResponses=0;lastFrame=Environment.TickCount64;lastSourceTick=response.Tick;ArmRayDeadline();
+                        PublishedFrames++;ResetSourceRetry();SetStatus(State.Active);
                     }
                 }
                 finally{consumer.Release();}
@@ -304,17 +395,42 @@ internal sealed partial class LiveWallpaperCaptureService
             if(epoch==generation)
             {
                 inFlight=false;CaptureRequestInFlight=false;
-                if(selected!=null&&Eligible().Count>0)Schedule((int)Math.Max(15,1000/rate-(Environment.TickCount64-begin)));
-                else if(selected!=null){StopSession();if(Potential().Count==0){wasInvisible=true;iconRetryTimer.Stop();}SetStatus(State.WaitingVisible);}
+                // Actual capture is always preceded by Tick validation, and
+                // each publication by its own eligibility pass. A third pass
+                // immediately after the synchronous GPU batch cannot authorize
+                // the next frame and only adds costly UI-thread native queries.
+                if(warmPaused&&next==VisibilityGate.Visible)next=VisibilityGate.MovingVisible;
+                if(selected!=null&&next==VisibilityGate.Visible&&clients.Count>0&&!warmPaused)Schedule((int)Math.Max(15,1000/rate-(Environment.TickCount64-begin)));
+                else if(selected!=null)StopForGate(next);
             }
         }
     }
     private sealed class SourceChangedException:Exception;
     private sealed class SceneWaitingException:Exception;
-    private void ClearAll(){foreach(var c in clients.ToArray())c.Clear();lastFrame=0;}
+    private void ArmRayDeadline()
+    {
+        frameExpiryTimer.Stop();
+        if(lastSourceTick==0)return;
+        long remaining=MaxVisibleAgeMs-(Environment.TickCount64-lastSourceTick);
+        if(remaining<=0){ExpireRay();return;}
+        frameExpiryTimer.Interval=TimeSpan.FromMilliseconds(Math.Max(1,remaining));frameExpiryTimer.Start();
+    }
+    private void ExpireRay()
+    {
+        frameExpiryTimer.Stop();
+        if(lastSourceTick==0)return;
+        long age=Environment.TickCount64-lastSourceTick;
+        if(age>=0&&age<MaxVisibleAgeMs){ArmRayDeadline();return;}
+        // The expired photo becomes genuinely transparent. A same-session
+        // surface may remain allocated only while visible, but is never
+        // displayed or reused as pixels before a timely aligned replacement.
+        foreach(var c in clients.ToArray())if(c.LastPublishedRegion.HasValue)c.Unpublish();
+        lastFrame=lastSourceTick=0;ExpiredRays++;
+    }
+    private void ClearAll(){frameExpiryTimer.Stop();foreach(var c in clients.ToArray())c.Clear();lastFrame=lastSourceTick=0;}
     private void StopSession()
     {
-        timer.Stop();ClearAll();generation++;inFlight=false;CaptureRequestInFlight=false;stalledResponses=0;
+        timer.Stop();warmIdleTimer.Stop();warmPaused=false;dropPendingFrame=false;ClearAll();generation++;inFlight=false;CaptureRequestInFlight=false;stalledResponses=0;
         var cancel=sessionCancel;sessionCancel=null;cancel?.Cancel();cancel?.Dispose();
         var current=client;client=null;consumer?.Dispose();consumer=null;
         if(current!=null)stopping=current.DisposeAsync();
