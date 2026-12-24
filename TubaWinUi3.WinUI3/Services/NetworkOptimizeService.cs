@@ -18,14 +18,17 @@ public sealed record DnsProbeResult(
 
 /// <summary>网络优化状态快照（对照 nexbox NetworkTweakState）。</summary>
 public sealed record NetworkTweakState(
-    bool TcpCongestionOptimized,
-    bool ChimneyOffload,
-    bool NagleOptimized,
-    bool AdapterPowerSavingOff,
-    bool AutoTuningDisabled,
-    bool ThrottlingDisabled,
+    bool? TcpCongestionOptimized,
+    bool? ChimneyOffload,
+    bool? NagleOptimized,
+    bool? AdapterPowerSavingOff,
+    bool? AutoTuningDisabled,
+    bool? ThrottlingDisabled,
     string DnsPrimary,
-    string DnsSecondary);
+    string DnsSecondary)
+{
+    public IReadOnlySet<string> BackedUpFeatures { get; init; } = new HashSet<string>();
+}
 
 /// <summary>DNS 预设（对照 nexbox dnsPresets 配置）。</summary>
 public sealed record DnsPreset(string Id, string Name, string Primary, string Secondary, string ColorHex,
@@ -133,21 +136,24 @@ public static class NetworkOptimizeService
 
         using var process = Process.Start(psi)
             ?? throw new InvalidOperationException($"无法启动 {fileName}");
-        var stdout = ReadAllBytes(process.StandardOutput.BaseStream);
-        var stderr = ReadAllBytes(process.StandardError.BaseStream);
+        var stdoutTask=ReadAllBytesAsync(process.StandardOutput.BaseStream);
+        var stderrTask=ReadAllBytesAsync(process.StandardError.BaseStream);
         if (!process.WaitForExit(60_000))
         {
             try { process.Kill(entireProcessTree: true); } catch { }
             throw new TimeoutException($"{fileName} 执行超时（60 秒）");
         }
+        if(!Task.WaitAll([stdoutTask,stderrTask],TimeSpan.FromSeconds(5)))
+            throw new TimeoutException($"{fileName} 输出读取超时。");
+        var stdout=stdoutTask.Result;var stderr=stderrTask.Result;
         var text = stdout.Length > 0 ? DecodeConsole(stdout) : DecodeConsole(stderr);
         return new NativeOutput(process.ExitCode, text);
     }
 
-    private static byte[] ReadAllBytes(Stream stream)
+    private static async Task<byte[]> ReadAllBytesAsync(Stream stream)
     {
         using var ms = new MemoryStream();
-        stream.CopyTo(ms);
+        await stream.CopyToAsync(ms).ConfigureAwait(false);
         return ms.ToArray();
     }
 
@@ -166,59 +172,96 @@ public static class NetworkOptimizeService
 
     // ============ Nagle 算法（注册表直写，对照 set_nagle_native / restore_nagle_native） ============
 
-    private static RegistryKey? OpenWritable(string path)
+    private static readonly object TweakGate = new();
+    private static readonly NetworkOptimizationAccess TweakAccess = new(args => RunNetshResult(args));
+    private static NetworkChangeJournal TweakJournal() => new(TweakAccess,
+        new FileNetworkBackupStore(Path.Combine(ConfigManager.GetDataDir(),"network-optimization-originals.json")));
+
+    private static NetworkSettingAddress[] NagleTargets()
     {
-        try { return Registry.LocalMachine.CreateSubKey(path); }
-        catch { return null; }
+        using var root=Registry.LocalMachine.OpenSubKey(TcpipInterfacesKey)
+            ??throw new InvalidOperationException("无法读取 TCP 接口原设置。");
+        var targets=new List<NetworkSettingAddress> {NetworkOptimizationAccess.GlobalNagle};
+        foreach(var name in root.GetSubKeyNames().Where(n=>Guid.TryParseExact(n,"B",out _)))
+        {
+            using var key=root.OpenSubKey(name)
+                ??throw new InvalidOperationException($"无法备份 TCP 接口 {name}。");
+            var ip=key.GetValue("IPAddress");
+            if(ip is not string {Length:>0} && ip is not string[] {Length:>0})continue;
+            targets.AddRange(new[]{"TCPNoDelay","TcpAckFrequency","TcpDelAckTicks"}
+                .Select(value=>new NetworkSettingAddress("nagle-algorithm",name,value)));
+        }
+        if(targets.Count==1)throw new InvalidOperationException("没有可确认的 TCP 网卡接口，未修改。");
+        return targets.ToArray();
     }
 
-    private static void SetNagleNative()
+    private static NetworkSettingAddress[] PowerTargets()
     {
-        using var parameters = OpenWritable(TcpipParamsKey)
-            ?? throw new InvalidOperationException("打开 Tcpip 参数键失败");
-        parameters.SetValue("TcpAckFrequency", 1, RegistryValueKind.DWord);
-
-        using var ifaces = OpenWritable(TcpipInterfacesKey)
-            ?? throw new InvalidOperationException("打开 Tcpip 接口键失败");
-        foreach (var name in TryGetSubKeyNames(ifaces))
+        using var root=Registry.LocalMachine.OpenSubKey(NicClassKey)
+            ??throw new InvalidOperationException("无法读取网卡原设置。");
+        var targets=new List<NetworkSettingAddress>();
+        foreach(var name in root.GetSubKeyNames().Where(n=>n.Length==4&&n.All(char.IsAsciiDigit)))
         {
-            try
-            {
-                using var key = ifaces.OpenSubKey(name, writable: true);
-                if (key is null || !HasIpAddress(key))
-                    continue;
-                key.SetValue("TCPNoDelay", 1, RegistryValueKind.DWord);
-                key.SetValue("TcpAckFrequency", 1, RegistryValueKind.DWord);
-                key.SetValue("TcpDelAckTicks", 0, RegistryValueKind.DWord);
-            }
-            catch { }
+            using var key=root.OpenSubKey(name)
+                ??throw new InvalidOperationException($"无法备份网卡 {name}。");
+            if(key.GetValue("DriverDesc") is null)continue;
+            if(!Guid.TryParse(key.GetValue("NetCfgInstanceId") as string,out var identity))
+                throw new InvalidOperationException($"无法确认网卡 {name} 的身份，未修改。");
+            targets.Add(new("adapter-power",$"{name}|{identity:D}","PnPCapabilities"));
+        }
+        if(targets.Count==0)throw new InvalidOperationException("没有可确认的网卡设备，未修改。");
+        return targets.ToArray();
+    }
+
+    private static NetworkChange[] Plan(string feature) => feature switch
+    {
+        "nagle-algorithm" => NagleTargets().Select(t=>new NetworkChange(t,
+            NetworkRegistryValues.Dword(t.Name=="TcpDelAckTicks"?0u:1u))).ToArray(),
+        "adapter-power" => PowerTargets().Select(t=>new NetworkChange(t,NetworkSettingValue.Missing,
+            current=>NetworkRegistryValues.Dword(NetworkRegistryValues.ReadDword(current)|0x100u))).ToArray(),
+        "network-throttling" => [new(NetworkOptimizationAccess.Throttle,NetworkRegistryValues.Dword(uint.MaxValue))],
+        "tcp-congestion" => [new(NetworkOptimizationAccess.TcpTarget(feature),NetworkSettingValue.Text("netsh","ctcp"))],
+        "chimney-offload" or "tcp-autotuning" => [new(NetworkOptimizationAccess.TcpTarget(feature),NetworkSettingValue.Text("netsh","disabled"))],
+        _=>throw new InvalidOperationException("未知网络优化项。")
+    };
+
+    private static PerfTweakResult ExecuteTweak(string feature,bool enable)
+    {
+        lock(TweakGate)
+        {
+            var journal=TweakJournal();
+            if(!enable&&!journal.HasBackup(feature))
+                return new(false,"未找到本工具保存的原设置；未猜测或修改任何系统配置。");
+            var report=enable?journal.Apply(feature,Plan(feature)):journal.Restore(feature);
+            return new(report.Success,report.Message);
         }
     }
 
-    private static void RestoreNagleNative()
+    internal static bool? CombinedStatus(IEnumerable<bool> values)
     {
-        using var parameters = OpenWritable(TcpipParamsKey)
-            ?? throw new InvalidOperationException("打开 Tcpip 参数键失败");
-        try { parameters.DeleteValue("TcpAckFrequency", throwOnMissingValue: false); } catch { }
-
-        using var ifaces = OpenWritable(TcpipInterfacesKey)
-            ?? throw new InvalidOperationException("打开 Tcpip 接口键失败");
-        foreach (var name in TryGetSubKeyNames(ifaces))
-        {
-            try
-            {
-                using var key = ifaces.OpenSubKey(name, writable: true);
-                if (key is null || !HasIpAddress(key))
-                    continue;
-                key.DeleteValue("TCPNoDelay", throwOnMissingValue: false);
-                key.DeleteValue("TcpAckFrequency", throwOnMissingValue: false);
-                key.DeleteValue("TcpDelAckTicks", throwOnMissingValue: false);
-            }
-            catch { }
-        }
+        var list=values.ToArray();
+        if(list.Length==0)return null;
+        return list.All(x=>x)?true:list.All(x=>!x)?false:null;
     }
 
-    /// <summary>接口是否有 IPAddress 值（REG_MULTI_SZ 或 REG_SZ，对照 nexbox）。</summary>
+    private static bool? ReadNagleStatus()
+    {
+        try { return CombinedStatus(Plan("nagle-algorithm").Select(t=>TweakAccess.Read(t.Target)==t.Desired)); }
+        catch {return null;}
+    }
+
+    private static bool? ReadPowerStatus()
+    {
+        try { return CombinedStatus(PowerTargets().Select(t=>(NetworkRegistryValues.ReadDword(TweakAccess.Read(t))&0x100u)!=0)); }
+        catch {return null;}
+    }
+
+    private static bool? ReadThrottleStatus()
+    {
+        try{return TweakAccess.Read(NetworkOptimizationAccess.Throttle)==NetworkRegistryValues.Dword(uint.MaxValue);}
+        catch{return null;}
+    }
+
     private static bool HasIpAddress(RegistryKey key)
     {
         try
@@ -239,146 +282,22 @@ public static class NetworkOptimizeService
 
     // ============ 网卡省电（注册表直写，对照 set_power_saving_native） ============
 
-    private static void SetPowerSavingNative(bool off)
-    {
-        using var classKey = OpenWritable(NicClassKey)
-            ?? throw new InvalidOperationException("打开网卡类键失败");
-        foreach (var name in TryGetSubKeyNames(classKey))
-        {
-            try
-            {
-                using var key = classKey.OpenSubKey(name, writable: true);
-                if (key is null || key.GetValue("DriverDesc") is null)
-                    continue; // 仅处理网卡设备
-                uint cap;
-                try { cap = Convert.ToUInt32(key.GetValue("PnPCapabilities") ?? 0u); }
-                catch { cap = 0; }
-                var newCap = off ? cap | 0x100u : cap & ~0x100u;
-                if (newCap != cap)
-                    key.SetValue("PnPCapabilities", newCap, RegistryValueKind.DWord);
-            }
-            catch { }
-        }
-    }
+    public static PerfTweakResult SetTcpCongestion()=>ExecuteTweak("tcp-congestion",true);
+    public static PerfTweakResult RestoreTcpCongestion()=>ExecuteTweak("tcp-congestion",false);
+    public static PerfTweakResult SetChimneyOff()=>ExecuteTweak("chimney-offload",true);
+    public static PerfTweakResult RestoreChimney()=>ExecuteTweak("chimney-offload",false);
+    public static PerfTweakResult SetNagleOptimization()=>ExecuteTweak("nagle-algorithm",true);
+    public static PerfTweakResult RestoreNagleOptimization()=>ExecuteTweak("nagle-algorithm",false);
+    public static PerfTweakResult SetAdapterPowerSavingOff()=>ExecuteTweak("adapter-power",true);
+    public static PerfTweakResult RestoreAdapterPowerSaving()=>ExecuteTweak("adapter-power",false);
+    public static PerfTweakResult SetAutoTuningDisabled()=>ExecuteTweak("tcp-autotuning",true);
+    public static PerfTweakResult RestoreAutoTuning()=>ExecuteTweak("tcp-autotuning",false);
+    internal static bool IsAutoTuningDisabled(string output)=>NetworkTcpFields.Read(output,"tcp-autotuning")=="disabled";
+    public static PerfTweakResult SetThrottlingDisabled()=>ExecuteTweak("network-throttling",true);
+    public static PerfTweakResult RestoreThrottling()=>ExecuteTweak("network-throttling",false);
+    internal static bool CheckThrottlingDisabled()=>ReadThrottleStatus()==true;
 
-    // ============ 1. TCP 拥塞控制 ============
-
-    public static PerfTweakResult SetTcpCongestion()
-    {
-        RunNetshResult("int", "tcp", "set", "supplemental", "Internet", "congestionprovider=ctcp");
-        return new PerfTweakResult(true, "TCP 拥塞控制已优化");
-    }
-
-    public static PerfTweakResult RestoreTcpCongestion()
-    {
-        RunNetshResult("int", "tcp", "set", "supplemental", "Internet", "congestionprovider=newreno");
-        return new PerfTweakResult(true, "TCP 拥塞控制已恢复");
-    }
-
-    // ============ 2. TCP Chimney Offload ============
-
-    public static PerfTweakResult SetChimneyOff()
-    {
-        RunNetshResult("int", "tcp", "set", "global", "chimney=disabled");
-        return new PerfTweakResult(true, "TCP Chimney Offload 已禁用");
-    }
-
-    public static PerfTweakResult RestoreChimney()
-    {
-        RunNetshResult("int", "tcp", "set", "global", "chimney=enabled");
-        return new PerfTweakResult(true, "TCP Chimney Offload 已恢复");
-    }
-
-    // ============ 3. Nagle ============
-
-    public static PerfTweakResult SetNagleOptimization()
-    {
-        SetNagleNative();
-        return new PerfTweakResult(true, "Nagle 低延迟优化已应用");
-    }
-
-    public static PerfTweakResult RestoreNagleOptimization()
-    {
-        RestoreNagleNative();
-        return new PerfTweakResult(true, "Nagle 低延迟优化已恢复");
-    }
-
-    // ============ 4. 网卡省电 ============
-
-    public static PerfTweakResult SetAdapterPowerSavingOff()
-    {
-        SetPowerSavingNative(true);
-        return new PerfTweakResult(true, "网卡省电模式已禁用");
-    }
-
-    public static PerfTweakResult RestoreAdapterPowerSaving()
-    {
-        SetPowerSavingNative(false);
-        return new PerfTweakResult(true, "网卡省电模式已恢复");
-    }
-
-    // ============ 4b. TCP 自动调谐（Receive Window Auto-Tuning） ============
-
-    public static PerfTweakResult SetAutoTuningDisabled()
-    {
-        RunNetshResult("int", "tcp", "set", "global", "autotuninglevel=disabled");
-        return new PerfTweakResult(true, "TCP 自动调谐已禁用");
-    }
-
-    public static PerfTweakResult RestoreAutoTuning()
-    {
-        RunNetshResult("int", "tcp", "set", "global", "autotuninglevel=normal");
-        return new PerfTweakResult(true, "TCP 自动调谐已恢复");
-    }
-
-    /// <summary>自动调谐状态解析：输出含「Receive Window Auto-Tuning Level」且为 disabled/禁用（对齐 Chimney 判定风格）。</summary>
-    internal static bool IsAutoTuningDisabled(string output)
-    {
-        var hasLevel = output.Contains("Receive Window Auto-Tuning Level") || output.Contains("接收窗口自动调整级别");
-        return hasLevel && (output.ToLowerInvariant().Contains("disabled") || output.Contains("禁用"));
-    }
-
-    // ============ 4c. 网络节流限制（NetworkThrottlingIndex，HKCU） ============
-
-    public static PerfTweakResult SetThrottlingDisabled()
-    {
-        using var key = Registry.CurrentUser.CreateSubKey(MultimediaSystemProfileKey)
-            ?? throw new InvalidOperationException("打开多媒体系统配置键失败");
-        key.SetValue("NetworkThrottlingIndex", 0xFFFFFFFF, RegistryValueKind.DWord);
-        return new PerfTweakResult(true, "网络节流限制已禁用");
-    }
-
-    public static PerfTweakResult RestoreThrottling()
-    {
-        using var key = Registry.CurrentUser.OpenSubKey(MultimediaSystemProfileKey, writable: true);
-        if (key is not null)
-            key.DeleteValue("NetworkThrottlingIndex", throwOnMissingValue: false);
-        return new PerfTweakResult(true, "网络节流限制已恢复");
-    }
-
-    /// <summary>网络节流当前状态：值存在且为 0xFFFFFFFF 即已禁用节流。</summary>
-    internal static bool CheckThrottlingDisabled()
-    {
-        try
-        {
-            using var key = Registry.CurrentUser.OpenSubKey(MultimediaSystemProfileKey);
-            return key is not null
-                && key.GetValue("NetworkThrottlingIndex") is object value
-                && Convert.ToInt64(value) == 0xFFFFFFFFL;
-        }
-        catch
-        {
-            return false;
-        }
-    }
-
-    // ============ 5. DNS 延迟探测（UDP 直连，对照 test_dns_latency） ============
-
-    /// <summary>
-    /// 测量指定 DNS 服务器的查询往返延迟：发送最小 DNS 查询（根域 "." 的 NS 记录）到 UDP 53，
-    /// 以收到合法应答的时间差作为延迟；并探测应答来源 IP 与路由网卡（本地劫持会现形）。
-    /// 超时返回 null。
-    /// </summary>
+    // Existing DNS tools retain their original separate scope.
     public static DnsProbeResult? TestDnsLatency(string ip)
     {
         if (!IPAddress.TryParse(ip, out var addr))
@@ -549,8 +468,8 @@ public static class NetworkOptimizeService
 
         using var process = Process.Start(psi)
             ?? throw new InvalidOperationException("执行命令失败");
-        var stdout = ReadAllBytes(process.StandardOutput.BaseStream);
-        var stderr = ReadAllBytes(process.StandardError.BaseStream);
+        var stdoutTask=ReadAllBytesAsync(process.StandardOutput.BaseStream);
+        var stderrTask=ReadAllBytesAsync(process.StandardError.BaseStream);
         if (!process.WaitForExit(60_000))
         {
             try { process.Kill(entireProcessTree: true); } catch { }
@@ -729,13 +648,8 @@ public static class NetworkOptimizeService
     // ============ 7. 状态检测（对照 check_network_tweak_states：两个 netsh 并行 + 注册表毫秒级读取） ============
 
     /// <summary>Chimney 状态文本解析（对照 is_chimney_disabled）。</summary>
-    internal static bool IsChimneyDisabled(string output)
-    {
-        var hasChimney = output.Contains("Chimney Offload State") || output.Contains("Chimney 卸载状态");
-        return hasChimney && (output.ToLowerInvariant().Contains("disabled") || output.Contains("禁用"));
-    }
+    internal static bool IsChimneyDisabled(string output)=>NetworkTcpFields.Read(output,"chimney-offload")=="disabled";
 
-    /// <summary>以只读方式打开注册表键；任何访问失败（权限/不存在）返回 null——与 Rust winreg 的 Result 容错一致。</summary>
     private static RegistryKey? TryOpenRead(string path)
     {
         try
@@ -762,47 +676,9 @@ public static class NetworkOptimizeService
     }
 
     /// <summary>Nagle：读取有 IPAddress 的接口中是否存在 TCPNoDelay=1（对照 check_nagle）。</summary>
-    internal static bool CheckNagle()
-    {
-        using var interfaces = TryOpenRead(TcpipInterfacesKey);
-        if (interfaces is null)
-            return false;
-        foreach (var name in TryGetSubKeyNames(interfaces))
-        {
-            using var key = TryOpenRead(TcpipInterfacesKey + "\\" + name);
-            if (key is null || !HasIpAddress(key))
-                continue;
-            try
-            {
-                if (Convert.ToInt32(key.GetValue("TCPNoDelay") ?? 0) == 1)
-                    return true;
-            }
-            catch { }
-        }
-        return false;
-    }
+    internal static bool CheckNagle()=>ReadNagleStatus()==true;
+    internal static bool CheckPowerSaving()=>ReadPowerStatus()==true;
 
-    /// <summary>网卡省电：任何网卡 PnPCapabilities 含 0x100 位即已禁用省电（对照 check_power_saving）。</summary>
-    internal static bool CheckPowerSaving()
-    {
-        using var adapters = TryOpenRead(NicClassKey);
-        if (adapters is null)
-            return false;
-        foreach (var name in TryGetSubKeyNames(adapters))
-        {
-            using var key = TryOpenRead(NicClassKey + "\\" + name);
-            if (key is null)
-                continue;
-            uint cap;
-            try { cap = Convert.ToUInt32(key.GetValue("PnPCapabilities") ?? 0u); }
-            catch { continue; }
-            if ((cap & 0x100u) != 0)
-                return true;
-        }
-        return false;
-    }
-
-    /// <summary>读取当前 DNS：优先 NameServer（手动），否则 DhcpNameServer（对照 read_dns）。</summary>
     internal static (string Primary, string Secondary) ReadDns()
     {
         using var interfaces = TryOpenRead(TcpipInterfacesKey);
@@ -826,79 +702,59 @@ public static class NetworkOptimizeService
 
     public static NetworkTweakState CheckStates()
     {
-        // 两个 netsh 查询并行执行（各约 0.3~1 秒），避免串行等待
-        var suppTask = Task.Run(() => RunNetsh("int", "tcp", "show", "supplemental"));
-        var globalTask = Task.Run(() => RunNetsh("int", "tcp", "show", "global"));
-        Task.WaitAll(suppTask, globalTask);
-        var suppOut = suppTask.IsCompletedSuccessfully ? suppTask.Result : string.Empty;
-        var globalOut = globalTask.IsCompletedSuccessfully ? globalTask.Result : string.Empty;
-
-        var suppLower = suppOut.ToLowerInvariant();
-        var tcpCongestionOptimized = suppLower.Contains("ctcp") || suppLower.Contains("cubic");
-        var chimneyOffload = IsChimneyDisabled(globalOut);
-        var autoTuningDisabled = IsAutoTuningDisabled(globalOut);
-        var nagleOptimized = CheckNagle();
-        var adapterPowerSavingOff = CheckPowerSaving();
-        var throttlingDisabled = CheckThrottlingDisabled();
-        var (dnsPrimary, dnsSecondary) = ReadDns();
-
-        return new NetworkTweakState(
-            tcpCongestionOptimized, chimneyOffload, nagleOptimized,
-            adapterPowerSavingOff, autoTuningDisabled, throttlingDisabled,
-            dnsPrimary, dnsSecondary);
-    }
-
-    // ============ 8. 批量优化 / 恢复（对照 batch_network_enable / disable） ============
-
-    public static PerfTweakResult BatchEnable()
-    {
-        var errors = new List<string>();
-        TryCollect(errors, "TCP 拥塞控制", () => RunNetshResult("int", "tcp", "set", "supplemental", "Internet", "congestionprovider=ctcp"));
-        TryCollect(errors, "Chimney Offload", () => RunNetshResult("int", "tcp", "set", "global", "chimney=disabled"));
-        TryCollect(errors, "TCP 自动调谐", () => RunNetshResult("int", "tcp", "set", "global", "autotuninglevel=disabled"));
-        TryCollect(errors, "Nagle", SetNagleNative);
-        TryCollect(errors, "网卡省电", () => SetPowerSavingNative(true));
-        TryCollect(errors, "网络节流", () =>
+        lock(TweakGate)
         {
-            using var key = Registry.CurrentUser.CreateSubKey(MultimediaSystemProfileKey);
-            key?.SetValue("NetworkThrottlingIndex", 0xFFFFFFFF, RegistryValueKind.DWord);
-        });
-        return errors.Count == 0
-            ? new PerfTweakResult(true, "网络优化已全部应用")
-            : throw new InvalidOperationException(string.Join("; ", errors));
-    }
-
-    public static PerfTweakResult BatchDisable()
-    {
-        var errors = new List<string>();
-        TryCollect(errors, "TCP 拥塞控制", () => RunNetshResult("int", "tcp", "set", "supplemental", "Internet", "congestionprovider=newreno"));
-        TryCollect(errors, "Chimney Offload", () => RunNetshResult("int", "tcp", "set", "global", "chimney=enabled"));
-        TryCollect(errors, "TCP 自动调谐", () => RunNetshResult("int", "tcp", "set", "global", "autotuninglevel=normal"));
-        TryCollect(errors, "Nagle", RestoreNagleNative);
-        TryCollect(errors, "网卡省电", () => SetPowerSavingNative(false));
-        TryCollect(errors, "网络节流", () =>
-        {
-            using var key = Registry.CurrentUser.OpenSubKey(MultimediaSystemProfileKey, writable: true);
-            key?.DeleteValue("NetworkThrottlingIndex", throwOnMissingValue: false);
-        });
-        return errors.Count == 0
-            ? new PerfTweakResult(true, "网络优化已全部恢复")
-            : throw new InvalidOperationException(string.Join("; ", errors));
-    }
-
-    private static void TryCollect(List<string> errors, string name, Action action)
-    {
-        try
-        {
-            action();
-        }
-        catch (Exception ex)
-        {
-            errors.Add($"{name}: {ex.Message}");
+            var supp=Task.Run(()=>RunNetsh("int","tcp","show","supplemental","template=Internet"));
+            var global=Task.Run(()=>RunNetsh("int","tcp","show","global"));
+            Task.WaitAll(supp,global);
+            string? provider=NetworkTcpFields.Read(supp.Result,"tcp-congestion");
+            string? chimney=NetworkTcpFields.Read(global.Result,"chimney-offload");
+            string? auto=NetworkTcpFields.Read(global.Result,"tcp-autotuning");
+            var (dnsPrimary,dnsSecondary)=ReadDns();
+            var backedUp=new HashSet<string>();
+            try
+            {
+                var journal=TweakJournal();
+                foreach(var feature in OptimizerItems)
+                    if(journal.HasBackup(feature.Id))backedUp.Add(feature.Id);
+            }
+            catch { /* Unreadable backup will fail closed before any mutation. */ }
+            return new NetworkTweakState(
+                provider==null?null:provider is "ctcp" or "cubic",
+                chimney==null?null:chimney=="disabled",
+                ReadNagleStatus(),ReadPowerStatus(),
+                auto==null?null:auto=="disabled",ReadThrottleStatus(),
+                dnsPrimary,dnsSecondary){BackedUpFeatures=backedUp};
         }
     }
 
-    // ============ 9. 公网 IP 查询（对照 get_public_ip：多源 fallback） ============
+    public static PerfTweakResult BatchEnable()=>BatchTweak(true);
+    public static PerfTweakResult BatchDisable()=>BatchTweak(false);
+
+    private static PerfTweakResult BatchTweak(bool enable)
+    {
+        var failures=new List<string>();var messages=new List<string>();
+        foreach(var item in OptimizerItems)
+        {
+            try
+            {
+                // On restoration, only this application's previously saved
+                // values are eligible. Never guess defaults for untouched items.
+                if(!enable)
+                {
+                    lock(TweakGate)
+                    {
+                        if(!TweakJournal().HasBackup(item.Id))
+                        {messages.Add(item.Title+"：未找到本工具原设置备份，未修改。");continue;}
+                    }
+                }
+                var result=ExecuteTweak(item.Id,enable);
+                (result.Success?messages:failures).Add(item.Title+"："+result.Message);
+            }
+            catch(Exception ex){failures.Add(item.Title+"："+ex.Message);}
+        }
+        return new(failures.Count==0,string.Join("；",messages.Concat(failures)));
+    }
 
     private enum PublicIpProvider { Plain, Trace }
 
