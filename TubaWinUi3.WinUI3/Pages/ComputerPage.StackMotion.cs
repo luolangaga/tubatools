@@ -125,8 +125,13 @@ public sealed partial class ComputerPage
         StackWheelRoute? nativeWheel=null;
         nint client=0;
         var packets=new StackWheelPackets();
+        // A true native fan gap can briefly expose the original compact HWND.
+        // Its existing wheel route forwards to the same open fan, rather than
+        // making the entire overlay rectangular or installing a global hook.
+        Grid? ThroughCompactGap()=>_pin!=null && stableFrame!=null &&
+            _fan is{} open && open.Root==stableFrame.Root?_fanSurface:null;
         bool Eligible()=>panel.IsLoaded && !_closing && _insertPreview==null && !_closingDetail &&
-            (_fan!=null ? panel==_fanSurface : _expanded==null && stableFrame!=null);
+            (_fan!=null ? panel==_fanSurface || ThroughCompactGap()!=null : _expanded==null && stableFrame!=null);
         bool FeedWheel(int delta,bool horizontal,bool left,bool precise,bool mouse)
         {
             if(!Eligible())return false;
@@ -135,7 +140,7 @@ public sealed partial class ComputerPage
             if (_tear!=null || (axis<0&&pointer!=null))return true;
             if(delta==0 || _moving || _desktopDragging)return false;
             int step=wheel.Wheel(delta,Environment.TickCount64,precise,mouse);
-            if(step!=0)QueueStackStep(panel,stableFrame?.Root??root,step);
+            if(step!=0)QueueStackStep(ThroughCompactGap()??panel,stableFrame?.Root??root,step);
             return true;
         }
         bool Feed(Microsoft.UI.Input.PointerPoint p)

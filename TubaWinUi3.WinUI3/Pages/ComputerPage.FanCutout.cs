@@ -22,22 +22,18 @@ public sealed partial class ComputerPage
         private Windows.Graphics.RectInt32 _frame;
         internal void Card(FrameworkElement e,FacePose from,FacePose to)
         {if(from.Alpha>.001 || to.Alpha>.001)_cards.Add((e.Width,e.Height,from,to));}
-        internal void Begin(Storyboard? clock,int ms,bool easeIn=false,bool paging=false)
+        internal void Begin(Storyboard? clock,int ms,bool easeIn=false)
         {
             owner.StopFanCutout();
             if(owner._pin==null || _detailHost==null || _openDesktopWidget!=owner)return;
             _clock=clock;_ms=ms;_easeIn=easeIn;_start=System.Diagnostics.Stopwatch.GetTimestamp();
             _frame=DesktopWidgetHost.ClientFrame(DetailHandle);
             owner._fanCutout=this;
-            // Keep the HWND stable while XAML moves the faces. Restore the
-            // exact hit regions and gaps when the storyboard settles.
-            if (paging && ms > 0)
-            {
-                var bounds = owner._largeBounds;
-                StackFaceRegion.Apply(DetailHandle, _frame.X, _frame.Y, bounds.Width, bounds.Height,
-                    [new StackFacePixels(0, 0, bounds.Width, bounds.Height, 0, 0)]);
-                return;
-            }
+            // Never reveal the whole rectangular backing during paging. Empty
+            // rows, rounded corners and inter-card gaps then briefly become
+            // part of the native HWND before XAML has painted them. Reuse the
+            // same numeric pose tracks for every transition; Paint de-duplicates
+            // identical integer regions without sampling or resizing anything.
             Paint(ms<=0?1:0);
             if(ms>0)CompositionTarget.Rendering+=OnFrame;
         }

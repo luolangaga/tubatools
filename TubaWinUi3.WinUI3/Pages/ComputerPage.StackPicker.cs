@@ -84,7 +84,7 @@ public sealed partial class ComputerPage
                 // PrepareDetailHost has put an empty native region on this
                 // HWND. Initialize and show the separate backdrop before
                 // starting the fan storyboard, never during its first frames.
-                PositionExpandedDetail(show:true);
+                PositionExpandedDetail(show:true,cutout:true);
                 ShowExpandedDesktopBackground();
             }
             ArrangeFan(0);
@@ -211,7 +211,7 @@ public sealed partial class ComputerPage
             };
             story.Begin();
         }
-        cutout?.Begin(story,motion?duration:0, paging: direction != 0);
+        cutout?.Begin(story,motion?duration:0);
         if(!motion){RefreshLiquidText(_fan?.Selected);if(_pin!=null)ShowExpandedDesktopBackground();}
     }
 
@@ -220,34 +220,49 @@ public sealed partial class ComputerPage
         if (_fan is not { } group) return;
         if (_tear is { } active) FinishTear(active,false);
         if (animate && _closingDetail) return;
+        // Stopping a running paging storyboard restores its base (destination)
+        // values. Read the presented poses first, so a click during motion
+        // cannot jump the faces or native region to the previous destination.
+        bool closingMotion=animate && Motion && _fanSurface!=null;
+        (Border Item,FacePose Pose)[] poses=closingMotion
+            ? _fanSurface!.Children.OfType<Border>().Select(item=>
+            {
+                var t=(CompositeTransform)item.RenderTransform;
+                return (Item:item,Pose:new FacePose(t.TranslateX,t.TranslateY,t.ScaleX,t.Rotation,item.Opacity));
+            }).ToArray():[];
         _fanMotion?.Stop();
         _fanMotion = null;
-        if (animate && Motion && _fanSurface != null)
+        if (closingMotion)
         {
             _closingDetail = true;
             // Capture only the selected card's own surface during the existing
             // collapse, never the screen. It covers the compact host until the
             // live tile has been reparented and presented in its original HWND.
-            _fanClosingImage=_pin!=null && _tiles.TryGetValue(group.Selected,out var closingTile)
+            _fanClosingImage=_pin!=null && _afterDesktopClose==null && _tiles.TryGetValue(group.Selected,out var closingTile)
                 ? Snapshot(closingTile):null;
             var story = _fanMotion = new Storyboard();
             var cutout=DesktopFanCutout();
-            foreach (Border item in _fanSurface.Children)
+            foreach (var (item,from) in poses)
             {
-                var t = (CompositeTransform)item.RenderTransform;
-                bool center = (string)item.Tag == group.Selected;
-                cutout?.Card(item,new(t.TranslateX,t.TranslateY,t.ScaleX,0,item.Opacity),
-                    new(t.TranslateX,_fanOrigin,center?CardZoom:.72*_fanScale,0,center?1:0));
-                SlideCard(story, item, t.TranslateY, _fanOrigin, t.ScaleX, center ? CardZoom : .72 * _fanScale,
-                    0, 0, item.Opacity, center ? 1 : 0, 210, true);
+                var t=(CompositeTransform)item.RenderTransform;
+                bool center=(string)item.Tag==group.Selected;
+                var to=new FacePose(from.X,_fanOrigin,center?CardZoom:.72*_fanScale,0,center?1:0);
+                // Set the base pose to the closing destination before adding
+                // the animated tracks, including tracks whose delta is zero.
+                item.Visibility=from.Alpha>.001||center?Visibility.Visible:Visibility.Collapsed;
+                t.TranslateX=to.X;t.TranslateY=to.Y;t.ScaleX=t.ScaleY=to.Scale;t.Rotation=to.Angle;
+                item.Opacity=to.Alpha;
+                cutout?.Card(item,from,to);
+                SlideCard(story,item,from.Y,to.Y,from.Scale,to.Scale,from.Angle,to.Angle,from.Alpha,to.Alpha,210,true);
             }
+            if(story.Children.Count==0){CloseStack(false);return;}
             story.Completed += (_, _) => { if (_fanMotion == story) CloseStack(false); };
             if(_pin!=null&&!_preserveBackgroundForHandoff)HideExpandedDesktopBackground(true);
             story.Begin();
             cutout?.Begin(story,210,true);
             return;
         }
-        var cover = selectedAfterTear==null && _fanClosingImage is { IsCompletedSuccessfully:true } image
+        var cover = selectedAfterTear==null && _afterDesktopClose==null && _fanClosingImage is { IsCompletedSuccessfully:true } image
             && image.Result is {} bitmap ? CreateFanCloseCover(bitmap) : null;
         _fanClosingImage=null;
         _closingDetail = false;
