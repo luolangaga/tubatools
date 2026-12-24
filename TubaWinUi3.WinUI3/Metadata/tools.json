@@ -1115,7 +1115,7 @@
         "\u684C\u9762\u7BA1\u7406"
       ],
       "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/DesktopOK",
-      "version": 1,
+      "version": 2,
       "dir": "DesktopOK",
       "launch": {
         "x64": "DesktopOK/DesktopOK.exe"
