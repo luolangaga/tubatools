@@ -71,8 +71,15 @@ public sealed partial class ComputerPage
             visual.StopAnimation("Opacity");
             visual.Opacity = 1;
         }
+        _destination = RelativeBounds(ZoomSurface);
+        if (_destination.Width < 1 || _destination.Height < 1)
+        {
+            CloseDetail(false);
+            return;
+        }
         if (!Motion)
         {
+            SettleZoomMask(ExpandedCornerPose(_destination));
             _opening = false;
             RefreshLiquidText(id);
             card.Opacity = 0;
@@ -80,12 +87,6 @@ public sealed partial class ComputerPage
             return;
         }
         _duration = DurationMs(id, reverse);
-        _destination = RelativeBounds(ZoomSurface);
-        if (_destination.Width < 1 || _destination.Height < 1)
-        {
-            CloseDetail(false);
-            return;
-        }
         AnimateCard(id, reverse);
     }
 
@@ -93,6 +94,7 @@ public sealed partial class ComputerPage
     {
         _resetAnimation?.Invoke();
         _resetAnimation = _reverseAnimation = null;
+        EndZoomCorners(_expanded!=null&&!_closingDetail);
         MotionBounds.IsHitTestVisible = true;
         Details.Opacity = 1;
         if (_refreshAfterMotion) DispatcherQueue.TryEnqueue(RefreshShortcuts);

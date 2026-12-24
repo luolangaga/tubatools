@@ -5,6 +5,7 @@ using Microsoft.UI.Xaml.Hosting;
 using Microsoft.UI.Xaml.Media;
 using System.Diagnostics;
 using System.Numerics;
+using TubaWinUi3.Services;
 
 namespace TubaWinUi3.Pages;
 
@@ -19,8 +20,13 @@ public sealed partial class ComputerPage
         var root = ElementCompositionPreview.GetElementVisual(MotionBounds);
         var compositor = root.Compositor;
         var linear = compositor.CreateLinearEasingFunction();
-        var clip = compositor.CreateInsetClip();
-        var oldClip = root.Clip;
+        var compactPose=CompactCornerPose(id,_sourceRect);
+        var expandedPose=ExpandedCornerPose(_destination);
+        _zoomRestPose=expandedPose;
+        EnsureZoomMask(reverse?expandedPose:compactPose);
+        var borderStroke=BeginFlatZoomSurface();
+        ZoomCornerPose[]? lastPoses=null;
+        double? reversalFraction=null;
         var visuals = new List<(Visual Visual, double Opacity)>();
         var tracks = new List<Action>();
         var a = _sourceRect;
@@ -39,30 +45,40 @@ public sealed partial class ComputerPage
 
         void Scalar(CompositionObject target, string property, Func<double, double> value)
         {
+            float[]? previous=null;
             tracks.Add(() =>
             {
                 var animation = compositor.CreateScalarKeyFrameAnimation();
                 animation.Duration = duration;
-                for (int i = 0; i <= 16; i++)
+                var values=new float[ZoomCornerTrack.Segments+1];
+                for (int i = 0; i < values.Length; i++)
                 {
-                    float f = i / 16f;
-                    animation.InsertKeyFrame(f, (float)value(start + (finish - start) * f), linear);
+                    float f = i / (float)ZoomCornerTrack.Segments;
+                    values[i]=i==0 && reversalFraction is {} q && previous!=null?ZoomCornerTrack.Sample(previous,q)
+                        :(float)value(start+(finish-start)*f);
+                    animation.InsertKeyFrame(f, values[i], linear);
                 }
+                previous=values;
                 target.StartAnimation(property, animation);
             });
         }
 
         void Vector(Visual target, string property, Func<double, Vector3> value)
         {
+            Vector3[]? previous=null;
             tracks.Add(() =>
             {
                 var animation = compositor.CreateVector3KeyFrameAnimation();
                 animation.Duration = duration;
-                for (int i = 0; i <= 16; i++)
+                var values=new Vector3[ZoomCornerTrack.Segments+1];
+                for (int i = 0; i < values.Length; i++)
                 {
-                    float f = i / 16f;
-                    animation.InsertKeyFrame(f, value(start + (finish - start) * f), linear);
+                    float f = i / (float)ZoomCornerTrack.Segments;
+                    values[i]=i==0 && reversalFraction is {} q && previous!=null?ZoomCornerTrack.Sample(previous,q)
+                        :value(start+(finish-start)*f);
+                    animation.InsertKeyFrame(f, values[i], linear);
                 }
+                previous=values;
                 target.StartAnimation(property, animation);
             });
         }
@@ -72,11 +88,12 @@ public sealed partial class ComputerPage
         void Travel(Visual visual, double x, double y) =>
             Vector(visual, "Translation", t => Offset(x, y) * (float)(1 - Smooth(t)));
 
-        double width = MotionBounds.ActualWidth, height = MotionBounds.ActualHeight;
-        Scalar(clip, "LeftInset", t => a.Left + (b.Left - a.Left) * Smooth(t));
-        Scalar(clip, "TopInset", t => a.Top + (b.Top - a.Top) * Smooth(t));
-        Scalar(clip, "RightInset", t => width - a.Right - (b.Right - a.Right) * Smooth(t));
-        Scalar(clip, "BottomInset", t => height - a.Bottom - (b.Bottom - a.Bottom) * Smooth(t));
+        if(borderStroke!=null)
+        {
+            double fromStroke=_tiles[id].BorderThickness.Left*CardZoom;
+            double toStroke=ZoomSurface.BorderThickness.Left;
+            Scalar(borderStroke,"StrokeThickness",t=>2*(fromStroke+(toStroke-fromStroke)*Smooth(t)));
+        }
         var surface = Target(ZoomSurface);
         Travel(surface, a.X - b.X, a.Y - b.Y);
         Vector(surface, "Scale", t => Vector3.Lerp(Scale(a.Width / b.Width, a.Height / b.Height), Vector3.One, (float)Smooth(t)));
@@ -281,6 +298,9 @@ public sealed partial class ComputerPage
         void Play()
         {
             var batch = _cardBatch = compositor.CreateScopedBatch(CompositionBatchTypes.Animation);
+            ZoomCornerPose? current=reversalFraction is {} q && lastPoses!=null?ZoomCornerTrack.Sample(lastPoses,q):null;
+            lastPoses=ZoomCornerTrack.Create(compactPose,expandedPose,start,finish,current);
+            AnimateZoomMask(lastPoses,duration);
             foreach (var track in tracks) track();
             if (_pin != null && finish == 0)
             {
@@ -297,13 +317,15 @@ public sealed partial class ComputerPage
                 if (_closingDetail) { _closingDetail = false; CloseDetail(true); }
                 else RunAfterExpand();
             };
+            BeginZoomRegionTrack(lastPoses,duration);
             _startTick = Stopwatch.GetTimestamp();
             batch.End();
         }
 
         _reverseAnimation = () =>
         {
-            start = Math.Clamp(Stopwatch.GetElapsedTime(_startTick).TotalMilliseconds / _duration, 0, 1);
+            reversalFraction = Math.Clamp(Stopwatch.GetElapsedTime(_startTick).TotalMilliseconds / _duration, 0, 1);
+            start = reversalFraction.Value;
             finish = 0;
             duration = TimeSpan.FromMilliseconds(Math.Max(1, DurationMs(id, true) * start));
             _opening = false;
@@ -319,7 +341,6 @@ public sealed partial class ComputerPage
                 root.StopAnimation("Opacity");
                 root.Opacity = 1;
             }
-            root.Clip = oldClip;
             foreach (var (visual, opacity) in visuals)
             {
                 visual.StopAnimation("Translation");
@@ -331,7 +352,6 @@ public sealed partial class ComputerPage
                 visual.Opacity = (float)opacity;
             }
         };
-        root.Clip = clip;
         MotionBounds.IsHitTestVisible = false;
         if (_pin == null) _tiles[id].Opacity = 0;
         else previewVisual.Opacity = 0;

@@ -181,7 +181,7 @@ public sealed partial class ComputerPage
             {
                 // Shade is still transparent. The native backdrop is prepared
                 // before the visible zoom animation, not during its first frame.
-                PositionExpandedDetail(show:true);
+                PositionExpandedDetail(show:true,cutout:true);
                 ShowExpandedDesktopBackground();
             }
             catch (System.ComponentModel.Win32Exception ex)
@@ -239,6 +239,7 @@ public sealed partial class ComputerPage
         if (_gameDetail != null) _gameDetail.Height = Math.Max(1, size.Height - 94);
         if (_expandedView != null && Details.Children.FirstOrDefault() is FrameworkElement body)
             body.Height = UsesFullSurface(_expanded) ? size.Height : Math.Max(1, size.Height - 94);
+        QueueSettledZoomMask();
     }
 
     private static bool HasDetailAction(string id) =>
