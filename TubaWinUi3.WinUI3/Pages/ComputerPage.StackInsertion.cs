@@ -151,7 +151,7 @@ public sealed partial class ComputerPage
         var owner = _pin == null ? this : WindowsById.GetValueOrDefault(target)?.Content as ComputerPage;
         if(owner!=null && _pin!=null && owner._fan!=null && owner._closingDetail && owner._tear==null && !owner._tearCommitting)
             owner.CloseStack(false);
-        if (owner == null || owner._insertPreview != null || owner._fan != null || owner._expanded != null ||
+        if (owner == null || owner._retiring || owner._insertPreview != null || owner._fan != null || owner._expanded != null ||
             (_pin != null && _openDesktopWidget != null)) return;
         var stack = owner.StackFor(target);
         var state = new Insertion(this, owner, target, stack?.Members ?? [target]);
@@ -164,12 +164,33 @@ public sealed partial class ComputerPage
             if (stack != null && owner._stackFrames.TryGetValue(target, out var frame))
                 owner.FinishSlide(frame, stack.Selected);
             var card = owner.LayoutTile(target);
-            var anchor = owner.RelativeBounds(card);
-            double dpi = owner.XamlRoot.RasterizationScale;
+            if(owner.XamlRoot is not{} root || !double.IsFinite(root.RasterizationScale) || root.RasterizationScale<=0)
+            {ClearMergePreview();return;}
+            double dpi=root.RasterizationScale;
+            Rect anchor=default;
+            // A cancelled preview reparents its compact tile immediately. In
+            // the same pointer turn XAML may have no measured bounds yet, but
+            // the actual target HWND still has its stable compact dimensions.
+            // Never open a zero-sized native detail or force a synchronous layout.
+            try{anchor=owner.RelativeBounds(card);}
+            catch when(_pin!=null){}
             state.Index = Array.IndexOf(state.Members, stack?.Selected ?? target) + 1;
-            double w = anchor.Width;
-            double h = anchor.Height * 2.84;
-            var list = state.List;
+            double w=anchor.Width,h=anchor.Height*2.84;
+            double faceWidth=card.Width,faceHeight=card.Height;
+            RectInt32 nativeTarget=default;
+            static bool Positive(double value)=>double.IsFinite(value)&&value>0;
+            if(_pin!=null)
+            {
+                nativeTarget=DesktopWidgetHost.Bounds(owner.WidgetHandle);
+                if(nativeTarget.Width<=0||nativeTarget.Height<=0){ClearMergePreview();return;}
+                if(!Positive(w))w=nativeTarget.Width/dpi;
+                if(!Positive(h))h=nativeTarget.Height/dpi*2.84;
+                if(!Positive(faceWidth))faceWidth=nativeTarget.Width/dpi/Math.Max(.01,owner.CardZoom);
+                if(!Positive(faceHeight))faceHeight=nativeTarget.Height/dpi/Math.Max(.01,owner.CardZoom);
+            }
+            if(!Positive(w)||!Positive(h)||!Positive(faceWidth)||!Positive(faceHeight))
+            {ClearMergePreview();return;}
+            var list=state.List;
 
             if (_pin == null)
             {
@@ -181,7 +202,7 @@ public sealed partial class ComputerPage
                 var dragged = RelativeBounds(LayoutTile(source));
                 state.EnterX = dragged.X + dragged.Width / 2 - x - w / 2;
                 state.EnterY = dragged.Y + dragged.Height / 2 - y - h / 2;
-                state.EnterScale = dragged.Width / card.Width;
+                state.EnterScale = dragged.Width / faceWidth;
                 state.Origin = anchor.Y + anchor.Height / 2 - y - h / 2;
                 list.HorizontalAlignment = HorizontalAlignment.Left;
                 list.VerticalAlignment = VerticalAlignment.Top;
@@ -192,15 +213,15 @@ public sealed partial class ComputerPage
             }
             else
             {
-                var rect = DesktopWidgetHost.Bounds(owner.WidgetHandle);
-                int width = (int)Math.Round(w * dpi), height = (int)Math.Round(h * dpi);
+                var rect = nativeTarget;
+                int width = Math.Max(1,(int)Math.Round(w*dpi)), height = Math.Max(1,(int)Math.Round(h*dpi));
                 var bounds = DesktopWidgetHost.Fit(new(rect.X + (rect.Width - width) / 2,
                     rect.Y + (rect.Height - height) / 2, width, height));
                 state.Bounds = new(bounds.X, bounds.Y, bounds.Width, bounds.Height);
                 var dragged = DesktopWidgetHost.Bounds(WidgetHandle);
                 state.EnterX = (dragged.X + (dragged.Width - bounds.Width) / 2d - bounds.X) / dpi;
                 state.EnterY = (dragged.Y + (dragged.Height - bounds.Height) / 2d - bounds.Y) / dpi;
-                state.EnterScale = dragged.Width / (dpi * card.Width);
+                state.EnterScale = dragged.Width / (dpi * faceWidth);
                 state.TravelX = (rect.X + (rect.Width - bounds.Width) / 2d - bounds.X) / dpi;
                 state.Origin = (rect.Y + (rect.Height - bounds.Height) / 2d - bounds.Y) / dpi;
                 _openDesktopWidget = owner;
@@ -220,14 +241,14 @@ public sealed partial class ComputerPage
             list.Clip = new RectangleGeometry { Rect = new(0, 0, w, h) };
             // Fit two *whole* neighbours, including a visible band of background.
             // The old 2.45-row envelope could crop the top row on a short screen.
-            state.Scale = Math.Min(owner.CardZoom, Math.Min(h / (card.Height * 3.04), (w - 4) / card.Width));
+            state.Scale = Math.Min(owner.CardZoom, Math.Min(h / (faceHeight * 3.04), (w - 4) / faceWidth));
             state.Scale = Math.Max(.01, state.Scale);
-            state.RowHeight = card.Height * state.Scale * 1.015;
+            state.RowHeight = faceHeight * state.Scale * 1.015;
             foreach (var id in state.Members)
             {
                 var tile = owner._tiles[id];
                 var parent = (Panel)tile.Parent;
-                var box = new Viewbox { Width = card.Width, Height = card.Height, Stretch = Stretch.Uniform,
+                var box = new Viewbox { Width = faceWidth, Height = faceHeight, Stretch = Stretch.Uniform,
                     RenderTransformOrigin = new(.5, .5), RenderTransform = new CompositeTransform() };
                 state.Cards.Add((tile, parent, tile.RenderTransform, tile.Visibility, box));
                 parent.Children.Remove(tile);
@@ -236,13 +257,13 @@ public sealed partial class ComputerPage
                 var face = FanLayer(owner, id);
                 face.Children.Add(tile);
                 box.Child = face;
-                Canvas.SetLeft(box, (w - card.Width) / 2);
-                Canvas.SetTop(box, (h - card.Height) / 2);
+                Canvas.SetLeft(box, (w - faceWidth) / 2);
+                Canvas.SetTop(box, (h - faceHeight) / 2);
                 list.Children.Add(box);
             }
             var marker = state.Marker;
-            marker.Width = card.Width;
-            marker.Height = card.Height;
+            marker.Width = faceWidth;
+            marker.Height = faceHeight;
             marker.RenderTransformOrigin = new(.5, .5);
             marker.RenderTransform = new CompositeTransform();
             marker.BorderBrush = state.Full ? (Brush)Application.Current.Resources["SystemFillColorCautionBrush"] : owner._highlight;
@@ -261,8 +282,8 @@ public sealed partial class ComputerPage
             fallback.Children.Add(caption);
             content.Children.Add(fallback);
             marker.Child = content;
-            Canvas.SetLeft(marker, (w - card.Width) / 2);
-            Canvas.SetTop(marker, (h - card.Height) / 2);
+            Canvas.SetLeft(marker, (w - faceWidth) / 2);
+            Canvas.SetTop(marker, (h - faceHeight) / 2);
             Canvas.SetZIndex(marker, 2);
             list.Children.Add(marker);
             state.Dragged = LayoutTile(source);
