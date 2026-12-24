@@ -572,8 +572,7 @@ public sealed partial class ComputerPage
 
     private RectInt32 PlaceDetail(RectInt32 small, RectInt32 desired)
     {
-        var area = DisplayArea.GetFromPoint(new(small.X + small.Width / 2, small.Y + small.Height / 2),
-            DisplayAreaFallback.Nearest).WorkArea;
+        var area = DesktopWidgetHost.WorkArea(small);
         if (DesktopWidgetLayout.Place(desired, area, OtherBounds(_pin!), small) is { } free) return free;
 
         return DesktopWidgetLayout.Place(desired, area, [], small) ?? DesktopWidgetHost.Fit(desired);
