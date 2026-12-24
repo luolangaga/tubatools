@@ -172,3 +172,9 @@ AI 助手调用 OpenCode CLI V2（本次验证版本 2.2.5），上游 https://g
 
 `third_party/HybridComputerUse/computer-use/native/windows/ComputerUse.Windows.Runtime/` 的 C# 源码被编译进主程序，以隐藏模式（`TUBA_COMPUTER_PROVIDER_HOST=1`）运行在同一进程内，为 AI 助手提供 UI Automation 与桌面输入能力。上游 Microsoft **Hybrid-Computer-Use**，MIT License，Copyright (c) 2026 Hybrid Computer Use authors。上游项目：https://github.com/microsoft/Hybrid-Computer-Use
 该 provider 依赖 **FlaUI**（NuGet `FlaUI.Core` / `FlaUI.UIA3` 5.0.0，MIT License）与 `Interop.UIAutomationClient`（MIT License）。
+
+## BatteryInfoView 1.27 / NirSoft (free noncommercial distribution only)
+
+BatteryInfoView 是 NirSoft 的独立 freeware 组件，不受本项目 GPL-3.0 许可授权。官方 CE 发行仅免费、非商业分发此组件；出售或随商业产品/付费包分发时必须排除该组件，或取得权利人另行授权。原版 x86 压缩包的全部三个文件（`BatteryInfoView.exe`、`BatteryInfoView.chm`、`readme.txt`）均原样保留。项目另附的中文语言文件及配置并不替换原版文件。官方许可及下载：https://www.nirsoft.net/utils/battery_information_view.html
+
+BatteryInfoView is an independent NirSoft freeware component and is not relicensed under this project's GPL-3.0. The official CE bundle distributes it only free of charge and noncommercially. Omit this component from any paid or commercial product unless separately authorized by its rightsholder. The complete three-file original x86 distribution is included unchanged, with the existing Chinese translation and configuration as separate additions. Official terms and download: https://www.nirsoft.net/utils/battery_information_view.html

@@ -1,0 +1,4 @@
+# Preserve the exact upstream distribution bytes.
+BatteryInfoView.exe -text
+BatteryInfoView.chm -text
+readme.txt -text

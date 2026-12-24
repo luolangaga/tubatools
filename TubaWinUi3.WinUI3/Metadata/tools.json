@@ -1072,7 +1072,7 @@
         "\u786C\u4EF6\u68C0\u6D4B"
       ],
       "downloadUrl": "gc:Tools/\u5176\u4ED6\u5DE5\u5177/BatteryInfoView",
-      "version": 1,
+      "version": 2,
       "dir": "BatteryInfoView",
       "launch": {
         "x64": "BatteryInfoView/BatteryInfoView.exe"
