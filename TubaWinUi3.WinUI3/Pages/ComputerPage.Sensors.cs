@@ -214,7 +214,7 @@ public sealed partial class ComputerPage
         }
     }
 
-    private bool PauseSampling() => _boardHidden || _covered;
+    private bool PauseSampling() => _boardHidden || _covered || _splitPreparing;
 
     private void ApplyCoverage(GameMonitor.WidgetCover cover)
     {

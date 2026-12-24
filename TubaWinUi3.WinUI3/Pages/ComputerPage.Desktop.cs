@@ -231,8 +231,10 @@ public sealed partial class ComputerPage
             // Never synchronously start the other pending desktop HWNDs here.
             if(PinnedIds.Contains(eagerId) && IsDesktopRoot(eagerId) && !WindowsById.ContainsKey(eagerId))
             {
-                try{Pin(eagerId, flightFrom: TakeSplitFlight(eagerId));}
+                var wasSplit=TakeSplitFlight(eagerId).HasValue;
+                try{Pin(eagerId);}
                 catch(Exception ex){LogService.Warn(LogService.App,$"[Desktop.Restore] {ex.Message}");ScheduleRecovery();}
+                finally{if(wasSplit)AdvanceSplitFeedback(eagerId);ScheduleSplitReveal();}
             }
             return;
         }
@@ -252,15 +254,19 @@ public sealed partial class ComputerPage
     // A dissolve commits membership once, then mounts only the missing former
     // members. Keep each original flight origin until its own dispatcher turn.
     // Never sweep or rebuild the rest of the desktop on this menu action.
-    private static void QueueSplitPins(IEnumerable<string> members, RectInt32 origin)
+    private static void QueueSplitPins(IEnumerable<string> members, RectInt32 origin, ComputerPage root)
     {
+        var pending=new List<string>();
         foreach (var id in members)
         {
             if (!PinnedIds.Contains(id) || !IsDesktopRoot(id) || WindowsById.ContainsKey(id)) continue;
+            pending.Add(id);
             _pendingSplitFlights[id] = origin;
             if (_scheduledPins.Add(id)) _pendingPinRoots.Enqueue(id);
         }
+        if(Motion && pending.Count!=0)root.ShowSplitFeedback(pending);
         StartPendingPins();
+        ScheduleSplitReveal();
     }
 
     private static RectInt32? TakeSplitFlight(string id) =>
@@ -268,12 +274,16 @@ public sealed partial class ComputerPage
 
     private static void StartPendingPins()
     {
-        if(_closing || App.IsExiting || (_scheduledRefresh.Count==0 && _pendingPinRoots.Count==0))return;
+        if(_closing || App.IsExiting || _splitBatchRunning ||
+            (_scheduledRefresh.Count==0 && _pendingPinRoots.Count==0 && _splitActivations.Count==0))return;
         if(_pendingPinTimer==null)
         {
-            _pendingPinTimer=new(){Interval=TimeSpan.FromMilliseconds(32)};
+            _pendingPinTimer=new();
             _pendingPinTimer.Tick+=RestoreNextPin;
         }
+        // Preparation and post-flight activation are finite one-card turns.
+        // A shorter yield here reduces waiting without starting any motion.
+        _pendingPinTimer.Interval=TimeSpan.FromMilliseconds(_pendingSplitFlights.Count!=0 || _splitActivations.Count!=0 ? 16 : 32);
         _pendingPinTimer.Start();
     }
 
@@ -291,7 +301,23 @@ public sealed partial class ComputerPage
         }
         // Never close another card's live interaction just to populate the rest
         // of the desktop. Start at most ONE XamlRoot per dispatcher turn.
-        if(_openDesktopWidget!=null || _desktopDragging)return;
+        if(_splitBatchRunning)
+        {
+            if(_desktopDragging||_openDesktopWidget!=null) SettleSplitMotions();
+            return;
+        }
+        if(_splitActivations.TryDequeue(out var activation))
+        {
+            ActivateSplitPage(activation);
+            if(_splitActivations.Count==0 && _pendingSplitFlights.Count==0 && _pendingPinTimer!=null)
+                _pendingPinTimer.Interval=TimeSpan.FromMilliseconds(32);
+            return;
+        }
+        if(_openDesktopWidget!=null || _desktopDragging)
+        {
+            if(_splitPrepared.Count>0) RevealSplitBatch(animate:false);
+            return;
+        }
         if(_scheduledRefresh.Count>0)
         {
             string root=_scheduledRefresh.First();_scheduledRefresh.Remove(root);
@@ -309,21 +335,28 @@ public sealed partial class ComputerPage
         }
         _scheduledPins.Remove(id);
         var flightFrom = TakeSplitFlight(id);
-        if(!PinnedIds.Contains(id) || !IsDesktopRoot(id) || WindowsById.ContainsKey(id))return;
-        if(!AvailablePinKinds().Contains(Kind(id)))return;
-        using var pinTrace = StartupTiming.Measure("desktop pending pin");
-        try{Pin(id, flightFrom: flightFrom);}
+        try
+        {
+            if(!PinnedIds.Contains(id) || !IsDesktopRoot(id) || WindowsById.ContainsKey(id))return;
+            if(!AvailablePinKinds().Contains(Kind(id)))return;
+            using var pinTrace = StartupTiming.Measure("desktop pending pin");
+            Pin(id, flightFrom: flightFrom, prepareSplit: flightFrom.HasValue && Motion);
+        }
         catch(Exception ex)
         {
             LogService.Warn(LogService.App,$"[Desktop.Restore] {ex.GetType().Name}: {ex.Message}");
-            // Let the established shell-recovery policy retry; no busy loop.
             ScheduleRecovery();
+        }
+        finally
+        {
+            if(flightFrom.HasValue){AdvanceSplitFeedback(id);ScheduleSplitReveal();}
         }
     }
 
     private static void StopPendingPins()
     {
         _pendingPinTimer?.Stop();_scheduledPins.Clear();_scheduledRefresh.Clear();_pendingPinRoots.Clear();_pendingSplitFlights.Clear();
+        StopSplitPreparation();
     }
 
     private static void SavePins() => AppSettings.Set("Computer.Pins", JsonSerializer.Serialize(PinnedIds.ToArray()));
@@ -339,6 +372,8 @@ public sealed partial class ComputerPage
     private static bool RestoreMissingWidgets()
     {
         if (_closing || App.IsExiting || PinnedIds.Count == 0) return true;
+        // Shell recovery cannot create windows in the middle of the split's visible animation.
+        if (_splitBatchRunning || _splitPrepared.Count != 0 || _pendingSplitFlights.Count != 0) return false;
         var desktop = DesktopWidgetHost.FindDesktop();
         if (desktop == 0) return false;
         bool complete = true;
@@ -484,7 +519,7 @@ public sealed partial class ComputerPage
         return DesktopWidgetLayout.Place(desired, area, [], small) ?? DesktopWidgetHost.Fit(desired);
     }
 
-    private static void Pin(string id, double? requestedWidth = null, double? requestedHeight = null, RectInt32? flightFrom = null, bool appear = false)
+    private static void Pin(string id, double? requestedWidth = null, double? requestedHeight = null, RectInt32? flightFrom = null, bool appear = false, bool prepareSplit = false)
     {
         TrayIconService.EnsureWindow();
         _openDesktopWidget?.CloseDetail(false);
@@ -542,6 +577,7 @@ public sealed partial class ComputerPage
             using (StartupTiming.Measure("desktop pin create content")) page = new ComputerPage(id);
             using (StartupTiming.Measure("desktop pin set content and prepare backdrop"))
             {
+                if (prepareSplit) page.PrepareSplitPage(hwnd);
                 if (appear) page.SurfaceWhenReady(page.Scroller);
                 window.Content = page;
                 window.SystemBackdrop = new WidgetBackdrop();
@@ -560,7 +596,9 @@ public sealed partial class ComputerPage
             window.Closed+=(_,_)=>app.Changed-=visibilityChanged;
             using (StartupTiming.Measure("desktop pin attach native window")) DesktopWidgetHost.Attach(hwnd, launch);
             page.PositionDesktopBackdrop(launch);
-            if (launch.X != bounds.X || launch.Y != bounds.Y)
+            if (prepareSplit)
+                _splitPrepared.Add(new(id,page,DesktopWidgetHost.Bounds(hwnd),bounds,true));
+            else if (launch.X != bounds.X || launch.Y != bounds.Y)
                 page.BeginDesktopFlight(hwnd, DesktopWidgetHost.Bounds(hwnd), bounds);
             page.SaveCompactSize();
             AppSettings.Set(key + ".X", bounds.X);
@@ -919,17 +957,20 @@ public sealed partial class ComputerPage
 
     private EventHandler<object>? _flightTick;
     private Action? _settleFlight;
+    private Action? _flightCompletion;
 
     private void EndDesktopFlight()
     {
         if (_flightTick != null) CompositionTarget.Rendering -= _flightTick;
         _flightTick = null;
         var settle = _settleFlight;
-        _settleFlight = null;
-        settle?.Invoke();
+        var completed = _flightCompletion;
+        _settleFlight = _flightCompletion = null;
+        try { settle?.Invoke(); }
+        finally { completed?.Invoke(); }
     }
 
-    private void BeginDesktopFlight(nint hwnd, RectInt32 from, RectInt32 destination)
+    private void BeginDesktopFlight(nint hwnd, RectInt32 from, RectInt32 destination, Action? completed = null)
     {
         EndDesktopFlight();
         var frame = DesktopWidgetHost.ClientFrame(hwnd);
@@ -945,6 +986,7 @@ public sealed partial class ComputerPage
             }
             catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex); }
         };
+        _flightCompletion = completed;
         long first = -1;
         int lastX = from.X, lastY = from.Y;
         _flightTick = (_, _) =>

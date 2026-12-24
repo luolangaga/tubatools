@@ -138,6 +138,7 @@ public sealed partial class ComputerPage
                     Win32DropHelper.Uninstall(_dropHost);
                     _dropHost = _dropIsland = 0;
                 }
+                EndDesktopFlight();
                 RectInt32 origin = DesktopWidgetHost.Bounds(WidgetHandle);
                 foreach (var (id, home) in current.DesktopHomes)
                 {
@@ -150,7 +151,7 @@ public sealed partial class ComputerPage
                     var destination = DesktopWidgetHost.Fit(new(rootHome.X, rootHome.Y, origin.Width, origin.Height));
                     if (destination.X != origin.X || destination.Y != origin.Y)
                     {
-                        if (Motion) BeginDesktopFlight(WidgetHandle, origin, destination);
+                        if (Motion) _splitPrepared.Add(new(current.Root,this,origin,destination,false));
                         else
                         {
                             DesktopWidgetHost.Translate(WidgetHandle, DesktopWidgetHost.ClientFrame(WidgetHandle), destination);
@@ -158,7 +159,7 @@ public sealed partial class ComputerPage
                         }
                     }
                 }
-                QueueSplitPins(current.Members, origin);
+                QueueSplitPins(current.Members, origin, this);
             }
         });
         menu.Items.Add(split);
