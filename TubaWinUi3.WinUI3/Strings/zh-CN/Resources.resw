@@ -2211,7 +2211,7 @@
     <value>局域网文件分享</value>
   </data>
   <data name="Builtin_network-adapter-proxy_Desc" xml:space="preserve">
-    <value>汇聚多网络适配器，智能分配流量，Wi-Fi 有线自动加速。</value>
+    <value>监控网络流量，按负载调整 IPv4 接口路由优先级；不聚合带宽或迁移现有连接。</value>
   </data>
   <data name="Builtin_network-adapter-proxy_Name" xml:space="preserve">
     <value>网络调度器</value>

@@ -2195,7 +2195,7 @@ Permissions
     <value>LAN File Share</value>
   </data>
   <data name="Builtin_network-adapter-proxy_Desc" xml:space="preserve">
-    <value>Aggregate multiple network adapters, distribute traffic intelligently, and accelerate Wi-Fi and Ethernet automatically.</value>
+    <value>Monitor network traffic and adjust IPv4 interface route preference by load. Does not combine bandwidth or migrate existing connections.</value>
   </data>
   <data name="Builtin_network-adapter-proxy_Name" xml:space="preserve">
     <value>Network Dispatcher</value>
