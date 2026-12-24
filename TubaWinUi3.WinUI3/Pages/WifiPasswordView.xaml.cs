@@ -16,6 +16,14 @@ public sealed partial class WifiPasswordView : UserControl
     private ContentDialog? _shareDialog;
     private ContentDialog? _detailsDialog;
     private TaskCompletionSource? _detailsClosed;
+    private readonly WifiSecretRequests _secretRequests = new();
+    private readonly WifiSecretRequests _refreshRequests = new();
+    private long _selectionVersion;
+    private long _viewVersion;
+    private bool _wide;
+    private Image? _shareImage;
+    private byte[]? _shareBytes;
+    private const string MaskedPassword = "••••••••••••";
 
     private bool _lanBusy;
     private bool _lanScanned;
@@ -24,26 +32,43 @@ public sealed partial class WifiPasswordView : UserControl
     private ContentDialog? _lanDialog;
     private IReadOnlyList<LanDevice> _lanDeviceList = [];
 
-    public WifiPasswordView() => InitializeComponent();
-    private void Root_SizeChanged(object sender, SizeChangedEventArgs e) => VisualStateManager.GoToState(this, e.NewSize.Width >= 800 ? "Wide" : "Narrow", false);
+    public WifiPasswordView()
+    {
+        InitializeComponent();
+        RegisterPropertyChangedCallback(VisibilityProperty, (_, _) =>
+        {
+            if (Visibility != Visibility.Visible) InvalidateWifiSelection();
+        });
+    }
+
+    private void Root_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        bool wide = e.NewSize.Width >= 800;
+        if (_wide && !wide) InvalidateWifiSelection(); // the wide detail panel has been hidden
+        _wide = wide;
+        VisualStateManager.GoToState(this, wide ? "Wide" : "Narrow", false);
+    }
     private async void View_Loaded(object sender, RoutedEventArgs e)
     {
+        ++_viewVersion;
         _closed = false;
         await RefreshAsync();
-        if (Sections.SelectedIndex == 1 && !_lanScanned) await ScanLanAsync();
+        if (!_closed && Sections.SelectedIndex == 1 && !_lanScanned) await ScanLanAsync();
     }
     private void View_Unloaded(object sender, RoutedEventArgs e) => ClearSensitiveData();
     public void ClearSensitiveData()
     {
+        ++_viewVersion;
         _closed = true;
-        _shareDialog?.Hide();
+        _refreshRequests.Cancel();
+        _busy = false;
+        InvalidateWifiSelection();
         _detailsDialog?.Hide();
         _lanDialog?.Hide();
         _shareDialog = null;
-        _detailsDialog = null;
+        // The old narrow dialog owns its detached child until its own finally.
         _lanDialog = null;
         Password.Text = "";
-        foreach (var network in _all) network.Password = "";
         _all.Clear();
         _selected = null;
         Networks.ItemsSource = null;
@@ -58,6 +83,8 @@ public sealed partial class WifiPasswordView : UserControl
     {
         if (_busy || _closed) return;
         _busy = true;
+        InvalidateWifiSelection();
+        var request = _refreshRequests.Begin();
         RefreshButton.IsEnabled = false;
         LoadingRing.IsActive = true;
         LoadingRing.Visibility = Visibility.Visible;
@@ -65,32 +92,36 @@ public sealed partial class WifiPasswordView : UserControl
         Notice.IsOpen = false;
         try
         {
-            var networks = await WifiPasswordService.GetNetworksAsync();
-            if (_closed) { foreach (var n in networks) n.Password = ""; return; }
-            foreach (var n in _all) n.Password = "";
+            var networks = await WifiPasswordService.GetNetworksAsync(request);
+            if (_closed || !_refreshRequests.IsCurrent(request)) return;
             _all = networks;
             var current = _all.FirstOrDefault(n => n.IsConnected);
             ConnectionTitle.Text = current is null ? "当前未连接已保存的 WiFi" : current.Ssid;
             Summary.Text = $"{_all.Count} 个已保存网络  ·  {_all.Count(n => n.IsConnected)} 个已连接  ·  {_all.Count(n => n.IsOpen)} 个开放网络";
             ApplyFilter();
         }
-        catch (Exception ex)
+        catch (OperationCanceledException) { }
+        catch (Exception)
         {
-            if (!_closed)
+            if (!_closed && _refreshRequests.IsCurrent(request))
             {
                 ConnectionTitle.Text = "无法读取 WiFi 网络";
                 Summary.Text = "请检查无线网卡和 WLAN AutoConfig 服务后重试";
                 _all.Clear();
                 ApplyFilter();
-                ShowNotice("读取失败：" + ex.Message, InfoBarSeverity.Error);
+                ShowNotice("读取网络失败，请检查 WLAN 服务或权限。", InfoBarSeverity.Error);
             }
         }
         finally
         {
-            _busy = false;
-            RefreshButton.IsEnabled = true;
-            LoadingRing.IsActive = false;
-            LoadingRing.Visibility = Visibility.Collapsed;
+            if (_refreshRequests.IsCurrent(request))
+            {
+                _refreshRequests.Cancel();
+                _busy = false;
+                RefreshButton.IsEnabled = true;
+                LoadingRing.IsActive = false;
+                LoadingRing.Visibility = Visibility.Collapsed;
+            }
         }
     }
     private void Search_Changed(AutoSuggestBox sender, AutoSuggestBoxTextChangedEventArgs args) => ApplyFilter();
@@ -119,12 +150,13 @@ public sealed partial class WifiPasswordView : UserControl
     private void Network_Selected(object sender, SelectionChangedEventArgs e) => SetDetail(Networks.SelectedItem as WifiNetwork);
     private void SetDetail(WifiNetwork? network)
     {
+        InvalidateWifiSelection();
         _selected = network;
         Reveal.IsChecked = false;
         DetailsButton.IsEnabled = network is not null;
         DetailContent.Visibility = network is null ? Visibility.Collapsed : Visibility.Visible;
         DetailName.Text = network?.Ssid ?? "选择一个网络";
-        Password.Text = network?.HasPassword == true ? "••••••••••••" : "";
+        Password.Text = network?.HasPassword == true ? MaskedPassword : "";
         if (network is null) return;
         DetailStatus.Text = network.Status;
         Auth.Text = network.Authentication;
@@ -132,17 +164,99 @@ public sealed partial class WifiPasswordView : UserControl
         Adapter.Text = network.Adapter;
         AutoConnect.Text = network.AutoConnect ? "开启" : "关闭";
         HiddenNetwork.Text = network.Hidden ? "是" : "否";
-        PasswordHint.Text = network.IsOpen ? "开放网络无需密码，请留意连接安全。" : network.HasPassword ? "点击眼睛显示密码，切换网络后自动隐藏。" : "此网络未保存可读的共享密码，可能使用企业认证或受权限限制。";
+        PasswordHint.Text = network.IsOpen ? "开放网络无需密码，请留意连接安全。" : network.HasPassword ? "点击眼睛、复制或分享时，仅读取此网络密码；可能需要读取权限。" : "此网络没有已知共享密码，可能使用企业认证或受权限限制。";
         Reveal.IsEnabled = CopyPassword.IsEnabled = network.HasPassword;
         Share.IsEnabled = network.CanShare;
         ToolTipService.SetToolTip(Share, network.CanShare ? "使用手机扫码连接" : "通用二维码支持开放网络和 WPA/WPA2 共享密码网络");
     }
-    private void Reveal_Click(object sender, RoutedEventArgs e)
+    private bool CanAccess(WifiNetwork network) => !_closed && !_busy && Visibility == Visibility.Visible
+        && Sections.SelectedIndex == 0 && ReferenceEquals(_selected, network);
+
+    private bool IsCurrent(WifiNetwork network, CancellationToken request) =>
+        CanAccess(network) && _secretRequests.IsCurrent(request);
+
+    private void ClearSecret()
     {
-        Password.Text = _selected?.HasPassword == true ? (Reveal.IsChecked == true ? _selected.Password : "••••••••••••") : "";
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Reveal, Reveal.IsChecked == true ? "隐藏密码" : "显示密码");
+        _secretRequests.Cancel();
+        // Explicit copy belongs to the user; do not erase unrelated clipboard data.
+        if (Password is not null) Password.Text = _selected?.HasPassword == true ? MaskedPassword : "";
+        if (Reveal is not null)
+        {
+            Reveal.IsChecked = false;
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Reveal, "显示密码");
+        }
+        if (_shareImage is not null) _shareImage.Source = null;
+        _shareImage = null;
+        if (_shareBytes is not null) Array.Clear(_shareBytes);
+        _shareBytes = null;
+        var dialog = _shareDialog;
+        _shareDialog = null;
+        dialog?.Hide();
     }
-    private void CopyPassword_Click(object sender, RoutedEventArgs e) { if (_selected?.HasPassword == true) Copy(_selected.Password, "密码已复制"); }
+
+    private void InvalidateWifiSelection()
+    {
+        ++_selectionVersion;
+        ClearSecret();
+    }
+
+    private CancellationToken BeginSecret()
+    {
+        ++_selectionVersion;
+        ClearSecret();
+        return _secretRequests.Begin();
+    }
+
+    private async void Reveal_Click(object sender, RoutedEventArgs e)
+    {
+        var network = _selected;
+        bool reveal = Reveal.IsChecked == true;
+        if (!reveal || network?.HasPassword != true || !CanAccess(network))
+        {
+            InvalidateWifiSelection();
+            return;
+        }
+
+        var request = BeginSecret();
+        Reveal.IsChecked = true;
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Reveal, "隐藏密码");
+        try
+        {
+            var password = await WifiPasswordService.GetPasswordAsync(network, request);
+            if (IsCurrent(network, request) && Reveal.IsChecked == true) Password.Text = password;
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception)
+        {
+            if (IsCurrent(network, request))
+            {
+                ClearSecret();
+                ShowNotice("无法读取此网络的密码，请检查权限或刷新后重试。", InfoBarSeverity.Warning);
+            }
+        }
+    }
+
+    private async void CopyPassword_Click(object sender, RoutedEventArgs e)
+    {
+        var network = _selected;
+        if (network?.HasPassword != true || !CanAccess(network)) return;
+        var request = BeginSecret();
+        try
+        {
+            var password = await WifiPasswordService.GetPasswordAsync(network, request);
+            if (IsCurrent(network, request)) Copy(password, "密码已复制");
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception)
+        {
+            if (IsCurrent(network, request))
+                ShowNotice("无法读取此网络的密码，请检查权限或刷新后重试。", InfoBarSeverity.Warning);
+        }
+        finally
+        {
+            if (IsCurrent(network, request)) ClearSecret();
+        }
+    }
     private void CopyName_Click(object sender, RoutedEventArgs e) { if (_selected is not null) Copy(_selected.Ssid, "网络名称已复制"); }
     private void Copy(string text, string message)
     {
@@ -152,60 +266,105 @@ public sealed partial class WifiPasswordView : UserControl
     private static bool CopyText(string text) => ClipboardService.TrySetText(text).Success;
     private async void Details_Click(object sender, RoutedEventArgs e)
     {
-        if (_selected is null || _detailsDialog is not null) return;
-        _detailsClosed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        if (_selected is not { } network || !CanAccess(network) || _detailsClosed is not null) return;
+        var view = _viewVersion;
+        var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _detailsClosed = completion;
         var content = DetailPanel.Child;
         DetailPanel.Child = null;
+        ContentDialog? dialog = null;
         try
         {
-            _detailsDialog = new ContentDialog { XamlRoot = XamlRoot, Title = "网络详情", Content = content, CloseButtonText = "关闭" };
-            await _detailsDialog.ShowAsync();
+            dialog = new ContentDialog { XamlRoot = XamlRoot, Title = "网络详情", Content = content, CloseButtonText = "关闭" };
+            _detailsDialog = dialog;
+            await dialog.ShowAsync();
         }
-        catch (Exception ex) { if (!_closed) ShowNotice(ex.Message, InfoBarSeverity.Error); }
+        catch (Exception) { if (!_closed && _viewVersion == view) ShowNotice("无法打开网络详情。", InfoBarSeverity.Error); }
         finally
         {
-            if (_detailsDialog is not null) _detailsDialog.Content = null;
+            if (dialog is not null) dialog.Content = null;
             DetailPanel.Child = content;
-            _detailsDialog = null;
-            Reveal.IsChecked = false;
-            if (!_closed) SetDetail(_selected);
-            _detailsClosed?.TrySetResult();
-            _detailsClosed = null;
+            if (ReferenceEquals(_detailsDialog, dialog)) _detailsDialog = null;
+            // Closing the narrow detail dialog hides any displayed or pending secret.
+            if (_viewVersion == view) ClearSecret();
+            if (ReferenceEquals(_detailsClosed, completion)) _detailsClosed = null;
+            completion.TrySetResult();
         }
     }
     private async void Share_Click(object sender, RoutedEventArgs e)
     {
         var network = _selected;
-        if (network?.CanShare != true || _shareDialog is not null) return;
+        if (network?.CanShare != true || _shareDialog is not null || !CanAccess(network)) return;
+        var version = ++_selectionVersion;
         var detailsClosed = _detailsClosed?.Task;
         _detailsDialog?.Hide();
         if (detailsClosed is not null) await detailsClosed;
-        if (_closed) return;
+        if (!CanAccess(network) || _selectionVersion != version) return;
+
+        var request = BeginSecret();
+        byte[]? bytes = null;
+        Image? image = null;
+        ContentDialog? dialog = null;
         try
         {
-            var bytes = QrCodeGenerator.GeneratePng(network.QrPayload(), 360);
-            using var stream = new InMemoryRandomAccessStream();
-            await stream.WriteAsync(bytes.AsBuffer()); stream.Seek(0);
-            var bitmap = new BitmapImage(); await bitmap.SetSourceAsync(stream);
-            if (_closed) return;
-            var image = new Image { Source = bitmap, Width = 260, Height = 260 };
+            // Open networks require no key read. Each protected QR fetches only this profile.
+            string? password = network.IsOpen ? null : await WifiPasswordService.GetPasswordAsync(network, request);
+            if (!IsCurrent(network, request)) return;
+            bytes = QrCodeGenerator.GeneratePng(network.QrPayload(password), 360);
+            password = null;
+            _shareBytes = bytes;
+            using (var stream = new InMemoryRandomAccessStream())
+            {
+                await stream.WriteAsync(bytes.AsBuffer());
+                if (!IsCurrent(network, request)) return;
+                stream.Seek(0);
+                var bitmap = new BitmapImage();
+                await bitmap.SetSourceAsync(stream);
+                if (!IsCurrent(network, request)) return;
+                image = new Image { Source = bitmap, Width = 260, Height = 260 };
+            }
+            _shareImage = image;
             var panel = new StackPanel { Spacing = 16, Children =
             {
                 new TextBlock { Text = network.Ssid, FontSize = 20, TextWrapping = TextWrapping.Wrap },
                 image,
                 new TextBlock { Text = "用手机相机扫码连接。二维码包含此网络凭据，请仅向信任的人展示。", TextWrapping = TextWrapping.Wrap }
             }};
-            _shareDialog = new ContentDialog { XamlRoot = XamlRoot, Title = "扫码连接 WiFi", Content = panel, CloseButtonText = "关闭", PrimaryButtonText = "保存二维码" };
-            var result = await _shareDialog.ShowAsync();
-            if (result == ContentDialogResult.Primary && !_closed)
+            dialog = new ContentDialog { XamlRoot = XamlRoot, Title = "扫码连接 WiFi", Content = panel, CloseButtonText = "关闭", PrimaryButtonText = "保存二维码" };
+            _shareDialog = dialog;
+            var result = await dialog.ShowAsync();
+            if (result == ContentDialogResult.Primary && IsCurrent(network, request))
             {
                 var path = Win32Dialogs.PickSave("PNG 图片\0*.png\0", "png", "WiFi-二维码.png");
-                if (path is not null) { await System.IO.File.WriteAllBytesAsync(path, bytes); ShowNotice("二维码已保存", InfoBarSeverity.Success); }
+                if (path is not null && IsCurrent(network, request))
+                {
+                    // An explicit save owns a temporary independent buffer while the user-visible one is cleared.
+                    var saved = bytes.ToArray();
+                    try
+                    {
+                        await System.IO.File.WriteAllBytesAsync(path, saved, request);
+                        if (IsCurrent(network, request)) ShowNotice("二维码已保存", InfoBarSeverity.Success);
+                    }
+                    finally { Array.Clear(saved); }
+                }
             }
-            image.Source = null;
         }
-        catch (Exception ex) { if (!_closed) ShowNotice("二维码生成失败：" + ex.Message, InfoBarSeverity.Error); }
-        finally { _shareDialog = null; }
+        catch (OperationCanceledException) { }
+        catch (Exception)
+        {
+            if (IsCurrent(network, request))
+                ShowNotice("无法生成或保存此网络的二维码，请检查读取权限或重试。", InfoBarSeverity.Warning);
+        }
+        finally
+        {
+            if (image is not null) image.Source = null;
+            if (dialog is not null) dialog.Content = null;
+            if (bytes is not null) Array.Clear(bytes);
+            if (ReferenceEquals(_shareDialog, dialog)) _shareDialog = null;
+            if (ReferenceEquals(_shareImage, image)) _shareImage = null;
+            if (ReferenceEquals(_shareBytes, bytes)) _shareBytes = null;
+            if (IsCurrent(network, request)) ClearSecret();
+        }
     }
     private async void Settings_Click(object sender, RoutedEventArgs e)
     {
@@ -218,6 +377,7 @@ public sealed partial class WifiPasswordView : UserControl
 
     private async void Sections_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
+        if (Sections.SelectedIndex != 0) InvalidateWifiSelection();
         if (Sections.SelectedIndex == 1 && !_lanScanned && !_closed) await ScanLanAsync();
     }
     private async void ScanLan_Click(object sender, RoutedEventArgs e) => await ScanLanAsync();
