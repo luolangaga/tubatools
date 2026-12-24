@@ -58,4 +58,3 @@ foreground, cloak, visibility, work-area and DPI events replace polling.
 After a full foreground cover or a cloak the layer is destroyed; a new
 visible fan layout or re-expansion can create it again. Closing, tear-out
 and application exit release all effect resources.
-

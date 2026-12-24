@@ -62,3 +62,55 @@ The ordinary liquid-glass material has a small, colourless, pointer-local radial
 ### Reference-style pointer field (next revision)
 
 The small radial glow is retained; app-owned content can also use a local ray magnifier, implemented with a separate retained public Composition effect graph using the very same already-aligned texture. A position-driven magnification and a finite 145ms velocity translation are independent of the base meniscus; the edge-local specular mask is never a standing face tint. On an app-owned background, the interactive lens uses the existing real GPU image; on ordinary external mode 4, only the local directional lighting and soft pointer glow respond. The MIT reference and attribution are bundled in the glass asset directory. The external wallpaper capture mode and helper were removed; legacy stored material 5 maps to mode 4. No wallpaper capture source or private Composition shader hook is installed. Existing authorization disk files are ignored, not read or deleted.
+
+### Retired external refraction and final ordinary-material regression
+
+The prior live-capture material has been removed. Global and per-card stored
+value 5 are read as ordinary liquid material 4 (without writing the user's
+configuration); unknown overrides still inherit. The settings no longer offer
+a source, a capture frequency or an authorization. The retired process flag
+fails closed rather than entering normal app startup. There is no wallpaper
+capture implementation or reactivation path in this source. Old configuration
+files and exported user artifacts are untouched.
+
+The isolated actual WinUI ordinary-material probe passed both themes:
+8 solid-source cases each had 20,976 center pixels with max RGB error 0;
+transparent native and XAML hits remained interactive; dark/light 240 moving
+callbacks had P95 9.47/9.01ms, zero above 16.7ms. The local soft pointer light
+changed 4,556 hover / 8,428 press pixels with zero leave difference and max
+local red-channel delta 21, and no external scene texture was bound. Owned-image
+lens, scrolling (12 rapid offsets, zero new texture uploads), hidden release,
+black/white contrast, sleeping low-frequency scheduler and covered regions
+passed. Only synthetic test windows were imaged.
+
+The expanded stack uses a separate native compositor backdrop for the desktop
+work area only (see `../ExpandedDesktopBlurProbe/README.md`), not a blur on
+card content. The separate cross-process fixture passed input hit routing,
+no-activation, work-area bounds, full/partial cover metadata, hide/cloak cleanup,
+and reversible fade with a single HWND; creation 41.86ms before fan motion,
+241 steady callbacks P95 8.77ms, zero above 16.67ms. It did not measure external
+DWM background pixels or physical screen scanout.
+
+### Synchronized split flight performance on the merged source
+
+The isolated five-card native menu fixture compared the previous release to the
+new staged split, including five different restored homes/sizes and plugin
+lifecycle checks. All numbers are this test machine, not physical FPS.
+
+| Metric | Previous (plain) | Merged plain | Merged ordinary liquid |
+|---|---:|---:|---:|
+| Moving callback P95 (ms) | 35.1 | 8.8 | 8.8 |
+| Moving callback max (ms) | 48.7 | 16.6 | 11.2 |
+| Newly created HWNDs overlapping flights | 4 | 0 | 0 |
+| Root visible feedback (ms from native invoke) | 40.3, no preparation cue | 41.1 | 38.1 |
+| First additional card visible (ms) | 129.2 | 291.0 | 315.3 |
+| Last additional card visible (ms) | 350.4 | 291.0 | 315.3 |
+| All four additional cards accept input (ms) | 350.4 | 624.3 | 657.2 |
+
+The new flow intentionally prepares all HWNDs before visible flights, showing a
+small immediate preparation cue on the original card. All four extra cards
+appear together, travel concurrently, and enable input together on landing;
+heavier plugin/sensor activation then runs separately (plain final 740.8ms,
+ordinary liquid final 782.4ms from click). The overall dispatcher gap in the
+ordinary liquid trial still reached 66ms during setup, not during flights.
+This is a measured delay/smoothness tradeoff, not a promise of zero stalls.
