@@ -84,7 +84,7 @@ public sealed partial class ComputerPage
                 // PrepareDetailHost has put an empty native region on this
                 // HWND. Initialize and show the separate backdrop before
                 // starting the fan storyboard, never during its first frames.
-                DesktopWidgetHost.PositionDetail(DetailHandle, _largeBounds, show: true);
+                PositionExpandedDetail(show:true);
                 ShowExpandedDesktopBackground();
             }
             ArrangeFan(0);
@@ -240,7 +240,7 @@ public sealed partial class ComputerPage
                     0, 0, item.Opacity, center ? 1 : 0, 210, true);
             }
             story.Completed += (_, _) => { if (_fanMotion == story) CloseStack(false); };
-            if(_pin!=null)HideExpandedDesktopBackground(true);
+            if(_pin!=null&&!_preserveBackgroundForHandoff)HideExpandedDesktopBackground(true);
             story.Begin();
             cutout?.Begin(story,210,true);
             return;
@@ -277,8 +277,6 @@ public sealed partial class ComputerPage
         PositionTiles();
         RefreshLiquidText(selectedAfterTear??group.Selected);
         UpdateWidgetActivity();
-        var next = _afterDesktopClose;
-        _afterDesktopClose = null;
-        next?.Invoke();
+        CompleteDetailCloseHandoff();
     }
 }

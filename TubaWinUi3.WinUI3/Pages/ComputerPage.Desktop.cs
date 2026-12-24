@@ -109,11 +109,10 @@ public sealed partial class ComputerPage
     {
         _detailHost ??= CreateDetailHost();
         _detailGeneration++;
-        HideExpandedDesktopBackground(false);
         var root = (Grid)_detailHost.Content;
         CancelDetailHoldover();
         root.RequestedTheme = ActualTheme;
-        DesktopWidgetHost.PositionDetail(DetailHandle, _largeBounds,cutout:cutout);
+        PositionExpandedDetail(cutout:cutout);
         _shadeParent = (Grid)Shade.Parent;
         _shadeParent.Children.Remove(Shade);
         root.Children.Add(Shade);
@@ -122,8 +121,12 @@ public sealed partial class ComputerPage
 
     private void ReleaseDetailHost(Border? cover=null)
     {
+        // Closing normally permits the native background's finite release even
+        // if this detail host hides a frame earlier. A validated same-monitor
+        // handoff keeps that one layer for the successor instead.
+        if(_closing||App.IsExiting)HideExpandedDesktopBackground(false);
+        else if(!_preserveBackgroundForHandoff && _openDesktopWidget==this)HideExpandedDesktopBackground(true);
         if (_shadeParent == null || _detailHost == null) return;
-        HideExpandedDesktopBackground(false);
         if(_fanCutout!=null)
         {
             StopFanCutout();
@@ -448,27 +451,84 @@ public sealed partial class ComputerPage
     }
 
     private static ExpandedDesktopBlurWindow? _expandedDesktopBackground;
+    private bool _preserveBackgroundForHandoff;
     private static void HideExpandedDesktopBackground(bool animate)
     {
         var current=_expandedDesktopBackground;
         current?.Hide(animate);
         if(!animate)_expandedDesktopBackground=null;
     }
+
+    private bool UsesExpandedDesktopBackground()
+    {
+        if(_pin==null||_detailHost==null||_openDesktopWidget!=this||_closing||App.IsExiting||
+            _closingDetail||_tear?.Dragging==true)return false;
+        if(_expanded is{} id)return WidgetMaterial.IsLiquid(MaterialMode(id));
+        if(_fan is{} group)return group.Members.Any(member=>WidgetMaterial.IsLiquid(MaterialMode(member)));
+        return InsertionUsesLiquidBackground();
+    }
+
+    private void PositionExpandedDetail(bool show=false,bool cutout=false)
+    {
+        // Existing PositionDetail normally inserts directly above Explorer.
+        // When the shared blur already occupies that slot, preserve our detail
+        // HWND's verified order instead of inadvertently putting it behind it.
+        bool keep=false;
+        if(_expandedDesktopBackground is{Active:true} current)
+        {
+            if(UsesExpandedDesktopBackground())
+            {
+                var area=DesktopWidgetHost.WorkArea(_largeBounds);
+                keep=current.CanRetain(DetailHandle,DesktopWidgetHost.FindDesktop(),area);
+            }
+            if(!keep)HideExpandedDesktopBackground(false);
+        }
+        DesktopWidgetHost.PositionDetail(DetailHandle,_largeBounds,show,cutout,preserveOrder:keep);
+    }
+
     private void ShowExpandedDesktopBackground()
     {
-        if(_pin==null||_fan==null||_detailHost==null||_openDesktopWidget!=this||_closingDetail||_tear?.Dragging==true)return;
-        if(!_fan.Members.Any(id=>WidgetMaterial.IsLiquid(MaterialMode(id))))
+        if(_pin==null||_detailHost==null||_openDesktopWidget!=this||_closing||App.IsExiting||
+            _closingDetail||_tear?.Dragging==true)return;
+        if(!UsesExpandedDesktopBackground())
         {HideExpandedDesktopBackground(false);return;}
         try
         {
-            var center=new PointInt32(_largeBounds.X+_largeBounds.Width/2,_largeBounds.Y+_largeBounds.Height/2);
-            var area=DisplayArea.GetFromPoint(center,DisplayAreaFallback.Nearest).WorkArea;
+            var area=DesktopWidgetHost.WorkArea(_largeBounds);
             var desktop=DesktopWidgetHost.FindDesktop();
             if(_expandedDesktopBackground?.Resume(DetailHandle,desktop,area)==true)return;
             _expandedDesktopBackground?.Dispose();_expandedDesktopBackground=null;
             _expandedDesktopBackground=ExpandedDesktopBlurWindow.TryShow(DispatcherQueue,DetailHandle,desktop,area);
         }
-        catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);}
+        catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);HideExpandedDesktopBackground(false);}
+    }
+
+    private bool TryCarryBackgroundTo(string id,bool preferFan)
+    {
+        if(_pin==null||_detailHost==null||_expandedDesktopBackground is not{Active:true} current)return false;
+        bool liquid=preferFan&&StackFor(id)is{} group
+            ?group.Members.Any(member=>WidgetMaterial.IsLiquid(MaterialMode(member)))
+            :WidgetMaterial.IsLiquid(MaterialMode(id));
+        if(!liquid)return false;
+        try
+        {
+            var area=DesktopWidgetHost.WorkArea(DesktopWidgetHost.Bounds(WidgetHandle));
+            return current.Resume(DetailHandle,DesktopWidgetHost.FindDesktop(),area);
+        }
+        catch(Exception ex){System.Diagnostics.Debug.WriteLine(ex);return false;}
+    }
+
+    private void CompleteDetailCloseHandoff()
+    {
+        var next=_afterDesktopClose;_afterDesktopClose=null;
+        bool carried=_preserveBackgroundForHandoff;_preserveBackgroundForHandoff=false;
+        try{next?.Invoke();}
+        finally
+        {
+            // The queued successor must still obtain the shared detail host.
+            // If it disappeared or cannot start, never strand a live layer.
+            if(carried&&_openDesktopWidget==null)HideExpandedDesktopBackground(true);
+        }
     }
 
     private sealed class WidgetBackdrop : SystemBackdrop

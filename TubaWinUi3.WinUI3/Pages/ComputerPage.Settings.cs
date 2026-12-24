@@ -89,7 +89,7 @@ public sealed partial class ComputerPage
             _titles[id].Text = TitleFor(id);
             if (_expanded == id) ZoomTitle.Text = _titles[id].Text;
         }
-        if(_pin!=null&&_fan!=null)ShowExpandedDesktopBackground();
+        if(_pin!=null&&(_fan!=null||_expanded!=null||InsertionUsesLiquidBackground()))ShowExpandedDesktopBackground();
     }
 
     private void WidgetSettingChanged(string key)

@@ -470,12 +470,12 @@ public sealed partial class ComputerPage
         if (restore && !s.CommitVisual && _pin != null && _detailHost != null && s.DetailBefore.Width > 0)
         {
             _largeBounds = s.DetailBefore;
-            DesktopWidgetHost.PositionDetail(DetailHandle,_largeBounds,cutout:true);
+            PositionExpandedDetail(cutout:true);
             double restoreDpi=DesktopWidgetHost.MonitorScale(new(_largeBounds.X+_largeBounds.Width/2,
                 _largeBounds.Y+_largeBounds.Height/2),TearDpi);
             Shade.Width=_largeBounds.Width/restoreDpi;Shade.Height=_largeBounds.Height/restoreDpi;
         }
         Scrim.Opacity = 1;
-        if (restore && _fan != null) ArrangeFan(0,true);
+        if (restore && _fan != null) { if(_pin!=null)ShowExpandedDesktopBackground(); ArrangeFan(0,true); }
     }
 }

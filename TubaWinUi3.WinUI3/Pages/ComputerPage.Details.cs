@@ -63,12 +63,21 @@ public sealed partial class ComputerPage
 
     private void Expand(string id, Action? afterExpand = null)
     {
-        if (_insertPreview != null || _expanded != null || _fan != null || !_tiles.TryGetValue(id, out var card) || !IsLoaded) return;
+        if (_insertPreview != null || _expanded != null || !_tiles.TryGetValue(id, out var card) || !IsLoaded) return;
+        if(_fan!=null)
+        {
+            // A card's existing Customize/Edit action requests the large detail
+            // rather than another fan. Complete the normal fan close first.
+            if(afterExpand==null||_tear!=null||_closingDetail)return;
+            _preserveBackgroundForHandoff=TryCarryBackgroundTo(id,preferFan:false);
+            _afterDesktopClose=()=>Expand(id,afterExpand);
+            CloseStack(true);return;
+        }
         if (_pin != null)
         {
             if (_openDesktopWidget is { } previous && previous != this)
             {
-                previous._afterDesktopClose = () =>
+                previous._preserveBackgroundForHandoff=TryCarryBackgroundTo(id,preferFan:afterExpand==null);
                 {
                     if (!_closing && _openDesktopWidget == null) Expand(id, afterExpand);
                 };
@@ -86,7 +95,7 @@ public sealed partial class ComputerPage
                     (_pin == null || _openDesktopWidget == this) && StackFor(id) is { } current)
                     OpenStack(current);
                 else if (_openDesktopWidget == this && _fan == null && _expanded == null)
-                    _openDesktopWidget = null;
+                {_openDesktopWidget = null;HideExpandedDesktopBackground(true);}
             });
             return;
         }
@@ -157,22 +166,28 @@ public sealed partial class ComputerPage
             if (grid.Tag == null) FillFolder(grid, id, true);
             Shade.UpdateLayout();
         }
-        AnimateZoom(id, false);
-        if (_expanded != id) return;
-        // XAML gates the whole overlay during measurement. MotionBounds belongs
-        // to the compositor, including the last-frame desktop handoff.
-        Shade.Opacity = 1;
         if (_pin != null)
         {
-            try { DesktopWidgetHost.PositionDetail(DetailHandle, _largeBounds, show: true); }
+            try
+            {
+                // Shade is still transparent. The native backdrop is prepared
+                // before the visible zoom animation, not during its first frame.
+                PositionExpandedDetail(show:true);
+                ShowExpandedDesktopBackground();
+            }
             catch (System.ComponentModel.Win32Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine(ex);
                 CloseDetail(false);
                 return;
             }
-            WatchOutside();
         }
+        AnimateZoom(id, false);
+        if (_expanded != id) return;
+        // XAML gates the whole overlay during measurement. MotionBounds belongs
+        // to the compositor, including the last-frame desktop handoff.
+        Shade.Opacity = 1;
+        if (_pin != null) WatchOutside();
         if (_pin == null) CloseZoom.Focus(FocusState.Programmatic);
         if (!_opening) RunAfterExpand();
     }
@@ -358,6 +373,7 @@ public sealed partial class ComputerPage
         {
             if (_closingDetail) return;
             _closingDetail = true;
+            if(_pin!=null&&!_preserveBackgroundForHandoff)HideExpandedDesktopBackground(true);
             if (_pin != null && _detailHost != null)
             {
                 try { DesktopWidgetHost.KeepDetailAboveDesktop(DetailHandle); }
@@ -407,8 +423,6 @@ public sealed partial class ComputerPage
         StopWatchingOutside();
         PositionTiles();
         RefreshLiquidText(id);
-        var next = _afterDesktopClose;
-        _afterDesktopClose = null;
-        next?.Invoke();
+        CompleteDetailCloseHandoff();
     }
 }
