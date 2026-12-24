@@ -122,3 +122,33 @@ Normal compact cards, mixed-material fans, single detail windows, and dashboard
 cards remain unchanged. Unsupported systems, accessibility effects disabled,
 or composite creation failure retain the existing transparent backdrop.
 
+
+## Optimized merged latency recheck (same synthetic source and measurement)
+
+| Metric | Baseline | After warm drag, bounded age and eligibility reuse |
+|---|---:|---:|
+| Drag settle to first valid edge (ms) | 740.8 | 89.0 |
+| Moving source generation to GPU draw submission, P95 (ms) | 62 | 47 |
+| Single high-motion draw P95 (ms) | .69 | .49 |
+| Pointer motion draw P95 (ms) | .57 | .37 |
+| Pointer-motion composition callback P95 (ms) | 13.19 | 8.97 |
+| Pointer-motion capture-to-accept P95 (ms) | 110 | 47 |
+| Callbacks over 16.67 ms, all five timed phases | 36/3307 | 0/3267 |
+| Single high-motion published frames/s | 9.11 | 9.12 |
+| Eligibility passes per valid published frame | 3 | about 2 |
+
+The helper remained the same PID during the 465ms drag; zero requests or frames
+were published while geometry was moving. In the warm visible settle path the old
+ray was already unbound, and the newly aligned frame arrived in 89ms. No stale
+frames were published. Frozen-source pixel identity is intentional, not stale
+capture. Two separate cards shared one helper and each rendered 56 frames.
+CPU depends on source/driver: in the pointer motion trial, host/helper CPU was
+208.8/113.4 -> 221.6/110.8 ms/s, including the restored soft pointer light; do not
+claim a universal CPU reduction. The moving source still uses a 10fps requested
+capture cadence (~9fps measured), while native transparency and the compositor
+pointer expression are independent. This is not display scan-out measurement,
+and the actual user wallpaper has not been captured or tested.
+
+The merged expanded-blur fixture also completed successfully: 242 composition
+callbacks over 2s (0 >16.67ms), no source helper, 1163 sharp foreground text
+pixels, and cleanup on hide. Captured foreground does not prove desktop blur.
