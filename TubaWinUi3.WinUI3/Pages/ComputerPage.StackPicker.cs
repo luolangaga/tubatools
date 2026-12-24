@@ -78,13 +78,17 @@ public sealed partial class ComputerPage
                 surface.Children.Add(item);
             }
             UpdateWidgetActivity();
-            if (_pin != null) Shade.UpdateLayout();
-            ArrangeFan(0);
             if (_pin != null)
             {
+                Shade.UpdateLayout();
+                // PrepareDetailHost has put an empty native region on this
+                // HWND. Initialize and show the separate backdrop before
+                // starting the fan storyboard, never during its first frames.
                 DesktopWidgetHost.PositionDetail(DetailHandle, _largeBounds, show: true);
-                WatchOutside();
+                ShowExpandedDesktopBackground();
             }
+            ArrangeFan(0);
+            if (_pin != null) WatchOutside();
         }
         catch (Exception ex)
         {
@@ -201,11 +205,12 @@ public sealed partial class ComputerPage
                 foreach(Border face in _fanSurface.Children)
                     if(face.Opacity<=.001)face.Visibility=Visibility.Collapsed;
                 RefreshLiquidText(_fan.Selected);
+                if(_pin!=null)ShowExpandedDesktopBackground();
             };
             story.Begin();
         }
         cutout?.Begin(story,motion?duration:0, paging: direction != 0);
-        if(!motion)RefreshLiquidText(_fan?.Selected);
+        if(!motion){RefreshLiquidText(_fan?.Selected);if(_pin!=null)ShowExpandedDesktopBackground();}
     }
 
     private void CloseStack(bool animate,string? selectedAfterTear=null)
@@ -235,6 +240,7 @@ public sealed partial class ComputerPage
                     0, 0, item.Opacity, center ? 1 : 0, 210, true);
             }
             story.Completed += (_, _) => { if (_fanMotion == story) CloseStack(false); };
+            if(_pin!=null)HideExpandedDesktopBackground(true);
             story.Begin();
             cutout?.Begin(story,210,true);
             return;

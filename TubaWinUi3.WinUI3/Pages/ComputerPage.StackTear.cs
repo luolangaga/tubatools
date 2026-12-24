@@ -174,6 +174,7 @@ public sealed partial class ComputerPage
 
     private void StartTear(Tear s)
     {
+        if(_pin!=null)HideExpandedDesktopBackground(false);
         StopFanCutout(); // the lifted card now owns the HWND's single-face region
         s.Dragging = true;
         s.DetailBefore = _largeBounds;
