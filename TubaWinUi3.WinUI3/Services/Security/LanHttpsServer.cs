@@ -10,9 +10,12 @@ using Microsoft.Extensions.Logging;
 namespace TubaWinUi3.Services;
 
 /// <summary>LAN endpoints use TLS without machine-wide HTTP.sys certificate bindings.</summary>
-internal sealed class LanHttpsServer : IDisposable
+internal sealed class LanHttpsServer : IDisposable, IAsyncDisposable
 {
     private readonly WebApplication _app;
+    private readonly CancellationTokenSource _shutdown;
+    private readonly object _disposeGate = new();
+    private Task? _disposeTask;
     private static readonly Lazy<X509Certificate2> Identity = new(LoadIdentity);
     internal static string Fingerprint => Identity.Value.GetCertHashString(HashAlgorithmName.SHA256);
     internal static bool MatchesCertificate(string pem)
@@ -25,7 +28,8 @@ internal sealed class LanHttpsServer : IDisposable
         catch (CryptographicException) { return false; }
     }
 
-    private LanHttpsServer(WebApplication app) => _app = app;
+    private LanHttpsServer(WebApplication app, CancellationTokenSource shutdown)
+    { _app = app; _shutdown = shutdown; }
 
     internal static async Task<LanHttpsServer> StartAsync(int port, long maxBodyBytes,
         Func<HttpContext, Task> handle, CancellationToken cancellationToken = default,
@@ -49,11 +53,14 @@ internal sealed class LanHttpsServer : IDisposable
         });
         var app = builder.Build();
         var slots = new SemaphoreSlim(16, 16);
+        var shutdown = new CancellationTokenSource();
+        var shutdownToken = shutdown.Token;
         app.Run(async context =>
         {
+            if (shutdownToken.IsCancellationRequested) { context.Abort(); return; }
             if (!await slots.WaitAsync(0, context.RequestAborted))
             { context.Response.StatusCode = 429; return; }
-            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted, shutdownToken);
             // Includes actual body consumption, not just Content-Length. Enough for large LAN transfers.
             deadline.CancelAfter(TimeSpan.FromMinutes(15));
             context.RequestAborted = deadline.Token;
@@ -70,20 +77,41 @@ internal sealed class LanHttpsServer : IDisposable
             finally { slots.Release(); }
         });
         try { await app.StartAsync(cancellationToken).ConfigureAwait(false); }
-        catch { await app.DisposeAsync(); throw; }
-        return new LanHttpsServer(app);
+        catch
+        {
+            try { await app.DisposeAsync().ConfigureAwait(false); }
+            finally { shutdown.Dispose(); }
+            throw;
+        }
+        return new LanHttpsServer(app, shutdown);
     }
 
-    public void Dispose()
+    // Legacy synchronous callers remain compatible; the share page exclusively
+    // uses DisposeAsync through its asynchronous lifecycle.
+    public void Dispose() => DisposeAsync().AsTask().GetAwaiter().GetResult();
+
+    public ValueTask DisposeAsync()
     {
-        // Never block the UI synchronization context on asynchronous server shutdown.
-        Task.Run(async () =>
+        lock (_disposeGate) return new ValueTask(_disposeTask ??= Task.Run(DisposeCoreAsync));
+    }
+
+    private async Task DisposeCoreAsync()
+    {
+        try
         {
+            // Cancel active requests/partial upload writes first; the existing
+            // request token and file cleanup paths handle aborted transfers.
+            try { await _shutdown.CancelAsync().ConfigureAwait(false); }
+            catch (AggregateException ex) { System.Diagnostics.Debug.WriteLine(ex.GetType().Name); }
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            try { await _app.StopAsync(timeout.Token); }
+            try { await _app.StopAsync(timeout.Token).ConfigureAwait(false); }
             catch (OperationCanceledException) { }
-            finally { await _app.DisposeAsync(); }
-        }).GetAwaiter().GetResult();
+        }
+        finally
+        {
+            try { await _app.DisposeAsync().ConfigureAwait(false); }
+            finally { _shutdown.Dispose(); }
+        }
     }
 
     private static X509Certificate2 LoadIdentity()

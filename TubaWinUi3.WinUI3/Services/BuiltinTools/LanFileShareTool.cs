@@ -43,18 +43,33 @@ public sealed partial class LanFileSharePage : Page
     private TextBlock _errorTitle = null!;
     private TextBlock _errorMessage = null!;
     private Button _retryBtn = null!;
-    private bool _closed;
+    private bool _closed = true;
+    private CancellationTokenSource? _pageLifetime;
+    private int _operation;
 
     public LanFileSharePage()
     {
         InitializeComponent();
         Content = BuildContent();
 
+        Loaded += OnPageLoaded;
         Unloaded += OnPageUnloaded;
+        UpdateUI();
+    }
 
+    private void OnPageLoaded(object sender, RoutedEventArgs e)
+    {
+        if (!_closed) return;
+        _closed = false;
+        _pageLifetime = new();
+        _loadingRing.IsActive = false;
+        _loadingPanel.Visibility = Visibility.Collapsed;
+        _errorPanel.Visibility = Visibility.Collapsed;
         LanFileShareService.StateChanged += OnStateChanged;
         UpdateUI();
     }
+
+    private bool IsCurrent(int operation) => !_closed && operation == _operation;
 
     private void OnPageUnloaded(object sender, RoutedEventArgs e) => OnClosed(sender, e);
 
@@ -98,7 +113,7 @@ public sealed partial class LanFileSharePage : Page
             Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new FontIcon { Glyph = "\uE71A", FontSize = 12 }, new TextBlock { Text = "停止" } } },
             Visibility = Visibility.Collapsed
         };
-        _stopBtn.Click += (_, _) => StopServer();
+        _stopBtn.Click += async (_, _) => await StopServerAsync();
 
         _openBrowserBtn = new Button
         {
@@ -162,69 +177,129 @@ public sealed partial class LanFileSharePage : Page
 
     private async Task StartServerAsync()
     {
+        if (_closed || _pageLifetime == null || LanFileShareService.IsStarting ||
+            LanFileShareService.IsStopping || LanFileShareService.IsRunning) return;
+        int operation = ++_operation;
+        var cancellationToken = _pageLifetime.Token;
+        _loadingText.Text = "正在启动服务...";
+        _loadingRing.IsActive = true;
         _loadingPanel.Visibility = Visibility.Visible;
         _errorPanel.Visibility = Visibility.Collapsed;
         _webViewHost.Visibility = Visibility.Collapsed;
 
         try
         {
-            await LanFileShareService.StartAsync();
+            var start = LanFileShareService.StartAsync(cancellationToken);
+            UpdateUI();
+            await start;
+            if (!IsCurrent(operation) || !LanFileShareService.IsRunning) return;
             _loadingPanel.Visibility = Visibility.Collapsed;
+            _loadingRing.IsActive = false;
             _webViewHost.Visibility = Visibility.Visible;
-            await InitWebViewAsync();
+            await InitWebViewAsync(operation, cancellationToken);
         }
+        catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            _loadingPanel.Visibility = Visibility.Collapsed;
+            if (!IsCurrent(operation)) return;
+            _errorTitle.Text = "启动失败";
             _errorPanel.Visibility = Visibility.Visible;
             _errorMessage.Text = ex.Message;
         }
-
-        UpdateUI();
-    }
-
-    private void StopServer()
-    {
-        LanFileShareService.Stop();
-        _webViewHost.Visibility = Visibility.Collapsed;
-        if (_webView is not null)
+        finally
         {
-            try { _webView.CoreWebView2?.Stop(); _webView.Close(); } catch { }
-            _webViewHost.Children.Remove(_webView);
-            _webView = null;
+            if (IsCurrent(operation))
+            {
+                _loadingPanel.Visibility = Visibility.Collapsed;
+                _loadingRing.IsActive = false;
+                UpdateUI();
+            }
         }
-        UpdateUI();
     }
 
-    private async Task InitWebViewAsync()
+    private async Task StopServerAsync()
     {
-        if (_webView is not null) return;
+        if (_closed || LanFileShareService.IsStopping) return;
+        int operation = ++_operation;
+        _loadingText.Text = "正在停止服务...";
+        _loadingRing.IsActive = true;
+        _loadingPanel.Visibility = Visibility.Visible;
+        _errorPanel.Visibility = Visibility.Collapsed;
+        // Revoke the sharing link before closing browser content. This returns
+        // immediately even while a start or active transfer is being cancelled.
+        var stopping = LanFileShareService.StopAsync();
+        CloseWebView();
+        UpdateUI();
+        try { await stopping; }
+        catch (Exception ex)
+        {
+            if (!IsCurrent(operation)) return;
+            _errorTitle.Text = "停止失败";
+            _errorMessage.Text = ex.Message;
+            _errorPanel.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            if (IsCurrent(operation))
+            {
+                _loadingPanel.Visibility = Visibility.Collapsed;
+                _loadingRing.IsActive = false;
+                UpdateUI();
+            }
+        }
+    }
 
-        _webView = new WebView2
+    private void CloseWebView()
+    {
+        _webViewHost.Visibility = Visibility.Collapsed;
+        var view = _webView;
+        _webView = null; // stale initialization must not navigate a new view
+        if (view == null) return;
+        _webViewHost.Children.Remove(view);
+        // WebView2 must close on its UI thread, but do not perform its COM
+        // teardown inside the button/pagenavigation event itself.
+        void Close()
+        {
+            try { view.CoreWebView2?.Stop(); } catch { }
+            try { view.Close(); } catch { }
+        }
+        if (!DispatcherQueue.TryEnqueue(Microsoft.UI.Dispatching.DispatcherQueuePriority.Low,Close)) Close();
+    }
+
+    private async Task InitWebViewAsync(int operation, CancellationToken cancellationToken)
+    {
+        if (_webView is not null || !IsCurrent(operation)) return;
+        var view = new WebView2
         {
             HorizontalAlignment = HorizontalAlignment.Stretch,
             VerticalAlignment = VerticalAlignment.Stretch
         };
-
+        _webView = view;
         _webViewHost.Children.Clear();
-        _webViewHost.Children.Add(_webView);
+        _webViewHost.Children.Add(view);
 
+        bool Current() => IsCurrent(operation) && !cancellationToken.IsCancellationRequested &&
+            ReferenceEquals(_webView, view) && LanFileShareService.IsRunning;
         try
         {
-            await _webView.EnsureCoreWebView2Async(await WebView2EnvironmentService.GetAsync());
-            _webView.CoreWebView2.ServerCertificateErrorDetected += (_, args) =>
+            var environment = await WebView2EnvironmentService.GetAsync();
+            if (!Current()) return;
+            await view.EnsureCoreWebView2Async(environment);
+            if (!Current()) return;
+            view.CoreWebView2.ServerCertificateErrorDetected += (_, args) =>
             {
-                args.Action = Uri.TryCreate(args.RequestUri, UriKind.Absolute, out var uri)
+                args.Action = Current() && Uri.TryCreate(args.RequestUri, UriKind.Absolute, out var uri)
                     && uri.Scheme == "https" && uri.Host == "127.0.0.1" && uri.Port == LanFileShareService.Port
                     && LanHttpsServer.MatchesCertificate(args.ServerCertificate.ToPemEncoding())
                     ? Microsoft.Web.WebView2.Core.CoreWebView2ServerCertificateErrorAction.AlwaysAllow
                     : Microsoft.Web.WebView2.Core.CoreWebView2ServerCertificateErrorAction.Cancel;
             };
             var url = LanFileShareService.BuildAccessUrl("127.0.0.1");
-            _webView.CoreWebView2.Navigate(url);
+            view.CoreWebView2.Navigate(url);
         }
         catch (Exception ex)
         {
+            if (!Current()) return;
             _errorTitle.Text = "WebView2 初始化失败";
             _errorMessage.Text = $"请确保已安装 WebView2 Runtime。\n\n{ex.Message}";
             _webViewHost.Visibility = Visibility.Collapsed;
@@ -273,8 +348,10 @@ public sealed partial class LanFileSharePage : Page
     private void UpdateUI()
     {
         var running = LanFileShareService.IsRunning;
+        var starting = LanFileShareService.IsStarting;
+        var stopping = LanFileShareService.IsStopping;
 
-        _statusText.Text = running ? "● 运行中" : "○ 已停止";
+        _statusText.Text = stopping ? "正在停止" : starting ? "正在启动" : running ? "● 运行中" : "○ 已停止";
         _statusText.Foreground = new SolidColorBrush(running ? ThemeColors.AccentGreen : ThemeColors.DimText);
 
         if (running)
@@ -291,19 +368,31 @@ public sealed partial class LanFileSharePage : Page
             _fileCountText.Text = "";
         }
 
-        _startBtn.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
-        _stopBtn.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
+        _startBtn.Visibility = running || starting || stopping ? Visibility.Collapsed : Visibility.Visible;
+        _stopBtn.Visibility = running || starting || stopping ? Visibility.Visible : Visibility.Collapsed;
+        _stopBtn.IsEnabled = !stopping;
         _openBrowserBtn.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
         _copyUrlBtn.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
         _openDirBtn.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
         _fileCountText.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
-        _portBox.IsEnabled = !running;
+        _portBox.IsEnabled = !running && !starting && !stopping;
     }
 
-    private void OnClosed(object sender, RoutedEventArgs e)
+    private async void OnClosed(object sender, RoutedEventArgs e)
     {
+        if (_closed) return;
         _closed = true;
+        ++_operation; // prevent late Start/WebView continuations touching this page
         LanFileShareService.StateChanged -= OnStateChanged;
-        LanFileShareService.Stop();
+        var lifetime = _pageLifetime;
+        _pageLifetime = null;
+        _loadingRing.IsActive = false;
+        var stopping = LanFileShareService.StopAsync();
+        CloseWebView();
+        try { if (lifetime != null) await lifetime.CancelAsync(); }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.GetType().Name); }
+        try { await stopping; }
+        catch (Exception ex) { System.Diagnostics.Debug.WriteLine(ex.GetType().Name); }
+        finally { lifetime?.Dispose(); }
     }
 }

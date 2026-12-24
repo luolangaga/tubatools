@@ -10,8 +10,11 @@ namespace TubaWinUi3.Services;
 
 public static class LanFileShareService
 {
-    private static LanHttpsServer? _server;
-    private static readonly SemaphoreSlim Lifecycle = new(1, 1);
+    private static readonly LanShareLifecycle<LanHttpsServer> Lifecycle = new(
+        StartServerCoreAsync,
+        () => Volatile.Write(ref _accessToken, Convert.ToHexString(RandomNumberGenerator.GetBytes(32))),
+        () => Volatile.Write(ref _accessToken, ""),
+        NotifyStateChanged);
     private static readonly SemaphoreSlim Mutations = new(1, 1);
     private static readonly ConcurrentDictionary<string, SharedFileInfo> _sharedFiles = new();
     private static string _shareDir = "";
@@ -21,14 +24,16 @@ public static class LanFileShareService
     internal const long MaxUploadBytes = 2L * 1024 * 1024 * 1024;
     internal const long MaxShareBytes = 20L * 1024 * 1024 * 1024;
     internal static Func<long>? AvailableSpaceForTests;
-    public static bool IsRunning => _server is not null;
+    public static bool IsRunning => Lifecycle.IsRunning;
+    public static bool IsStarting => Lifecycle.IsStarting;
+    public static bool IsStopping => Lifecycle.IsStopping;
     public static int Port => _port;
     public static string ShareDir => _shareDir;
     public static IReadOnlyDictionary<string, SharedFileInfo> SharedFiles => _sharedFiles;
     public static event Action? StateChanged;
     public static string CertificateFingerprint => LanHttpsServer.Fingerprint;
     public static string GetLocalIp() => PhoneLinkService.GetLocalIps().First();
-    public static string BuildAccessUrl(string? ip = null) => $"https://{ip ?? GetLocalIp()}:{_port}/#access={_accessToken}";
+    public static string BuildAccessUrl(string? ip = null) => $"https://{ip ?? GetLocalIp()}:{_port}/#access={Volatile.Read(ref _accessToken)}";
 
     public static void Initialize()
     {
@@ -38,36 +43,36 @@ public static class LanFileShareService
     }
     public static void SetPort(int port)
     {
-        if (IsRunning || port is < 1024 or > 65535) return;
-        _port = port; StateChanged?.Invoke();
+        if (port is < 1024 or > 65535) return;
+        if (Lifecycle.TryConfigure(() => _port = port)) NotifyStateChanged();
     }
-    public static async Task StartAsync()
+
+    public static Task StartAsync(CancellationToken cancellationToken = default) =>
+        Lifecycle.StartAsync(cancellationToken);
+
+    public static Task StopAsync() => Lifecycle.StopAsync();
+
+    // The lifecycle invokes this on a worker. Directory enumeration, loading
+    // the TLS identity and binding a socket never run on the WinUI dispatcher.
+    private static async Task<LanHttpsServer> StartServerCoreAsync(CancellationToken cancellationToken)
     {
-        await Lifecycle.WaitAsync().ConfigureAwait(false);
-        try
+        cancellationToken.ThrowIfCancellationRequested();
+        Initialize();
+        RefreshSharedFiles();
+        for (int attempt = 0; ; attempt++)
         {
-            if (IsRunning) return;
-            Initialize();
-            _accessToken = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
-            for (int attempt = 0; ; attempt++)
+            cancellationToken.ThrowIfCancellationRequested();
+            try
             {
-                try { _server = await LanHttpsServer.StartAsync(_port, MaxUploadBytes, HandleRequest).ConfigureAwait(false); break; }
-                catch (IOException) when (attempt < 9 && _port < 65535) { _port++; }
+                return await LanHttpsServer.StartAsync(_port, MaxUploadBytes, HandleRequest,
+                    cancellationToken).ConfigureAwait(false);
             }
-            RefreshSharedFiles(); StateChanged?.Invoke();
+            catch (IOException) when (attempt < 9 && _port < 65535 && !cancellationToken.IsCancellationRequested)
+            { _port++; }
         }
-        finally { Lifecycle.Release(); }
     }
-    public static void Stop()
-    {
-        Lifecycle.Wait();
-        try
-        {
-            var server = Interlocked.Exchange(ref _server, null);
-            _accessToken = ""; server?.Dispose(); StateChanged?.Invoke();
-        }
-        finally { Lifecycle.Release(); }
-    }
+
+    private static void NotifyStateChanged() => StateChanged?.Invoke();
 
     private static IEnumerable<string> EnumerateSafe(string directory)
     {
@@ -184,9 +189,12 @@ public static class LanFileShareService
     }
 
 
-    internal static bool IsAuthorizedToken(string? token) => !string.IsNullOrEmpty(_accessToken)
-        && token is { Length: 64 } && CryptographicOperations.FixedTimeEquals(
-            Encoding.ASCII.GetBytes(token), Encoding.ASCII.GetBytes(_accessToken));
+    internal static bool IsAuthorizedToken(string? token)
+    {
+        var active = Volatile.Read(ref _accessToken);
+        return !string.IsNullOrEmpty(active) && token is { Length: 64 }
+            && CryptographicOperations.FixedTimeEquals(Encoding.ASCII.GetBytes(token), Encoding.ASCII.GetBytes(active));
+    }
 
     internal static async Task HandleRequest(HttpContext ctx)
     {
