@@ -1,4 +1,4 @@
-﻿using Microsoft.UI.Xaml;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using TubaWinUi3.Services;
@@ -310,8 +310,11 @@ public sealed partial class HardwareSpooferPage : Page
         if (boardProduct is not null) boardProduct.CurrentValue = BoardProductBox.Text;
     }
 
+    private bool _backupOperationRunning;
+
     private async void ApplyButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_backupOperationRunning) return;
         if (!HardwareSpooferService.IsAdmin)
         {
             ShowStatus("权限不足", "修改 HKLM 注册表需要管理员权限，请以管理员身份运行本程序。", InfoBarSeverity.Error);
@@ -347,20 +350,29 @@ public sealed partial class HardwareSpooferPage : Page
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
 
+        if (_backupOperationRunning) return;
+        _backupOperationRunning = true;
         try
         {
             var count = await Task.Run(() => HardwareSpooferService.ApplyChanges(_entries!, _gpus));
-            ShowStatus("修改成功", $"已成功修改 {count} 个注册表项。", InfoBarSeverity.Success);
             LoadCurrentValues();
+            if (count == 0)
+                ShowStatus("未完成修改", "没有修改操作返回成功，原始备份仍保留。", InfoBarSeverity.Warning);
+            else if (count < modified)
+                ShowStatus("部分修改", $"已执行 {count}/{modified} 项修改操作，原始备份仍保留。", InfoBarSeverity.Warning);
+            else
+                ShowStatus("修改已执行", $"已执行 {count} 项修改操作，原始备份仍保留。", InfoBarSeverity.Informational);
         }
         catch (Exception ex)
         {
             ShowStatus("修改失败", ex.Message, InfoBarSeverity.Error);
         }
+        finally { _backupOperationRunning = false; }
     }
 
     private async void RestoreButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_backupOperationRunning) return;
         if (!HardwareSpooferService.IsAdmin)
         {
             ShowStatus("权限不足", "恢复注册表需要管理员权限，请以管理员身份运行本程序。", InfoBarSeverity.Error);
@@ -386,35 +398,52 @@ public sealed partial class HardwareSpooferPage : Page
 
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
 
+        if (_backupOperationRunning) return;
+        _backupOperationRunning = true;
         try
         {
-            var count = await Task.Run(() => HardwareSpooferService.RestoreAll());
-            ShowStatus("恢复成功", $"已成功恢复 {count} 个注册表项。", InfoBarSeverity.Success);
+            var result = await Task.Run(HardwareSpooferService.RestoreAll);
             LoadCurrentValues();
+            if (result.VerifiedCount > 0 && result.Issues.Count == 0 && !result.BackupRetained)
+                ShowStatus("恢复成功", $"已读回核实全部 {result.VerifiedCount} 个备份项。", InfoBarSeverity.Success);
+            else
+            {
+                var detail = string.Join("\n", result.Issues.Take(3));
+                if (result.Issues.Count > 3) detail += $"\n另有 {result.Issues.Count - 3} 项问题。";
+                ShowStatus(result.VerifiedCount == 0 ? "未能恢复" : "恢复未全部完成",
+                    $"已核实 {result.VerifiedCount}/{result.TotalCount} 项。" +
+                    (result.BackupRetained ? " 原始备份保留，可重试。" : "") + "\n" + detail,
+                    InfoBarSeverity.Warning);
+            }
         }
         catch (Exception ex)
         {
             ShowStatus("恢复失败", ex.Message, InfoBarSeverity.Error);
         }
+        finally { _backupOperationRunning = false; }
     }
 
     private async void BackupButton_Click(object sender, RoutedEventArgs e)
     {
-        CollectChanges();
+        if (_backupOperationRunning) return;
+        _backupOperationRunning = true;
         try
         {
+            CollectChanges();
             await Task.Run(() => HardwareSpooferService.SaveBackup(_entries!, _gpus));
-            ShowStatus("备份成功", "当前配置已备份。", InfoBarSeverity.Success);
+            ShowStatus("备份成功", "已读回校验备份，先前保存的原始值不会被覆盖。", InfoBarSeverity.Success);
             UpdateStatusCards();
         }
         catch (Exception ex)
         {
             ShowStatus("备份失败", ex.Message, InfoBarSeverity.Error);
         }
+        finally { _backupOperationRunning = false; }
     }
 
     private void RefreshButton_Click(object sender, RoutedEventArgs e)
     {
+        if (_backupOperationRunning) return;
         LoadCurrentValues();
         ShowStatus("已刷新", "已重新读取当前注册表值。", InfoBarSeverity.Informational);
     }

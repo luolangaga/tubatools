@@ -51,7 +51,7 @@ public static class HardwareSpooferService
 
     private static readonly string[] GpuVideoValueNames = ["DriverDesc", "DeviceDesc", "Description", "FriendlyName"];
 
-    private static readonly string BackupPath = Path.Combine(
+    private static string BackupPath => Path.Combine(
         ConfigManager.GetDataDir(), "hardware_spoofer_backup.json");
 
     public static bool IsAdmin
@@ -101,7 +101,7 @@ public static class HardwareSpooferService
         catch { return defaultValue; }
     }
 
-    public static bool WriteValue(string keyPath, string valueName, string value, RegistryValueKind kind)
+    private static bool WriteValue(string keyPath, string valueName, string value, RegistryValueKind kind)
     {
         try
         {
@@ -459,7 +459,7 @@ public static class HardwareSpooferService
     /// 2. Control\Class — this adapter's driver instance key (DriverDesc, HardwareInformation.*).
     /// 3. Control\Video — this adapter's legacy display keys (DriverDesc, DeviceDesc, Description, FriendlyName).
     /// </summary>
-    public static bool WriteGpuName(HardwareSpooferGpu gpu, string gpuName, string? providerName)
+    private static bool WriteGpuName(HardwareSpooferGpu gpu, string gpuName, string? providerName)
     {
         var anySuccess = false;
 
@@ -638,281 +638,117 @@ public static class HardwareSpooferService
         return entries;
     }
 
-    public static void SaveBackup(List<HardwareSpooferEntry> entries, List<HardwareSpooferGpu> gpus)
+    private static readonly object BackupGate = new();
+
+    private static HardwareBackupTransaction NewBackupTransaction() =>
+        new(new AtomicHardwareBackupStore(BackupPath), CaptureValue, RestoreValue);
+
+    private static IEnumerable<(string KeyPath, string ValueName)> GpuTargets(
+        IEnumerable<HardwareSpooferGpu> gpus)
     {
-        try
-        {
-            var dir = Path.GetDirectoryName(BackupPath);
-            if (!string.IsNullOrEmpty(dir)) Directory.CreateDirectory(dir);
-
-            var json = JsonSerializer.Serialize(new
-            {
-                Entries = entries.Select(e => new { e.KeyPath, e.ValueName, e.Kind, e.OriginalValue }).ToList(),
-                GpuValues = CaptureGpuValues(gpus)
-            }, new JsonSerializerOptions { WriteIndented = true });
-            File.WriteAllText(BackupPath, json);
-        }
-        catch { }
-    }
-
-    /// <summary>
-    /// Snapshots every registry value that a GPU rename touches, per key, so a restore can put
-    /// each adapter's own original values back instead of copying one GPU's name onto all of them.
-    /// </summary>
-    internal static List<GpuValueBackup> CaptureGpuValues(List<HardwareSpooferGpu> gpus)
-    {
-        var result = new List<GpuValueBackup>();
-        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-
-        void Capture(string keyPath, string valueName)
-        {
-            if (!seen.Add(keyPath + "|" + valueName)) return;
-
-            try
-            {
-                using var key = Registry.LocalMachine.OpenSubKey(keyPath, writable: false);
-                if (key is null) return;
-
-                var value = key.GetValue(valueName, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
-                if (value is null)
-                {
-                    result.Add(new GpuValueBackup
-                    {
-                        KeyPath = keyPath, ValueName = valueName, Exists = false
-                    });
-                    return;
-                }
-
-                var kind = key.GetValueKind(valueName);
-                if (value is string[] multi)
-                {
-                    result.Add(new GpuValueBackup
-                    {
-                        KeyPath = keyPath, ValueName = valueName, Kind = kind, Values = multi
-                    });
-                }
-                else
-                {
-                    result.Add(new GpuValueBackup
-                    {
-                        KeyPath = keyPath, ValueName = valueName, Kind = kind, Value = value.ToString()
-                    });
-                }
-            }
-            catch { }
-        }
-
         foreach (var gpu in gpus)
         {
             foreach (var name in GpuEnumValueNames)
-                Capture(gpu.EnumKeyPath, name);
-
+                yield return (gpu.EnumKeyPath, name);
             if (gpu.ClassKeyPath is { } classPath)
-            {
                 foreach (var name in GpuClassValueNames)
-                    Capture(classPath, name);
-            }
-
+                    yield return (classPath, name);
             foreach (var videoPath in gpu.VideoKeyPaths)
-            {
                 foreach (var name in GpuVideoValueNames)
-                    Capture(videoPath, name);
-            }
+                    yield return (videoPath, name);
         }
-
-        return result;
     }
 
-    /// <summary>
-    /// Makes sure the backup contains per-key GPU snapshots before anything is written.
-    /// A backup from 1.8.x only holds the primary adapter, so it is upgraded in place: its exact
-    /// original values are kept and the remaining adapters get snapshotted as they are now.
-    /// </summary>
-    private static void EnsureBackupForApply(List<HardwareSpooferEntry> entries, List<HardwareSpooferGpu> gpus)
+    // The restore snapshot records the actual type, presence and value, not the display
+    // string from the editor (which may be stale or a fallback after a read error).
+    private static GpuValueBackup CaptureValue(string keyPath, string name)
     {
-        if (!HasBackup)
+        using var key = Registry.LocalMachine.OpenSubKey(keyPath, writable: false);
+        var value = key?.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames);
+        if (value is null)
         {
-            SaveBackup(entries, gpus);
+            if (key?.GetValueNames().Contains(name, StringComparer.OrdinalIgnoreCase) == true)
+                throw new IOException("配置项存在但不能无损读取，已禁止修改。");
+            return new() { KeyPath = keyPath, ValueName = name, Exists = false };
+        }
+
+        var kind = key!.GetValueKind(name);
+        var snapshot = new GpuValueBackup
+        {
+            KeyPath = keyPath, ValueName = name, Kind = kind,
+            Value = value switch
+            {
+                byte[] bytes => Convert.ToBase64String(bytes),
+                int number => number.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                long number => number.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                string text => text,
+                _ => null
+            },
+            Values = value as string[]
+        };
+        HardwareBackupTransaction.Validate(snapshot);
+        return snapshot;
+    }
+
+    private static void RestoreValue(GpuValueBackup item)
+    {
+        using var key = Registry.LocalMachine.OpenSubKey(item.KeyPath, writable: true)
+            ?? throw new IOException("无法打开配置项进行恢复。");
+        if (!item.Exists)
+        {
+            key.DeleteValue(item.ValueName, throwOnMissingValue: false);
             return;
         }
 
-        try
+        object value = item.Kind switch
         {
-            var json = File.ReadAllText(BackupPath);
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("GpuValues", out _)) return;
-
-            UpgradeLegacyBackup(doc.RootElement, gpus);
-        }
-        catch { }
-    }
-
-    private static void UpgradeLegacyBackup(JsonElement root, List<HardwareSpooferGpu> gpus)
-    {
-        var entriesEl = root.TryGetProperty("Entries", out var entriesProperty) ? entriesProperty : root;
-        var entries = JsonSerializer.Deserialize<List<BackupItem>>(entriesEl.GetRawText()) ?? [];
-
-        var legacyValues = root.TryGetProperty("GpuBackup", out var legacyProperty)
-            ? ParseLegacyGpuBackup(legacyProperty) ?? []
-            : [];
-
-        var values = CaptureGpuValues(gpus);
-
-        // The legacy backup recorded the primary adapter's original name; put it back into the
-        // Enum snapshot (the old writer renamed every adapter, so the current value is not usable).
-        var gpuDesc = entries.FirstOrDefault(i => i.KeyPath == "__GPU__" && i.ValueName == "DriverDesc");
-        var primary = gpus.FirstOrDefault(d => !IsIntegratedGpu(d.EnumKeyPath)) ?? gpus.FirstOrDefault();
-        if (gpuDesc is not null && primary is not null)
-        {
-            OverrideCapturedGpuValue(values, primary.EnumKeyPath, "FriendlyName", gpuDesc.OriginalValue);
-            var currentDesc = ReadValue(primary.EnumKeyPath, "DeviceDesc");
-            OverrideCapturedGpuValue(values, primary.EnumKeyPath, "DeviceDesc",
-                BuildSpoofedDeviceDesc(currentDesc, gpuDesc.OriginalValue));
-        }
-
-        // Legacy values are the exact pre-modification state, so they win over the current snapshot.
-        foreach (var legacy in legacyValues)
-        {
-            var index = values.FindIndex(v => IsSameGpuValue(v, legacy));
-            if (index >= 0) values[index] = legacy;
-            else values.Add(legacy);
-        }
-
-        var json = JsonSerializer.Serialize(new
-        {
-            Entries = entries.Select(i => new { i.KeyPath, i.ValueName, i.Kind, i.OriginalValue }).ToList(),
-            GpuValues = values
-        }, new JsonSerializerOptions { WriteIndented = true });
-        File.WriteAllText(BackupPath, json);
-    }
-
-    private static bool IsSameGpuValue(GpuValueBackup a, GpuValueBackup b)
-    {
-        return a.KeyPath.Equals(b.KeyPath, StringComparison.OrdinalIgnoreCase) &&
-               a.ValueName.Equals(b.ValueName, StringComparison.OrdinalIgnoreCase);
-    }
-
-    private static void OverrideCapturedGpuValue(
-        List<GpuValueBackup> values, string keyPath, string valueName, string value)
-    {
-        var replacement = new GpuValueBackup
-        {
-            KeyPath = keyPath, ValueName = valueName, Kind = RegistryValueKind.String, Value = value
+            RegistryValueKind.MultiString => item.Values!,
+            RegistryValueKind.DWord => int.Parse(item.Value!, System.Globalization.CultureInfo.InvariantCulture),
+            RegistryValueKind.QWord => long.Parse(item.Value!, System.Globalization.CultureInfo.InvariantCulture),
+            RegistryValueKind.Binary or RegistryValueKind.None => Convert.FromBase64String(item.Value!),
+            _ => item.Value!
         };
-
-        var index = values.FindIndex(v => IsSameGpuValue(v, replacement));
-        if (index >= 0) values[index] = replacement;
-        else values.Add(replacement);
+        key.SetValue(item.ValueName, value, item.Kind);
     }
+
+    public static void SaveBackup(List<HardwareSpooferEntry> entries, List<HardwareSpooferGpu> gpus)
+    {
+        lock (BackupGate)
+        {
+            NewBackupTransaction().Prepare(entries.Where(e => e.KeyPath != "__GPU__")
+                .Select(e => (e.KeyPath, e.ValueName)).Concat(GpuTargets(gpus)));
+        }
+    }
+
+    internal static List<GpuValueBackup> CaptureGpuValues(List<HardwareSpooferGpu> gpus) =>
+        GpuTargets(gpus).Distinct().Select(t => CaptureValue(t.KeyPath, t.ValueName)).ToList();
 
     public static int ApplyChanges(List<HardwareSpooferEntry> entries, List<HardwareSpooferGpu> gpus)
     {
-        EnsureBackupForApply(entries, gpus);
-
-        var count = 0;
-
-        // GPU — only the adapters that were actually edited
-        foreach (var gpu in gpus)
+        lock (BackupGate)
         {
-            if (!gpu.IsModified) continue;
-            if (WriteGpuName(gpu, gpu.NewName, gpu.NewProvider))
-                count++;
-        }
+            var modifiedGpus = gpus.Where(gpu => gpu.IsModified).ToList();
+            var modifiedEntries = entries.Where(entry => entry.KeyPath != "__GPU__" && entry.IsModified).ToList();
+            if (modifiedGpus.Count == 0 && modifiedEntries.Count == 0) return 0;
 
-        // Other entries — standard single-key write
-        foreach (var entry in entries)
-        {
-            if (entry.KeyPath == "__GPU__") continue; // legacy backup entries
-            if (entry.CurrentValue is null || entry.CurrentValue == entry.OriginalValue) continue;
-            if (WriteValue(entry.KeyPath, entry.ValueName, entry.CurrentValue, entry.Kind))
-                count++;
+            // Nothing can be written until every prospective target has a verified backup.
+            return NewBackupTransaction().Apply(modifiedEntries.Select(e => (e.KeyPath, e.ValueName))
+                .Concat(GpuTargets(modifiedGpus)), () =>
+            {
+                var count = 0;
+                foreach (var gpu in modifiedGpus)
+                    if (WriteGpuName(gpu, gpu.NewName, gpu.NewProvider)) count++;
+                foreach (var entry in modifiedEntries)
+                    if (WriteValue(entry.KeyPath, entry.ValueName, entry.CurrentValue!, entry.Kind)) count++;
+                return count;
+            });
         }
-        return count;
     }
 
-    public static int RestoreAll()
+    public static HardwareRestoreResult RestoreAll()
     {
-        try
-        {
-            if (!File.Exists(BackupPath)) return 0;
-
-            var json = File.ReadAllText(BackupPath);
-            using var doc = JsonDocument.Parse(json);
-            var root = doc.RootElement;
-
-            var entriesEl = root.TryGetProperty("Entries", out var entriesProperty) ? entriesProperty : root;
-            var items = JsonSerializer.Deserialize<List<BackupItem>>(entriesEl.GetRawText()) ?? [];
-            var entries = items.Select(i => new HardwareSpooferEntry
-            {
-                KeyPath = i.KeyPath,
-                ValueName = i.ValueName,
-                Kind = i.Kind,
-                OriginalValue = i.OriginalValue,
-                CurrentValue = i.OriginalValue
-            }).ToList();
-
-            var count = 0;
-
-            if (root.TryGetProperty("GpuValues", out var gpuValuesProperty))
-            {
-                // Current format: every key of every adapter was captured, restore them verbatim.
-                var gpuValues = ParseGpuValues(gpuValuesProperty);
-                if (gpuValues is not null)
-                    count += RestoreGpuValues(gpuValues);
-            }
-            else
-            {
-                // 1.8.x and earlier: only the primary adapter's class/video values were saved.
-                if (root.TryGetProperty("GpuBackup", out var legacyProperty))
-                {
-                    var legacyValues = ParseLegacyGpuBackup(legacyProperty);
-                    if (legacyValues is not null)
-                        count += RestoreLegacyPrimaryGpu(entries, legacyValues);
-                }
-                else
-                {
-                    count += RestoreLegacyPrimaryGpu(entries, []);
-                }
-            }
-
-            // Other entries
-            foreach (var entry in entries)
-            {
-                if (entry.KeyPath == "__GPU__") continue;
-                if (WriteValue(entry.KeyPath, entry.ValueName, entry.OriginalValue, entry.Kind))
-                    count++;
-            }
-
-            try { if (File.Exists(BackupPath)) File.Delete(BackupPath); } catch { }
-
-            return count;
-        }
-        catch { return 0; }
-    }
-
-    /// <summary>
-    /// Legacy backups had no per-adapter Enum snapshot; restore the primary adapter's name first,
-    /// then overwrite its exact class/video values that were backed up.
-    /// </summary>
-    private static int RestoreLegacyPrimaryGpu(
-        List<HardwareSpooferEntry> entries, List<GpuValueBackup> legacyValues)
-    {
-        var count = 0;
-
-        var gpuDesc = entries.FirstOrDefault(e => e.KeyPath == "__GPU__" && e.ValueName == "DriverDesc");
-        if (gpuDesc is not null)
-        {
-            var gpuProvider = entries.FirstOrDefault(e => e.KeyPath == "__GPU__" && e.ValueName == "ProviderName");
-            var devices = ReadGpuDevices();
-            var primary = devices.FirstOrDefault(d => !IsIntegratedGpu(d.EnumKeyPath)) ?? devices.FirstOrDefault();
-            if (primary is not null && WriteGpuName(primary, gpuDesc.OriginalValue, gpuProvider?.OriginalValue))
-                count++;
-        }
-
-        if (legacyValues.Count > 0)
-            count += RestoreGpuValues(legacyValues);
-
-        return count;
+        lock (BackupGate)
+            return NewBackupTransaction().Restore();
     }
 
     internal static List<GpuValueBackup>? ParseGpuValues(JsonElement element)
@@ -954,69 +790,10 @@ public static class HardwareSpooferService
         return result;
     }
 
-    private static int RestoreGpuValues(List<GpuValueBackup> values)
-    {
-        var count = 0;
-        foreach (var item in values)
-        {
-            try
-            {
-                using var key = Registry.LocalMachine.OpenSubKey(item.KeyPath, writable: true);
-                if (key is null) continue;
-
-                if (!item.Exists)
-                {
-                    key.DeleteValue(item.ValueName, throwOnMissingValue: false);
-                    count++;
-                    continue;
-                }
-
-                switch (item.Kind)
-                {
-                    case RegistryValueKind.MultiString:
-                        key.SetValue(item.ValueName,
-                            item.Values ?? [item.Value ?? ""],
-                            RegistryValueKind.MultiString);
-                        break;
-                    case RegistryValueKind.DWord:
-                        if (!int.TryParse(item.Value, out var dword)) continue;
-                        key.SetValue(item.ValueName, dword, RegistryValueKind.DWord);
-                        break;
-                    case RegistryValueKind.QWord:
-                        if (!long.TryParse(item.Value, out var qword)) continue;
-                        key.SetValue(item.ValueName, qword, RegistryValueKind.QWord);
-                        break;
-                    case RegistryValueKind.Binary:
-                        continue;
-                    default:
-                        key.SetValue(item.ValueName, item.Value ?? "", item.Kind);
-                        break;
-                }
-
-                count++;
-            }
-            catch { }
-        }
-        return count;
-    }
-
-    public static void DeleteBackup()
-    {
-        try { if (File.Exists(BackupPath)) File.Delete(BackupPath); } catch { }
-    }
-
     private static RegistryKey GetHive(string keyPath, out string subKey)
     {
         subKey = keyPath;
         return Registry.LocalMachine;
-    }
-
-    private sealed class BackupItem
-    {
-        public required string KeyPath { get; init; }
-        public required string ValueName { get; init; }
-        public required RegistryValueKind Kind { get; init; }
-        public required string OriginalValue { get; init; }
     }
 
     internal sealed class GpuValueBackup
