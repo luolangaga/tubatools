@@ -31,6 +31,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     private int lightSector = -1;
     private bool pressed;
     private CompositionBrush? scene;
+    private CompositionLinearGradientBrush? travelingLight;
     private readonly bool liveExternal;
     private readonly Func<bool>? canSampleContrast;
     private GlassContrastScheduler.Subscription? contrast;
@@ -87,6 +88,11 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     internal bool OpticalPathActive => effect != null;
     internal bool AdaptiveTextActive=>appliedContrast;
     internal bool AllowsAdaptiveText=>!fallbackActive&&effect!=null;
+    internal void ApplyLocalText(bool? white)
+    {
+        if(liveExternal)return;
+        if(white==null||AllowsAdaptiveText)ApplyContrast(white);
+    }
     internal string? Failure { get; private set; }
 
     internal LiquidGlassBrush(FrameworkElement owner, FrameworkElement input, bool dark, double strength, bool liveExternal=false, Func<bool>? canSampleContrast=null)
@@ -113,7 +119,8 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     internal void RefreshContrastAfterMotion()
     {
         if(contrast==null)return;
-        if(ContrastEligible())contrast.RequestSoon();else contrast.Suspend();
+        if(ContrastEligible())contrast.RequestSoon();
+        else {contrast.Suspend();ApplyLight(false);}
     }
     private bool ContrastEligible()=>connected&&!fallbackActive&&effect!=null&&owner.IsLoaded&&input.IsLoaded&&
         owner.Visibility==Visibility.Visible&&input.Visibility==Visibility.Visible&&
@@ -167,13 +174,15 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
 
     private sealed class Optics
     {
-        internal static readonly string[] Names = ["rim","coat"];
-        private CompositionEffectFactory? opticalFactory,liveFactory;
-        private readonly LoadedImageSurface?[] surfaces=new LoadedImageSurface?[2];
+        internal static readonly string[] Names = ["rim","coat","caustic"];
+        private CompositionEffectFactory? opticalFactory,liveFactory,basicLiveFactory;
+        private readonly LoadedImageSurface?[] surfaces=new LoadedImageSurface?[3];
         private readonly Compositor compositor;
         internal Optics(Compositor c)=>compositor=c;
         internal CompositionEffectFactory Factory=>opticalFactory??=CreateOptical(compositor);
         internal CompositionEffectFactory LiveFactory=>liveFactory??=CreateLive(compositor);
+        internal CompositionEffectFactory BasicLiveFactory=>basicLiveFactory??=compositor.CreateEffectFactory(
+            new OpacityEffect{Name="Light",Opacity=.64f,Source=new CompositionEffectSourceParameter("coat")},["Light.Opacity"]);
         internal LoadedImageSurface Surface(int i)=>surfaces[i]??=LoadedImageSurface.StartLoadFromUri(
             new Uri("ms-appx:///Assets/LiquidGlass/"+Names[i]+".png"),new Windows.Foundation.Size(64,64));
         private static CompositionEffectFactory CreateOptical(Compositor c)
@@ -192,12 +201,16 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
         }
         private static CompositionEffectFactory CreateLive(Compositor c)
         {
-            // Exterior is only the directionally shaded rounded edge. There
-            // is intentionally no colour/tint layer, and the centre has zero
-            // alpha in both system themes. DWM shows the live wallpaper itself.
-            var coat=new OpacityEffect{Name="Light",Opacity=.64f,
-                Source=new CompositionEffectSourceParameter("coat")};
-            return c.CreateEffectFactory(coat,["Light.Opacity"]);
+            // Two local optical reflections, never a background image or tint.
+            // A narrow directional caustic sweeps along the rim under pointer
+            // interaction. A real external backdrop cannot be transformed here.
+            var live=new CompositeEffect{Mode=CanvasComposite.SourceOver};
+            live.Sources.Add(new OpacityEffect{Name="Light",Opacity=.64f,
+                Source=new CompositionEffectSourceParameter("coat")});
+            live.Sources.Add(new OpacityEffect{Name="Travel",Opacity=.54f,
+                Source=new AlphaMaskEffect{Source=new CompositionEffectSourceParameter("glint"),
+                    AlphaMask=new CompositionEffectSourceParameter("caustic")}});
+            return c.CreateEffectFactory(live,["Light.Opacity","Travel.Opacity"]);
         }
     }
 
@@ -224,7 +237,7 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     }
 
     private void MaterialLoaded(object sender,RoutedEventArgs e)=>RefreshContrastAfterMotion();
-    private void MaterialUnloaded(object sender,RoutedEventArgs e)=>contrast?.Suspend();
+    private void MaterialUnloaded(object sender,RoutedEventArgs e){contrast?.Suspend();ApplyLight(false);}
 
     private void ContrastChanged(AccessibilitySettings sender, object args) => owner.DispatcherQueue.TryEnqueue(() => {if(connected) Rebuild();});
     private void EffectsChanged(UISettings sender, object args) => owner.DispatcherQueue.TryEnqueue(() => {if(connected) Rebuild();});
@@ -241,14 +254,30 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
             var c=ElementCompositionPreview.GetElementVisual(owner).Compositor;
             compositor=c;
             var optics=Cache.GetValue(c,static compositor=>new Optics(compositor));
-            effect=(liveExternal?optics.LiveFactory:optics.Factory).CreateBrush();
+            try {BuildLayers(c,optics,rich:liveExternal);}
+            catch(Exception ex) when(liveExternal)
+            {
+                // A GPU that rejects the optional gradient keeps the clear,
+                // single-coating material. Never substitute a tinted surface.
+                System.Diagnostics.Debug.WriteLine("[LiquidGlass.Flow] "+ex.GetType().Name);
+                Cleanup();compositor=c;BuildLayers(c,optics,rich:false);
+            }
+            LocalPlane(localBacking); lightSector=-1; SetLight(5,false,false); CompositionBrush=effect;
+            StartContrast();
+        }
+        catch(Exception ex) {Failure=ex.GetType().Name+": "+ex.Message; System.Diagnostics.Debug.WriteLine(Failure);fallbackActive=true;FallbackColor=Fallback();StopContrast(restore:true);Cleanup();}
+    }
+
+    private void BuildLayers(Compositor c,Optics optics,bool rich)
+    {
+            effect=(liveExternal?(rich?optics.LiveFactory:optics.BasicLiveFactory):optics.Factory).CreateBrush();
             if(!liveExternal)
             {
                 scene=c.CreateBackdropBrush();owned.Add(scene);
                 emptyRay=c.CreateColorBrush(Color.FromArgb(0,0,0,0));
                 owned.Add(emptyRay);BindScene(null);
             }
-            for(int i=liveExternal?1:0; i<Optics.Names.Length; i++)
+            for(int i=liveExternal?1:0; i<(liveExternal&&rich?3:2); i++)
             {
                 var b=c.CreateSurfaceBrush(optics.Surface(i));
                 b.Stretch=CompositionStretch.Fill; b.HorizontalAlignmentRatio=0; b.VerticalAlignmentRatio=0;
@@ -256,10 +285,18 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
                 owned.Add(nine); owned.Add(b);
                 effect.SetSourceParameter(Optics.Names[i],nine);
             }
-            LocalPlane(localBacking); lightSector=-1; SetLight(2,false,false); CompositionBrush=effect;
-            StartContrast();
-        }
-        catch(Exception ex) {Failure=ex.GetType().Name+": "+ex.Message; System.Diagnostics.Debug.WriteLine(Failure);fallbackActive=true;FallbackColor=Fallback();StopContrast(restore:true);Cleanup();}
+            if(liveExternal&&rich)
+            {
+                var gradient=travelingLight=c.CreateLinearGradientBrush();
+                gradient.MappingMode=CompositionMappingMode.Relative;
+                void Stop(float at,byte a,byte r,byte g,byte b)=>
+                    gradient.ColorStops.Add(c.CreateColorGradientStop(at,Color.FromArgb(a,r,g,b)));
+                Stop(0,0,255,255,255);Stop(.36f,0,255,255,255);
+                Stop(.43f,32,165,224,255);Stop(.485f,155,215,245,255);
+                Stop(.5f,230,255,255,255);Stop(.515f,150,255,228,194);
+                Stop(.57f,25,210,202,255);Stop(.64f,0,255,255,255);Stop(1,0,255,255,255);
+                owned.Add(gradient);effect.SetSourceParameter("glint",gradient);
+            }
     }
 
     private void SizeChanged(object sender,SizeChangedEventArgs e)
@@ -271,8 +308,8 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     {
         if(effect==null || liveExternal) return;
         float w=(float)Math.Max(1,owner.ActualWidth),h=(float)Math.Max(1,owner.ActualHeight);
-        // 4-8 DIP of lens travel at the boundary, independent of the card's size/DPI.
-        float r=(pressed?8f:6f)*(float)(.6+.4*strength);
+        // Up to 12/16 DIP at the edge, bounded for narrow cards and DPI independent.
+        float r=Math.Min(pressed?16f:12f,.13f*Math.Min(w,h))*(float)(.6+.4*strength);
         float bias=ui.AnimationsEnabled?(Math.Max(0,lightSector)-3.5f)*.017f:0;
         effect.Properties.InsertMatrix3x2("Lens.TransformMatrix",
             Matrix3x2.CreateScale(new Vector2(1+2*r/w,1+2*r/h),new Vector2(w*(.5f+bias),h*(.5f+bias))));
@@ -285,29 +322,57 @@ internal sealed class LiquidGlassBrush : XamlCompositionBrushBase
     private void ApplyLight(bool animate)
     {
         if(effect==null||compositor==null)return;
-        // Intensity controls only the optical edge, never the glass interior.
-        float alpha=(.46f+(7-Math.Max(0,lightSector))*.022f+(pressed?.16f:0))*(float)(.55+.45*strength);
-        if(!animate||!ui.AnimationsEnabled)
+        bool motion=animate&&ui.AnimationsEnabled;
+        // A narrow, subtle standing specular edge with a separate liquid caustic
+        // that moves around the card. Intensity never changes its centre alpha.
+        float alpha=(.42f+(7-Math.Max(0,lightSector))*.024f+(pressed?.17f:0))*(float)(.55+.45*strength);
+        void Scalar(string property,float value)
         {
-            effect.Properties.StopAnimation("Light.Opacity");
-            effect.Properties.InsertScalar("Light.Opacity",alpha);return;
+            if(!motion)
+            {
+                effect.Properties.StopAnimation(property);
+                effect.Properties.InsertScalar(property,value);return;
+            }
+            using var animation=compositor.CreateScalarKeyFrameAnimation();
+            animation.Duration=TimeSpan.FromMilliseconds(pressed?95:180);animation.InsertKeyFrame(1,value);
+            effect.Properties.StartAnimation(property,animation);
         }
-        using var a=compositor.CreateScalarKeyFrameAnimation();a.Duration=TimeSpan.FromMilliseconds(pressed?85:155);
-        a.InsertKeyFrame(1,alpha);effect.Properties.StartAnimation("Light.Opacity",a);
+        Scalar("Light.Opacity",alpha);
+        if(travelingLight is not {} glint)return;
+        double theta=Math.Max(0,lightSector)*Math.PI/4;
+        var normal=new Vector2((float)Math.Cos(theta),(float)Math.Sin(theta));
+        var pivot=new Vector2(.5f)+normal*(pressed?.44f:.41f);
+        var start=pivot-normal*.60f;var end=pivot+normal*.60f;
+        Scalar("Travel.Opacity",(pressed?.94f:.68f)*(float)(.55+.45*strength));
+        void Move(string prop,Vector2 value)
+        {
+            if(!motion)
+            {
+                glint.StopAnimation(prop);
+                if(prop=="StartPoint")glint.StartPoint=value;else glint.EndPoint=value;
+                return;
+            }
+            using var animation=compositor.CreateVector2KeyFrameAnimation();
+            animation.Duration=TimeSpan.FromMilliseconds(pressed?115:235);
+            animation.InsertKeyFrame(1,value);glint.StartAnimation(prop,animation);
+        }
+        Move("StartPoint",start);Move("EndPoint",end);
     }
     private int Sector(PointerRoutedEventArgs e)
     {
         var p=e.GetCurrentPoint(input).Position;
-        return (int)Math.Clamp((p.X/Math.Max(input.ActualWidth,1)*.56+p.Y/Math.Max(input.ActualHeight,1)*.44)*8,0,7);
+        double x=p.X/Math.Max(input.ActualWidth,1)-.5,y=p.Y/Math.Max(input.ActualHeight,1)-.5;
+        if(Math.Abs(x)+Math.Abs(y)<.14)return Math.Max(0,lightSector);
+        return ((int)Math.Round(Math.Atan2(y,x)*4/Math.PI)+8)%8;
     }
     private void Moved(object sender,PointerRoutedEventArgs e) => SetLight(Sector(e),pressed,true);
-    private void Exited(object sender,PointerRoutedEventArgs e) => SetLight(2,false,true);
+    private void Exited(object sender,PointerRoutedEventArgs e) => SetLight(5,false,true);
     private void Pressed(object sender,PointerRoutedEventArgs e) => SetLight(Sector(e),true,true);
     private void Released(object sender,PointerRoutedEventArgs e) => SetLight(Sector(e),false,true);
 
     private void Cleanup()
     {
-        scene=null;bound=null;emptyRay=null;localBrush=null;localSurface=null;
+        scene=null;bound=null;emptyRay=null;localBrush=null;localSurface=null;travelingLight=null;
         CompositionBrush=null;effect?.Dispose();effect=null;
         foreach(var brush in owned) brush.Dispose();
         owned.Clear();compositor=null;

@@ -11,7 +11,7 @@ def chunk(t,b):
 def sat(x):return min(1.,max(0.,x))
 for scale in [1,2]:
     n=64*scale
-    masks=[bytearray() for _ in range(2)]
+    masks=[bytearray() for _ in range(3)]
     for iy in range(n):
         for buf in masks: buf.append(0)
         for ix in range(n):
@@ -23,7 +23,7 @@ for scale in [1,2]:
             elif qx>qy:nx=math.copysign(1,x);ny=0
             else:nx=0;ny=math.copysign(1,y)
             # Rounded glass thickness, then a gentle interior return to zero.
-            ray=sat(1-(max(0,dist-.9)/10.5)**.80)
+            ray=sat(1-(max(0,dist-.9)/14.5)**.75)
             # Opposed, local glints. Neither highlight paints the entire outline.
             dot=nx*(-.55)+ny*(-.835)
             feather=math.exp(-((dist-.95)/.94)**2)*.88+math.exp(-((dist-3)/2.5)**2)*.12
@@ -36,6 +36,11 @@ for scale in [1,2]:
             shade_mix=white/max(a,.00001)
             masks[0].extend((255,255,255,round(255*ray*cov)))
             masks[1].extend((round(15+234*shade_mix),round(23+230*shade_mix),round(38+217*shade_mix),round(255*a*cov)))
-    for name,b in zip(("rim","coat"),masks):
+            # Narrow meniscus caustic. Only an animated directional patch lights it;
+            # the centre remains exactly transparent even in the pressed state.
+            caustic=(math.exp(-((dist-1.6)/.85)**2)*.88
+                +math.exp(-((dist-4.5)/1.35)**2)*.58)
+            masks[2].extend((255,255,255,round(255*sat(caustic)*cov)))
+    for name,b in zip(("rim","coat","caustic"),masks):
         fn=(name if scale==1 else name+".scale-200")+".png"
         (out/fn).write_bytes(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",struct.pack(">2I5B",n,n,8,6,0,0,0))+chunk(b"IDAT",zlib.compress(b,9))+chunk(b"IEND",b""))

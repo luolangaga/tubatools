@@ -107,7 +107,13 @@ public sealed partial class ComputerPage
     private async void QueueLiquidContrast(string id,string? path)
     {
         if(path!=_liquidLightPath){_liquidLightPath=path;_liquidLight=null;}
-        if(path==null || _liquidLight!=null)return;
+        if(path==null)
+        {
+            if(_tiles.TryGetValue(id,out var tile)&&tile.Background is LiquidGlassBrush optical)optical.ApplyLocalText(null);
+            if(_expanded==id&&ZoomTint.Background is LiquidGlassBrush zoom)zoom.ApplyLocalText(null);
+            return;
+        }
+        if(_liquidLight!=null)return;
         try
         {
             if(!LiquidLightMaps.TryGetValue(path,out var load))
@@ -134,14 +140,9 @@ public sealed partial class ComputerPage
         double luminance=GlassContrastPolicy.ImageMedian(map.Pixels,map.Width,map.Height,(x-(aw-iw)/2)/iw,
             (y-(ah-ih)/2)/ih,w/iw,h/ih,opacity,ActualTheme==ElementTheme.Dark?(byte)32:(byte)244);
         bool? white=tile.RequestedTheme switch {ElementTheme.Dark=>true,ElementTheme.Light=>false,_=>null};
-        var theme=GlassContrastPolicy.LocalWhite(luminance,white)?ElementTheme.Dark:ElementTheme.Light;
-        if(tile.RequestedTheme!=theme)tile.RequestedTheme=theme;
-        optical.ConfigureTheme(theme==ElementTheme.Dark);
-        if(_expanded==id)
-        {
-            Zoom.RequestedTheme=theme;
-            if(ZoomTint.Background is LiquidGlassBrush zoom)zoom.ConfigureTheme(theme==ElementTheme.Dark);
-        }
+        bool useWhite=GlassContrastPolicy.LocalWhite(luminance,white);
+        optical.ApplyLocalText(useWhite);
+        if(_expanded==id&&ZoomTint.Background is LiquidGlassBrush zoom)zoom.ApplyLocalText(useWhite);
     }
 
     private Brush? _nonGlassZoomBase;
