@@ -68,7 +68,7 @@ public sealed partial class ComputerPage
                 if (_guideNavigationCancelled || !GuideEligible)
                 {
                     dialog.Detach();
-                    dialog.Hide();
+                    DispatcherQueue.TryEnqueue(() => { if (_widgetGuide == dialog) dialog.Hide(); });
                     return;
                 }
                 opened = true;

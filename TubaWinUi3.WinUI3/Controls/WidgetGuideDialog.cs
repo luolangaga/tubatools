@@ -84,7 +84,6 @@ internal sealed class WidgetGuideDialog : FluentContentDialog
         Opened += (_, _) =>
         {
             _opened = true;
-            _accessibility.HighContrastChanged += ContrastChanged;
             _trackedRoot = XamlRoot;
             if (_trackedRoot != null) _trackedRoot.Changed += RootChanged;
             FitStage();
@@ -129,8 +128,6 @@ internal sealed class WidgetGuideDialog : FluentContentDialog
         : Dark ? Color.FromArgb(255, 194, 194, 194) : Color.FromArgb(255, 89, 89, 89));
 
     private void RootChanged(XamlRoot sender, XamlRootChangedEventArgs args) => FitStage();
-    private void ContrastChanged(Windows.UI.ViewManagement.AccessibilitySettings sender, object args) =>
-        DispatcherQueue.TryEnqueue(() => { if (_opened) MoveTo(_index); });
 
 
     private void FitStage()
@@ -145,7 +142,6 @@ internal sealed class WidgetGuideDialog : FluentContentDialog
 
     internal void Detach()
     {
-        if (_opened) _accessibility.HighContrastChanged -= ContrastChanged;
         _opened = false;
         StopAnimation();
         if (_trackedRoot != null) _trackedRoot.Changed -= RootChanged;
