@@ -113,7 +113,7 @@ int wmain(int argc,wchar_t**argv){
                 HRESULT hr=swap->Present(1,0);if(FAILED(hr))Check(hr,"palette Present");if(hr==DXGI_STATUS_OCCLUDED)Sleep(12);frame++;displayedFrame++;continue;
             }
             context->ClearRenderTargetView(view.Get(),dark);
-            const int phase=(int)(frame%20);const float gold[4]={1,.65f,.12f,1};
+            const int phase=(int)((frame*(pattern==3?9:1))%20);const float gold[4]={1,.65f,.12f,1};
             for(int xx=-40+phase;xx<(int)W;xx+=40){
                 D3D11_RECT stripe{std::max(0,xx),0,std::min((int)W,xx+19),(LONG)H};if(stripe.right>stripe.left)ctx1->ClearView(view.Get(),white,&stripe,1);
                 D3D11_RECT line{std::max(0,xx+19),0,std::min((int)W,xx+22),(LONG)H};if(line.right>line.left)ctx1->ClearView(view.Get(),gold,&line,1);
@@ -124,6 +124,12 @@ int wmain(int argc,wchar_t**argv){
             // Small moving green/cyan marker verifies fresh frames and exact child mapping.
             const float teal[4]={.12f,.78f,.62f,1};int pos=10+(int)(frame%120);
             D3D11_RECT marker{pos,35,pos+14,58};ctx1->ClearView(view.Get(),teal,&marker,1);
+            // Self-generated test marker, only latency pattern. Two 8x8 RGB blocks
+            // encode modulo-2^24 monotonic milliseconds and monotonic frame ID.
+            if(pattern==3){
+                auto stamp=[&](unsigned v,int x){float c[4]={(v&255)/255.f,((v>>8)&255)/255.f,((v>>16)&255)/255.f,1};D3D11_RECT block{x,0,x+8,8};ctx1->ClearView(view.Get(),c,&block,1);};
+                stamp((unsigned)GetTickCount64(),0);stamp(displayedFrame,8);
+            }
             HRESULT hr=swap->Present(1,0);if(FAILED(hr))Check(hr,"Present");if(hr==DXGI_STATUS_OCCLUDED)Sleep(12);
             if(frame==4){
                 ComPtr<IDCompositionDevice> test;ComPtr<IUnknown> wrapper;HRESULT a=DCompositionCreateDevice(dxgi.Get(),IID_PPV_ARGS(&test));

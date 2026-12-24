@@ -54,6 +54,7 @@ internal sealed partial class LiveWallpaperCaptureService
     internal long EligibilityPasses {get;private set;}
     internal long EligibilityCpuTicks {get;private set;}
     internal int ProbeDelayNextResponseMs; // test-only actual GPU frame stall
+    internal Action<LiveWallpaperGpuConsumer,long,long,long,long>? LatencyProbe;
 #endif
     internal event Action? Changed;
     private LiveWallpaperCaptureService(DispatcherQueue q)
@@ -368,6 +369,9 @@ internal sealed partial class LiveWallpaperCaptureService
                     }
                     else
                     {
+#if LIVE_WALLPAPER_PROBE
+                        long drawBegin=Stopwatch.GetTimestamp();
+#endif
                         int painted=0;
                         foreach(var entry in visible.Ready)
                         {
@@ -377,6 +381,9 @@ internal sealed partial class LiveWallpaperCaptureService
                             try{entry.Client.Paint(consumer,source,entry.Region);painted++;}
                             catch{entry.Client.Clear();}
                         }
+#if LIVE_WALLPAPER_PROBE
+                        if(painted>0)LatencyProbe?.Invoke(consumer,begin,response.Tick,drawBegin,Stopwatch.GetTimestamp());
+#endif
                         if(painted==0){ExpireRay();throw new InvalidOperationException("Wallpaper GPU surfaces could not paint a timely frame");}
                         stalledResponses=0;lastFrame=Environment.TickCount64;lastSourceTick=response.Tick;ArmRayDeadline();
                         PublishedFrames++;ResetSourceRetry();SetStatus(State.Active);

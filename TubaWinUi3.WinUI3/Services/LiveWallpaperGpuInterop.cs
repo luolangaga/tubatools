@@ -193,6 +193,9 @@ internal sealed unsafe class LiveWallpaperGpuProducer : IDisposable
         if (!LiveWallpaperSource.TryValidate(source)) throw new InvalidOperationException("Wallpaper source changed.");
         if (!LiveWallpaperGpuNative.TryAcquire(mutex, 0)) return false;
         bool frame = false;
+#if LIVE_WALLPAPER_PROBE
+        long probeBegin=System.Diagnostics.Stopwatch.GetTimestamp(),probePrintStart=0,probePrintEnd=0,probeCopyStart=0;
+#endif
         try
         {
             nint dc = 0;
@@ -200,9 +203,15 @@ internal sealed unsafe class LiveWallpaperGpuProducer : IDisposable
                 LiveWallpaperGpuNative.Slot(surface, 11))(surface, 1, &dc));
             try
             {
+#if LIVE_WALLPAPER_PROBE
+                probePrintStart=System.Diagnostics.Stopwatch.GetTimestamp();
+#endif
                 if (!LiveWallpaperGpuNative.PrintWindow((nint)source.Hwnd, dc, 3))
                     throw new InvalidOperationException("Wallpaper frame unavailable.");
                 LiveWallpaperGpuNative.GdiFlush();
+#if LIVE_WALLPAPER_PROBE
+                probePrintEnd=System.Diagnostics.Stopwatch.GetTimestamp();
+#endif
             }
             finally
             {
@@ -210,7 +219,18 @@ internal sealed unsafe class LiveWallpaperGpuProducer : IDisposable
                     LiveWallpaperGpuNative.Slot(surface, 12))(surface, 0));
             }
             if (!LiveWallpaperSource.TryValidate(source)) throw new InvalidOperationException("Wallpaper source changed during capture.");
+#if LIVE_WALLPAPER_PROBE
+            probeCopyStart=System.Diagnostics.Stopwatch.GetTimestamp();
+#endif
             LiveWallpaperGpuNative.CopyAndFlush(context, texture, target);
+#if LIVE_WALLPAPER_PROBE
+            if(Environment.GetEnvironmentVariable("TUBA_LATENCY_HELPER_LOG") is {} probeLog)
+            {
+                long end=System.Diagnostics.Stopwatch.GetTimestamp();
+                double Ms(long a,long b)=>(b-a)*1000d/System.Diagnostics.Stopwatch.Frequency;
+                System.IO.File.AppendAllText(probeLog,FormattableString.Invariant($"{Environment.TickCount64},{Ms(probeBegin,probePrintStart):F3},{Ms(probePrintStart,probePrintEnd):F3},{Ms(probePrintEnd,probeCopyStart):F3},{Ms(probeCopyStart,end):F3}\n"));
+            }
+#endif
             frame = true;
             return true;
         }

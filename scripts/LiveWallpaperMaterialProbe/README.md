@@ -60,3 +60,37 @@ Reproduce long stationary tests with the same isolated source + WinUI executable
 ```
 
 It exercises dynamic source frame IDs versus accepted capture IDs and actual rim pixels, then frozen grayscale, source temporarily hidden/visible, complete occlusion, and fixture-owned helper failure. The normal fixture path also checks actual local pointer offset, drift decay, old mode4, two-card sharing, drag settle, in-flight hide, source replacement and explicit revocation. All input pixels are synthetic and the only snapshotted parent is the one the test created.
+## Optional end-to-end source-age and performance latency probe
+
+Run the Release probe with an isolated new output directory and `--latency`.
+Only the synthetic HWND created by this probe is captured. Pattern 3 writes two RGB24
+8x8 blocks in the self-owned GPU back-buffer before Present: GetTickCount64 modulo
+2^24 milliseconds and a monotonically increasing frame ID. The probe-only callback
+samples that marker from the acquired shared texture after issuing the WinUI draw
+commands; normal performance phases disable marker readback. The capture host logs
+GetDC, PrintWindow+GDI flush, ReleaseDC+source validation and CopyAndFlush timings
+only under LIVE_WALLPAPER_PROBE. No production capture code reads pixels back.
+
+The following results were obtained on the development machine, 2880x1800 source,
+192-DPI WinUI test cards, fixed 10fps configured source. This is the actual dedicated
+capture helper/shared texture/WinUI lens renderer; synthetic source is not a claim
+about arbitrary third-party wallpaper providers or physical display scan-out.
+
+| Scenario | Published/s | Source age P50/P95 (ms) | Draw P95 (ms) | Callback >16.67 ms | UI/helper CPU ms/s |
+|---|---:|---:|---:|---:|---:|
+| Single high motion, marker readback | 8.97 | 47/62 | .93 | 7/592 | 168.2/162.0 |
+| Single high motion, no readback | 9.11 | n/a | .69 | 7/945 | 93.6/128.8 |
+| Single pointer motion, no readback | 8.74 | n/a | .57 | 17/698 | 208.8/113.4 |
+| Frozen marker | 9.33 | 1734/3047 (source did not advance) | .51 | 5/353 | 109.3/119.7 |
+| Two separate HWND cards, no readback | 8.99 | n/a | .62 | 0/719 | 101.4/119.6 |
+
+269 helper captures: GetDC P50/P95 .179/.372 ms, PrintWindow+GDI flush
+41.624/49.724 ms (max 107.553 ms), ReleaseDC+identity .422/1.249 ms,
+CopyAndFlush .158/.494 ms. 45/45 unique moving marker IDs; frozen marker 1/28
+unique. Two cards shared the same helper, with 54 draws each. The independent
+PrintWindow image of our own parent changed at 7786 edge pixels over ~127ms,
+not evidence of physical display scan-out. During drag, the old lens was cleared;
+the first new valid lens after settling took 741ms. Full logs are written locally
+to the chosen output directory only. User desktop, wallpaper, and other windows are
+never read for this test.
+

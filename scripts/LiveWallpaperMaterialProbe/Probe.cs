@@ -17,13 +17,13 @@ static class Entry
         if(LiveWallpaperCaptureHost.IsInvocation(args)){Environment.ExitCode=LiveWallpaperCaptureHost.Run(args);return;}
         Environment.SetEnvironmentVariable("MICROSOFT_WINDOWSAPPRUNTIME_BASE_DIRECTORY",AppContext.BaseDirectory);
         Fixture.Proof=args.Length>0?args[0]:Path.Combine(AppContext.BaseDirectory,"proof");Directory.CreateDirectory(Fixture.Proof);
-        Fixture.StationaryOnly=args.Contains("--stationary-only");Fixture.SoakingSeconds=args.Contains("--long")?60:30;
+        Fixture.LatencyOnly=args.Contains("--latency");Fixture.StationaryOnly=args.Contains("--stationary-only");Fixture.SoakingSeconds=args.Contains("--long")?60:30;
         WinRT.ComWrappersSupport.InitializeComWrappers();Application.Start(_=>{SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(DispatcherQueue.GetForCurrentThread()));new Fixture();});
     }
 }
 sealed class Fixture:Application
 {
-    internal static string Proof="";internal static bool StationaryOnly;internal static int SoakingSeconds=30;
+    internal static string Proof="";internal static bool LatencyOnly;internal static bool StationaryOnly;internal static int SoakingSeconds=30;
     Window? setup,widget;Grid? setupRoot;ComboBox? material;StackPanel? sourcePanel;Border? card;LiquidGlassBrush? glass;
     Process? sourceProc;nint sourceParent,sourceChild,cardHwnd;bool shown=true,stable=true;
     LiveWallpaperCaptureService Service=>LiveWallpaperCaptureService.Get(DispatcherQueue.GetForCurrentThread());
@@ -336,6 +336,72 @@ sealed class Fixture:Application
         Native.PostMessage(sourceParent,0x8001,0,0);await Task.Delay(250);
         if(!g.LiveShaderActive)throw new Exception("recovered ray did not update");
     }
+    async Task LatencyProof()
+    {
+        Native.PostMessage(sourceParent,0x8003,3,0);await Task.Delay(400);
+        var g=glass!;string tag="";
+        var marks=new List<(long id,long age,long transport,double draw,double read)>();
+        var frames=new List<double>();
+        var proc=Process.GetCurrentProcess();
+        long previous=0;
+        void Render(object? _,object e){long n=Stopwatch.GetTimestamp();if(previous!=0)frames.Add((n-previous)*1000d/Stopwatch.Frequency);previous=n;}
+        bool ReadMarker=false;
+        Service.LatencyProbe=(consumer,begin,response,drawStart,drawEnd)=>{
+            long accepted=Environment.TickCount64;long id=-1,age=-1;
+            long started=Stopwatch.GetTimestamp();
+            if(ReadMarker)
+            {
+                // Only our own synthetic source: the readback is never compiled into production.
+                using var output=new Microsoft.Graphics.Canvas.CanvasRenderTarget(consumer.Device,16,8,96);
+                using(var d=output.CreateDrawingSession())d.DrawImage(consumer.Bitmap,new Windows.Foundation.Rect(0,0,16,8),new Windows.Foundation.Rect(0,0,16,8));
+                var a=output.GetPixelBytes();int Decode(int x){int i=(4*16+x)*4;return a[i+2]|(a[i+1]<<8)|(a[i]<<16);}
+                id=Decode(12);age=(accepted-Decode(4))&0xffffff;
+                if(age>10000)throw new Exception("marker invalid "+age);
+            }
+            marks.Add((id,age,accepted-begin,(drawEnd-drawStart)*1000d/Stopwatch.Frequency,(Stopwatch.GetTimestamp()-started)*1000d/Stopwatch.Frequency));
+        };
+        double P(IEnumerable<double> xs,double p){var a=xs.Order().ToArray();return a.Length==0?-1:a[(int)Math.Floor((a.Length-1)*p)];}
+        async Task Sample(string name,int ms,bool markers,Func<Task>? action=null)
+        {
+            tag=name;ReadMarker=markers;marks.Clear();frames.Clear();previous=0;
+            var start=Stopwatch.StartNew();proc.Refresh();double cpu=proc.TotalProcessorTime.TotalMilliseconds;
+            using var hp=Process.GetProcessById(Service.HelperPid);double hcpu=hp.TotalProcessorTime.TotalMilliseconds;
+            long requested=Service.RequestedFrames,published=Service.PublishedFrames;int draws=g.LiveShaderRenders;
+            CompositionTarget.Rendering+=Render;
+            if(action==null)await Task.Delay(ms);else await action();
+            CompositionTarget.Rendering-=Render;
+            double sec=start.Elapsed.TotalSeconds;proc.Refresh();hp.Refresh();double hc=hp.HasExited?-1:(hp.TotalProcessorTime.TotalMilliseconds-hcpu)/sec;
+            Log($"{tag}: elapsed={sec:F2}s req/s={(Service.RequestedFrames-requested)/sec:F2} pub/s={(Service.PublishedFrames-published)/sec:F2} draws={g.LiveShaderRenders-draws} marks={marks.Count} distinct={marks.Select(x=>x.id).Distinct().Count()} ageP50/P95/max={P(marks.Select(x=>(double)x.age),.5):F1}/{P(marks.Select(x=>(double)x.age),.95):F1}/{P(marks.Select(x=>(double)x.age),1):F1}ms CAP-to-accepted P50/P95={P(marks.Select(x=>(double)x.transport),.5):F1}/{P(marks.Select(x=>(double)x.transport),.95):F1}ms draw P50/P95={P(marks.Select(x=>x.draw),.5):F2}/{P(marks.Select(x=>x.draw),.95):F2}ms readP95={P(marks.Select(x=>x.read),.95):F2}ms callbacks={frames.Count} callbackP95={P(frames,.95):F2}ms >16.67={frames.Count(x=>x>16.67)} >33={frames.Count(x=>x>33)} CPU proc/helper ms/s={(proc.TotalProcessorTime.TotalMilliseconds-cpu)/sec:F1}/{hc:F1}");
+            File.AppendAllLines(Path.Combine(Proof,"accepted.csv"),marks.Select(m=>FormattableString.Invariant($"{tag},{m.id},{m.age},{m.transport},{m.draw:F3},{m.read:F3}")));
+        }
+        await Sample("single high-motion marker",5000,true);
+        await Sample("single high-motion performance",8000,false);
+        await Sample("pointer motion performance",0,false,async()=>{for(int i=0;i<180;i++){g.UpdatePointerDiffusion(new((float)(card!.ActualWidth*.50+Math.Sin(i*.2)*10),(float)(card.ActualHeight*.52+Math.Cos(i*.21)*8)),false);await Task.Delay(16);}g.LeavePointerDiffusion();});
+        Native.PostMessage(sourceParent,0x8001,1,0);await Task.Delay(300);await Sample("frozen marker",3000,true);
+        Native.PostMessage(sourceParent,0x8001,0,0);await Task.Delay(200);
+        // Self-owned composited parent only; snapshots separated from timing windows.
+        SnapshotParent(Path.Combine(Proof,"dynamic-a.png"));await Task.Delay(127);SnapshotParent(Path.Combine(Proof,"dynamic-b.png"));
+        using(var a=new System.Drawing.Bitmap(Path.Combine(Proof,"dynamic-a.png")))using(var b=new System.Drawing.Bitmap(Path.Combine(Proof,"dynamic-b.png")))
+        {int delta=0;for(int y=35;y<207;y++)for(int x=35;x<299;x++)if((x<70||x>265||y<70||y>173)&&a.GetPixel(x,y).ToArgb()!=b.GetPixel(x,y).ToArgb())delta++;Log($"Own parent PrintWindow dynamic edge pixels changed={delta}; not physical scanout");}
+        // Identical shared source but two separate HWND-backed WinUI cards.
+        stable=false;g.RefreshContrastAfterMotion();Native.SetWindowPos(cardHwnd,0,20,20,138,100,0x50);stable=true;g.RefreshContrastAfterMotion();
+        await Until(()=>g.LiveShaderActive,"resize for multi");
+        var second=new Window{Title="Synthetic second latency card"};var presenter=OverlappedPresenter.Create();presenter.SetBorderAndTitleBar(false,false);second.AppWindow.SetPresenter(presenter);second.AppWindow.IsShownInSwitchers=false;second.AppWindow.MoveAndResize(new(-11000,140,138,100));
+        var secondCard=new Border{CornerRadius=new(20)};var secondRoot=new Grid();secondRoot.Children.Add(secondCard);second.Content=secondRoot;second.SystemBackdrop=new TransparentBackdrop();var sh=WinRT.Interop.WindowNative.GetWindowHandle(second);Native.ShowWindow(sh,4);await Task.Delay(130);
+        Native.SetWindowLongW(sh,-16,(Native.GetWindowLongW(sh,-16)&~unchecked((int)0x80c40000))|0x40000000);Native.SetParent(sh,sourceParent);Native.SetWindowPos(sh,0,35,132,138,100,0x50);
+        var g2=new LiquidGlassBrush(secondCard,secondCard,true,.9,liveExternal:true,liveRefraction:true,visibleRefraction:()=>true);secondCard.Background=g2;
+        try
+        {
+            await Until(()=>g.LiveShaderActive&&g2.LiveShaderActive,"two real cards");int draws2=g2.LiveShaderRenders;int helper2=Service.HelperPid;
+            await Sample("two-card high-motion performance",6000,false);
+            Log($"Second draw count={g2.LiveShaderRenders-draws2} same helper={helper2==Service.HelperPid}");
+        }
+        finally{secondCard.Background=null;second.Close();}
+        Service.LatencyProbe=null;
+        stable=false;g.RefreshContrastAfterMotion();var sw=Stopwatch.StartNew();
+        for(int i=0;i<15;i++){Native.SetWindowPos(cardHwnd,0,35+i,35+i%3,264,172,0x54);await Task.Delay(16);if(g.LiveShaderActive)throw new Exception("stale moving ray");}
+        stable=true;g.RefreshContrastAfterMotion();var settle=Stopwatch.StartNew();await Until(()=>g.LiveShaderActive,"drag settle");Log($"Drag {sw.Elapsed.TotalMilliseconds-settle.Elapsed.TotalMilliseconds:F1}ms, settle-to-first-valid-edge {settle.Elapsed.TotalMilliseconds:F1}ms");
+    }
     async Task Run()
     {
         await CreateSource("first");MakeSetup();await MakeWidget();
@@ -344,9 +410,11 @@ sealed class Fixture:Application
         await PointerProof("mode4");await SolidPointerProof("mode4");
         if(Service.HelperRunning||Service.RequestedFrames!=0)throw new Exception("mode 4 pointer changed capture lifecycle");
         Native.PostMessage(sourceParent,0x8001,0,0);Native.PostMessage(sourceParent,0x8003,0,0);
+        if(LatencyOnly)Environment.SetEnvironmentVariable("TUBA_LATENCY_HELPER_LOG",Path.Combine(Proof,"helper.csv"));
         material!.SelectedIndex=5;await Task.Delay(250);if(Service.HelperRunning||Service.Selected!=null||glass!.LiveShaderActive)throw new Exception("new mode captured before confirmation");
         Log("Old material 4 preserved; selecting new material 5 alone starts zero helper");
         await SelectOwnSource();
+        if(LatencyOnly){await LatencyProof();return;}
         if(StationaryOnly){await StationaryProof();return;}
         int first=glass!.LiveShaderRenders;
         var clock=Stopwatch.StartNew();var times=new List<double>();long prev=Stopwatch.GetTimestamp();var proc=Process.GetCurrentProcess();double cpu=proc.TotalProcessorTime.TotalMilliseconds;
