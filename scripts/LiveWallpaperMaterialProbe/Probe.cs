@@ -366,12 +366,15 @@ sealed class Fixture:Application
             tag=name;ReadMarker=markers;marks.Clear();frames.Clear();previous=0;
             var start=Stopwatch.StartNew();proc.Refresh();double cpu=proc.TotalProcessorTime.TotalMilliseconds;
             using var hp=Process.GetProcessById(Service.HelperPid);double hcpu=hp.TotalProcessorTime.TotalMilliseconds;
-            long requested=Service.RequestedFrames,published=Service.PublishedFrames;int draws=g.LiveShaderRenders;
+            long requested=Service.RequestedFrames,published=Service.PublishedFrames,passes=Service.EligibilityPasses,cpuTicks=Service.EligibilityCpuTicks,
+                stale=Service.StaleFramesRejected,expired=Service.ExpiredRays;int draws=g.LiveShaderRenders;
             CompositionTarget.Rendering+=Render;
             if(action==null)await Task.Delay(ms);else await action();
             CompositionTarget.Rendering-=Render;
             double sec=start.Elapsed.TotalSeconds;proc.Refresh();hp.Refresh();double hc=hp.HasExited?-1:(hp.TotalProcessorTime.TotalMilliseconds-hcpu)/sec;
             Log($"{tag}: elapsed={sec:F2}s req/s={(Service.RequestedFrames-requested)/sec:F2} pub/s={(Service.PublishedFrames-published)/sec:F2} draws={g.LiveShaderRenders-draws} marks={marks.Count} distinct={marks.Select(x=>x.id).Distinct().Count()} ageP50/P95/max={P(marks.Select(x=>(double)x.age),.5):F1}/{P(marks.Select(x=>(double)x.age),.95):F1}/{P(marks.Select(x=>(double)x.age),1):F1}ms CAP-to-accepted P50/P95={P(marks.Select(x=>(double)x.transport),.5):F1}/{P(marks.Select(x=>(double)x.transport),.95):F1}ms draw P50/P95={P(marks.Select(x=>x.draw),.5):F2}/{P(marks.Select(x=>x.draw),.95):F2}ms readP95={P(marks.Select(x=>x.read),.95):F2}ms callbacks={frames.Count} callbackP95={P(frames,.95):F2}ms >16.67={frames.Count(x=>x>16.67)} >33={frames.Count(x=>x>33)} CPU proc/helper ms/s={(proc.TotalProcessorTime.TotalMilliseconds-cpu)/sec:F1}/{hc:F1}");
+            long publications=Service.PublishedFrames-published;
+            Log($"{tag}: eligibility passes={Service.EligibilityPasses-passes}, passes/published={(Service.EligibilityPasses-passes)/(double)Math.Max(1,publications):F2}, eligibility total wall={(Service.EligibilityCpuTicks-cpuTicks)*1000d/Stopwatch.Frequency:F2}ms, stale rejects={Service.StaleFramesRejected-stale}, expired rays={Service.ExpiredRays-expired}");
             File.AppendAllLines(Path.Combine(Proof,"accepted.csv"),marks.Select(m=>FormattableString.Invariant($"{tag},{m.id},{m.age},{m.transport},{m.draw:F3},{m.read:F3}")));
         }
         await Sample("single high-motion marker",5000,true);
@@ -398,9 +401,13 @@ sealed class Fixture:Application
         }
         finally{secondCard.Background=null;second.Close();}
         Service.LatencyProbe=null;
-        stable=false;g.RefreshContrastAfterMotion();var sw=Stopwatch.StartNew();
+        int originalHelper=Service.HelperPid;
+        stable=false;g.RefreshContrastAfterMotion();var sw=Stopwatch.StartNew();long requested=Service.RequestedFrames,published=Service.PublishedFrames;
         for(int i=0;i<15;i++){Native.SetWindowPos(cardHwnd,0,35+i,35+i%3,264,172,0x54);await Task.Delay(16);if(g.LiveShaderActive)throw new Exception("stale moving ray");}
-        stable=true;g.RefreshContrastAfterMotion();var settle=Stopwatch.StartNew();await Until(()=>g.LiveShaderActive,"drag settle");Log($"Drag {sw.Elapsed.TotalMilliseconds-settle.Elapsed.TotalMilliseconds:F1}ms, settle-to-first-valid-edge {settle.Elapsed.TotalMilliseconds:F1}ms");
+        if(Service.RequestedFrames!=requested||Service.PublishedFrames!=published||Service.HelperPid!=originalHelper)throw new Exception("drag captured/published or lost warm visible mailbox");
+        stable=true;var settle=Stopwatch.StartNew();g.RefreshContrastAfterMotion();await Until(()=>g.LiveShaderActive,"drag settle");
+        Log($"Drag {sw.Elapsed.TotalMilliseconds-settle.Elapsed.TotalMilliseconds:F1}ms, settle-to-first-valid-edge {settle.Elapsed.TotalMilliseconds:F1}ms; same helper={Service.HelperPid==originalHelper}, moving CAP/publish=0");
+        if(Service.HelperPid!=originalHelper||settle.ElapsedMilliseconds>500)throw new Exception("warm drag did not improve settle");
     }
     async Task Run()
     {
