@@ -20,11 +20,14 @@ internal sealed record LiveWallpaperSource(long Hwnd,int ProcessId,long StartTim
         return candidates.OrderBy(v=>v.Left).ThenBy(v=>v.Top).ToArray();
     }
     internal static bool TryValidate(LiveWallpaperSource source)=>Read(source.Handle)==source;
-    private static LiveWallpaperSource? Read(nint hwnd)
+    // A temporarily hidden source is not a different HWND/process/provider.
+    // This check is metadata only; all sampling still requires TryValidate.
+    internal static bool IdentityMatches(LiveWallpaperSource source)=>Read(source.Handle,requireVisible:false)==source;
+    private static LiveWallpaperSource? Read(nint hwnd,bool requireVisible=true)
     {
         try
         {
-            if(hwnd==0||!Native.IsWindow(hwnd)||!Native.IsWindowVisible(hwnd))return null;
+            if(hwnd==0||!Native.IsWindow(hwnd)||requireVisible&&!Native.IsWindowVisible(hwnd))return null;
             string cls=Native.Class(hwnd);
             bool wallpaper=cls=="WPEVideoWallpaper";
 #if LIVE_WALLPAPER_PROBE
@@ -99,15 +102,14 @@ internal sealed record LiveWallpaperSource(long Hwnd,int ProcessId,long StartTim
     internal static bool Eligible(Scene scene,LiveWallpaperSource source,LiveWallpaperRegion region,IReadOnlyList<LivePhysicalRect>? icons)
     {
         if(!source.Bounds.Contains(region.Bounds)||!region.Bounds.Valid||scene.Root==0||scene.Plane==0)return false;
-        if(Native.GetAncestor(region.Window,2)!=scene.Root||!Native.IsWindowVisible(region.Window)||Native.IsIconic(region.Window))return false;
-        Native.GetWindowThreadProcessId(region.Window,out uint pid);if(pid!=(uint)Environment.ProcessId)return false;
+        if(Native.GetAncestor(region.Window,2)!=scene.Root||!VisibleWindowGeometry(region)||Native.IsCloaked(scene.Root))return false;
         nint child=Native.RootChild(region.Window,scene.Root);if(child==0||child==scene.Plane)return false;
         bool sawCard=false,sawWallpaper=false;
         for(var h=Native.GetTopWindow(scene.Root);h!=0;h=Native.GetWindow(h,2))
         {
             if(h==child){sawCard=true;continue;}
             if(h==scene.Plane){sawWallpaper=true;break;}
-            if(!sawCard||!Native.IsWindowVisible(h))continue;
+            if(!Native.IsWindowVisible(h)||Native.IsIconic(h)||Native.IsCloaked(h))continue;
             if(Native.Class(h)=="SHELLDLL_DefView")
             {
                 if(scene.IconView!=0&&(icons==null||icons.Any(icon=>icon.Intersects(region.Bounds))))return false;
@@ -116,9 +118,28 @@ internal sealed record LiveWallpaperSource(long Hwnd,int ProcessId,long StartTim
             if(!Native.PhysicalBounds(h,out var r)||r.Intersects(region.Bounds))return false;
         }
         if(!sawCard||!sawWallpaper)return false;
-        return true;
+        // A completely clear WinUI child can legitimately yield the actual
+        // opaque wallpaper HWND for WindowFromPoint at its transparent centre.
+        // Hit-testing is not visual occlusion. The preceding exhaustive
+        // z-order, geometry and icon checks must pass first. Never accept any
+        // unrelated app, window, wallpaper sibling, or unverified icon surface.
+        return VisibleOnVerifiedWallpaper(region,scene,source,icons);
     }
-    internal static bool VisibleToOwnWindow(LiveWallpaperRegion region)
+    internal static bool VisibleWindowGeometry(LiveWallpaperRegion region)
+    {
+        if(!Native.IsWindow(region.Window)||!Native.IsWindowVisible(region.Window)||Native.IsIconic(region.Window)||Native.IsCloaked(region.Window))return false;
+        Native.GetWindowThreadProcessId(region.Window,out uint pid);
+        return pid==(uint)Environment.ProcessId&&Native.PhysicalBounds(region.Window,out var window)&&window.Contains(region.Bounds);
+    }
+    internal static bool VisibleToOwnWindow(LiveWallpaperRegion region)=>VisibleAtPoints(region,0,0,0);
+    private static bool VisibleOnVerifiedWallpaper(LiveWallpaperRegion region,Scene scene,LiveWallpaperSource source,IReadOnlyList<LivePhysicalRect>? icons)
+    {
+        nint iconBackground=0,iconView=0;
+        if(scene.IconView!=0&&icons!=null&&!icons.Any(icon=>icon.Intersects(region.Bounds)))
+        {iconView=scene.IconView;iconBackground=Native.GetParent(iconView);}
+        return VisibleAtPoints(region,source.Handle,iconView,iconBackground);
+    }
+    private static bool VisibleAtPoints(LiveWallpaperRegion region,nint wallpaper,nint iconView,nint iconBackground)
     {
         // WindowFromPoint only returns HWND metadata, not pixels. Test representative
         // points, including rim margins, without hiding the widget or altering z order.
@@ -128,7 +149,10 @@ internal sealed record LiveWallpaperSource(long Hwnd,int ProcessId,long StartTim
         foreach(int x in new[]{b.Left+inset,b.Left+b.Width/2,b.Right-inset})
         {
             nint hit=Native.WindowFromPoint(new(x,y));
-            if(hit!=region.Window&&!Native.IsChild(region.Window,hit))return false;
+            if(hit==region.Window||Native.IsChild(region.Window,hit))continue;
+            if(wallpaper!=0&&(hit==wallpaper||Native.IsChild(wallpaper,hit)))continue;
+            if(iconView!=0&&(hit==iconView||hit==iconBackground))continue;
+            return false;
         }
         return true;
     }
