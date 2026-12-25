@@ -37,29 +37,40 @@ public sealed class PluginSafeModeTests : IDisposable
     }
 
     [Fact]
-    public void BeginSession_ReportsUncleanAfterPreviousCrash()
+    public void ForcedTerminationAndRestart_DoNotPrompt()
     {
-        PluginSessionMarker.BeginSession();       // 模拟崩溃前的一次启动：只标记「进行中」
+        for (int i = 0; i < 3; i++)
+        {
+            Assert.False(PluginSessionMarker.BeginSession());
+            Assert.False(PluginSessionMarker.LastExitWasUnclean());
+        }
+    }
+
+    [Fact]
+    public void ConfirmedManagedCrashPromptsOnce()
+    {
+        PluginSessionMarker.BeginSession();
+        PluginSessionMarker.MarkCrash();
         Assert.True(PluginSessionMarker.LastExitWasUnclean());
         Assert.True(PluginSessionMarker.BeginSession());
+        Assert.False(PluginSessionMarker.BeginSession());
     }
 
     [Fact]
     public void MarkClean_SuppressesNextPrompt()
     {
         PluginSessionMarker.BeginSession();
+        PluginSessionMarker.MarkCrash();
         PluginSessionMarker.MarkClean();
         Assert.False(PluginSessionMarker.LastExitWasUnclean());
         Assert.False(PluginSessionMarker.BeginSession());
     }
 
     [Fact]
-    public void BeginSession_RearmsMarkerImmediately()
+    public void LegacyUncleanMarkerDoesNotPromptAfterUpgrade()
     {
-        PluginSessionMarker.MarkClean();
-        PluginSessionMarker.BeginSession();
-        // 本次进程一旦启动就必须已经处于「未干净退出」状态，否则崩溃就留不下痕迹。
-        Assert.True(PluginSessionMarker.LastExitWasUnclean());
+        File.WriteAllText(PluginSessionMarker.PathOverride, "{\"CleanExit\":false,\"Utc\":\"2026-12-24T01:02:03Z\"}");
+        Assert.False(PluginSessionMarker.BeginSession());
     }
 
     [Fact]
@@ -69,7 +80,23 @@ public sealed class PluginSafeModeTests : IDisposable
         Assert.False(PluginSessionMarker.LastExitWasUnclean());
     }
 
-    // ── 能力清单 ──────────────────────────────────────────
+    [Theory]
+    [InlineData("Application Error", "1000", "TubaWinUi3.exe", "0x1234", "0x4567", false, true)]
+    [InlineData("Application Error", "1000", "TubaWinUi3.exe", "4660", "17767", false, true)]
+    [InlineData("Application Hang", "1002", "TubaWinUi3.exe", "0x1234", "0x4567", false, false)]
+    [InlineData("Application Error", "1000", "other.exe", "0x1234", "0x4567", false, false)]
+    [InlineData("Application Error", "1000", "TubaWinUi3.exe", "0x1235", "0x4567", false, false)]
+    [InlineData("Application Error", "1000", "TubaWinUi3.exe", "0x1234", "0x4568", false, false)]
+    [InlineData("Application Error", "1000", "TubaWinUi3.exe", "0x1234", "0x4567", true, false)]
+    [InlineData("Application Error", "1000", "TubaWinUi3.exe", "garbage", "0x4567", false, false)]
+    public void NativeCrashRequiresMatchingProcessIdentity(string provider, string eventId, string name, string pid, string started, bool clean, bool expected)
+    {
+        var previous = new PluginSessionMarker.State(clean, DateTimeOffset.UtcNow, false, 0x1234, 0x4567);
+        var xml = $"""
+            <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event"><System><Provider Name="{provider}"/><EventID>{eventId}</EventID></System><EventData><Data Name="AppName">{name}</Data><Data Name="ProcessId">{pid}</Data><Data Name="ProcessCreationTime">{started}</Data></EventData></Event>
+            """;
+        Assert.Equal(expected, PluginSessionMarker.MatchesNativeCrash(previous, xml));
+    }
 
     [Fact]
     public void Capabilities_MissingListAllowsEverything()

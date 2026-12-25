@@ -9,9 +9,9 @@ namespace TubaWinUi3.Services.Plugins;
 /// 进入方式：
 /// 1. 命令行 <see cref="CommandLineArg"/>（快捷方式、命令行工具可直接使用）；
 /// 2. 插件页手动「以安全模式重启」——写入 <see cref="SettingKey"/> 后重启；
-/// 3. 启动时弹窗询问：上次没有正常退出（见 <see cref="PluginSessionMarker"/>）时，
+/// 3. 启动时弹窗询问：检测到上次运行崩溃（见 <see cref="PluginSessionMarker"/>）时，
 ///    在主窗口出来后、加载任何插件之前询问用户是否跳过插件启动。
-///    比静默跳过更尊重用户：他可能只是自己用任务管理器结束了进程。
+///    仅依据真实崩溃证据；强制结束、重启和断电本身不触发提示。
 ///
 /// 安全模式本身是持久开关（<see cref="SettingKey"/>），否则下次重启就失效了。
 /// </summary>
@@ -26,7 +26,7 @@ public static class PluginSafeMode
     /// <summary>本次是自动/询问进入而非命令行指定——横幅据此说明原因。</summary>
     public static bool EnteredAutomatically { get; private set; }
 
-    /// <summary>上次是否异常退出（启动早期由 <see cref="BeginSession"/> 记录，供弹窗判断）。</summary>
+    /// <summary>上次是否确认发生崩溃（启动时检查，供弹窗判断）。</summary>
     public static bool LastExitWasUnclean { get; private set; }
 
     /// <summary>
@@ -52,7 +52,9 @@ public static class PluginSafeMode
     /// </summary>
     internal static async Task<bool> AskOnUncleanExitAsync(Microsoft.UI.Xaml.XamlRoot? root)
     {
-        if (IsActive || !LastExitWasUnclean || root is null) return IsActive;
+        if (IsActive || root is null) return IsActive;
+        if (!LastExitWasUnclean) LastExitWasUnclean = await PluginSessionMarker.CheckPreviousNativeCrashAsync();
+        if (!LastExitWasUnclean) return false;
 
         var accepted = false;
         try
@@ -61,12 +63,12 @@ public static class PluginSafeMode
             {
                 XamlRoot = root,
                 RequestedTheme = ThemeService.CurrentElementTheme,
-                Title = LocalizationService.L("SafeMode_PromptTitle", "上次没有正常退出"),
+                Title = LocalizationService.L("SafeMode_PromptTitle", "检测到上次运行崩溃"),
                 Content = new Microsoft.UI.Xaml.Controls.TextBlock
                 {
                     TextWrapping = Microsoft.UI.Xaml.TextWrapping.Wrap,
                     Text = LocalizationService.L("SafeMode_PromptBody",
-                        "工具箱上次可能是在异常状态下结束的（崩溃、被强制结束，或某个插件把界面卡住了）。\n\n" +
+                        "检测到工具箱上次运行发生了崩溃。\n\n" +
                         "要以安全模式启动吗？安全模式会跳过全部已安装插件，便于确认问题是否来自插件。你的插件不会被卸载，之后随时可以恢复。")
                 },
                 PrimaryButtonText = LocalizationService.L("SafeMode_PromptYes", "以安全模式启动"),

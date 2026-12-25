@@ -1432,6 +1432,7 @@ public partial class App : Application
 
         // 先过已知噪声过滤，再决定要不要把错误窗口弹给用户
         var ignorable = IsIgnorableAiPanelTeardownRace(ex);
+        if (e.IsTerminating && !ignorable) Services.Plugins.PluginSessionMarker.MarkCrash();
         TelemetryService.TrackException(ex, ignorable ? "AppDomain.ChatPanelTeardownRace" : "AppDomain", fatal: true);
         if (ignorable) return;
 
@@ -1481,6 +1482,7 @@ public partial class App : Application
         e.Handled = true;
 
         if (IsIgnorableAiPanelTeardownRace(e.Exception)) return;
+        Services.Plugins.PluginSessionMarker.MarkCrash();
 
         _pendingException = e.Exception ?? new Exception(
             string.IsNullOrWhiteSpace(e.Message)
