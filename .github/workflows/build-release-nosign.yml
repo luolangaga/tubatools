@@ -1,4 +1,4 @@
-name: Build and Release (No Signing)
+name: Build and Release (original 2.0.1 distribution, hotfix artifacts only)
 
 # 与 build-release.yml 相同，但跳过 SignPath 代码签名（证书申请通过前使用）。
 # SignPath 复核通过后请改用 build-release.yml，或在 build-release.yml 上启用签名步骤。
@@ -26,7 +26,7 @@ on:
         type: string
         default: ''
 permissions:
-  contents: write
+  contents: read
   actions: read
 
 env:
@@ -37,74 +37,10 @@ env:
 jobs:
   quality:
     uses: ./.github/workflows/quality.yml
-  build-tools:
-    needs: quality
-    runs-on: windows-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Create Tools.zip
-        shell: pwsh
-        run: |
-          if (-not (Test-Path -LiteralPath 'TubaWinUi3.WinUI3/Tools')) {
-            Write-Host '::error::Tools/ directory not found'
-            exit 1
-          }
-          $staging = Join-Path $env:RUNNER_TEMP 'tools-staging'
-          if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
-          Copy-Item -LiteralPath 'TubaWinUi3.WinUI3\Tools' -Destination $staging -Recurse
-          Compress-Archive -Path "$staging\*" -DestinationPath 'Tools.zip'
-          $size = [math]::Round((Get-Item 'Tools.zip').Length / 1MB, 1)
-          Write-Host "Tools.zip size: $size MB"
-
-      - name: Upload Tools.zip
-        uses: actions/upload-artifact@v4
-        with:
-          name: tools-zip
-          path: Tools.zip
-
-      - name: Create Tools_Lite.zip
-        shell: pwsh
-        run: |
-          # 精简版内核包：仅必要检测工具，目录结构与 Tools.zip 一致（保留分类层）
-          $liteTools = @(
-            '处理器工具\CPUZ',
-            '处理器工具\C2CLatency',
-            '显卡工具\GPUZ',
-            '显卡工具\DDU',
-            '硬盘工具\CrystalDiskInfo',
-            '硬盘工具\CrystalDiskMark',
-            '烤鸡工具\FurMark_win64',
-            '综合检测\hwinfo',
-            '综合检测\HWMonitor',
-            '其他工具\PresentMon'
-          )
-          $srcRoot = 'TubaWinUi3.WinUI3\Tools'
-          $staging = Join-Path $env:RUNNER_TEMP 'tools-lite-staging'
-          if (Test-Path -LiteralPath $staging) { Remove-Item -LiteralPath $staging -Recurse -Force }
-          foreach ($rel in $liteTools) {
-            $src = Join-Path $srcRoot $rel
-            if (-not (Test-Path -LiteralPath $src)) {
-              Write-Host "::error::Lite tool directory not found: $src"
-              exit 1
-            }
-            $dst = Join-Path $staging $rel
-            New-Item -ItemType Directory -Path (Split-Path -Parent $dst) -Force | Out-Null
-            Copy-Item -LiteralPath $src -Destination $dst -Recurse
-          }
-          Compress-Archive -Path "$staging\*" -DestinationPath 'Tools_Lite.zip'
-          $size = [math]::Round((Get-Item 'Tools_Lite.zip').Length / 1MB, 1)
-          Write-Host "Tools_Lite.zip size: $size MB"
-
-      - name: Upload Tools_Lite.zip
-        uses: actions/upload-artifact@v4
-        with:
-          name: tools-lite-zip
-          path: Tools_Lite.zip
-
   build:
     needs: quality
     strategy:
+      fail-fast: false
       matrix:
         include:
           - arch: x64
@@ -294,6 +230,16 @@ jobs:
         with:
           path: packaging/inno/installer-${{ matrix.arch }}.iss
 
+      - name: Verify installer and launcher signature status (original unsigned pipeline)
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem -LiteralPath 'SetupOutput' -Filter 'TubaWinUi3_Setup_*_${{ matrix.arch }}.exe' | Select-Object -First 1
+          if (-not $installer) { throw 'Installer missing' }
+          $launcher = 'packaging/Launcher/bin/图吧工具箱WinUI3_${{ matrix.arch }}.exe'
+          foreach ($path in @($installer.FullName, $launcher)) {
+            $sig = Get-AuthenticodeSignature -LiteralPath $path
+            Write-Host "Artifact $([IO.Path]::GetFileName($path)) / Authenticode: $($sig.Status) / certificate present: $($null -ne $sig.SignerCertificate)"
+          }
       - name: Create portable zip (src/ layout with launcher)
         shell: pwsh
         run: |
@@ -397,189 +343,3 @@ jobs:
         with:
           name: lite-x64
           path: TubaWinUi3_Lite_${{ inputs.version }}_x64.zip
-
-  build-msix:
-    needs: quality
-    uses: ./.github/workflows/build-store-msix.yml
-    with:
-      version: ${{ inputs.version }}
-    secrets: inherit
-
-  generate-changelog:
-    needs: [build, build-tools]
-    runs-on: ubuntu-latest
-    outputs:
-      changelog: ${{ steps.checked-changelog.outputs.result || steps.ai-changelog.outputs.result }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Use checked-in version notes when available
-        id: checked-changelog
-        env:
-          VERSION: ${{ inputs.version }}
-        run: |
-          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || exit 1
-          NOTES="docs/releases/$VERSION.md"
-          if [ -f "$NOTES" ]; then
-            echo 'result<<TUBA_CHECKED_NOTES' >> "$GITHUB_OUTPUT"
-            sed "s#../../TubaWinUi3.WinUI3/WidgetGuidePreview/Desktop.jpg#https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}/TubaWinUi3.WinUI3/WidgetGuidePreview/Desktop.jpg#g" "$NOTES" >> "$GITHUB_OUTPUT"
-            echo 'TUBA_CHECKED_NOTES' >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Resolve changelog start ref
-        if: steps.checked-changelog.outputs.result == ''
-        id: prev-ref
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          FROM_REF="${{ inputs.from_ref }}"
-
-          if [ -n "$FROM_REF" ]; then
-            echo "Using user-specified ref: $FROM_REF"
-            SHA=$(git rev-parse "$FROM_REF" 2>/dev/null || echo "")
-            if [ -z "$SHA" ]; then
-              echo "::error::Cannot resolve ref '$FROM_REF'"
-              exit 1
-            fi
-            echo "ref=$FROM_REF" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          echo "No manual ref specified, querying last successful workflow run..."
-          LAST_RUN=$(gh run list \
-            --repo "${{ github.repository }}" \
-            --workflow "${{ github.workflow }}" \
-            --status success \
-            --limit 1 \
-            --json headSha \
-            --jq '.[0].headSha' 2>/dev/null || echo "")
-
-          if [ -n "$LAST_RUN" ]; then
-            SHORT_SHA=$(git rev-parse --short "$LAST_RUN" 2>/dev/null || echo "$LAST_RUN")
-            echo "Last successful run was at commit $LAST_RUN"
-            echo "ref=$LAST_RUN" >> "$GITHUB_OUTPUT"
-          else
-            # 本工作流首次运行时没有历史记录，回退到最近的 tag（而不是首个提交，
-            # 否则更新日志会覆盖项目全部历史），仍然没有才回到首个提交。
-            LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "")
-            if [ -n "$LATEST_TAG" ]; then
-              echo "No previous successful run found, falling back to latest tag $LATEST_TAG"
-              echo "ref=$LATEST_TAG" >> "$GITHUB_OUTPUT"
-            else
-              echo "No previous successful run or tag found, falling back to first commit"
-              FIRST_COMMIT=$(git rev-list --max-parents=0 HEAD)
-              echo "ref=$FIRST_COMMIT" >> "$GITHUB_OUTPUT"
-            fi
-          fi
-
-      - name: Generate changelog via DeepSeek
-        if: steps.checked-changelog.outputs.result == ''
-        id: ai-changelog
-        env:
-          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
-        run: |
-          PREV_REF="${{ steps.prev-ref.outputs.ref }}"
-          COMMIT_LOG=$(git log "$PREV_REF"..HEAD --pretty=format:"- %s (%h)" 2>/dev/null | head -100)
-          CODE_DIFF=$(git diff "$PREV_REF"..HEAD --stat 2>/dev/null | head -80)
-          CODE_DIFF_DETAIL=$(git diff "$PREV_REF"..HEAD -- '*.cs' '*.xaml' '*.csproj' '*.json' 2>/dev/null | head -3000)
-
-          if [ -z "$COMMIT_LOG" ]; then
-            COMMIT_LOG="- 首次发布"
-          fi
-
-          TMPDIR=$(mktemp -d)
-          printf '%s' "$COMMIT_LOG" > "$TMPDIR/commit_log.txt"
-          printf '%s' "$CODE_DIFF" > "$TMPDIR/code_diff.txt"
-          printf '%s' "$CODE_DIFF_DETAIL" > "$TMPDIR/code_diff_detail.txt"
-
-          python3 .github/generate-changelog.py "$TMPDIR"
-
-  release:
-    needs: [build, build-tools, build-msix, generate-changelog]
-    runs-on: ubuntu-latest
-    steps:
-      - name: Download all artifacts
-        uses: actions/download-artifact@v4
-        with:
-          path: artifacts
-          merge-multiple: false
-
-      - name: Collect release files
-        run: |
-          mkdir -p release_files
-          find artifacts -type f \( -name '*.exe' -o -name '*.zip' -o -name '*.msix' -o -name '*.msixbundle' \) -exec cp {} release_files/ \;
-          if [ -f artifacts/tools-zip/Tools.zip ]; then
-            cp artifacts/tools-zip/Tools.zip release_files/Tools.zip
-          fi
-          if [ -f artifacts/tools-lite-zip/Tools_Lite.zip ]; then
-            cp artifacts/tools-lite-zip/Tools_Lite.zip release_files/Tools_Lite.zip
-          fi
-
-      - name: Calculate file hashes
-        id: hashes
-        run: |
-          cd release_files
-          echo "### SHA256 哈希值" > ../hash_table.md
-          echo "" >> ../hash_table.md
-          echo "| 文件 | SHA256 |" >> ../hash_table.md
-          echo "|------|--------|" >> ../hash_table.md
-          for f in *.exe *.zip *.msix *.msixbundle; do
-            [ -f "$f" ] || continue
-            HASH=$(sha256sum "$f" | awk '{print $1}')
-            echo "| \`$f\` | \`$HASH\` |" >> ../hash_table.md
-          done
-          cat ../hash_table.md
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v${{ inputs.version }}
-          target_commitish: ${{ github.sha }}
-          name: 图吧工具箱CE v${{ inputs.version }}
-          draft: ${{ inputs.draft }}
-          prerelease: ${{ inputs.prerelease }}
-          files: release_files/*
-          body: |
-            ## 图吧工具箱CE v${{ inputs.version }}
-
-            > **官方网站**：https://tubawinui3.cn
-            > **官方下载**：https://tubawinui3.cn/download
-            > **GitHub 仓库**：https://github.com/luolangaga/tubatools
-            >
-            > ⚠️ 请认准上述官方渠道下载。任何其他网站提供的所谓"破解版"、"绿色版"、"精简版"均非官方发布，可能包含恶意软件！
-
-            ---
-
-            ${{ needs.generate-changelog.outputs.changelog }}
-
-            ### 下载
-            | 文件 | 说明 |
-            |------|------|
-            | `TubaWinUi3_Setup_${{ inputs.version }}_x64.exe` | x64 安装包 |
-            | `TubaWinUi3_Setup_${{ inputs.version }}_arm64.exe` | ARM64 安装包 |
-            | `TubaWinUi3_Portable_${{ inputs.version }}_x64.zip` | x64 便携版（含工具） |
-            | `TubaWinUi3_Portable_${{ inputs.version }}_arm64.zip` | ARM64 便携版（含工具） |
-            | `TubaWinUi3_Lite_${{ inputs.version }}_x64.zip` | x64 精简版（内置 CPU-Z/GPU-Z/HWiNFO/FurMark 等必要工具，可在设置中升级完整版内核） |
-            | `TubaWinUi3_${{ inputs.version }}.0_x64.msix` | x64 微软商店提交包（未签名） |
-            | `TubaWinUi3_${{ inputs.version }}.0_arm64.msix` | ARM64 微软商店提交包（未签名） |
-            | `TubaWinUi3_${{ inputs.version }}.0.msixbundle` | x64 + ARM64 微软商店提交包（未签名；由 Store 重新签名） |
-            | `Tools.zip` | 完整版工具内核包（商店版首次启动可选下载） |
-            | `Tools_Lite.zip` | 精简版工具内核包（仅必要检测工具） |
-
-      # softprops/action-gh-release 不会展开 body 里的 $(cat ...)，哈希表在创建后追加
-      - name: Append SHA256 hashes to release notes
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: v${{ inputs.version }}
-        run: |
-          REPO="${{ github.repository }}"
-          BODY=$(gh api "repos/$REPO/releases?per_page=100" --jq ".[] | select(.tag_name == \"$TAG\") | .body")
-          if [ -z "$BODY" ]; then
-            echo "::warning::未找到 $TAG 的 Release 正文，跳过追加哈希表"
-            exit 0
-          fi
-          printf '%s\n\n' "$BODY" > release_body.md
-          cat hash_table.md >> release_body.md
-          gh release edit "$TAG" --repo "$REPO" --notes-file release_body.md --draft=${{ inputs.draft }}
