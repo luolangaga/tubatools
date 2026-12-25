@@ -29,11 +29,24 @@ jobs:
           opener=urllib.request.build_opener(NoRedirect)
           headers={'Authorization':'Bearer '+os.environ['SIGNPATH_TOKEN'],'Accept':'application/json'}
           for uid in ['40b7612f-12d3-41f8-af65-6782fc978d23','3b8aa860-712c-4963-b5e7-c4140a39b7e0']:
-              url='https://app.signpath.io/Api/v1/78a9f5a2-00d0-440d-a4d2-943a8ab33dbd/SigningRequests/'+uid+'/Status'
+              url='https://app.signpath.io/Api/v1/78a9f5a2-00d0-440d-a4d2-943a8ab33dbd/SigningRequests/'+uid
               try:
                   with opener.open(urllib.request.Request(url,headers=headers),timeout=30) as r:
                       result=json.load(r)
                   print(uid, 'status=',result.get('status'), 'workflowStatus=',result.get('workflowStatus'), 'isFinalStatus=',result.get('isFinalStatus'))
+                  print('Response field names:',', '.join(sorted(result)))
+                  # Public CI logs receive only a fixed diagnostic vocabulary, not raw messages, URLs or credentials.
+                  classifications = {'malware':'malware','virus':'malware','certificate':'certificate','expired':'expired','timestamp':'timestamp','quota':'quota','size limit':'size limit','file size':'file size','artifact':'artifact','configuration':'configuration','permission':'permission','origin verification':'origin verification','not allowed':'not allowed','timeout':'timeout','internal error':'internal error','processor':'processor','retry':'retry','invalid':'invalid'}
+                  def scan(o,path=''):
+                      if isinstance(o,dict):
+                          for k,v in o.items():
+                              scan(v,path+'.'+k)
+                      elif isinstance(o,list):
+                          for v in o: scan(v,path+'[]')
+                      elif isinstance(o,str) and any(k in path.lower() for k in ('error','fail','message','result','log','verification','processing')):
+                          hits=sorted({v for k,v in classifications.items() if k in o.lower()})
+                          if hits: print('Diagnostic classification:',path,', '.join(hits))
+                  scan(result)
               except HTTPError as e:
                   print(uid,'HTTP',e.code)
           PY

@@ -67,7 +67,7 @@ def build_notes(body, final):
                 found+=1
         require(found==1,f'Could not locate exactly one checksum row: {name}')
         body=''.join(lines)
-    note=f'\n\n### 2026-12-25 安全模式热修\n- 修复重启电脑、正常关机及任务管理器结束工具箱后被误判为崩溃的问题；只有确认崩溃证据才提示插件安全模式。\n- 程序仍为 2.0.1；原有工具内核包与版本标签不变。本次修复源码：[\x60{FIX[:8]}\x60](https://github.com/{GITHUB}/commit/{FIX})。\n'
+    note=f'\n\n### 2026-12-25 安全模式热修\n- 修复重启电脑、正常关机及任务管理器结束工具箱后被误判为崩溃的问题；只有确认崩溃证据才提示插件安全模式。\n- 程序仍为 2.0.1；旧版 2.0.1 不会自动发现同版本替换，需重新下载对应安装包/便携版。原有工具内核包与版本标签不变。本次修复源码：[\x60{FIX[:8]}\x60](https://github.com/{GITHUB}/commit/{FIX})。\n'
     if '### 2026-12-25 安全模式热修' not in body:
         anchor='### SHA256 哈希值'
         require(anchor in body,'Release notes checksum heading missing')
