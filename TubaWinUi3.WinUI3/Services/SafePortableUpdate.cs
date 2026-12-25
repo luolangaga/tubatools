@@ -42,7 +42,7 @@ internal static class SafePortableUpdate
     {
         // 先走与安装器相同的可信清单校验；句柄在解压期间保持打开，阻止校验后被替换。
         await using var verified = await UpdatePackageTrust.OpenVerifiedAsync(
-            archivePath, ct, DownloadIntegrityDialog.ConfirmAsync);
+            archivePath, ct, DownloadIntegrityDialog.ConfirmAsync, DownloadIntegrityDialog.ConfirmUnavailableAsync);
 
         var staging = CreateStagingDirectory();
         var payload = Path.Combine(staging, "payload");

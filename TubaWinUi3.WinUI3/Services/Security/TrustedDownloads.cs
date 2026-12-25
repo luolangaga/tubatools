@@ -33,11 +33,11 @@ internal static class TrustedDownloads
     /// 清单能读到但缺少或没有合法摘要时才抛 <see cref="InvalidDataException"/>（“验不过”）。
     /// </summary>
     internal static async Task<IReadOnlyList<TrustedReleaseAsset>> LatestAssetsAsync(string repository, CancellationToken ct,
-        HttpClient? client = null, string? requiredAsset = null)
+        HttpClient? client = null, string? requiredAsset = null, bool includeWebsite = true, bool preferGitHub = false)
     {
         try
         {
-            return await FetchLatestAssetsAsync(repository, ct, client, requiredAsset);
+            return await FetchLatestAssetsAsync(repository, ct, client, requiredAsset, includeWebsite, preferGitHub);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
@@ -57,43 +57,68 @@ internal static class TrustedDownloads
         }
     }
 
+    internal const string WebsiteReleaseApi = "https://tubawinui3.cn/api/releases";
+    internal const string GitCodeRepository = "luolangaga/tubatool";
+    internal const string GitHubRepository = "luolangaga/tubatools";
+
     private static async Task<IReadOnlyList<TrustedReleaseAsset>> FetchLatestAssetsAsync(string repository, CancellationToken ct,
-        HttpClient? client = null, string? requiredAsset = null)
+        HttpClient? client, string? requiredAsset, bool includeWebsite, bool preferGitHub)
     {
-        if (repository is not ("luolangaga/tubatool" or "jellyfin/jellyfin-ffmpeg"))
+        if (repository is not (GitCodeRepository or "jellyfin/jellyfin-ffmpeg"))
             throw new ArgumentException("未知发布源", nameof(repository));
         using var ownedClient = client is null ? CreateClient() : null;
         client ??= ownedClient!;
-        if (repository == "luolangaga/tubatool")
+        if (repository != GitCodeRepository)
         {
-            // AtomGit and GitCode expose the same release-asset digest (bare SHA-256 or sha256:...).
-            // https://docs.gitcode.com/docs/apis/get-api-v-5-repos-owner-repo-releases/
-            foreach (var host in new[] { "api.atomgit.com", "api.gitcode.com" })
-            {
-                var baseUrl = $"https://{host}/api/v5/repos/{repository}/releases";
-                foreach (var url in new[] { baseUrl + "/latest?type=latest", baseUrl + "?per_page=30&direction=desc" })
-                {
-                    try
-                    {
-                        var json = await ReadReleaseJsonAsync(client, url, ct);
-                        var assets = ParseReleaseAssets(repository, json, isGitCode: true);
-                        if (ContainsRequestedAsset(assets, requiredAsset)) return assets;
-                    }
-                    catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-                    catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.TooManyRequests
-                        or System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized) { break; }
-                    catch (Exception ex) when (ex is HttpRequestException or IOException or JsonException or OperationCanceledException)
-                    { /* Try the other official API; never infer a hash from a local download. */ }
-                }
-            }
+            var github = await ReadReleaseJsonAsync(client, $"https://api.github.com/repos/{repository}/releases/latest", ct);
+            var assets = ParseReleaseAssets(repository, github, isGitCode: false);
+            if (!ContainsRequestedAsset(assets, requiredAsset))
+                throw new InvalidDataException("官方发布源未提供所需文件的可信 SHA-256，已阻止安装。请稍后重试。");
+            return assets;
         }
-        var github = await ReadReleaseJsonAsync(client, $"https://api.github.com/repos/{repository}/releases/latest", ct);
-        var fallback = ParseReleaseAssets(repository, github, isGitCode: false);
-        if (!ContainsRequestedAsset(fallback, requiredAsset))
-            throw new InvalidDataException("官方发布源未提供所需文件的可信 SHA-256，已阻止安装。请稍后重试。");
-        return fallback;
-    }
 
+        // A source that answered with a current authoritative manifest but omitted the
+        // digest is NOT an outage. Only when every source is unavailable may the UI offer
+        // its explicit one-time unverified-install consent.
+        bool hadManifest = false;
+        Exception? lastUnavailable = null;
+        var providers = new List<(string[] Urls, bool GitCode, bool Website)>();
+        var githubProvider = (new[] { $"https://api.github.com/repos/{GitHubRepository}/releases/latest" }, false, false);
+        if (includeWebsite) providers.Add((new[] { WebsiteReleaseApi }, true, true));
+        if (preferGitHub) providers.Add(githubProvider);
+        foreach (var host in new[] { "api.atomgit.com", "api.gitcode.com" })
+        {
+            var root = $"https://{host}/api/v5/repos/{GitCodeRepository}/releases";
+            providers.Add((new[] { root + "/latest?type=latest", root + "?per_page=30&direction=desc" }, true, false));
+        }
+        if (!preferGitHub) providers.Add(githubProvider);
+
+        foreach (var provider in providers)
+        foreach (var url in provider.Urls)
+        {
+            ct.ThrowIfCancellationRequested();
+            try
+            {
+                var json = await ReadReleaseJsonAsync(client, url, ct, provider.Website);
+                hadManifest = true;
+                var assets = ParseReleaseAssets(repository, json, provider.GitCode, provider.Website);
+                if (ContainsRequestedAsset(assets, requiredAsset)) return assets;
+            }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+            catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.BadRequest)
+            { hadManifest = true; lastUnavailable = ex; }
+            catch (HttpRequestException ex) when (ex.StatusCode is System.Net.HttpStatusCode.TooManyRequests or System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized)
+            { lastUnavailable = ex; break; }
+            catch (InvalidDataException) { hadManifest = true; }
+            catch (JsonException) { hadManifest = true; }
+            catch (Exception ex) when (ex is DownloadVerificationUnavailableException or HttpRequestException or IOException
+                or OperationCanceledException or System.Net.Sockets.SocketException or System.Security.Authentication.AuthenticationException or TimeoutException)
+            { lastUnavailable = ex; }
+        }
+        if (hadManifest)
+            throw new InvalidDataException("官方发布源未提供所需文件的可信 SHA-256，已阻止安装。请稍后重试。");
+        throw new DownloadVerificationUnavailableException(VerificationUnavailableMessage, lastUnavailable);
+    }
     private static HttpClient CreateClient()
     {
         var handler = new HttpClientHandler { AllowAutoRedirect = false, Proxy = ProxyService.GetWebProxy() };
@@ -105,10 +130,20 @@ internal static class TrustedDownloads
     private static bool ContainsRequestedAsset(IReadOnlyList<TrustedReleaseAsset> assets, string? name) =>
         assets.Count > 0 && (name is null || assets.Any(a => a.Name == name));
 
-    private static async Task<string> ReadReleaseJsonAsync(HttpClient client, string url, CancellationToken ct)
+    private static async Task<string> ReadReleaseJsonAsync(HttpClient client, string url, CancellationToken ct, bool website = false)
     {
         using var response = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, ct);
         response.EnsureSuccessStatusCode();
+        if (website)
+        {
+            // The website exposes stale/snapshot responses for its download page. These are
+            // deliberately not accepted for installation trust (same-tag hotfixes can change bytes).
+            var source = response.Headers.TryGetValues("X-Source", out var sources) ? sources.FirstOrDefault() : null;
+            var cache = response.Headers.TryGetValues("X-Cache", out var caches) ? caches.FirstOrDefault() : null;
+            if (source is not ("web-api" or "token") || cache is not ("HIT" or "MISS") ||
+                response.Headers.Age is { } age && age > TimeSpan.FromMinutes(5))
+                throw new DownloadVerificationUnavailableException("官网返回过期或无有效来源标记的发布清单。");
+        }
         if (response.Content.Headers.ContentLength > 2 * 1024 * 1024) throw new InvalidDataException("发布清单过大");
         await using var stream = await response.Content.ReadAsStreamAsync(ct);
         using var bounded = new MemoryStream();
@@ -116,7 +151,7 @@ internal static class TrustedDownloads
         return System.Text.Encoding.UTF8.GetString(bounded.ToArray());
     }
 
-    internal static IReadOnlyList<TrustedReleaseAsset> ParseReleaseAssets(string repository, string json, bool isGitCode)
+    internal static IReadOnlyList<TrustedReleaseAsset> ParseReleaseAssets(string repository, string json, bool isGitCode, bool isWebsite = false)
     {
         using var document = JsonDocument.Parse(json);
         var root = document.RootElement;
@@ -139,7 +174,7 @@ internal static class TrustedDownloads
             if (asset.ValueKind != JsonValueKind.Object || string.Equals(Text(asset, "type"), "source", StringComparison.OrdinalIgnoreCase)) continue;
             var name = Text(asset, "name") ?? "";
             if (name.Length == 0 || name != Path.GetFileName(name) || name.Contains(':') || name.Contains('\\')) continue;
-            var digest = Text(asset, "digest");
+            var digest = isWebsite ? Text(asset, "sha256") ?? Text(asset, "digest") : Text(asset, "digest");
             if (string.IsNullOrEmpty(digest)) continue;
             long bytes = 0;
             if (asset.TryGetProperty("size", out var size) && size.ValueKind != JsonValueKind.Null
@@ -147,6 +182,8 @@ internal static class TrustedDownloads
             // GitCode documents size as optional. A valid publisher digest is sufficient when it
             // is omitted; do not force these releases back onto GitHub merely for a size field.
             if (!isGitCode && bytes <= 0) continue;
+            // Web API sizes originate in rounded KB. The full SHA-256, not rounded size, authorizes the bytes.
+            if (isWebsite) bytes = 0;
             var url = Text(asset, "browser_download_url") ?? "";
             if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) || uri.Scheme != "https" || uri.UserInfo.Length != 0) continue;
             if (isGitCode)
@@ -154,7 +191,22 @@ internal static class TrustedDownloads
                 if (!(uri.Host == "gitcode.com" || uri.Host.EndsWith(".gitcode.com", StringComparison.Ordinal)
                     || uri.Host == "atomgit.com" || uri.Host.EndsWith(".atomgit.com", StringComparison.Ordinal))) continue;
             }
-            else if (uri.Host != "github.com" || !uri.AbsolutePath.StartsWith("/" + repository + "/releases/download/", StringComparison.Ordinal)) continue;
+            else if (uri.Host != "github.com" || !uri.AbsolutePath.StartsWith("/" + (repository == GitCodeRepository ? GitHubRepository : repository) + "/releases/download/", StringComparison.Ordinal)) continue;
+            if (isWebsite)
+            {
+                var tag = Text(root, "tag_name");
+                var path = Uri.UnescapeDataString(uri.AbsolutePath);
+                var canonical = $"/{GitCodeRepository}/releases/download/{tag}/{name}";
+                var apiPath = $"/api/v5/repos/{GitCodeRepository}/releases/{tag}/attach_files/{name}/download";
+                if (!string.Equals(path, canonical, StringComparison.Ordinal) && !string.Equals(path, apiPath, StringComparison.Ordinal)) continue;
+                // Refuse contradictory publisher fields rather than selecting whichever is convenient.
+                var otherDigest = Text(asset, "digest");
+                if (!string.IsNullOrEmpty(otherDigest))
+                {
+                    try { if (ParseSha256(otherDigest) != ParseSha256(digest)) continue; }
+                    catch (InvalidDataException) { continue; }
+                }
+            }
             try { result.Add(new(name, url, ParseSha256(digest), bytes)); }
             catch (InvalidDataException) { /* A malformed digest cannot authorize an asset. */ }
         }
@@ -187,7 +239,8 @@ internal static class UpdatePackageTrust
     private static DateTime _expires;
 
     internal static async Task<FileStream> OpenVerifiedAsync(string path, CancellationToken ct,
-        Func<DownloadIntegrityMismatch, CancellationToken, Task<bool>>? confirmMismatch = null)
+        Func<DownloadIntegrityMismatch, CancellationToken, Task<bool>>? confirmMismatch = null,
+        Func<DownloadVerificationUnavailable, CancellationToken, Task<bool>>? confirmUnavailable = null)
     {
         var expectedDirectory = Path.GetFullPath(Path.Combine(Path.GetTempPath(), "TubaWinUi3_Update"));
         if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)), expectedDirectory, StringComparison.OrdinalIgnoreCase)
@@ -196,27 +249,83 @@ internal static class UpdatePackageTrust
         var info = new FileInfo(path);
         if (!info.Exists || info.Length == 0) throw new InvalidDataException("更新文件不存在或为空");
         await Gate.WaitAsync(ct);
-        TrustedReleaseAsset? asset;
+        TrustedReleaseAsset? asset = null;
+        DownloadVerificationUnavailableException? unavailable = null;
         try
         {
             if (_assets is null || DateTime.UtcNow >= _expires || !_assets.Any(a => a.Name == info.Name))
             {
-                _assets = await TrustedDownloads.LatestAssetsAsync("luolangaga/tubatool", ct, requiredAsset: info.Name);
-                _expires = DateTime.UtcNow.AddMinutes(5);
+                try
+                {
+                    _assets = await TrustedDownloads.LatestAssetsAsync(TrustedDownloads.GitCodeRepository, ct, requiredAsset: info.Name);
+                    _expires = DateTime.UtcNow.AddMinutes(5);
+                }
+                catch (DownloadVerificationUnavailableException ex) { unavailable = ex; }
             }
-            asset = _assets.FirstOrDefault(a => a.Name == info.Name);
+            if (unavailable is null) asset = _assets?.FirstOrDefault(a => a.Name == info.Name);
         }
         finally { Gate.Release(); }
-        if (asset is null) throw new InvalidDataException("文件未匹配到带可信摘要的官方当前更新包，已阻止安装");
+        if (unavailable is null && asset is null) throw new InvalidDataException("文件未匹配到带可信摘要的官方当前更新包，已阻止安装");
+        if (unavailable is not null && confirmUnavailable is null) throw unavailable;
         SafeSharePath.RejectReparsePoints(path);
-        // Keep this handle open through Process.Start: writers/renames/deletes are denied.
+        // Retain a read lock through user consent and staging/launch. Neither the unverified
+        // consent nor the mismatch consent may authorize a different file or later download.
         var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read, 65536, FileOptions.Asynchronous);
         try
         {
-            await DownloadIntegrityPolicy.VerifyAsync(file, asset.Sha256, info.Name, ct, confirmMismatch,
-                asset.Size > 0 ? asset.Size : null);
+            if (unavailable is not null)
+            {
+                await AuthorizeUnverifiedAsync(info.Name, file, confirmUnavailable!, ct);
+                return file;
+            }
+            await DownloadIntegrityPolicy.VerifyAsync(file, asset!.Sha256, info.Name, ct, confirmMismatch,
+                asset.Size > 0 ? asset.Size : null, RefreshExpectedAsync);
             return file;
         }
         catch { await file.DisposeAsync(); throw; }
+    }
+
+    internal static async Task AuthorizeUnverifiedAsync(string name, Stream file,
+        Func<DownloadVerificationUnavailable, CancellationToken, Task<bool>> confirm, CancellationToken ct)
+    {
+        ct.ThrowIfCancellationRequested();
+        if (!IsUnverifiedUpdateCandidate(name, file))
+            throw new InvalidDataException("更新包名称、版本或文件头无效，无法继续安装。");
+        if (!await confirm(new DownloadVerificationUnavailable(name, file.Length), ct))
+            throw new DownloadIntegrityCancelledException(ct);
+        ct.ThrowIfCancellationRequested();
+        file.Position = 0;
+    }
+    internal static bool IsUnverifiedUpdateCandidate(string name, Stream file)
+    {
+        var match = System.Text.RegularExpressions.Regex.Match(name,
+            @"^TubaWinUi3_(Setup|Portable|Lite)_([0-9]+\.[0-9]+\.[0-9]+)_(x64|arm64|x86)\.(exe|zip)$",
+            System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+        if (!match.Success || !Version.TryParse(match.Groups[2].Value, out var version) || version <= UpdateService.CurrentVersion)
+            return false;
+        bool installer = match.Groups[1].Value == "Setup";
+        if (installer != (match.Groups[4].Value == "exe")) return false;
+        if (file.Length < 4) return false;
+        file.Position = 0;
+        int first = file.ReadByte(), second = file.ReadByte();
+        file.Position = 0;
+        return installer ? first == 'M' && second == 'Z' : first == 'P' && second == 'K';
+    }
+
+    private static async Task<TrustedReleaseAsset?> RefreshExpectedAsync(DownloadIntegrityMismatch mismatch, CancellationToken ct)
+    {
+        // A website cache or local 5-minute manifest may predate a same-tag hotfix.
+        // Recheck the authoritative release API first; never turn an outage into a hash match.
+        using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        budget.CancelAfter(TimeSpan.FromSeconds(8));
+        try
+        {
+            var refreshed = await TrustedDownloads.LatestAssetsAsync(TrustedDownloads.GitCodeRepository, budget.Token,
+                requiredAsset: mismatch.FileName, includeWebsite: false, preferGitHub: true);
+            return refreshed.FirstOrDefault(x => x.Name == mismatch.FileName);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
+        catch (Exception ex) when (ex is OperationCanceledException or DownloadVerificationUnavailableException or InvalidDataException)
+        { return null; }
     }
 }

@@ -24,7 +24,7 @@ internal static class UpdateStaging
 
     internal static async Task<FileStream> PrepareAsync(string source, CancellationToken ct)
     {
-        await using var verifiedSource = await UpdatePackageTrust.OpenVerifiedAsync(source, ct, DownloadIntegrityDialog.ConfirmAsync);
+        await using var verifiedSource = await UpdatePackageTrust.OpenVerifiedAsync(source, ct, DownloadIntegrityDialog.ConfirmAsync, DownloadIntegrityDialog.ConfirmUnavailableAsync);
         // TEMP's owner can rename its children. Use an administrator-owned ProgramData directory,
         // with a fresh private child and no attacker-supplied adjacent DLLs.
         var root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData), "TubaWinUi3.SecureUpdates");

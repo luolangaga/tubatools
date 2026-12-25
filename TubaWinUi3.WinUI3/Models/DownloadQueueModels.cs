@@ -202,10 +202,11 @@ public sealed class UpdateInstallProcessor : IDownloadPostProcessor
     public async Task ExecuteAsync(string downloadedFilePath, string destinationPath,
         IProgress<string>? statusProgress, CancellationToken ct)
     {
-        if (!downloadedFilePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+        if (!downloadedFilePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase) &&
+            !(_isPortableMode && downloadedFilePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)))
         {
             await using var verified = await TubaWinUi3.Services.UpdatePackageTrust.OpenVerifiedAsync(downloadedFilePath, ct,
-                TubaWinUi3.Services.DownloadIntegrityDialog.ConfirmAsync);
+                TubaWinUi3.Services.DownloadIntegrityDialog.ConfirmAsync, TubaWinUi3.Services.DownloadIntegrityDialog.ConfirmUnavailableAsync);
         }
         var isExe = downloadedFilePath.EndsWith(".exe", StringComparison.OrdinalIgnoreCase);
         var isZip = downloadedFilePath.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);

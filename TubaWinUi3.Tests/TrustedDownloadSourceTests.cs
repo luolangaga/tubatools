@@ -24,7 +24,7 @@ public sealed class TrustedDownloadSourceTests
             assets = new[] { new { name, type = "ATTACH_FILE", size = 3,
                 browser_download_url = url ?? (gitCode
                     ? $"https://api.gitcode.com/api/v5/repos/{Repository}/releases/{tag}/attach_files/{name}/download"
-                    : $"https://github.com/{Repository}/releases/download/{tag}/{name}"), digest } }
+                    : $"https://github.com/{TrustedDownloads.GitHubRepository}/releases/download/{tag}/{name}"), digest } }
         });
 
     private sealed class Replies(Func<Uri, HttpResponseMessage> reply) : HttpMessageHandler
@@ -46,7 +46,7 @@ public sealed class TrustedDownloadSourceTests
     {
         using var handler = new Replies(_ => Json(Release(true, (prefixed ? "sha256:" : "") + Hash.ToLowerInvariant())));
         using var client = new HttpClient(handler);
-        var result = await TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name);
+        var result = await TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name, includeWebsite: false);
         Assert.Equal(Hash, Assert.Single(result).Sha256);
         Assert.Equal("api.atomgit.com", Assert.Single(handler.Calls).Host);
         Assert.Equal("?type=latest", handler.Calls[0].Query);
@@ -59,7 +59,7 @@ public sealed class TrustedDownloadSourceTests
         json["assets"]![0]!.AsObject().Remove("size");
         using var handler = new Replies(_ => Json(json.ToJsonString()));
         using var client = new HttpClient(handler);
-        var asset = Assert.Single(await TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name));
+        var asset = Assert.Single(await TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name, includeWebsite: false));
         Assert.Equal(Hash, asset.Sha256);
         Assert.Equal(0, asset.Size);
         Assert.Single(handler.Calls);
@@ -71,7 +71,7 @@ public sealed class TrustedDownloadSourceTests
         using var handler = new Replies(uri => uri.Host == "api.atomgit.com"
             ? new HttpResponseMessage(HttpStatusCode.TooManyRequests) : Json(Release(true, Hash)));
         using var client = new HttpClient(handler);
-        Assert.Single(await TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name));
+        Assert.Single(await TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name, includeWebsite: false));
         Assert.Equal(new[] { "api.atomgit.com", "api.gitcode.com" }, handler.Calls.Select(u => u.Host).ToArray());
     }
 
@@ -84,7 +84,7 @@ public sealed class TrustedDownloadSourceTests
         using var handler = new Replies(uri => Json(uri.AbsolutePath.EndsWith("/latest")
             ? preview : $"[{older},{preview},{current}]"));
         using var client = new HttpClient(handler);
-        var asset = Assert.Single(await TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name));
+        var asset = Assert.Single(await TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name, includeWebsite: false));
         Assert.Contains("v999.0.0", asset.Url);
         Assert.Equal(2, handler.Calls.Count);
         Assert.All(handler.Calls, uri => Assert.Equal("api.atomgit.com", uri.Host));
@@ -99,7 +99,7 @@ public sealed class TrustedDownloadSourceTests
         using var handler = new Replies(uri => Json(uri.Host == "api.github.com"
             ? Release(false, "sha256:" + Hash) : Release(true, digest)));
         using var client = new HttpClient(handler);
-        var asset = Assert.Single(await TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name));
+        var asset = Assert.Single(await TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name, includeWebsite: false));
         Assert.Equal(Hash, asset.Sha256);
         Assert.Equal("api.github.com", handler.Calls.Last().Host);
     }
@@ -110,7 +110,7 @@ public sealed class TrustedDownloadSourceTests
         using var handler = new Replies(uri => Json(uri.Host == "api.github.com"
             ? Release(false, Hash) : Release(true, Hash, name: "another.exe")));
         using var client = new HttpClient(handler);
-        Assert.Equal(Name, Assert.Single(await TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name)).Name);
+        Assert.Equal(Name, Assert.Single(await TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name, includeWebsite: false)).Name);
         Assert.Equal("api.github.com", handler.Calls.Last().Host);
     }
 
@@ -119,7 +119,7 @@ public sealed class TrustedDownloadSourceTests
     {
         using var handler = new Replies(uri => Json(Release(uri.Host != "api.github.com", null)));
         using var client = new HttpClient(handler);
-        await Assert.ThrowsAsync<InvalidDataException>(() => TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name));
+        await Assert.ThrowsAsync<InvalidDataException>(() => TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name, includeWebsite: false));
     }
 
     [Fact]
@@ -128,7 +128,7 @@ public sealed class TrustedDownloadSourceTests
         using var handler = new Replies(_ => throw new HttpRequestException("offline"));
         using var client = new HttpClient(handler);
         var error = await Assert.ThrowsAsync<DownloadVerificationUnavailableException>(
-            () => TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name));
+            () => TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name, includeWebsite: false));
         // 文案必须说「无法校验」且明确文件未必损坏，否则用户会误判成杀软/安装包问题。
         Assert.Contains("无法校验", error.Message);
         Assert.Contains("未必损坏", error.Message);
@@ -140,7 +140,7 @@ public sealed class TrustedDownloadSourceTests
         using var handler = new Replies(_ => throw new TaskCanceledException("timeout", new TimeoutException()));
         using var client = new HttpClient(handler);
         await Assert.ThrowsAsync<DownloadVerificationUnavailableException>(
-            () => TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name));
+            () => TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name, includeWebsite: false));
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class TrustedDownloadSourceTests
     {
         using var handler = new Replies(_ => throw new InvalidOperationException("Must not send"));
         using var client = new HttpClient(handler); using var cancel = new CancellationTokenSource(); cancel.Cancel();
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => TrustedDownloads.LatestAssetsAsync(Repository, cancel.Token, client, Name));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => TrustedDownloads.LatestAssetsAsync(Repository, cancel.Token, client, Name, includeWebsite: false));
         Assert.Empty(handler.Calls);
     }
 
@@ -159,6 +159,129 @@ public sealed class TrustedDownloadSourceTests
     public void MetadataRejectsUnsafeAssetUrls(string url) =>
         Assert.Empty(TrustedDownloads.ParseReleaseAssets(Repository, Release(true, Hash, url: url), true));
 
+    private static HttpResponseMessage WebsiteJson(string? hash, string source = "web-api", string cache = "HIT", int ageSeconds = 44)
+    {
+        var data = JsonNode.Parse(Release(true, null))!;
+        data["assets"]![0]!["sha256"] = hash;
+        data["assets"]![0]!["size"] = 1024; // rounded KB, not exact bytes
+        var response = Json($"[{data.ToJsonString()}]");
+        response.Headers.Add("X-Source", source);
+        response.Headers.Add("X-Cache", cache);
+        response.Headers.Age = TimeSpan.FromSeconds(ageSeconds);
+        return response;
+    }
+
+    [Fact]
+    public async Task OfficialWebsiteDigestIsPreferredAndRoundedSizeIsNotAnIntegrityCheck()
+    {
+        using var handler = new Replies(uri => uri.Host == "tubawinui3.cn"
+            ? WebsiteJson(Hash.ToLowerInvariant()) : throw new InvalidOperationException("Other sources must not be contacted"));
+        using var client = new HttpClient(handler);
+        var asset = Assert.Single(await TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name));
+        Assert.Equal(Hash, asset.Sha256);
+        Assert.Equal(0, asset.Size);
+        Assert.Equal(TrustedDownloads.WebsiteReleaseApi, Assert.Single(handler.Calls).AbsoluteUri);
+    }
+
+    [Theory]
+    [InlineData("web-api-stale", "STALE", 10)]
+    [InlineData("fallback-snapshot", "MISS", 0)]
+    [InlineData("web-api", "HIT", 301)]
+    [InlineData("unknown", "HIT", 0)]
+    public async Task StaleOrUnattributedWebsiteNeverAuthorizesTheFile(string source, string cache, int age)
+    {
+        using var handler = new Replies(uri => uri.Host == "tubawinui3.cn"
+            ? WebsiteJson(new string('B',64), source, cache, age) : Json(Release(true, Hash)));
+        using var client = new HttpClient(handler);
+        var asset = Assert.Single(await TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name));
+        Assert.Equal(Hash, asset.Sha256);
+        Assert.Equal(new[] { "tubawinui3.cn", "api.atomgit.com" }, handler.Calls.Select(x=>x.Host));
+    }
+
+    [Fact]
+    public async Task GitHubFallbackUsesCorrectPluralRepositoryPath()
+    {
+        using var handler = new Replies(uri => uri.Host == "api.github.com" ? Json(Release(false, Hash))
+            : throw new HttpRequestException("offline"));
+        using var client = new HttpClient(handler);
+        var asset = Assert.Single(await TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name));
+        Assert.Equal("https://api.github.com/repos/luolangaga/tubatools/releases/latest", handler.Calls.Last().AbsoluteUri);
+        Assert.Contains("github.com/luolangaga/tubatools/releases/download/", asset.Url);
+    }
+
+    [Fact]
+    public async Task MissingDigestFromAnAvailableManifestIsNeverAnAllNetworkOutage()
+    {
+        using var handler = new Replies(uri => uri.Host == "tubawinui3.cn" ? WebsiteJson(null)
+            : throw new HttpRequestException("offline"));
+        using var client = new HttpClient(handler);
+        await Assert.ThrowsAsync<InvalidDataException>(() => TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name));
+    }
+
+    [Fact]
+    public async Task MalformedReachableResponseNeverAuthorizesUnverifiedInstall()
+    {
+        using var handler = new Replies(uri => uri.Host == "api.atomgit.com" ? Json("not-json") : throw new HttpRequestException("offline"));
+        using var client = new HttpClient(handler);
+        await Assert.ThrowsAsync<InvalidDataException>(() => TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name));
+    }
+
+    [Fact]
+    public async Task AllFourUnreachableSourcesReportOnlyUnverifiable()
+    {
+        using var handler = new Replies(_ => throw new HttpRequestException("offline"));
+        using var client = new HttpClient(handler);
+        await Assert.ThrowsAsync<DownloadVerificationUnavailableException>(() => TrustedDownloads.LatestAssetsAsync(Repository, default, client, Name));
+        Assert.Equal(new[] { "tubawinui3.cn", "api.atomgit.com", "api.gitcode.com", "api.github.com" }, handler.Calls.Select(x=>x.Host).Distinct());
+    }
+
+    [Fact]
+    public async Task FreshAuthoritativeDigestCanResolveStaleWebsiteMismatchWithoutOverride()
+    {
+        using var file = new MemoryStream("DATA"u8.ToArray());
+        var actual = Convert.ToHexString(SHA256.HashData(file.ToArray()));
+        int refreshed = 0;
+        await DownloadIntegrityPolicy.VerifyAsync(file, Hash, Name, default,
+            (_, _) => throw new InvalidOperationException("Matching fresh digest must not prompt"),
+            refreshExpected: (_, _) => { refreshed++; return Task.FromResult<TrustedReleaseAsset?>(new(Name,"https://github.com/luolangaga/tubatools",actual,4)); });
+        Assert.Equal(1, refreshed);
+        Assert.Equal(0, file.Position);
+    }
+
+    [Fact]
+    public async Task FreshMismatchStillRequiresActualMismatchConsent()
+    {
+        using var file = new MemoryStream("DATA"u8.ToArray());
+        var fresh = new string('C',64);
+        DownloadIntegrityMismatch? shown = null;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => DownloadIntegrityPolicy.VerifyAsync(file, Hash, Name, default,
+            (m, _) => { shown = m; return Task.FromResult(false); },
+            refreshExpected: (_, _) => Task.FromResult<TrustedReleaseAsset?>(new(Name,"https://github.com/luolangaga/tubatools",fresh,4))));
+        Assert.Equal(fresh, shown!.ExpectedSha256);
+    }
+
+    [Fact]
+    public async Task UnreachableSourcesRequireExplicitOneTimeConsentAndNeverCacheIt()
+    {
+        using var file = new MemoryStream("MZfake"u8.ToArray());
+        int prompts=0;
+        await UpdatePackageTrust.AuthorizeUnverifiedAsync(Name,file,(m,_)=>{prompts++;Assert.Equal(Name,m.FileName); return Task.FromResult(true);},default);
+        Assert.Equal(1,prompts);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(()=>UpdatePackageTrust.AuthorizeUnverifiedAsync(Name,file,(_,_)=>{prompts++;return Task.FromResult(false);},default));
+        Assert.Equal(2,prompts);
+        Assert.Equal(0,file.Position);
+    }
+
+    [Theory]
+    [InlineData("unknown.exe", "MZfake")]
+    [InlineData("TubaWinUi3_Setup_1.0.0_x64.exe", "MZfake")]
+    [InlineData("TubaWinUi3_Setup_999.0.0_x64.exe", "HTML")]
+    [InlineData("TubaWinUi3_Portable_999.0.0_x64.exe", "MZfake")]
+    public async Task UnverifiedConsentCannotAuthorizeWrongFileShapeOrOldVersion(string name,string bytes)
+    {
+        using var file = new MemoryStream(Encoding.ASCII.GetBytes(bytes));
+        await Assert.ThrowsAsync<InvalidDataException>(()=>UpdatePackageTrust.AuthorizeUnverifiedAsync(name,file,(_,_)=>throw new InvalidOperationException("No prompt for invalid file"),default));
+    }
     [Fact]
     public async Task MatchingHashDoesNotAskForOverride()
     {
