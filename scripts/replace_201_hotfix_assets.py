@@ -11,9 +11,9 @@ from sync_gitcode_release import (GITHUB, API, OPENER, SyncError, require, run, 
 
 TAG = 'v2.0.1'
 SOURCE = '6859c8761406aa36ae2146f2dc92020e1930ebc1'
-FIX = '4522d69d9b10c85dcba012c4a1992da6626b1103'
-BUILD_SHA = '86d5d6841919263357bdbf47575812f3a86e9ee0'
-RUN_ID = '51722564991'
+FIX = 'b9a8f352cdd4e94816b97a50c538d96814e6be70'
+BUILD_SHA = FIX
+RUN_ID = '51748067834'
 ARTIFACTS = {
     'installer-x64': 'TubaWinUi3_Setup_2.0.1_x64.exe',
     'installer-arm64': 'TubaWinUi3_Setup_2.0.1_arm64.exe',
@@ -24,11 +24,11 @@ ARTIFACTS = {
 OLD = {
     'Tools.zip': (308150464,'f06570b7c60d494d85ac3044d7b6265a596a1a37bafb11dfd6b8b1ec0a7cec14'),
     'Tools_Lite.zip': (117231465,'edaeb50292dfa75d7461a4f88a0697c38436c121811b49573a0f2e82f145558e'),
-    'TubaWinUi3_Lite_2.0.1_x64.zip': (228291186,'590ccc6f79f2a21840e1b1a90f305e58f04d7d278eca049bd175c93764eec705'),
-    'TubaWinUi3_Portable_2.0.1_arm64.zip': (401254020,'1950f7382ab7a31f780f4992c5a5cac17f5b2053138a2c896469132352607527'),
-    'TubaWinUi3_Portable_2.0.1_x64.zip': (417042606,'c8da1dae18a76e4b1dea28eb111d25d650997aae8c6bfb142935f05e3298b616'),
-    'TubaWinUi3_Setup_2.0.1_arm64.exe': (303583217,'e059c433a5eec1c75e43301f1a87e7e66fd1927f27b2968a2cff137beeae2597'),
-    'TubaWinUi3_Setup_2.0.1_x64.exe': (317426836,'03a2790f90c242de00eaebda73fc209abcb5ea244ac07aa7556fc8f4356afa79'),
+    'TubaWinUi3_Lite_2.0.1_x64.zip': (228297105,'6162ff759c0dcd9144287cbf4d63ef007bcac5117cd80dc90217d4f91c2dd14f'),
+    'TubaWinUi3_Portable_2.0.1_arm64.zip': (401256507,'e6a7e912d141276d4dd0ee48aaa4ae37fb81404ade35ead481276381ac54619b'),
+    'TubaWinUi3_Portable_2.0.1_x64.zip': (417048487,'ff6d9b617ec7f6a31d73db484a593fb8990e05fd8bf482f7b7d11f9ac4efe927'),
+    'TubaWinUi3_Setup_2.0.1_arm64.exe': (303614083,'4aa2a44749d47ae9e848485c7463def86ce90ac4b598d7c70822512a6fc09b9e'),
+    'TubaWinUi3_Setup_2.0.1_x64.exe': (317438189,'7faf60d656dcd6a7b23076cfac5207debf97e4e85f9af3b68edc991e590797cc'),
 }
 
 def gh_release():
@@ -67,8 +67,8 @@ def build_notes(body, final):
                 found+=1
         require(found==1,f'Could not locate exactly one checksum row: {name}')
         body=''.join(lines)
-    note=f'\n\n### 2026-12-25 安全模式热修\n- 修复重启电脑、正常关机及任务管理器结束工具箱后被误判为崩溃的问题；只有确认崩溃证据才提示插件安全模式。\n- 程序仍为 2.0.1；旧版 2.0.1 不会自动发现同版本替换，需重新下载对应安装包/便携版。原有工具内核包与版本标签不变。沿用原 2.0.1 的发行构建签名状态。本次修复源码：[\x60{FIX[:8]}\x60](https://github.com/{GITHUB}/commit/{FIX})。\n'
-    if '### 2026-12-25 安全模式热修' not in body:
+    note=f'\n\n### 2026-12-25 更新校验热修\n- 优先通过官网 API 获取 SHA-256；官网数据过期时回退至官方发行 API，并修正 GitHub 仓库路径。\n- 全部校验来源不可用时，提示一次并默认取消；只有用户明确确认才继续当前更新。可用清单缺失或摘要不匹配仍按独立安全逻辑处理。MSIX 工具内核下载及解压逻辑不变。\n- 仍为 2.0.1，已有同版本用户需重新下载。本次修复源码：[`{FIX[:8]}`](https://github.com/{GITHUB}/commit/{FIX})。\n'
+    if '### 2026-12-25 更新校验热修' not in body:
         anchor='### SHA256 哈希值'
         require(anchor in body,'Release notes checksum heading missing')
         body=body.replace(anchor,note+'\n'+anchor,1)
@@ -124,7 +124,7 @@ def main():
                 with zipfile.ZipFile(path) as z:
                     matches=[n for n in z.namelist() if n.replace('\\','/').lower()=='src/tubawinui3.dll']
                     require(len(matches)==1,'Program DLL missing from portable artifact')
-                    payload=z.read(matches[0]);require(b'ConfirmedCrash' in payload and b'CheckPreviousNativeCrashAsync' in payload,'Portable DLL lacks hotfix markers')
+                    payload=z.read(matches[0]);require(b'ConfirmedCrash' in payload and b'CheckPreviousNativeCrashAsync' in payload and b'ConfirmUnavailableAsync' in payload and b'AuthorizeUnverifiedAsync' in payload,'Portable DLL lacks hotfix markers')
                     entries={n.replace(chr(92),'/').lower() for n in z.namelist()}; require('src/microsoft.ui.xaml.dll' in entries and 'src/tubawinui3.pri' in entries,'WinUI runtime or PRI missing')
             else:
                 with path.open('rb') as f: require(f.read(2)==b'MZ','Installer executable invalid')
