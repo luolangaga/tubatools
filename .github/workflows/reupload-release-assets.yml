@@ -1,35 +1,37 @@
-name: Reupload Release Assets
+name: Reupload Release Assets (2.0.1 hotfix only)
 on:
   workflow_dispatch:
     inputs:
       run_id:
-        description: 'Build run id to download artifacts from'
+        description: 'Verified 2.0.1 hotfix build run'
         required: true
         type: string
       tag:
-        description: 'Release tag to overwrite'
+        description: 'Existing 2.0.1 release tag'
         required: true
         type: string
 permissions:
   contents: write
+  actions: read
+concurrency:
+  group: tuba-201-hotfix-asset-replacement
+  cancel-in-progress: false
 jobs:
-  upload:
+  replace:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
-
-      - name: Download build artifacts
+        with:
+          sparse-checkout: |
+            scripts/sync_gitcode_release.py
+            scripts/replace_201_hotfix_assets.py
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - name: Verify exact build and replace only authorized program packages on both sites
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-        run: gh run download "${{ inputs.run_id }}" -D artifacts
-
-      - name: Upload assets to release
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          TAG: ${{ inputs.tag }}
-        run: |
-          mapfile -t files < <(find artifacts -type f \( -name '*.exe' -o -name '*.zip' \))
-          printf '%s\n' "${files[@]}"
-          gh release upload "$TAG" "${files[@]}" --clobber
+          GITCODE_ACCESS_TOKEN: ${{ secrets.GITCODE_ACCESS_TOKEN }}
+          HOTFIX_RUN_ID: ${{ inputs.run_id }}
+          HOTFIX_TAG: ${{ inputs.tag }}
+        run: python3 -B scripts/replace_201_hotfix_assets.py
