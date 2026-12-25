@@ -12,8 +12,8 @@ from sync_gitcode_release import (GITHUB, API, OPENER, SyncError, require, run, 
 TAG = 'v2.0.1'
 SOURCE = '6859c8761406aa36ae2146f2dc92020e1930ebc1'
 FIX = '4522d69d9b10c85dcba012c4a1992da6626b1103'
-BUILD_SHA = '7758894b30cec8a6c95cbcdadf280428123b3c4c'
-RUN_ID = '51716225821'
+BUILD_SHA = '86d5d6841919263357bdbf47575812f3a86e9ee0'
+RUN_ID = '51722564991'
 ARTIFACTS = {
     'installer-x64': 'TubaWinUi3_Setup_2.0.1_x64.exe',
     'installer-arm64': 'TubaWinUi3_Setup_2.0.1_arm64.exe',
@@ -67,7 +67,7 @@ def build_notes(body, final):
                 found+=1
         require(found==1,f'Could not locate exactly one checksum row: {name}')
         body=''.join(lines)
-    note=f'\n\n### 2026-12-25 安全模式热修\n- 修复重启电脑、正常关机及任务管理器结束工具箱后被误判为崩溃的问题；只有确认崩溃证据才提示插件安全模式。\n- 程序仍为 2.0.1；旧版 2.0.1 不会自动发现同版本替换，需重新下载对应安装包/便携版。原有工具内核包与版本标签不变。本次修复源码：[\x60{FIX[:8]}\x60](https://github.com/{GITHUB}/commit/{FIX})。\n'
+    note=f'\n\n### 2026-12-25 安全模式热修\n- 修复重启电脑、正常关机及任务管理器结束工具箱后被误判为崩溃的问题；只有确认崩溃证据才提示插件安全模式。\n- 程序仍为 2.0.1；旧版 2.0.1 不会自动发现同版本替换，需重新下载对应安装包/便携版。原有工具内核包与版本标签不变。沿用原 2.0.1 的发行构建签名状态。本次修复源码：[\x60{FIX[:8]}\x60](https://github.com/{GITHUB}/commit/{FIX})。\n'
     if '### 2026-12-25 安全模式热修' not in body:
         anchor='### SHA256 哈希值'
         require(anchor in body,'Release notes checksum heading missing')
@@ -125,6 +125,7 @@ def main():
                     matches=[n for n in z.namelist() if n.replace('\\','/').lower()=='src/tubawinui3.dll']
                     require(len(matches)==1,'Program DLL missing from portable artifact')
                     payload=z.read(matches[0]);require(b'ConfirmedCrash' in payload and b'CheckPreviousNativeCrashAsync' in payload,'Portable DLL lacks hotfix markers')
+                    entries={n.replace(chr(92),'/').lower() for n in z.namelist()}; require('src/microsoft.ui.xaml.dll' in entries and 'src/tubawinui3.pri' in entries,'WinUI runtime or PRI missing')
             else:
                 with path.open('rb') as f: require(f.read(2)==b'MZ','Installer executable invalid')
             print(f'Prepared {name} {final[name][0]} SHA256 {final[name][1]}',flush=True)
