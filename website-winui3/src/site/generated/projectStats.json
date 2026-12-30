@@ -1,0 +1,12 @@
+{
+  "version": "2.0.1",
+  "bundledTools": 82,
+  "builtinTools": 53,
+  "totalTools": 135,
+  "dotnetVersion": "10",
+  "platform": "Windows 10 1809+",
+  "stars": 7277,
+  "githubDownloads": 211958,
+  "gitcodeDownloads": 6964976,
+  "downloads": 7176934
+}

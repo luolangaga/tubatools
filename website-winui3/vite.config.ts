@@ -96,7 +96,7 @@ function siteInfrastructure(): Plugin {
                     }
                     if (p === '/api/github/releases' || p === '/api/github/releases/latest') {
                         const list = await cached('gh-releases', 600000, async () =>
-                            enrichGithubAssets(await loadGitHubReleases()));
+                            enrichGithubAssets(await loadGitHubReleases(process.env.GITHUB_TOKEN || process.env.GH_TOKEN)));
                         if (p === '/api/github/releases/latest') {
                             const latest = pickLatest((list as any[]).filter(r => !r.prerelease)) || pickLatest(list as any[]);
                             return sendJson(res, latest ? 200 : 404, latest || { error: 'no releases' });
@@ -105,12 +105,15 @@ function siteInfrastructure(): Plugin {
                     }
                     if (p === '/api/site/stats') {
                         const stats = await cached('site-stats', 1800000, async () => {
-                            let gh: any[] = [];
+                            let gh: any[] | null = null;
+                            let isFallbackSnapshot = false;
                             try {
                                 gh = await cached('gh-releases', 600000, async () =>
-                                    enrichGithubAssets(await loadGitHubReleases())) as any[];
-                            } catch { /* fallback inside loadSiteStats */ }
-                            return loadSiteStats(gh);
+                                    enrichGithubAssets(await loadGitHubReleases(process.env.GITHUB_TOKEN || process.env.GH_TOKEN))) as any[];
+                            } catch {
+                                isFallbackSnapshot = true;
+                            }
+                            return loadSiteStats(gh, { token: process.env.GITHUB_TOKEN || process.env.GH_TOKEN, isFallbackSnapshot });
                         });
                         return sendJson(res, 200, stats);
                     }

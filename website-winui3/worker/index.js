@@ -110,11 +110,11 @@ async function getGitCodeReleases(env, ctx) {
 
 async function getGitHubReleases(env, ctx) {
   return serveCachedJson(env, ctx, {
-    freshUrl: 'https://tubawinui3.cn/__cache/github-releases-fresh-v1',
-    staleUrl: 'https://tubawinui3.cn/__cache/github-releases-stale-v1',
+    freshUrl: 'https://tubawinui3.cn/__cache/github-releases-fresh-v2',
+    staleUrl: 'https://tubawinui3.cn/__cache/github-releases-stale-v2',
     sourceLabel: 'github-api-cached',
     ttl: 600,
-    load: async () => enrichGithubAssets(await loadGitHubReleases()),
+    load: async () => enrichGithubAssets(await loadGitHubReleases(env.GITHUB_TOKEN)),
     fallback: getFallbackReleases(),
   });
 }
@@ -189,15 +189,19 @@ async function handleApi(request, env, ctx, url) {
 
   if (pathname === '/api/site/stats') {
     return serveCachedJson(env, ctx, {
-      freshUrl: 'https://tubawinui3.cn/__cache/site-stats-fresh-v1',
-      staleUrl: 'https://tubawinui3.cn/__cache/site-stats-stale-v1',
+      freshUrl: 'https://tubawinui3.cn/__cache/site-stats-fresh-v2',
+      staleUrl: 'https://tubawinui3.cn/__cache/site-stats-stale-v2',
       sourceLabel: 'site-stats',
       ttl: 1800,
       load: async () => {
-        const ghResp = await getGitHubReleases(env, ctx);
-        let ghReleases = [];
-        try { if (ghResp.status === 200) ghReleases = await ghResp.json(); } catch { /* ignore */ }
-        return loadSiteStats(ghReleases);
+        let ghReleases = null;
+        let isFallbackSnapshot = false;
+        try {
+          const ghResp = await getGitHubReleases(env, ctx);
+          isFallbackSnapshot = ghResp.headers.get('X-Source') === 'fallback-snapshot';
+          if (ghResp.status === 200) ghReleases = await ghResp.json();
+        } catch { /* ignore */ }
+        return loadSiteStats(ghReleases, { token: env.GITHUB_TOKEN, isFallbackSnapshot });
       },
     });
   }

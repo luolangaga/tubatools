@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { projectStats } from './projectStats';
 
 export const GH_OWNER = 'luolangaga';
 export const GH_REPO = 'tubatools';
@@ -48,10 +49,15 @@ export interface SiteStats {
   downloads: number;
   gitcodeDownloads: number;
   githubDownloads: number;
+  version?: string;
+  bundledTools?: number;
+  builtinTools?: number;
+  totalTools?: number;
+  updatedAt?: string;
 }
 
 const CACHE_KEY = 'tubawin:release-cache:v5';
-const STATS_CACHE_KEY = 'tubawin:stats-cache:v2';
+const STATS_CACHE_KEY = 'tubawin:stats-cache:v3';
 const CACHE_TTL = 10 * 60 * 1000;
 
 const SNAPSHOT_VERSION = '2.0.0';
@@ -118,17 +124,21 @@ export const releaseBundle = ref<ReleaseBundle>({
   gitcodeReleases: [],
   githubReleases: [],
   primaryRelease: null,
-  version: '2.0.0',
+  version: projectStats.version,
   publishedAt: '',
   loading: false,
   loaded: false
 });
 
 export const siteStats = ref<SiteStats>({
-  stars: 7124,
-  downloads: 3751208,
-  gitcodeDownloads: 3585950,
-  githubDownloads: 165258
+  stars: projectStats.stars,
+  downloads: projectStats.downloads,
+  gitcodeDownloads: projectStats.gitcodeDownloads,
+  githubDownloads: projectStats.githubDownloads,
+  version: projectStats.version,
+  bundledTools: projectStats.bundledTools,
+  builtinTools: projectStats.builtinTools,
+  totalTools: projectStats.totalTools
 });
 
 let releasePromise: Promise<void> | null = null;
@@ -283,25 +293,59 @@ function applyReleaseBundle(data: any) {
   releaseBundle.value.loaded = true;
 }
 
-export async function ensureSiteStats(): Promise<void> {
-  if (statsPromise) return statsPromise;
+function applySiteStatsData(data: Partial<SiteStats> | null | undefined) {
+  if (!data || typeof data !== 'object') return;
+  const positiveNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v) && v > 0;
 
-  const cached = readSessionCache(STATS_CACHE_KEY);
+  const next: SiteStats = { ...siteStats.value };
+  if (positiveNum(data.stars)) next.stars = data.stars;
+  if (positiveNum(data.gitcodeDownloads)) next.gitcodeDownloads = data.gitcodeDownloads;
+  if (positiveNum(data.githubDownloads)) next.githubDownloads = data.githubDownloads;
+  if (next.gitcodeDownloads + next.githubDownloads > 0) {
+    next.downloads = next.gitcodeDownloads + next.githubDownloads;
+  } else if (positiveNum(data.downloads)) {
+    next.downloads = data.downloads;
+  }
+  if (typeof data.version === 'string' && data.version.trim()) {
+    next.version = data.version.replace(/^v/i, '');
+    projectStats.version = next.version;
+  }
+  if (positiveNum(data.bundledTools)) {
+    next.bundledTools = data.bundledTools;
+    projectStats.bundledTools = data.bundledTools;
+  }
+  if (positiveNum(data.builtinTools)) {
+    next.builtinTools = data.builtinTools;
+    projectStats.builtinTools = data.builtinTools;
+  }
+  if (positiveNum(data.totalTools)) {
+    next.totalTools = data.totalTools;
+    projectStats.totalTools = data.totalTools;
+  }
+  siteStats.value = next;
+  projectStats.stars = next.stars;
+  projectStats.downloads = next.downloads;
+  projectStats.gitcodeDownloads = next.gitcodeDownloads;
+  projectStats.githubDownloads = next.githubDownloads;
+}
+
+export async function ensureSiteStats(force = false): Promise<void> {
+  if (!force && statsPromise) return statsPromise;
+
+  const cached = !force ? readSessionCache(STATS_CACHE_KEY) : null;
   if (cached?.stars) {
-    siteStats.value = cached;
+    applySiteStatsData(cached as Partial<SiteStats>);
   }
 
   statsPromise = (async () => {
-    const data = await fetchJsonWithTimeout('/api/site/stats', 8000);
-    if (data && Number(data.stars) > 0) {
-      const next: SiteStats = {
-        stars: Number(data.stars),
-        downloads: Number(data.downloads) || siteStats.value.downloads,
-        gitcodeDownloads: Number(data.gitcodeDownloads) || siteStats.value.gitcodeDownloads,
-        githubDownloads: Number(data.githubDownloads) || siteStats.value.githubDownloads
-      };
-      siteStats.value = next;
-      writeSessionCache(STATS_CACHE_KEY, next);
+    try {
+      const data = await fetchJsonWithTimeout('/api/site/stats', 8000);
+      if (data && typeof data === 'object' && Number(data.stars) > 0) {
+        applySiteStatsData(data as Partial<SiteStats>);
+        writeSessionCache(STATS_CACHE_KEY, siteStats.value);
+      }
+    } catch {
+      /* 使用 projectStats 快照值兜底 */
     }
   })().finally(() => { statsPromise = null; });
 

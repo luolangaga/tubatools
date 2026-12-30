@@ -340,6 +340,7 @@ import {
   resolvePackage,
   resolvePreviewPackage
 } from '../services/releaseService';
+import { projectStats } from '../services/projectStats';
 
 const GITCODE_RELEASES_URL = `${GITCODE_REPO_URL}/releases`;
 const GITHUB_RELEASES_URL = `${GITHUB_REPO_URL}/releases`;
@@ -366,7 +367,7 @@ const detectedArch = computed(() => {
 
 const selectedArchLabel = computed(() => (selectedArch.value === 'arm64' ? 'ARM64' : 'x64'));
 const detectedArchLabel = computed(() => (detectedArch.value === 'arm64' ? 'ARM64' : 'x64'));
-const currentVersion = computed(() => releaseBundle.value.version || '2.0.0');
+const currentVersion = computed(() => releaseBundle.value.version || projectStats.version);
 
 const publishedDateText = computed(() => {
   const raw = releaseBundle.value.publishedAt;

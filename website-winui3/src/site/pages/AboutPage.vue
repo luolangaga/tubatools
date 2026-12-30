@@ -109,12 +109,13 @@ import SiteFooter from '../components/SiteFooter.vue';
 import logoUrl from '../../assets/site/logo.svg';
 import { useSiteI18n } from '../i18n';
 import { GITHUB_REPO_URL, GITCODE_REPO_URL, releaseBundle, ensureReleaseBundle } from '../services/releaseService';
+import { projectStats } from '../services/projectStats';
 
 const { t, locale } = useSiteI18n();
 const route = useRoute();
 const scrollRef = ref<any>(null);
 const licenseExpanded = ref(false);
-const versionText = computed(() => releaseBundle.value.version || '2.0.0');
+const versionText = computed(() => releaseBundle.value.version || projectStats.version);
 
 const dmcaText = computed(() => locale.value === 'zh-CN' ? {
   heading: '开源许可、第三方软件版权与 DMCA 说明',

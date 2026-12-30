@@ -241,18 +241,19 @@ import { useRoute, useRouter } from 'vue-router';
 import WinScrollViewer from '../../components/WinScrollViewer.vue';
 import SiteFooter from '../components/SiteFooter.vue';
 import { featureCategories, features } from '../services/features';
+import { projectStats } from '../services/projectStats';
 import { useSiteI18n } from '../i18n';
 
 const { t } = useSiteI18n();
 const route = useRoute();
 const router = useRouter();
 
-const stats = [
-  { value: '138', key: 'features.stat.tools', icon: '\uE8F1' },
-  { value: '58', key: 'features.stat.builtin', icon: '\uE90F' },
+const stats = computed(() => [
+  { value: String(projectStats.totalTools), key: 'features.stat.tools', icon: '\uE8F1' },
+  { value: String(projectStats.builtinTools), key: 'features.stat.builtin', icon: '\uE90F' },
   { value: String(features.length), key: 'features.stat.screenshots', icon: '\uE902' },
   { value: 'x64 / ARM64', key: 'features.stat.arch', icon: '\uE950' }
-];
+]);
 
 const countOf = (id) => (id === 'all' ? features.length : features.filter((item) => item.cat === id).length);
 

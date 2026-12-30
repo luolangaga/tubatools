@@ -131,6 +131,7 @@ import { pageTags } from './router';
 import { searchSite, preloadSearchIndex } from './search';
 import { useSiteI18n } from './i18n';
 import { findDocByPath } from './services/docsService';
+import { ensureSiteStats } from './services/releaseService';
 import logoUrl from '../assets/site/logo.png';
 import {
   DefaultNavigationTransitionInfo,
@@ -472,6 +473,7 @@ function onGlobalKeydown(e) {
 
 onMounted(() => {
   updateSeo(route);
+  void ensureSiteStats();
   document.addEventListener('pointerdown', onDocumentPointerDown);
   window.addEventListener('keydown', onGlobalKeydown);
   window.addEventListener('resize', updateSearchDropdownPosition);

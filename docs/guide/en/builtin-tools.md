@@ -1,6 +1,6 @@
 [← Back to README](../../../README_EN.md)
 
-# Built-in Tools (43)
+# Built-in Tools (53)
 
 > A native tool set built with Fluent Design — no third-party software required. It covers system optimization, hardware detection, network diagnostics, gaming and more.
 

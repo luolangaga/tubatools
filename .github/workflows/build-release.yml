@@ -624,3 +624,55 @@ jobs:
           printf '%s\n\n' "$BODY" > release_body.md
           cat hash_table.md >> release_body.md
           gh release edit "$TAG" --repo "$REPO" --notes-file release_body.md --draft=${{ inputs.draft }}
+
+  # GITHUB_TOKEN 创建/修改 release 不会触发 on:release 工作流，因此在发版流水线末尾直接刷新一次徽章。
+  # 草稿状态仍展示 releases/latest 的已发布正式版，正式版发布后由定时任务与 on:release 继续自动维护。
+  update-badges:
+    name: Update README Badges
+    runs-on: ubuntu-latest
+    needs: release
+    if: ${{ success() }}
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout master
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 1
+
+      - name: Generate badges and sync project stats
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/update-readme-badges.ps1
+
+      - name: Commit and push if changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add \
+            docs/images/readme/badges \
+            README.md README_EN.md \
+            docs/guide/bundled-tools.md docs/guide/builtin-tools.md \
+            docs/guide/en/bundled-tools.md docs/guide/en/builtin-tools.md \
+            website-winui3/src/site/generated/projectStats.json \
+            website-winui3/src/site/seoData.mjs \
+            website-winui3/index.html
+          if git diff --cached --quiet; then
+            echo "徽章已是最新，无需提交。"
+            exit 0
+          fi
+          git commit -m "chore: 发版后自动更新 README 徽章"
+          for attempt in 1 2 3; do
+            git pull --rebase origin master
+            if git push origin HEAD:master; then
+              exit 0
+            fi
+            sleep 5
+          done
+          exit 1

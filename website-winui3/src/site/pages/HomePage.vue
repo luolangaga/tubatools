@@ -36,13 +36,17 @@
             </div>
             <div class="site-hero-badges">
               <div class="site-hero-stats">
+                <a class="site-stat-badge site-stat-version" href="https://github.com/luolangaga/tubatools/releases/latest" target="_blank" rel="noopener" :title="t('home.hero.versionLabel')">
+                  <span class="site-stat-label">LATEST</span>
+                  <span class="site-stat-value">v{{ latestVersionText }}</span>
+                </a>
                 <a class="site-stat-badge site-stat-stars" href="https://github.com/luolangaga/tubatools" target="_blank" rel="noopener">
                   <span class="site-stat-label">STARS</span>
-                  <span class="site-stat-value">6.3k</span>
+                  <span class="site-stat-value">{{ starsText }}</span>
                 </a>
                 <a class="site-stat-badge site-stat-downloads" href="https://github.com/luolangaga/tubatools/releases" target="_blank" rel="noopener" :title="t('home.hero.downloads-title')">
                   <span class="site-stat-label">DOWNLOADS</span>
-                  <span class="site-stat-value">{{ totalDownloads }}</span>
+                  <span class="site-stat-value">{{ totalDownloadsText }}</span>
                 </a>
               </div>
             </div>
@@ -277,6 +281,8 @@ import screenshotTools from '../../assets/site/screenshot-tools.webp';
 import { features } from '../services/features';
 import { partners } from '../services/partners';
 import { buildLeaderboard, getLeaderboardData } from '../services/benchmarkData';
+import { ensureSiteStats, siteStats } from '../services/releaseService';
+import { projectStats } from '../services/projectStats';
 import { useI18n } from '../../components/i18n/index';
 
 const { t } = useI18n();
@@ -299,10 +305,6 @@ const galleryItems = computed(() => galleryIds.map((id) => features.find((item) 
 
 const rankPreview = ref([]);
 const rankLoading = ref(true);
-const totalDownloads = ref('3.75M');
-
-const GITCODE_DOWNLOADS_FALLBACK = 3585950;
-const GITHUB_DOWNLOADS_FALLBACK = 165258;
 
 function formatCount(value) {
   const count = Number(value);
@@ -316,47 +318,14 @@ function formatCount(value) {
   return String(count);
 }
 
-async function loadTotalDownloads() {
-  let gitcodeDownloads = GITCODE_DOWNLOADS_FALLBACK;
-  let githubDownloads = GITHUB_DOWNLOADS_FALLBACK;
-
-  try {
-    // GitCode 与 AtomGit 是同一平台，这里只取一份，避免重复累计
-    const response = await fetch(
-      'https://api.gitcode.com/api/v5/repos/luolangaga/tubatool/download_statistics?direction=desc',
-      { headers: { Accept: 'application/json' } }
-    );
-    if (response.ok) {
-      const data = await response.json();
-      const count = Number(data?.download_statistics_history_total);
-      if (Number.isFinite(count) && count > 0) gitcodeDownloads = count;
-    }
-  } catch {
-    /* 接口不可用时使用快照值 */
-  }
-
-  try {
-    const response = await fetch(
-      'https://api.github.com/repos/luolangaga/tubatools/releases?per_page=100',
-      { headers: { Accept: 'application/vnd.github+json' } }
-    );
-    if (response.ok) {
-      const releases = await response.json();
-      if (Array.isArray(releases)) {
-        const count = releases.reduce((sum, release) => {
-          const assets = Array.isArray(release?.assets) ? release.assets : [];
-          return sum + assets.reduce((assetSum, asset) => assetSum + Number(asset?.download_count ?? 0), 0);
-        }, 0);
-        if (Number.isFinite(count) && count > 0) githubDownloads = count;
-      }
-    }
-  } catch {
-    /* 接口不可用时使用快照值 */
-  }
-
-  const total = formatCount(gitcodeDownloads + githubDownloads);
-  if (total) totalDownloads.value = total;
-}
+// 全部来自同源 Worker /api/site/stats（边缘缓存聚合 GitHub + GitCode，避免浏览器直连触发 CORS 或 API 限流）
+const latestVersionText = computed(() => String(siteStats.value.version || projectStats.version || '').replace(/^v/i, ''));
+const starsText = computed(() => formatCount(siteStats.value.stars) || String(siteStats.value.stars || projectStats.stars));
+const totalDownloadsText = computed(() => {
+  const sum = Number(siteStats.value.gitcodeDownloads || 0) + Number(siteStats.value.githubDownloads || 0);
+  const total = sum > 0 ? sum : Number(siteStats.value.downloads || projectStats.downloads);
+  return formatCount(total) || String(total || 0);
+});
 
 async function loadRankPreview() {
   try {
@@ -370,7 +339,7 @@ async function loadRankPreview() {
 }
 
 onMounted(() => {
-  void loadTotalDownloads();
+  void ensureSiteStats();
   void loadRankPreview();
 });
 
@@ -568,6 +537,16 @@ const openGithub = () => window.open(t('app.repository'), '_blank', 'noopener');
 
 .site-stat-downloads .site-stat-value {
   background: #005a9e;
+  color: #fff;
+}
+
+.site-stat-version .site-stat-label {
+  background: #2da44e;
+  color: #fff;
+}
+
+.site-stat-version .site-stat-value {
+  background: #1f7a38;
   color: #fff;
 }
 

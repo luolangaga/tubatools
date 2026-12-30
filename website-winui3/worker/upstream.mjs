@@ -2,6 +2,8 @@
  * 上游数据源共享逻辑：Cloudflare Worker 与 Vite 本地 dev 中间件共用，保证两端返回结构一致。
  */
 
+import projectStatsSnapshot from '../src/site/generated/projectStats.json' with { type: 'json' };
+
 export const GH_OWNER = 'luolangaga';
 export const GH_REPO = 'tubatools';
 export const GC_OWNER = 'luolangaga';
@@ -83,19 +85,32 @@ export function extractSha256FromBody(body, assetName) {
   return match ? match[1].toLowerCase() : null;
 }
 
-export async function loadGitHubReleases() {
-  const resp = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/releases?per_page=50`, {
-    headers: {
-      Accept: 'application/vnd.github+json',
-      'User-Agent': UA,
-      'X-GitHub-Api-Version': '2022-11-28',
-    },
-    cf: { cacheTtl: 600, cacheEverything: true },
-    signal: AbortSignal.timeout(8000),
-  });
-  if (!resp.ok) throw new Error(`github releases ${resp.status}`);
-  const data = await resp.json();
-  return Array.isArray(data) ? data : [];
+function githubHeaders(token) {
+  const headers = {
+    Accept: 'application/vnd.github+json',
+    'User-Agent': UA,
+    'X-GitHub-Api-Version': '2022-11-28',
+  };
+  if (token) headers.Authorization = `Bearer ${token}`;
+  return headers;
+}
+
+export async function loadGitHubReleases(token) {
+  const all = [];
+  // 分页拉取全部 release，避免只统计第一页导致下载量偏少；保护性上限 5 页（500 个）
+  for (let page = 1; page <= 5; page++) {
+    const resp = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/releases?per_page=100&page=${page}`, {
+      headers: githubHeaders(token),
+      cf: { cacheTtl: 600, cacheEverything: true },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!resp.ok) throw new Error(`github releases ${resp.status}`);
+    const data = await resp.json();
+    const batch = Array.isArray(data) ? data : [];
+    all.push(...batch);
+    if (batch.length < 100) break;
+  }
+  return all;
 }
 
 /** 为每条 release 的 assets 补齐 sha256（GitHub API 部分版本在 digest 字段，或正文哈希表） */
@@ -112,11 +127,11 @@ export function enrichGithubAssets(releases) {
   }));
 }
 
-async function fetchGitHubStars() {
+async function fetchGitHubStars(token) {
   // 优先官方 REST API，限流 403 时回退解析仓库主页 HTML 中的 stargazerCount
   try {
     const resp = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}`, {
-      headers: { Accept: 'application/vnd.github+json', 'User-Agent': UA },
+      headers: githubHeaders(token),
       cf: { cacheTtl: 3600, cacheEverything: true },
       signal: AbortSignal.timeout(6000),
     });
@@ -148,7 +163,7 @@ async function fetchGitHubStars() {
   } catch {
     /* use fallback */
   }
-  return 7124;
+  return projectStatsSnapshot.stars || 0;
 }
 
 async function fetchGitCodeDownloads() {
@@ -166,31 +181,122 @@ async function fetchGitCodeDownloads() {
   } catch {
     /* fallback */
   }
-  return 3585950;
+  return projectStatsSnapshot.gitcodeDownloads || 0;
 }
 
-/** 聚合并一次返回 stars 与累计下载量，前端不再直连第三方受限接口 */
-export async function loadSiteStats(releasesCache) {
-  const [stars, gcDownloads, ghReleases] = await Promise.all([
-    fetchGitHubStars(),
-    fetchGitCodeDownloads(),
-    releasesCache ? Promise.resolve(releasesCache) : loadGitHubReleases().catch(() => []),
+async function fetchLatestReleaseVersion(token, releasesCache, isFallbackSnapshot) {
+  try {
+    const resp = await fetch(`https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/releases/latest`, {
+      headers: githubHeaders(token),
+      cf: { cacheTtl: 600, cacheEverything: true },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (resp.ok) {
+      const data = await resp.json();
+      if (data?.tag_name && !data.draft && !data.prerelease) {
+        return String(data.tag_name).replace(/^v/i, '');
+      }
+    }
+  } catch {
+    /* fallback below */
+  }
+  if (!isFallbackSnapshot && Array.isArray(releasesCache) && releasesCache.length) {
+    const latest = pickLatest(releasesCache.filter(r => !r?.prerelease && !r?.draft));
+    if (latest?.tag_name) return String(latest.tag_name).replace(/^v/i, '');
+  }
+  return projectStatsSnapshot.version;
+}
+
+/** 从 raw.githubusercontent.com（CDN 无 REST API 限流）实时读取目录元数据与内置工具注册表 */
+async function fetchRawRepoFile(path) {
+  try {
+    const resp = await fetch(`https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/master/${path}`, {
+      headers: { 'User-Agent': UA },
+      cf: { cacheTtl: 1800, cacheEverything: true },
+      signal: AbortSignal.timeout(6000),
+    });
+    if (resp.ok) return await resp.text();
+  } catch {
+    /* fallback */
+  }
+  return null;
+}
+
+async function fetchToolStats() {
+  const [toolsRaw, registryRaw] = await Promise.all([
+    fetchRawRepoFile('TubaWinUi3.WinUI3/Metadata/tools.json'),
+    fetchRawRepoFile('TubaWinUi3.WinUI3/Services/BuiltinToolRegistry.cs'),
   ]);
 
-  let ghDownloads = 165258;
-  if (Array.isArray(ghReleases) && ghReleases.length) {
+  let bundled = 0;
+  let placedBuiltin = 0;
+  if (toolsRaw) {
+    try {
+      const parsed = JSON.parse(toolsRaw);
+      const list = Array.isArray(parsed?.tools) ? parsed.tools : [];
+      for (const item of list) {
+        if (item && String(item.builtin || '').trim()) placedBuiltin++;
+        else bundled++;
+      }
+    } catch {
+      /* ignore malformed json */
+    }
+  }
+
+  let registryBuiltin = 0;
+  if (registryRaw) {
+    const m = /RegisterDefaults\(\)\s*\{([\s\S]*?)\n\s*\}/.exec(registryRaw);
+    if (m) {
+      registryBuiltin = (m[1].match(/Register\(new\s+\w+\(\)\)/g) || []).length;
+    }
+  }
+
+  const bundledTools = bundled > 0 ? bundled : projectStatsSnapshot.bundledTools;
+  const builtinCandidate = registryBuiltin > 0 ? registryBuiltin : placedBuiltin;
+  const builtinTools = builtinCandidate > 0 ? builtinCandidate : projectStatsSnapshot.builtinTools;
+
+  return {
+    bundledTools,
+    builtinTools,
+    totalTools: bundledTools + builtinTools,
+  };
+}
+
+/** 聚合并一次返回 stars、累计下载量、最新版本与工具条目统计，前端不再直连第三方受限接口 */
+export async function loadSiteStats(releasesCache, options = {}) {
+  const token = options?.token || undefined;
+  const isFallbackSnapshot = Boolean(options?.isFallbackSnapshot);
+
+  const [stars, gcDownloads, ghReleases, version, toolStats] = await Promise.all([
+    fetchGitHubStars(token),
+    fetchGitCodeDownloads(),
+    releasesCache ? Promise.resolve(releasesCache) : loadGitHubReleases(token).catch(() => null),
+    fetchLatestReleaseVersion(token, releasesCache, isFallbackSnapshot),
+    fetchToolStats(),
+  ]);
+
+  let ghDownloads = projectStatsSnapshot.githubDownloads || 0;
+  if (!isFallbackSnapshot && Array.isArray(ghReleases) && ghReleases.length) {
     const sum = ghReleases.reduce((acc, r) => {
+      if (r?.draft) return acc;
       const assets = Array.isArray(r?.assets) ? r.assets : [];
       return acc + assets.reduce((s, a) => s + Number(a?.download_count ?? 0), 0);
     }, 0);
     if (sum > 0) ghDownloads = sum;
   }
 
+  const safeStars = stars > 0 ? stars : (projectStatsSnapshot.stars || 0);
+  const safeGc = gcDownloads > 0 ? gcDownloads : (projectStatsSnapshot.gitcodeDownloads || 0);
+
   return {
-    stars,
-    gitcodeDownloads: gcDownloads,
+    stars: safeStars,
+    gitcodeDownloads: safeGc,
     githubDownloads: ghDownloads,
-    downloads: gcDownloads + ghDownloads,
+    downloads: safeGc + ghDownloads,
+    version,
+    bundledTools: toolStats.bundledTools,
+    builtinTools: toolStats.builtinTools,
+    totalTools: toolStats.totalTools,
     updatedAt: new Date().toISOString(),
   };
 }

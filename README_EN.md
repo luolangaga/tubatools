@@ -23,7 +23,7 @@
   <a href="https://github.com/luolangaga/tubatools/releases"><img src="docs/images/readme/badges/downloads-en.svg" height="20" alt="Total downloads"></a>
   <a href="docs/guide/en/getting-started.md#system-requirements"><img src="docs/images/readme/badges/platform-en.svg" height="20" alt="Runs on Windows 10 1809 and later"></a>
   <a href="docs/guide/en/getting-started.md#build-from-source"><img src="docs/images/readme/badges/dotnet-en.svg" height="20" alt="Built on .NET 10"></a>
-  <a href="docs/guide/en/bundled-tools.md"><img src="docs/images/readme/badges/toolkit-en.svg" height="20" alt="89 bundled tools"></a>
+  <a href="docs/guide/en/bundled-tools.md"><img src="docs/images/readme/badges/toolkit-en.svg" height="20" alt="82 bundled tools"></a>
   <a href="LICENSE"><img src="docs/images/readme/badges/license-en.svg" height="20" alt="License GPL-3.0"></a>
 </p>
 
@@ -49,7 +49,7 @@ Tools for a new PC, from first-boot checks and benchmarks to drivers, cleanup an
   <a href="https://tubawinui3.cn/features"><img src="docs/images/screenshots/home.png" width="880" alt="Tuba Toolbox CE home screen with categorized tools and global search"></a>
 </p>
 
-**89 classic tools and 43 native utilities** share cards, favorites, sorting and desktop shortcuts. Browse a category, search for a tool, and star the ones you use most.
+**82 classic tools and 53 native utilities** share cards, favorites, sorting and desktop shortcuts. Browse a category, search for a tool, and star the ones you use most.
 
 <p align="center">
   <picture>
@@ -90,8 +90,8 @@ Tools for a new PC, from first-boot checks and benchmarks to drivers, cleanup an
 | Document | Contents |
 |:---------|:---------|
 | [Features](docs/guide/en/features.md) | AI Assistant, hardware detection & performance, gaming, system optimization, network, format conversion, utilities |
-| [Built-in Tools (43)](docs/guide/en/builtin-tools.md) | The complete native Fluent tool list |
-| [Bundled Tools (89)](docs/guide/en/bundled-tools.md) | Third-party tools that ship with the app, by category |
+| [Built-in Tools (53)](docs/guide/en/builtin-tools.md) | The complete native Fluent tool list |
+| [Bundled Tools (82)](docs/guide/en/bundled-tools.md) | Third-party tools that ship with the app, by category |
 | [Getting Started](docs/guide/en/getting-started.md) | System requirements, installation (Releases / Winget / Scoop / Store), building from source |
 | [Architecture](docs/guide/en/architecture.md) | Directory layout, module notes and implementation details |
 | [FAQ](docs/guide/en/faq.md) | UAC, antivirus flags, portable use, log locations and more |

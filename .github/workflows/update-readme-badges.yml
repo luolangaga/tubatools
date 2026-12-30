@@ -1,0 +1,81 @@
+name: Update README Badges
+
+# 自动刷新 README 本地 SVG 徽章（最新版 / 下载量 / 平台 / .NET / 收录工具）及官网工具统计标签。
+# 触发方式：
+#   1. 每 2 小时定时同步下载量与 stars（同时兜底 GITHUB_TOKEN 建 release 不触发 on:release 的情况）
+#   2. Release 发布 / 修改（用户在网页发布草稿 Release 时立即生效）
+#   3. tools.json / BuiltinToolRegistry.cs / csproj 变更推送时自动重算工具数
+#   4. 手动 workflow_dispatch
+
+on:
+  schedule:
+    - cron: '23 */2 * * *'
+  workflow_dispatch:
+  release:
+    types: [published, released, prereleased, edited]
+  push:
+    branches: [master]
+    paths:
+      - 'TubaWinUi3.WinUI3/Metadata/tools.json'
+      - 'TubaWinUi3.WinUI3/Services/BuiltinToolRegistry.cs'
+      - 'TubaWinUi3.WinUI3/TubaWinUi3.csproj'
+      - 'docs/guide/getting-started.md'
+      - 'scripts/update-readme-badges.ps1'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-readme-badges
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout master
+        uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 1
+
+      - name: Generate badges and sync project stats
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: ./scripts/update-readme-badges.ps1
+
+      - name: Commit and push if changed
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add \
+            docs/images/readme/badges \
+            README.md README_EN.md \
+            docs/guide/bundled-tools.md docs/guide/builtin-tools.md \
+            docs/guide/en/bundled-tools.md docs/guide/en/builtin-tools.md \
+            website-winui3/src/site/generated/projectStats.json \
+            website-winui3/src/site/seoData.mjs \
+            website-winui3/index.html
+
+          if git diff --cached --quiet; then
+            echo "徽章与项目统计已是最新，无需提交。"
+            exit 0
+          fi
+
+          git commit -m "chore: 自动更新 README 徽章与项目统计"
+          for attempt in 1 2 3; do
+            git pull --rebase origin master
+            if git push origin HEAD:master; then
+              exit 0
+            fi
+            echo "第 $attempt 次推送遇到并发更新，稍后重试..."
+            sleep 5
+          done
+          echo "::error::自动更新徽章推送失败（并发冲突）"
+          exit 1

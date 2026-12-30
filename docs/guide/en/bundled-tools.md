@@ -1,8 +1,8 @@
 [← Back to README](../../../README_EN.md)
 
-# Bundled Tools (87)
+# Bundled Tools (82)
 
-> **87** classic third-party tools ship with the app, covering the whole hardware-detection landscape. They launch in one click and need no installation — or drop your own tools into `Tools/` and they are picked up automatically.
+> **82** classic third-party tools ship with the app, covering the whole hardware-detection landscape. They launch in one click and need no installation — or drop your own tools into `Tools/` and they are picked up automatically.
 
 | Category | Count | Representative tools |
 |:--------:|:-----:|:---------------------|

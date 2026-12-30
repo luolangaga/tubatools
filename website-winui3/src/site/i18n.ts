@@ -5,6 +5,7 @@ import thanksZh from './Strings/zh-CN/Thanks';
 import thanksEn from './Strings/en-US/Thanks';
 import compZh from '../components/Strings/zh-CN/Resources';
 import compEn from '../components/Strings/en-US/Resources';
+import { projectStats } from './services/projectStats';
 
 export type SiteLocale = 'zh-CN' | 'en-US';
 type Messages = Record<string, string>;
@@ -42,7 +43,17 @@ export function t(key: string, values?: Record<string, string | number | boolean
   const loc = state.locale;
   const dict = messages[loc] || messages['zh-CN'];
   const raw = dict[key] ?? messages['zh-CN'][key] ?? key;
-  return interpolate(raw, values);
+  if (!raw.includes('{')) return raw;
+  // 默认注入动态项目统计（读取 reactive 属性，stats 刷新或切换语言时自动重算）；
+  // 调用方显式传入的 values 优先级更高。
+  const merged: Record<string, string | number | boolean | null | undefined> = {
+    version: projectStats.version,
+    totalTools: projectStats.totalTools,
+    bundledTools: projectStats.bundledTools,
+    builtinTools: projectStats.builtinTools,
+    ...values
+  };
+  return interpolate(raw, merged);
 }
 
 export function setLocale(locale: SiteLocale) {
