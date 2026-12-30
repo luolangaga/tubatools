@@ -26,6 +26,7 @@ public sealed partial class ServiceCenterPage : Page
     public ServiceCenterPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         // 代码构建的画刷不会随主题自动刷新，切换主题后重渲染选中态
         ActualThemeChanged += (_, _) =>
         {
@@ -140,7 +141,7 @@ public sealed partial class ServiceCenterPage : Page
             }
             catch
             {
-                UrlText.Text = "WebView2 加载失败，请点击右侧链接在浏览器中打开";
+                UrlText.Text = TubaWinUi3.Services.LocalizationService.L("ServiceCenterPage_K2864", "WebView2 加载失败，请点击右侧链接在浏览器中打开");
             }
 
             await Task.Delay(300);

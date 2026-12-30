@@ -17,6 +17,7 @@ public sealed partial class GameLogoView : UserControl
     public GameLogoView()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         SizeChanged += OnLayoutChanged;
         ActualThemeChanged += OnLayoutChanged;
     }

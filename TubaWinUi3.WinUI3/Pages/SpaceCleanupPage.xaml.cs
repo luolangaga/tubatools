@@ -64,16 +64,17 @@ public sealed partial class SpaceCleanupPage : Page
         FileList.SelectionChanged += FileSelected; FileList.ItemInvoked += FileInvoked;
         FileList.Expanding += FileExpanding; FileList.RightTapped += FileRightTapped; FileList.KeyDown += FileKeyDown;
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(FileList, "SpaceFileList");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(FileList, "文件树，箭头展开目录，双击进入，Shift+F10 打开菜单");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(FileList, TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2892", "文件树，箭头展开目录，双击进入，Shift+F10 打开菜单"));
         FileListHost.Content = FileList;
     }
 
     public SpaceCleanupPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         // NTFS 整盘直读扫描与部分清理项需要管理员权限；普通权限下仍可做目录级分析与回收站清理
         TubaWinUi3.Controls.AdminGateBar.Attach(NoticeStack,
-            "NTFS 整盘直读扫描需要管理员权限；当前可进行目录级空间分析与常规清理。");
+            TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2893", "NTFS 整盘直读扫描需要管理员权限；当前可进行目录级空间分析与常规清理。"));
         var fullscreenKey = new KeyboardAccelerator { Key = VirtualKey.F11 };
         fullscreenKey.Invoked += (_, args) => { ToggleFullscreen(this, new RoutedEventArgs()); args.Handled = true; };
         KeyboardAccelerators.Add(fullscreenKey);
@@ -118,10 +119,10 @@ public sealed partial class SpaceCleanupPage : Page
             if (App.MainWindow is { } main && ReferenceEquals(main.Content.XamlRoot, XamlRoot))
                 _restoreHostChrome = main.HideChromeForToolView();
             window.SetPresenter(AppWindowPresenterKind.FullScreen);
-            FullscreenText.Text = "退出全屏"; FullscreenIcon.Glyph = "\uE73F";
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(FullscreenButton, "退出全屏工具视图");
+            FullscreenText.Text = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2894", "退出全屏"); FullscreenIcon.Glyph = "\uE73F";
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(FullscreenButton, TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2895", "退出全屏工具视图"));
         }
-        catch (Exception ex) { ExitFullscreen(); Report("无法进入全屏：" + ex.Message, false); }
+        catch (Exception ex) { ExitFullscreen(); Report(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2896", "无法进入全屏：") + ex.Message, false); }
     }
     private void ExitFullscreen()
     {
@@ -132,8 +133,8 @@ public sealed partial class SpaceCleanupPage : Page
         finally
         {
             _previousPresenter = null; _restoreHostChrome?.Invoke(); _restoreHostChrome = null;
-            FullscreenText.Text = "全屏"; FullscreenIcon.Glyph = "\uE740";
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(FullscreenButton, "全屏工具视图");
+            FullscreenText.Text = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2897", "全屏"); FullscreenIcon.Glyph = "\uE740";
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(FullscreenButton, TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2898", "全屏工具视图"));
         }
     }
 
@@ -142,7 +143,7 @@ public sealed partial class SpaceCleanupPage : Page
         var choices = await Task.Run(() => DriveInfo.GetDrives().Select(d =>
         {
             try { return d.IsReady && d.DriveType is DriveType.Fixed or DriveType.Removable
-                ? new SpaceDriveChoice(d.RootDirectory.FullName, $"{d.Name}  {d.VolumeLabel} · 可用 {ScanResult.FormatBytes(d.AvailableFreeSpace)} / {ScanResult.FormatBytes(d.TotalSize)}") : null; }
+                ? new SpaceDriveChoice(d.RootDirectory.FullName, TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2899", "{0}  {1} · 可用 {2} / {3}", d.Name, d.VolumeLabel, ScanResult.FormatBytes(d.AvailableFreeSpace), ScanResult.FormatBytes(d.TotalSize))) : null; }
             catch { return null; }
         }).OfType<SpaceDriveChoice>().ToList());
         if (_leaving) return;
@@ -198,11 +199,11 @@ public sealed partial class SpaceCleanupPage : Page
             }
             await SpaceScanService.ScanAsync(_session, StreamsToggle.IsChecked, _scanCancellation.Token);
             if (_leaving) return;
-            if (_session.LimitReason is { } reason) Report(reason + " 当前显示部分结果，不会自动重试。", false);
-            else if (_session.Skipped > 0) Report($"有 {_session.Skipped:N0} 项因权限、目录链接或读取失败被跳过；可在“视图 → 查看扫描日志”中检查。", false);
+            if (_session.LimitReason is { } reason) Report(reason + TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2900", " 当前显示部分结果，不会自动重试。"), false);
+            else if (_session.Skipped > 0) Report(TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2901", "有 {0:N0} 项因权限、目录链接或读取失败被跳过；可在“视图 → 查看扫描日志”中检查。", _session.Skipped), false);
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { Report($"扫描失败：{ex.Message}", true); }
+        catch (Exception ex) { Report(TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2902", "扫描失败：{0}", ex.Message), true); }
         finally
         {
             _scanning = false; Treemap.Scanning = false;
@@ -215,10 +216,10 @@ public sealed partial class SpaceCleanupPage : Page
         ScanButton.IsEnabled = !_scanning && !_cleanupBusy && !_refreshing;
         DrivePicker.IsEnabled = FolderButton.IsEnabled = !_scanning && !_cleanupBusy && !_refreshing;
         ViewTabs.IsEnabled = !_scanning && !_cleanupBusy && !_refreshing;
-        ScanButton.Content = _session is null ? "开始扫描" : "重新扫描";
+        ScanButton.Content = _session is null ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2903", "开始扫描") : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2904", "重新扫描");
         ScanButton.Visibility = FolderButton.Visibility = _scanning ? Visibility.Collapsed : Visibility.Visible;
         PauseButton.Visibility = StopButton.Visibility = _scanning ? Visibility.Visible : Visibility.Collapsed;
-        PauseButton.Content = _paused ? "继续" : "暂停";
+        PauseButton.Content = _paused ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2905", "继续") : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2906", "暂停");
         Treemap.Scanning = _scanning && !_paused;
         BusyProgress.Visibility = _cleanupBusy ? Visibility.Visible : Visibility.Collapsed;
         BusyProgress.IsIndeterminate = _cleanupBusy;
@@ -233,8 +234,8 @@ public sealed partial class SpaceCleanupPage : Page
             var percent = _session.ProgressPercent;
             ScanProgressBar.IsIndeterminate = _scanning && !_paused && percent is null;
             ScanProgressBar.Value = percent ?? (_session.Complete ? 100 : 0);
-            string state = _scanning ? (_paused ? "已暂停" : _session.Phase) : _session.Complete ? "扫描完成" : _session.LimitReason is not null ? "已停止（部分结果）" : _session.Cancelled ? "已停止" : "扫描未完成";
-            ScanProgressText.Text = percent is { } value ? $"{state} · {value:F1}%" : $"{state} · {_session.Files:N0} 个文件";
+            string state = _scanning ? (_paused ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2907", "已暂停") : _session.Phase) : _session.Complete ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2908", "扫描完成") : _session.LimitReason is not null ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2909", "已停止（部分结果）") : _session.Cancelled ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2910", "已停止") : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2911", "扫描未完成");
+            ScanProgressText.Text = percent is { } value ? $"{state} · {value:F1}%" : TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2912", "{0} · {1:N0} 个文件", state, _session.Files);
             ToolTipService.SetToolTip(ScanProgressText, _session.CurrentPath);
         }
     }
@@ -259,10 +260,10 @@ public sealed partial class SpaceCleanupPage : Page
         UpdateScanProgress();
         lock (_session.SyncRoot)
         {
-            string state = _scanning ? (_paused ? "已暂停" : "正在扫描") : _session.LimitReason is not null ? "内存保护已停止（部分结果）" : _session.Cancelled ? "已停止（部分结果）" : "扫描完成";
-            StatusText.Text = $"{state} · {_session.Method} · {ScanResult.FormatBytes(_session.Root.Bytes)} · {_session.Files:N0} 个文件 · {_session.Folders:N0} 个文件夹 · 跳过 {_session.Skipped:N0} 项 · 索引内存约 {ScanResult.FormatBytes(_session.EstimatedTreeBytes)}" +
-                (_session.UsesDiskCache ? $" · 压缩缓存 {ScanResult.FormatBytes(_session.CacheBytes)}（退出工具自动删除）" : "");
-            ToolTipService.SetToolTip(StatusText, _session.CurrentPath + (_session.CachePath is { } cachePath ? "\n临时缓存：" + cachePath : ""));
+            string state = _scanning ? (_paused ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2913", "已暂停") : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2914", "正在扫描")) : _session.LimitReason is not null ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2915", "内存保护已停止（部分结果）") : _session.Cancelled ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2916", "已停止（部分结果）") : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2917", "扫描完成");
+            StatusText.Text = TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2918", "{0} · {1} · {2} · {3:N0} 个文件 · {4:N0} 个文件夹 · 跳过 {5:N0} 项 · 索引内存约 {6}", state, _session.Method, ScanResult.FormatBytes(_session.Root.Bytes), _session.Files, _session.Folders, _session.Skipped, ScanResult.FormatBytes(_session.EstimatedTreeBytes)) +
+                (_session.UsesDiskCache ? TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2919", " · 压缩缓存 {0}（退出工具自动删除）", ScanResult.FormatBytes(_session.CacheBytes)) : "");
+            ToolTipService.SetToolTip(StatusText, _session.CurrentPath + (_session.CachePath is { } cachePath ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2920", "\n临时缓存：") + cachePath : ""));
         }
     }
     private void UpdateMap(bool zoom = false)
@@ -281,18 +282,18 @@ public sealed partial class SpaceCleanupPage : Page
         EmptyMap.Visibility = tiles.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (_scanning)
         {
-            EmptyTitle.Text = "正在读取目录…";
-            EmptyDescription.Text = "方块会随着扫描逐步铺开，已发现的文件夹可以直接点进去。";
+            EmptyTitle.Text = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2921", "正在读取目录…");
+            EmptyDescription.Text = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2922", "方块会随着扫描逐步铺开，已发现的文件夹可以直接点进去。");
         }
         else if (_filter.IsEmpty)
         {
-            EmptyTitle.Text = "这个位置还没有可显示的文件";
-            EmptyDescription.Text = "换一个位置，或回到上一级看看；零字节文件与跳过的目录在右侧列表里。";
+            EmptyTitle.Text = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2923", "这个位置还没有可显示的文件");
+            EmptyDescription.Text = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2924", "换一个位置，或回到上一级看看；零字节文件与跳过的目录在右侧列表里。");
         }
         else
         {
-            EmptyTitle.Text = "没有匹配的文件";
-            EmptyDescription.Text = "清空或调整筛选条件再试一次。";
+            EmptyTitle.Text = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2925", "没有匹配的文件");
+            EmptyDescription.Text = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2926", "清空或调整筛选条件再试一次。");
         }
         _updatingList = true;
         if (_treeRoot != _view) { _treeRoots.Clear(); _treeRows.Clear(); _treeRoot = _view; }
@@ -308,15 +309,15 @@ public sealed partial class SpaceCleanupPage : Page
         trail.Reverse(); Breadcrumb.ItemsSource = trail.Select(n => n.Name).ToList();
         UpButton.IsEnabled = _view.Parent is not null;
         if (_activeTab is not null) _activeTab.Header = _view.Parent is null ? _view.Name : _view.Name + " · " + Path.GetPathRoot(_view.FullPath);
-        ListHeading.Text = $"文件树 · 占当前目录{(rows.Count == 1000 ? "（前 1000 项）" : "")}";
-        DiskSummary.Text = $"当前目录 {ScanResult.FormatBytes(_view.Bytes)} · {_view.FileCount:N0} 个文件。面积按文件大小计算；硬链接可能重复，系统保留空间及未读取目录不计入。";
+        ListHeading.Text = TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2927", "文件树 · 占当前目录{0}", (rows.Count == 1000 ? "（前 1000 项）" : ""));
+        DiskSummary.Text = TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2928", "当前目录 {0} · {1:N0} 个文件。面积按文件大小计算；硬链接可能重复，系统保留空间及未读取目录不计入。", ScanResult.FormatBytes(_view.Bytes), _view.FileCount);
     }
     private void Navigate(SpaceNode? node)
     { if (node is not { IsDirectory: true, IsLink: false, IsReleased: false }) return; _view = node; _selection = null; UpdateMap(true); }
     private void SelectNode(SpaceNode node)
     {
         _selection = node;
-        SelectionText.Text = $"{node.FullPath}  ·  {ScanResult.FormatBytes(node.Bytes)}  ·  {node.FileCount:N0} 个文件";
+        SelectionText.Text = TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2929", "{0}  ·  {1}  ·  {2:N0} 个文件", node.FullPath, ScanResult.FormatBytes(node.Bytes), node.FileCount);
         ToolTipService.SetToolTip(SelectionText, SelectionText.Text);
     }
     private void GoUp(object sender, RoutedEventArgs e) => Navigate(_view?.Parent);
@@ -407,13 +408,13 @@ public sealed partial class SpaceCleanupPage : Page
         var menu = new MenuFlyout();
         void Add(string text, Action action, bool enabled = true)
         { var item = new MenuFlyoutItem { Text = text, IsEnabled = enabled }; item.Click += (_, _) => action(); menu.Items.Add(item); }
-        Add("进入文件夹", () => Navigate(node), node.IsDirectory && !node.IsLink);
-        Add("在资源管理器中显示", () => { try { SpaceFileOperations.Reveal(node.FullPath); } catch (Exception ex) { Report(ex.Message, true); } });
-        Add("复制完整路径", () => ClipboardService.TrySetText(node.FullPath));
+        Add(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2930", "进入文件夹"), () => Navigate(node), node.IsDirectory && !node.IsLink);
+        Add(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2931", "在资源管理器中显示"), () => { try { SpaceFileOperations.Reveal(node.FullPath); } catch (Exception ex) { Report(ex.Message, true); } });
+        Add(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2932", "复制完整路径"), () => ClipboardService.TrySetText(node.FullPath));
         if (node.IsAggregate) return menu;
-        Add("刷新此文件夹", () => _ = RefreshNodeAsync(node.IsDirectory ? node : node.Parent!), !_scanning && !_cleanupBusy);
-        var tags = new MenuFlyoutSubItem { Text = "颜色标记" };
-        string[] names = ["清除标记", "红色", "橙色", "绿色", "蓝色"];
+        Add(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2933", "刷新此文件夹"), () => _ = RefreshNodeAsync(node.IsDirectory ? node : node.Parent!), !_scanning && !_cleanupBusy);
+        var tags = new MenuFlyoutSubItem { Text = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2934", "颜色标记") };
+        string[] names = ["清除标记", TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2935", "红色"), TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2936", "橙色"), TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2937", "绿色"), TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2938", "蓝色")];
         for (int i = 0; i < names.Length; i++)
         {
             int tag = i; var item = new MenuFlyoutItem { Text = names[i] };
@@ -422,8 +423,8 @@ public sealed partial class SpaceCleanupPage : Page
         }
         menu.Items.Add(tags); menu.Items.Add(new MenuFlyoutSeparator());
         bool canDelete = !_scanning && !_cleanupBusy && !_refreshing && node.Parent is not null && !node.IsLink && !node.IsReleased;
-        Add("删除（移动到回收站）", () => _ = DeleteNodeAsync(node, true), canDelete);
-        Add("删除（永久删除）", () => _ = DeleteNodeAsync(node, false), canDelete);
+        Add(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2939", "删除（移动到回收站）"), () => _ = DeleteNodeAsync(node, true), canDelete);
+        Add(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2940", "删除（永久删除）"), () => _ = DeleteNodeAsync(node, false), canDelete);
         return menu;
     }
     private async Task DeleteNodeAsync(SpaceNode node, bool recycle)
@@ -431,8 +432,8 @@ public sealed partial class SpaceCleanupPage : Page
         if (_session is null || _scanning || _cleanupBusy || _refreshing || node.IsReleased) return;
         var session = _session;
         string target = node.FullPath;
-        var dialog = Dialog(recycle ? "移动到回收站？" : "永久删除？", $"{node.FullPath}\n\n{ScanResult.FormatBytes(node.Bytes)} · {node.FileCount:N0} 个文件\n" +
-            (recycle ? "Windows 将处理回收站操作；无法回收时会另行提示。" : "此操作无法通过回收站恢复。"), recycle ? "移动到回收站" : "永久删除");
+        var dialog = Dialog(recycle ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2941", "移动到回收站？") : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2942", "永久删除？"), TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2943", "{0}\n\n{1} · {2:N0} 个文件\n", node.FullPath, ScanResult.FormatBytes(node.Bytes), node.FileCount) +
+            (recycle ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2944", "Windows 将处理回收站操作；无法回收时会另行提示。") : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2945", "此操作无法通过回收站恢复。")), recycle ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2946", "移动到回收站") : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2947", "永久删除"));
         if (await dialog.ShowAsync() != ContentDialogResult.Primary || _leaving || node.IsReleased || _session != session || _scanning || _cleanupBusy || _refreshing) return;
         _cleanupBusy = true; DisposeWatcher(); SetScanUi();
         try
@@ -444,7 +445,7 @@ public sealed partial class SpaceCleanupPage : Page
                 if (tab.Tag is ViewState state)
                     for (var ancestor = state.Node; ancestor is not null; ancestor = ancestor.Parent)
                         if (ReferenceEquals(ancestor, node)) { state.Node = node.Parent!; break; }
-            Report(recycle ? "已移动到回收站。回收站清空前仍占用磁盘空间。" : "已永久删除。", false);
+            Report(recycle ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2948", "已移动到回收站。回收站清空前仍占用磁盘空间。") : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2949", "已永久删除。"), false);
         }
         catch (Exception ex) { Report(ex.Message, true); }
         finally { _cleanupBusy = false; if (!_leaving) { SetScanUi(); UpdateMap(); StartWatcher(); } }
@@ -456,7 +457,7 @@ public sealed partial class SpaceCleanupPage : Page
         var session = _session; var view = _view; var filter = _filter;
         try
         {
-            string? path = Win32Dialogs.PickSave("CSV 报告\0*.csv\0\0", "csv", "空间分析.csv"); if (path is null) return;
+            string? path = Win32Dialogs.PickSave("CSV 报告\0*.csv\0\0", "csv", TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2950", "空间分析.csv")); if (path is null) return;
             string root = view.FullPath;
             await Task.Run(() =>
             {
@@ -466,7 +467,7 @@ public sealed partial class SpaceCleanupPage : Page
                     foreach (var row in SpaceScanService.Descendants(view))
                         if (filter.IsEmpty || filter.Matches(row)) writer.WriteLine($"{Csv(row.FullPath)},{row.Bytes},{row.FileCount},{(row.IsDirectory ? "目录" : "文件")},{row.Modified:O},{row.Tag}");
             });
-            Report($"报告已导出：{root}", false);
+            Report(TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2951", "报告已导出：{0}", root), false);
         }
         catch (Exception ex) { Report(ex.Message, true); }
     }
@@ -474,8 +475,8 @@ public sealed partial class SpaceCleanupPage : Page
     private async void ShowScanLog(object sender, RoutedEventArgs e)
     {
         if (_session is null) return;
-        string text; lock (_session.SyncRoot) text = _session.Errors.Count > 0 ? string.Join("\n", _session.Errors) : "没有读取错误。目录链接会跳过，不展开实际目标。";
-        await ShowTextAsync("扫描日志（仅保存在内存中，最多 200 条）", text);
+        string text; lock (_session.SyncRoot) text = _session.Errors.Count > 0 ? string.Join("\n", _session.Errors) : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2952", "没有读取错误。目录链接会跳过，不展开实际目标。");
+        await ShowTextAsync(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2953", "扫描日志（仅保存在内存中，最多 200 条）"), text);
     }
 
     private void ModeChanged(SelectorBar sender, SelectorBarSelectionChangedEventArgs args)
@@ -485,9 +486,9 @@ public sealed partial class SpaceCleanupPage : Page
         AnalysisPane.Visibility = _mode == 0 ? Visibility.Visible : Visibility.Collapsed;
         CleanupPane.Visibility = _mode == 0 ? Visibility.Collapsed : Visibility.Visible;
         bool windows = _mode == 2;
-        CleanupTitle.Text = windows ? "Windows 简易清理" : "应用缓存与临时文件";
-        CleanupDescription.Text = windows ? "直接调用 Windows 磁盘清理 API，扫描系统提供的清理项目。清理范围在下方选择；执行前可预览说明。" : "使用内置 Winapp2 规则库。扫描后默认不自动勾选项目；带警告、注册表操作或涉及个人文件夹的规则会标为「注意」或「高风险」，删除前需要再次确认。双击项目可预览文件与注册表明细。";
-        CleanupScanButton.Content = windows ? "扫描 Windows 清理项" : "扫描垃圾";
+        CleanupTitle.Text = windows ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2954", "Windows 简易清理") : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2955", "应用缓存与临时文件");
+        CleanupDescription.Text = windows ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2956", "直接调用 Windows 磁盘清理 API，扫描系统提供的清理项目。清理范围在下方选择；执行前可预览说明。") : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2957", "使用内置 Winapp2 规则库。扫描后默认不自动勾选项目；带警告、注册表操作或涉及个人文件夹的规则会标为「注意」或「高风险」，删除前需要再次确认。双击项目可预览文件与注册表明细。");
+        CleanupScanButton.Content = windows ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2958", "扫描 Windows 清理项") : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2959", "扫描垃圾");
         UpdateRulesItem.Visibility = AppxItem.Visibility = SelectSafeItem.Visibility = windows ? Visibility.Collapsed : Visibility.Visible;
         _checked.Clear();
         CleanupCategory.Items.Clear();
@@ -500,7 +501,7 @@ public sealed partial class SpaceCleanupPage : Page
         }
         else
         {
-            CleanupCategory.Items.Add("全部分类"); foreach (var category in _junkRows.Select(r => r.Category).Distinct()) CleanupCategory.Items.Add(category);
+            CleanupCategory.Items.Add(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2960", "全部分类")); foreach (var category in _junkRows.Select(r => r.Category).Distinct()) CleanupCategory.Items.Add(category);
             CleanupCategory.SelectedIndex = 0;
         }
         RenderCleanup();
@@ -527,26 +528,26 @@ public sealed partial class SpaceCleanupPage : Page
     private async void ScanCleanup(object sender, RoutedEventArgs e) => await ScanCleanupAsync();
     private async Task ScanCleanupAsync()
     {
-        if (_cleanupBusy || _scanning) { Report("请先停止空间扫描，再扫描清理项目。", false); return; }
+        if (_cleanupBusy || _scanning) { Report(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2961", "请先停止空间扫描，再扫描清理项目。"), false); return; }
         int mode = _mode; string volume = _cleanupVolume;
-        if (mode == 2 && volume.Length == 0) { Report("请先选择一个磁盘。", true); return; }
+        if (mode == 2 && volume.Length == 0) { Report(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2962", "请先选择一个磁盘。"), true); return; }
         await RunCleanupOperation(async token =>
         {
             var progress = OperationProgress();
             var rows = mode == 2 ? (await WindowsCleanupService.ScanAsync(volume, progress, token)).Select(item => new CleanupRow
             { Name = item.Name, Category = "Windows", Detail = item.Description, Bytes = item.Bytes, Windows = item,
-                Warning = item.Error is null ? "" : "无法扫描：" + item.Error, DefaultSelected = false }).ToList()
+                Warning = item.Error is null ? "" : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2963", "无法扫描：") + item.Error, DefaultSelected = false }).ToList()
                 : await JunkCleanupFacade.ScanAsync(progress, token);
             if (_leaving) return;
             if (mode == 2) _windowsRows = rows; else _junkRows = rows;
             _checked.Clear(); foreach (var row in rows.Where(r => r.DefaultSelected)) _checked.Add(row);
             if (mode == 1)
-            { CleanupCategory.Items.Clear(); CleanupCategory.Items.Add("全部分类"); foreach (var category in rows.Select(r => r.Category).Distinct()) CleanupCategory.Items.Add(category); CleanupCategory.SelectedIndex = 0; }
+            { CleanupCategory.Items.Clear(); CleanupCategory.Items.Add(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2964", "全部分类")); foreach (var category in rows.Select(r => r.Category).Distinct()) CleanupCategory.Items.Add(category); CleanupCategory.SelectedIndex = 0; }
             RenderCleanup();
             int preselected = rows.Count(r => r.DefaultSelected), risky = rows.Count(r => r.IsRisky);
-            StatusText.Text = $"扫描完成 · {rows.Count:N0} 项 · 估算 {ScanResult.FormatBytes(rows.Sum(r => r.Bytes))}（不同规则可能重叠）"
-                + (risky > 0 ? $" · {risky:N0} 项已标风险" : "")
-                + (preselected > 0 ? $" · 已勾选 {preselected:N0} 项显式标记为默认的低风险项目" : " · 未自动勾选，请核对后手动选择");
+            StatusText.Text = TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2965", "扫描完成 · {0:N0} 项 · 估算 {1}（不同规则可能重叠）", rows.Count, ScanResult.FormatBytes(rows.Sum(r => r.Bytes)))
+                + (risky > 0 ? TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2966", " · {0:N0} 项已标风险", risky) : "")
+                + (preselected > 0 ? TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2967", " · 已勾选 {0:N0} 项显式标记为默认的低风险项目", preselected) : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2968", " · 未自动勾选，请核对后手动选择"));
         });
     }
     private async Task RunCleanupOperation(Func<CancellationToken, Task> action)
@@ -556,7 +557,7 @@ public sealed partial class SpaceCleanupPage : Page
         CleanupScanButton.IsEnabled = CleanupCategory.IsEnabled = CleanupMore.IsEnabled = Modes.IsEnabled = false;
         CancelCleanupButton.Visibility = Visibility.Visible; Notice.IsOpen = false; SetScanUi(); UpdateCleanupSelection();
         try { await action(_cleanupCancellation.Token); }
-        catch (OperationCanceledException) { if (!_leaving) { StatusText.Text = "操作已取消；已完成的清理不会撤销。"; } }
+        catch (OperationCanceledException) { if (!_leaving) { StatusText.Text = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2969", "操作已取消；已完成的清理不会撤销。"); } }
         catch (Exception ex) { if (!_leaving) Report(ex.Message, true); }
         finally
         {
@@ -585,13 +586,13 @@ public sealed partial class SpaceCleanupPage : Page
     {
         if (_checked.Count == 0)
             CleanupSelectionText.Text = CurrentRows.Count == 0
-                ? "尚未选择项目"
-                : "尚未选择项目 · 扫描结果默认不自动勾选，可用「更多 → 勾选低风险项目」或逐项勾选";
+                ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2970", "尚未选择项目")
+                : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2971", "尚未选择项目 · 扫描结果默认不自动勾选，可用「更多 → 勾选低风险项目」或逐项勾选");
         else
         {
             int dangerous = _checked.Count(r => r.IsDangerous), risky = _checked.Count(r => r.IsRisky);
-            CleanupSelectionText.Text = $"已选 {_checked.Count:N0} 项 · 估算 {ScanResult.FormatBytes(_checked.Sum(r => r.Bytes))}"
-                + (dangerous > 0 ? $" · 含 {dangerous:N0} 项高风险（删除前需确认）" : risky > 0 ? $" · 含 {risky:N0} 项需注意" : "");
+            CleanupSelectionText.Text = TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2972", "已选 {0:N0} 项 · 估算 {1}", _checked.Count, ScanResult.FormatBytes(_checked.Sum(r => r.Bytes)))
+                + (dangerous > 0 ? TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2973", " · 含 {0:N0} 项高风险（删除前需确认）", dangerous) : risky > 0 ? TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2974", " · 含 {0:N0} 项需注意", risky) : "");
         }
         CleanButton.IsEnabled = _checked.Any(r => r.Junk is not null || r.Windows is { Error: null }) && !_cleanupBusy && !_scanning;
     }
@@ -609,14 +610,14 @@ public sealed partial class SpaceCleanupPage : Page
     private async Task PreviewCleanupAsync()
     {
         var rows = _checked.ToList();
-        if (rows.Count == 0) { Report("先勾选要查看的项目，再预览明细。", false); return; }
+        if (rows.Count == 0) { Report(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2975", "先勾选要查看的项目，再预览明细。"), false); return; }
 
         var content = new StackPanel { Spacing = 14, MinWidth = 720, MaxWidth = 920 };
         foreach (var row in rows) content.Children.Add(BuildPreviewSection(row));
 
         var dialog = new ContentDialog
         {
-            Title = "清理明细",
+            Title = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2976", "清理明细"),
             Content = new ScrollViewer
             {
                 Content = content,
@@ -624,8 +625,8 @@ public sealed partial class SpaceCleanupPage : Page
                 VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             },
-            PrimaryButtonText = "复制全部",
-            CloseButtonText = "取消",
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2977", "复制全部"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2978", "取消"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
             RequestedTheme = ActualTheme,
@@ -649,7 +650,7 @@ public sealed partial class SpaceCleanupPage : Page
         if (row.IsRisky)
             header.Children.Add(new TextBlock
             {
-                Text = row.IsDangerous ? "高风险" : "注意",
+                Text = row.IsDangerous ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2979", "高风险") : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2980", "注意"),
                 Foreground = new SolidColorBrush(row.IsDangerous ? Microsoft.UI.Colors.OrangeRed : Microsoft.UI.Colors.Goldenrod),
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 VerticalAlignment = VerticalAlignment.Center,
@@ -669,11 +670,11 @@ public sealed partial class SpaceCleanupPage : Page
             var targets = CleanupPreview.GetTargets(result);
             if (targets.Count > 0)
             {
-                section.Children.Add(new TextBlock { Text = "将删除以下位置：", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
+                section.Children.Add(new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2981", "将删除以下位置："), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold });
                 foreach (var target in targets)
                     section.Children.Add(new TextBlock
                     {
-                        Text = $"• {target.Path}  （{target.FileCount:N0} 个文件，{target.Scope}；匹配 {target.Pattern}）",
+                        Text = TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2982", "• {0}  （{1:N0} 个文件，{2}；匹配 {3}）", target.Path, target.FileCount, target.Scope, target.Pattern),
                         FontFamily = new FontFamily("Consolas"),
                         TextWrapping = TextWrapping.Wrap,
                         IsTextSelectionEnabled = true,
@@ -682,17 +683,17 @@ public sealed partial class SpaceCleanupPage : Page
 
             section.Children.Add(new TextBlock
             {
-                Text = $"文件明细（共 {result.FilesToDelete.Count:N0} 个文件）：",
+                Text = TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2983", "文件明细（共 {0:N0} 个文件）：", result.FilesToDelete.Count),
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             });
             var groups = CleanupPreview.GetDirectoryGroups(result);
             if (groups.Count == 0)
-                section.Children.Add(new TextBlock { Text = "没有具体文件（该规则只删除注册表项或目录本身）。", Opacity = 0.7, TextWrapping = TextWrapping.Wrap });
+                section.Children.Add(new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2984", "没有具体文件（该规则只删除注册表项或目录本身）。"), Opacity = 0.7, TextWrapping = TextWrapping.Wrap });
             foreach (var group in groups)
             {
                 var expander = new Expander
                 {
-                    Header = $"{group.Directory}（{group.TotalFiles:N0} 个文件）",
+                    Header = TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2985", "{0}（{1:N0} 个文件）", group.Directory, group.TotalFiles),
                     IsExpanded = groups.Count <= 2,
                     HorizontalAlignment = HorizontalAlignment.Stretch,
                     HorizontalContentAlignment = HorizontalAlignment.Stretch,
@@ -709,7 +710,7 @@ public sealed partial class SpaceCleanupPage : Page
             if (grouped < result.FilesToDelete.Count)
                 section.Children.Add(new TextBlock
                 {
-                    Text = $"… 其余 {result.FilesToDelete.Count - grouped:N0} 个文件分布在更多目录中，可用「复制全部」查看。",
+                    Text = TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2986", "… 其余 {0:N0} 个文件分布在更多目录中，可用「复制全部」查看。", result.FilesToDelete.Count - grouped),
                     Opacity = 0.7,
                     TextWrapping = TextWrapping.Wrap,
                 });
@@ -718,7 +719,7 @@ public sealed partial class SpaceCleanupPage : Page
             {
                 section.Children.Add(new TextBlock
                 {
-                    Text = $"注册表（{result.RegistryToDelete.Count:N0} 项）：",
+                    Text = TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2987", "注册表（{0:N0} 项）：", result.RegistryToDelete.Count),
                     FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 });
                 section.Children.Add(new ListView
@@ -735,7 +736,7 @@ public sealed partial class SpaceCleanupPage : Page
         }
         else
         {
-            section.Children.Add(new TextBlock { Text = "该条目没有可预览的文件明细。", Opacity = 0.7, TextWrapping = TextWrapping.Wrap });
+            section.Children.Add(new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2988", "该条目没有可预览的文件明细。"), Opacity = 0.7, TextWrapping = TextWrapping.Wrap });
         }
 
         section.Children.Add(new Border
@@ -757,7 +758,7 @@ public sealed partial class SpaceCleanupPage : Page
             if (windows)
             {
                 await WindowsCleanupService.PurgeAsync(volume, rows.Where(r => r.Windows is { Error: null }).Select(r => r.Windows!), OperationProgress(), token);
-                StatusText.Text = "Windows 清理请求已完成，请重新扫描确认剩余项目。";
+                StatusText.Text = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2989", "Windows 清理请求已完成，请重新扫描确认剩余项目。");
             }
             else
             {
@@ -767,7 +768,7 @@ public sealed partial class SpaceCleanupPage : Page
                     token.ThrowIfCancellationRequested(); if (row.Junk is null) continue;
                     var cleaned = await cleaner.CleanAsync(row.Junk, OperationProgress(), token); bytes += cleaned.bytes; count += cleaned.count;
                 }
-                StatusText.Text = $"已清理 {count:N0} 个项目，释放 {ScanResult.FormatBytes(bytes)}；占用中或无法删除的项目已跳过，请重新扫描。";
+                StatusText.Text = TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2990", "已清理 {0:N0} 个项目，释放 {1}；占用中或无法删除的项目已跳过，请重新扫描。", count, ScanResult.FormatBytes(bytes));
             }
             // Invalidate analysis after cleanup instead of leaving stale rectangles actionable.
             if (_session is not null) { lock (_changeLock) _changedDirectories.Add(_session.Root.FullPath); _diskChanged = true; }
@@ -784,14 +785,14 @@ public sealed partial class SpaceCleanupPage : Page
         var panel = new StackPanel { Spacing = 10, MaxWidth = 560 };
         panel.Children.Add(new TextBlock
         {
-            Text = $"共 {rows.Count:N0} 项，估算 {ScanResult.FormatBytes(rows.Sum(r => r.Bytes))}。",
+            Text = TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K2991", "共 {0:N0} 项，估算 {1}。", rows.Count, ScanResult.FormatBytes(rows.Sum(r => r.Bytes))),
             TextWrapping = TextWrapping.Wrap,
         });
         panel.Children.Add(new TextBlock
         {
             Text = windows
-                ? "Windows 清理请求交给系统执行，确认后立即开始。"
-                : "清理会直接永久删除文件（不进入回收站），注册表项目删除后无法撤销。建议先「预览明细」核对具体路径，并关闭相关应用。",
+                ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2992", "Windows 清理请求交给系统执行，确认后立即开始。")
+                : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2993", "清理会直接永久删除文件（不进入回收站），注册表项目删除后无法撤销。建议先「预览明细」核对具体路径，并关闭相关应用。"),
             TextWrapping = TextWrapping.Wrap,
         });
         if (risky)
@@ -800,17 +801,17 @@ public sealed partial class SpaceCleanupPage : Page
                 IsOpen = true,
                 IsClosable = false,
                 Severity = dangerous ? InfoBarSeverity.Error : InfoBarSeverity.Warning,
-                Title = dangerous ? "包含高风险项目" : "部分项目需要留意",
+                Title = dangerous ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2994", "包含高风险项目") : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2995", "部分项目需要留意"),
                 Message = dangerous
-                    ? "标记「高风险」的规则会删除个人文件夹（下载、桌面、文档、图片、音乐、视频）中的文件，删除后无法恢复。"
-                    : "标记「注意」的规则包含警告、注册表操作或会清空整个目录，请确认后再删除。",
+                    ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2996", "标记「高风险」的规则会删除个人文件夹（下载、桌面、文档、图片、音乐、视频）中的文件，删除后无法恢复。")
+                    : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2997", "标记「注意」的规则包含警告、注册表操作或会清空整个目录，请确认后再删除。"),
             });
 
         var list = new StackPanel { Spacing = 8 };
         foreach (var row in rows.OrderBy(r => r.IsDangerous ? 0 : r.IsRisky ? 1 : 2).ThenByDescending(r => r.Bytes))
         {
             var item = new StackPanel { Spacing = 2 };
-            string badge = row.IsDangerous ? "［高风险］" : row.IsCaution ? "［注意］" : "";
+            string badge = row.IsDangerous ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2998", "［高风险］") : row.IsCaution ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K2999", "［注意］") : "";
             item.Children.Add(new TextBlock
             {
                 Text = $"{badge}{row.Name} · {row.SizeText}",
@@ -832,16 +833,16 @@ public sealed partial class SpaceCleanupPage : Page
         CheckBox? confirm = null;
         if (dangerous)
         {
-            confirm = new CheckBox { Content = "我已核对以上高风险项目，确认永久删除", IsChecked = false };
+            confirm = new CheckBox { Content = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3000", "我已核对以上高风险项目，确认永久删除"), IsChecked = false };
             panel.Children.Add(confirm);
         }
 
         var dialog = new ContentDialog
         {
-            Title = rows.Count == 1 ? "确认清理这一项？" : $"确认清理这 {rows.Count:N0} 项？",
+            Title = rows.Count == 1 ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3001", "确认清理这一项？") : TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K3002", "确认清理这 {0:N0} 项？", rows.Count),
             Content = panel,
-            PrimaryButtonText = "永久删除",
-            CloseButtonText = "取消",
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3003", "永久删除"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3004", "取消"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
             RequestedTheme = ActualTheme,
@@ -857,33 +858,33 @@ public sealed partial class SpaceCleanupPage : Page
     private async void UpdateRules(object sender, RoutedEventArgs e)
     {
         await RunCleanupOperation(async token =>
-        { await JunkCleanerDatabase.UpdateAllFromRepoAsync(OperationProgress(), token); _junkRows = []; _checked.Clear(); RenderCleanup(); StatusText.Text = "规则库已更新，请重新扫描。"; });
+        { await JunkCleanerDatabase.UpdateAllFromRepoAsync(OperationProgress(), token); _junkRows = []; _checked.Clear(); RenderCleanup(); StatusText.Text = TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3005", "规则库已更新，请重新扫描。"); });
     }
     private async void ManageAppx(object sender, RoutedEventArgs e)
     {
         List<AppxEntry> entries = [];
         await RunCleanupOperation(async token =>
         { var all = await AppxService.ParseDatabaseAsync(JunkCleanerDatabase.GetEffectivePath(JunkDatabaseKind.Winappx)); entries = await AppxService.ScanInstalledAsync(all); token.ThrowIfCancellationRequested(); });
-        if (_leaving || entries.Count == 0) { if (!_leaving) Report("没有发现可卸载的预装应用，或扫描已取消。", false); return; }
+        if (_leaving || entries.Count == 0) { if (!_leaving) Report(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3006", "没有发现可卸载的预装应用，或扫描已取消。"), false); return; }
         var list = new ListView { SelectionMode = ListViewSelectionMode.Multiple, IsMultiSelectCheckBoxEnabled = true, MaxHeight = 380 };
         foreach (var entry in entries) list.Items.Add(entry.Name + (entry.Warning is null ? "" : " · " + entry.Warning));
-        var dialog = Dialog("预装应用（默认不勾选）", "", "卸载选中的应用"); dialog.Content = list;
+        var dialog = Dialog(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3007", "预装应用（默认不勾选）"), "", TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3008", "卸载选中的应用")); dialog.Content = list;
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         var chosen = list.SelectedItems.Cast<string>().Select(name => entries[list.Items.IndexOf(name)]).ToList();
         if (chosen.Count == 0) return;
-        if (await Dialog("确认卸载？", string.Join("\n", chosen.Select(e => e.Name + "：" + e.Warning)), "卸载应用").ShowAsync() != ContentDialogResult.Primary) return;
+        if (await Dialog(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3009", "确认卸载？"), string.Join("\n", chosen.Select(e => e.Name + "：" + e.Warning)), TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3010", "卸载应用")).ShowAsync() != ContentDialogResult.Primary) return;
         await RunCleanupOperation(async token =>
-        { int count = 0; foreach (var entry in chosen) { token.ThrowIfCancellationRequested(); if (await AppxService.RemoveAsync(entry)) count++; } StatusText.Text = $"已卸载 {count}/{chosen.Count} 个预装应用。"; });
+        { int count = 0; foreach (var entry in chosen) { token.ThrowIfCancellationRequested(); if (await AppxService.RemoveAsync(entry)) count++; } StatusText.Text = TubaWinUi3.Services.LocalizationService.F("SpaceCleanupPage_K3011", "已卸载 {0}/{1} 个预装应用。", count, chosen.Count); });
     }
     private ContentDialog Dialog(string title, string text, string? primary = null) => new()
     { Title = title, Content = new ScrollViewer { Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap }, MaxHeight = 360 },
-        PrimaryButtonText = primary ?? "", CloseButtonText = primary is null ? "关闭" : "取消", DefaultButton = ContentDialogButton.Close,
+        PrimaryButtonText = primary ?? "", CloseButtonText = primary is null ? TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3012", "关闭") : TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3013", "取消"), DefaultButton = ContentDialogButton.Close,
         XamlRoot = XamlRoot, RequestedTheme = ActualTheme };
     private async Task ShowTextAsync(string title, string text)
     {
         // TextBox 默认只有一行高；不显式给高度时，多行内容会被压进单行滚动框里。
         var box = new TextBox { Text = text, IsReadOnly = true, AcceptsReturn = true, TextWrapping = TextWrapping.NoWrap, Height = 360, MinWidth = 480 };
-        var dialog = Dialog(title, "", "复制全部"); dialog.Content = box;
+        var dialog = Dialog(title, "", TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3014", "复制全部")); dialog.Content = box;
         dialog.PrimaryButtonClick += (_, e) => { ClipboardService.TrySetText(text); e.Cancel = true; };
         await dialog.ShowAsync();
     }
@@ -908,10 +909,10 @@ public sealed partial class SpaceCleanupPage : Page
             }
             _watcher.Created += (_, e) => Changed(e.FullPath); _watcher.Deleted += (_, e) => Changed(e.FullPath); _watcher.Changed += (_, e) => Changed(e.FullPath);
             _watcher.Renamed += (_, e) => { Changed(e.OldFullPath); Changed(e.FullPath); };
-            _watcher.Error += (_, _) => DispatcherQueue.TryEnqueue(() => Report("目录变化过多，实时监视可能遗漏了项目；请手动重新扫描。", false));
+            _watcher.Error += (_, _) => DispatcherQueue.TryEnqueue(() => Report(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3015", "目录变化过多，实时监视可能遗漏了项目；请手动重新扫描。"), false));
             _watcher.EnableRaisingEvents = true;
         }
-        catch (Exception ex) { Report("实时监视不可用：" + ex.Message, false); }
+        catch (Exception ex) { Report(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3016", "实时监视不可用：") + ex.Message, false); }
     }
     private void ToggleWatching(object sender, RoutedEventArgs e) { if (WatchToggle.IsChecked) StartWatcher(); else DisposeWatcher(); }
     private async Task RefreshChangedFoldersAsync()
@@ -942,7 +943,7 @@ public sealed partial class SpaceCleanupPage : Page
             UpdateMap(); UpdateScanStatus();
         }
         catch (OperationCanceledException) { }
-        catch (Exception ex) { Report("刷新失败：" + ex.Message, false); }
+        catch (Exception ex) { Report(TubaWinUi3.Services.LocalizationService.L("SpaceCleanupPage_K3017", "刷新失败：") + ex.Message, false); }
         finally { _refreshing = false; if (!_leaving) SetScanUi(); else _session?.ReleaseIndex(); }
     }
 

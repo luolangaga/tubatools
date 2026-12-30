@@ -53,7 +53,8 @@ public sealed partial class TaskManagerWindow : Window
     public TaskManagerWindow()
     {
         InitializeComponent();
-        Title = "任务管理器";
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        Title = TubaWinUi3.Services.LocalizationService.L("TaskManagerWindow_K3476", "任务管理器");
 
         TryApplyBackdrop();
         TryApplyNativeShell();
@@ -90,6 +91,7 @@ public sealed partial class TaskManagerWindow : Window
     /// <summary>标题栏、更多菜单和“关于”对话框跟随界面语言。</summary>
     private void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         Title = L("TP_WindowTitle", "任务管理器");
         BrandSubtitle.Text = L("TP_BrandSubtitle", "详细信息");
         ToolTipService.SetToolTip(NavToggleButton, L("TP_TogglePaneTip", "展开 / 收起导航栏"));

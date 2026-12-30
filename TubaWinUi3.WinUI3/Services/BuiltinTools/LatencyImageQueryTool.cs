@@ -33,6 +33,7 @@ public sealed partial class LatencyImageQueryPage : Page
 	public LatencyImageQueryPage()
 	{
 		InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 		Content = BuildContent();
 		Loaded += async (_, _) => await LoadImagesAsync();
 	}
@@ -42,21 +43,21 @@ public sealed partial class LatencyImageQueryPage : Page
 		var header = new ToolPageHeader
 		{
             ToolId = "performance-ranking",
-			Title = "核间延迟查询",
-			Subtitle = "查看社区上传的 CPU 核间延迟热力图（reports/latency-images）",
+			Title = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3456", "核间延迟查询"),
+			Subtitle = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3457", "查看社区上传的 CPU 核间延迟热力图（reports/latency-images）"),
 			Glyph = "\ue9d9"
 		};
 
 		var refreshBtn = new Button
 		{
-			Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new FontIcon { Glyph = "\uE72C", FontSize = 12 }, new TextBlock { Text = "刷新" } } }
+			Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new FontIcon { Glyph = "\uE72C", FontSize = 12 }, new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3458", "刷新") } } }
 		};
 		refreshBtn.Click += async (_, _) => await LoadImagesAsync(refresh: true);
 		header.Actions.Add(refreshBtn);
 
 		_searchBox = new TextBox
 		{
-			PlaceholderText = "搜索 CPU / 用户名...",
+			PlaceholderText = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3459", "搜索 CPU / 用户名..."),
 			Width = 240,
 			VerticalAlignment = VerticalAlignment.Center
 		};
@@ -108,7 +109,7 @@ public sealed partial class LatencyImageQueryPage : Page
 		};
 
 		var loadingRing = new ProgressRing { Width = 40, Height = 40, IsActive = true };
-		var loadingText = new TextBlock { Text = "正在加载图片列表...", FontSize = 14, Opacity = 0.68 };
+		var loadingText = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3460", "正在加载图片列表..."), FontSize = 14, Opacity = 0.68 };
 		_loadingPanel = new StackPanel
 		{
 			HorizontalAlignment = HorizontalAlignment.Center,
@@ -118,9 +119,9 @@ public sealed partial class LatencyImageQueryPage : Page
 			Children = { loadingRing, loadingText }
 		};
 
-		var errorTitle = new TextBlock { Text = "加载失败", FontSize = 18, FontWeight = FontWeights.SemiBold };
+		var errorTitle = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3461", "加载失败"), FontSize = 18, FontWeight = FontWeights.SemiBold };
 		_errorMessage = new TextBlock { FontSize = 14, Opacity = 0.78, TextWrapping = TextWrapping.Wrap, MaxWidth = 400 };
-		var retryBtn = new Button { Content = "重试", Style = App.Current.Resources["AccentButtonStyle"] as Style };
+		var retryBtn = new Button { Content = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3462", "重试"), Style = App.Current.Resources["AccentButtonStyle"] as Style };
 		retryBtn.Click += async (_, _) => await LoadImagesAsync();
 		_errorPanel = new StackPanel
 		{
@@ -190,14 +191,14 @@ public sealed partial class LatencyImageQueryPage : Page
 		if (end < items.Count)
 		{
 			_statusText.Text = string.IsNullOrEmpty(_query)
-				? $"共 {_all.Count} 张图片（已加载 {end}/{items.Count}，滚动加载更多）"
-				: $"筛选出 {items.Count}/{_all.Count} 张（已加载 {end}，滚动加载更多）";
+				? TubaWinUi3.Services.LocalizationService.F("LatencyImageQueryPage_K3463", "共 {0} 张图片（已加载 {1}/{2}，滚动加载更多）", _all.Count, end, items.Count)
+				: TubaWinUi3.Services.LocalizationService.F("LatencyImageQueryPage_K3464", "筛选出 {0}/{1} 张（已加载 {2}，滚动加载更多）", items.Count, _all.Count, end);
 		}
 		else
 		{
 			_statusText.Text = string.IsNullOrEmpty(_query)
-				? $"共 {_all.Count} 张图片"
-				: $"筛选出 {items.Count}/{_all.Count} 张";
+				? TubaWinUi3.Services.LocalizationService.F("LatencyImageQueryPage_K3465", "共 {0} 张图片", _all.Count)
+				: TubaWinUi3.Services.LocalizationService.F("LatencyImageQueryPage_K3466", "筛选出 {0}/{1} 张", items.Count, _all.Count);
 		}
 	}
 
@@ -281,7 +282,7 @@ public sealed partial class LatencyImageQueryPage : Page
 		{
 			Orientation = Orientation.Horizontal,
 			Spacing = 6.0,
-			Children = { new FontIcon { Glyph = "\ue91b", FontSize = 12, Opacity = 0.6 }, new TextBlock { Text = "点击查看热力图", FontSize = 12, Opacity = 0.6 } }
+			Children = { new FontIcon { Glyph = "\ue91b", FontSize = 12, Opacity = 0.6 }, new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3467", "点击查看热力图"), FontSize = 12, Opacity = 0.6 } }
 		};
 		var border = new Border
 		{
@@ -303,7 +304,7 @@ public sealed partial class LatencyImageQueryPage : Page
 	{
 		var (cpu, author, _) = ParseImageName(info.Name);
 		var loadingRing = new ProgressRing { Width = 32, Height = 32, IsActive = true };
-		var loadingText = new TextBlock { Text = "正在加载图片...", FontSize = 14, Opacity = 0.68 };
+		var loadingText = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3468", "正在加载图片..."), FontSize = 14, Opacity = 0.68 };
 		var loadingPanel = new StackPanel
 		{
 			HorizontalAlignment = HorizontalAlignment.Center,
@@ -340,18 +341,18 @@ public sealed partial class LatencyImageQueryPage : Page
 			Children =
 			{
 				new TextBlock { Text = "CPU: " + (string.IsNullOrEmpty(cpu) ? "未知" : cpu), FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap },
-				new TextBlock { Text = "发布者: @" + author, FontSize = 12, Opacity = 0.78 },
-				new TextBlock { Text = "文件名: " + info.Name, FontSize = 12, Opacity = 0.68, TextWrapping = TextWrapping.Wrap },
+				new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3469", "发布者: @") + author, FontSize = 12, Opacity = 0.78 },
+				new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3470", "文件名: ") + info.Name, FontSize = 12, Opacity = 0.68, TextWrapping = TextWrapping.Wrap },
 				imageScroll
 			}
 		};
 		var content = new Grid { Children = { detailPanel, loadingPanel } };
 		var dialog = new TubaWinUi3.Controls.FluentContentDialog
 		{
-			Title = "核间延迟热力图",
+			Title = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3471", "核间延迟热力图"),
 			Content = content,
-			PrimaryButtonText = "访问发布者 GitHub",
-			CloseButtonText = "关闭",
+			PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3472", "访问发布者 GitHub"),
+			CloseButtonText = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3473", "关闭"),
 			XamlRoot = XamlRoot,
 			RequestedTheme = ThemeService.CurrentElementTheme
 		};
@@ -395,7 +396,7 @@ public sealed partial class LatencyImageQueryPage : Page
 			loadingRing?.IsActive = false;
 			loadingPanel.Children.Add(new TextBlock
 			{
-				Text = "图片加载超时，请检查网络后重试",
+				Text = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3474", "图片加载超时，请检查网络后重试"),
 				FontSize = 12,
 				Opacity = 0.68,
 				TextWrapping = TextWrapping.Wrap
@@ -406,7 +407,7 @@ public sealed partial class LatencyImageQueryPage : Page
 			loadingRing?.IsActive = false;
 			loadingPanel.Children.Add(new TextBlock
 			{
-				Text = "图片加载失败：" + ex.Message,
+				Text = TubaWinUi3.Services.LocalizationService.L("LatencyImageQueryPage_K3475", "图片加载失败：") + ex.Message,
 				FontSize = 12,
 				Opacity = 0.68,
 				TextWrapping = TextWrapping.Wrap

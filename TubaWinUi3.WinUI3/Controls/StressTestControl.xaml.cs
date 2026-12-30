@@ -77,7 +77,7 @@ public sealed partial class StressTestControl : UserControl
     private int _cpuSensorMissingTicks;
     private bool _sensorDriverHintShown;
 
-    private string _modeName = "烤机";
+    private string _modeName = TubaWinUi3.Services.LocalizationService.L("StressTestControl_K117", "烤机");
 
     public event EventHandler? StressStarted;
     public event EventHandler? StressStopped;
@@ -92,18 +92,21 @@ public sealed partial class StressTestControl : UserControl
 
     public bool IsRunning => _isRunning;
 
-    public StressTestControl() : this(false) { }
+    public StressTestControl() : this(false) {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+         }
 
     public StressTestControl(bool inspectionMode)
     {
         _inspectionMode = inspectionMode;
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         InitCharts();
         // 曲线画刷在代码里构造，切换主题后按现有数据集合重建系列
         ActualThemeChanged += (_, _) => InitCharts();
-        StressGpuBox.Items.Add(new ComboBoxItem { Content = "自动（按渲染 API）" });
+        StressGpuBox.Items.Add(new ComboBoxItem { Content = TubaWinUi3.Services.LocalizationService.L("StressTestControl_K118", "自动（按渲染 API）") });
         StressGpuBox.SelectedIndex = 0;
-        MonitorGpuBox.Items.Add(new ComboBoxItem { Content = "自动（优先匹配烤机显卡）" });
+        MonitorGpuBox.Items.Add(new ComboBoxItem { Content = TubaWinUi3.Services.LocalizationService.L("StressTestControl_K119", "自动（优先匹配烤机显卡）") });
         MonitorGpuBox.SelectedIndex = 0;
         LoadFurMarkSettings();
         _settingsReady = true;
@@ -301,7 +304,7 @@ public sealed partial class StressTestControl : UserControl
         {
             // 不把其他显卡的读数误认成烤机显卡。
             _runMonitorGpuId = "";
-            _runMonitorGpuLabel = $"{gpu.Name}（未匹配传感器）";
+            _runMonitorGpuLabel = TubaWinUi3.Services.LocalizationService.F("StressTestControl_K120", "{0}（未匹配传感器）", gpu.Name);
             Log("未能唯一匹配烤机显卡的传感器。可停止烤机后手动选择监测显卡。");
         }
     }
@@ -669,17 +672,17 @@ public sealed partial class StressTestControl : UserControl
 
             var dialog = new TubaWinUi3.Controls.FluentContentDialog
             {
-                Title = "读不到 CPU 温度/频率/功耗",
+                Title = TubaWinUi3.Services.LocalizationService.L("StressTestControl_K121", "读不到 CPU 温度/频率/功耗"),
                 Content = new TextBlock
                 {
                     TextWrapping = TextWrapping.Wrap,
-                    Text = "CPU 温度、频率、功耗来自 LibreHardwareMonitor 的 MSR 读取，需要 PawnIO 传感器驱动，"
-                         + "「游戏监控」的同类数据同样依赖它。\n\n"
-                         + "当前系统未加载该驱动，是否下载并运行官方安装包（namazso/PawnIO.Setup）？"
-                         + "安装完成后本页会自动恢复读取。"
+                    Text = TubaWinUi3.Services.LocalizationService.L("StressTestControl_K122", "CPU 温度、频率、功耗来自 LibreHardwareMonitor 的 MSR 读取，需要 PawnIO 传感器驱动，")
+                         + TubaWinUi3.Services.LocalizationService.L("StressTestControl_K123", "「游戏监控」的同类数据同样依赖它。\n\n")
+                         + TubaWinUi3.Services.LocalizationService.L("StressTestControl_K124", "当前系统未加载该驱动，是否下载并运行官方安装包（namazso/PawnIO.Setup）？")
+                         + TubaWinUi3.Services.LocalizationService.L("StressTestControl_K125", "安装完成后本页会自动恢复读取。")
                 },
-                PrimaryButtonText = "下载并安装",
-                CloseButtonText = "忽略",
+                PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("StressTestControl_K126", "下载并安装"),
+                CloseButtonText = TubaWinUi3.Services.LocalizationService.L("StressTestControl_K127", "忽略"),
                 DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = XamlRoot,
                 RequestedTheme = ThemeService.CurrentElementTheme
@@ -752,8 +755,8 @@ public sealed partial class StressTestControl : UserControl
                 var picker = new Windows.Storage.Pickers.FileSavePicker();
                 WinRT.Interop.InitializeWithWindow.Initialize(picker, hwnd);
                 picker.SuggestedStartLocation = Windows.Storage.Pickers.PickerLocationId.DocumentsLibrary;
-                picker.SuggestedFileName = $"烤机报告_{DateTime.Now:yyyyMMdd_HHmmss}";
-                picker.FileTypeChoices.Add("HTML 报告", new List<string> { ".html" });
+                picker.SuggestedFileName = TubaWinUi3.Services.LocalizationService.F("StressTestControl_K128", "烤机报告_{0:yyyyMMdd_HHmmss}", DateTime.Now);
+                picker.FileTypeChoices.Add(TubaWinUi3.Services.LocalizationService.L("StressTestControl_K129", "HTML 报告"), new List<string> { ".html" });
 
                 var file = await picker.PickSaveFileAsync();
                 if (file is not null)
@@ -771,7 +774,7 @@ public sealed partial class StressTestControl : UserControl
         {
             var dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Desktop), "TubaWinUi3_Reports");
             Directory.CreateDirectory(dir);
-            var filePath = Path.Combine(dir, $"烤机报告_{DateTime.Now:yyyyMMdd_HHmmss}.html");
+            var filePath = Path.Combine(dir, TubaWinUi3.Services.LocalizationService.F("StressTestControl_K130", "烤机报告_{0:yyyyMMdd_HHmmss}.html", DateTime.Now));
             await File.WriteAllTextAsync(filePath, html);
             Log($"报告已导出: {filePath}");
             Process.Start(new ProcessStartInfo(filePath) { UseShellExecute = true });
@@ -844,7 +847,7 @@ public sealed partial class StressTestControl : UserControl
         charts += ChartJs("gpuPowerChart", "GPU 功耗", "#f472b6", "W", _gpuPowerReport);
 
         string S(string title, string val, string pk, string avg, string c) =>
-            $@"<div class=""stat-card""><div class=""stat-title"" style=""color:{c}"">{title}</div><div class=""stat-value"">{val}</div><div class=""stat-detail"">峰值 {pk} · 均值 {avg}</div></div>";
+            TubaWinUi3.Services.LocalizationService.F("StressTestControl_K131", "<div class=\"stat-card\"><div class=\"stat-title\" style=\"color:{0}\">{1}</div><div class=\"stat-value\">{2}</div><div class=\"stat-detail\">峰值 {3} · 均值 {4}</div></div>", c, title, val, pk, avg);
 
         return $@"<!DOCTYPE html>
 <html lang=""zh-CN""><head><meta charset=""UTF-8""><meta name=""viewport"" content=""width=device-width,initial-scale=1.0"">
@@ -1065,7 +1068,7 @@ h1{{font-size:28px;font-weight:600;margin-bottom:4px}}
     }
 
     private static string BuildModeName(bool cpu, bool gpu) =>
-        cpu && gpu ? "CPU + GPU 双烤" : cpu ? "CPU 单烤" : "GPU 单烤";
+        cpu && gpu ? TubaWinUi3.Services.LocalizationService.L("StressTestControl_K132", "CPU + GPU 双烤") : cpu ? TubaWinUi3.Services.LocalizationService.L("StressTestControl_K133", "CPU 单烤") : TubaWinUi3.Services.LocalizationService.L("StressTestControl_K134", "GPU 单烤");
 
     private void SetButtonsEnabled(bool enabled)
     {

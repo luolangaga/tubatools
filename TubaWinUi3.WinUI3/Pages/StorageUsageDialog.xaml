@@ -10,7 +10,7 @@
     PrimaryButtonText="删除所选"
     CloseButtonText="关闭"
     DefaultButton="Close"
-    PrimaryButtonClick="PrimaryButton_Click">
+    PrimaryButtonClick="PrimaryButton_Click" x:Name="LocE_1" xmlns:l="using:WinUI3Localizer">
 
     <Grid MinWidth="680" RowSpacing="12">
         <Grid.RowDefinitions>
@@ -22,7 +22,7 @@
         <!-- 总览与扫描状态 -->
         <StackPanel Grid.Row="0" Spacing="8">
             <StackPanel x:Name="ScanPanel" Spacing="8">
-                <TextBlock x:Name="ScanText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="正在统计占用…" />
+                <TextBlock x:Name="ScanText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="正在统计占用…"  l:Uids.Uid="StorageUsage_U1122" />
                 <ProgressBar x:Name="ScanBar" IsIndeterminate="True" />
             </StackPanel>
 

@@ -13,6 +13,7 @@ public sealed partial class TaskPeekSettingsView : UserControl
     public TaskPeekSettingsView()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         LocalizationService.LanguageChanged += OnLanguageChanged;
         Unloaded += (_, _) => LocalizationService.LanguageChanged -= OnLanguageChanged;
         Loaded += (_, _) =>
@@ -44,6 +45,7 @@ public sealed partial class TaskPeekSettingsView : UserControl
 
     private void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         _applyingLanguage = true;
         var previous = _loading;
         _loading = true;

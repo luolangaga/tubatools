@@ -21,9 +21,10 @@ public sealed partial class HostsEditorPage : Page
     public HostsEditorPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         TubaWinUi3.Controls.AdminGateBar.Attach(BodyStack,
-            "保存 hosts 文件需要管理员权限；当前只能查看内容。");
+            TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1617", "保存 hosts 文件需要管理员权限；当前只能查看内容。"));
 
         PageHeader.Subtitle = HostsEditorService.HostsPath;
 
@@ -87,7 +88,7 @@ public sealed partial class HostsEditorPage : Page
         var disabledCount = _entries.Count(e => !e.Enabled && !e.IsComment && !string.IsNullOrEmpty(e.Address));
         ActiveCountText.Text = activeCount.ToString();
         DisabledCountText.Text = disabledCount.ToString();
-        AdminText.Text = HostsEditorService.IsAdmin ? "是" : "否";
+        AdminText.Text = HostsEditorService.IsAdmin ? TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1618", "是") : TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1619", "否");
         AdminText.Foreground = HostsEditorService.IsAdmin
             ? new SolidColorBrush(AccentGreen)
             : new SolidColorBrush(AccentRed);
@@ -254,24 +255,24 @@ public sealed partial class HostsEditorPage : Page
         var addrBox = new TextBox
         {
             Text = entry.Address,
-            PlaceholderText = "IP 地址，如 127.0.0.1",
+            PlaceholderText = TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1620", "IP 地址，如 127.0.0.1"),
             FontFamily = new FontFamily("Consolas"),
             Header = "IP 地址"
         };
         var hostBox = new TextBox
         {
             Text = entry.Hostname,
-            PlaceholderText = "主机名，如 example.com",
+            PlaceholderText = TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1621", "主机名，如 example.com"),
             FontFamily = new FontFamily("Consolas"),
-            Header = "主机名"
+            Header = TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1622", "主机名")
         };
         var commentBox = new TextBox
         {
             Text = entry.Comment,
-            PlaceholderText = "可选备注",
+            PlaceholderText = TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1623", "可选备注"),
             Header = "备注"
         };
-        var enabledCheck = new CheckBox { Content = "启用此规则", IsChecked = entry.Enabled };
+        var enabledCheck = new CheckBox { Content = TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1624", "启用此规则"), IsChecked = entry.Enabled };
 
         var panel = new StackPanel { Spacing = 14 };
         panel.Children.Add(addrBox);
@@ -281,10 +282,10 @@ public sealed partial class HostsEditorPage : Page
 
         var dlg = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "编辑 Hosts 规则",
+            Title = TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1625", "编辑 Hosts 规则"),
             Content = panel,
-            PrimaryButtonText = "保存",
-            CloseButtonText = "取消",
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1626", "保存"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1627", "取消"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = Content.XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -322,15 +323,15 @@ public sealed partial class HostsEditorPage : Page
         {
             await Task.Run(() => HostsEditorService.Save(_entries));
             _dirty = false;
-            ShowToast("已保存", "Hosts 文件保存成功", InfoBarSeverity.Success);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1628", "已保存"), TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1629", "Hosts 文件保存成功"), InfoBarSeverity.Success);
         }
         catch (UnauthorizedAccessException)
         {
-            ShowToast("权限不足", "请以管理员身份运行本程序", InfoBarSeverity.Error);
+            ShowToast("权限不足", TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1630", "请以管理员身份运行本程序"), InfoBarSeverity.Error);
         }
         catch (Exception ex)
         {
-            ShowToast("保存失败", ex.Message, InfoBarSeverity.Error);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1631", "保存失败"), ex.Message, InfoBarSeverity.Error);
         }
     }
 
@@ -339,11 +340,11 @@ public sealed partial class HostsEditorPage : Page
         try
         {
             HostsEditorService.Backup();
-            ShowToast("备份成功", "已创建 Hosts 备份文件", InfoBarSeverity.Success);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1632", "备份成功"), TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1633", "已创建 Hosts 备份文件"), InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            ShowToast("备份失败", ex.Message, InfoBarSeverity.Error);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1634", "备份失败"), ex.Message, InfoBarSeverity.Error);
         }
     }
 
@@ -352,11 +353,11 @@ public sealed partial class HostsEditorPage : Page
         try
         {
             HostsEditorService.FlushDns();
-            ShowToast("DNS 已刷新", "DNS 缓存已清除", InfoBarSeverity.Informational);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1635", "DNS 已刷新"), TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1636", "DNS 缓存已清除"), InfoBarSeverity.Informational);
         }
         catch (Exception ex)
         {
-            ShowToast("刷新失败", ex.Message, InfoBarSeverity.Error);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1637", "刷新失败"), ex.Message, InfoBarSeverity.Error);
         }
     }
 
@@ -372,10 +373,10 @@ public sealed partial class HostsEditorPage : Page
         {
             var warn = new TubaWinUi3.Controls.FluentContentDialog
             {
-                Title = "未保存更改",
-                Content = "Hosts 文件已修改但未保存，是否放弃更改？",
-                PrimaryButtonText = "放弃",
-                CloseButtonText = "继续编辑",
+                Title = TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1638", "未保存更改"),
+                Content = TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1639", "Hosts 文件已修改但未保存，是否放弃更改？"),
+                PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1640", "放弃"),
+                CloseButtonText = TubaWinUi3.Services.LocalizationService.L("HostsEditorPage_K1641", "继续编辑"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ThemeService.CurrentElementTheme

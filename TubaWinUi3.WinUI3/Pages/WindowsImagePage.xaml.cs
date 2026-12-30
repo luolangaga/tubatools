@@ -33,6 +33,7 @@ public sealed partial class WindowsImagePage : Page, ILocalizablePage
     public WindowsImagePage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         HeaderBorder.Background = new SolidColorBrush(ThemeColors.HeaderBg);
         ListBorder.BorderBrush = new SolidColorBrush(ThemeColors.BorderColor);
@@ -67,6 +68,7 @@ public sealed partial class WindowsImagePage : Page, ILocalizablePage
     /// <summary>语言切换后刷新静态文案（社区镜像 Run 段落、架构下拉、向导提示与列表卡片）。</summary>
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         ApplyCommunityRiskText();
         InitUupArchCombo();
         UpdateUupLocationText();
@@ -379,7 +381,7 @@ public sealed partial class WindowsImagePage : Page, ILocalizablePage
 
     private void ShowQueueTip(string name, FrameworkElement? target)
     {
-        QueueTeachingTip.Title = "已加入下载队列";
+        QueueTeachingTip.Title = TubaWinUi3.Services.LocalizationService.L("WindowsImagePage_K3338", "已加入下载队列");
         QueueTeachingTip.Subtitle = string.Format(LocalizationService.L("WindowsImage_QueueTipSubtitle", "{0}\n点击主页搜索框旁的下载按钮可查看进度"), name);
         QueueTeachingTip.IconSource = new SymbolIconSource { Symbol = Symbol.Download };
         QueueTeachingTip.Target = target;

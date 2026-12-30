@@ -19,6 +19,7 @@ public sealed partial class DashboardContentEditor : UserControl
         HomeDashboardCard? selected, double width, double height)
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         _options = options;
         Resize(width, height);
         LibraryHeading.Text = L("Add", "添加工具");

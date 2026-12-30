@@ -108,11 +108,11 @@ public sealed partial class DashboardPage
             if (!await UpdateVisibleToolsAsync(visibleTools, largeSearch, generation)) return;
         }
         ToolsGrid.CanDragItems = ToolsGrid.CanReorderItems = ToolsGrid.AllowDrop = _favorites && query.Length == 0;
-        ToolCountText.Text = _loading ? S("Loading", "正在加载…") : string.Format(S("CatalogCount", "{0} · {1} 个工具"),
-            _favorites ? S("Favorites", "收藏") : S("AllTools", "全部工具"), _tools.Count);
+        ToolCountText.Text = _loading ? S("Loading", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K565", "正在加载…")) : string.Format(S("CatalogCount", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K566", "{0} · {1} 个工具")),
+            _favorites ? S("Favorites", "收藏") : S("AllTools", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K567", "全部工具")), _tools.Count);
         EmptyText.Visibility = !_loading && _tools.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        EmptyText.Text = query.Length > 0 ? S("NoMatchingTools", "没有找到匹配的工具") : _favorites
-            ? S("FavoritesEmpty", "还没有收藏的工具。在工具卡片上点击星标即可收藏。") : S("CatalogEmpty", "工具目录中暂无工具。");
+        EmptyText.Text = query.Length > 0 ? S("NoMatchingTools", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K568", "没有找到匹配的工具")) : _favorites
+            ? S("FavoritesEmpty", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K569", "还没有收藏的工具。在工具卡片上点击星标即可收藏。")) : S("CatalogEmpty", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K570", "工具目录中暂无工具。"));
         UpdateCardLayout();
         // WinUI 也可能在移除最后一个已实现项时重新分配 Header 焦点。
         // 仅保留刷新前正在编辑的搜索框，不抢回用户已主动移走的焦点。
@@ -171,7 +171,7 @@ public sealed partial class DashboardPage
                 ToolSearchBox.Select(caret,selection);
             }
             if (finished) return true;
-            ToolCountText.Text = S("Loading", "正在加载…");
+            ToolCountText.Text = S("Loading", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K571", "正在加载…"));
             // Never keep the UI busy during subsequent input or card animation.
             await Task.Delay(16);
             operations = 0;
@@ -192,7 +192,7 @@ public sealed partial class DashboardPage
                 await OpenCardAsync(new() { Target = "builtin:" + tool.BuiltinToolId, Featured = true });
             else App.MainWindow?.LaunchCatalogTool(tool);
         }
-        catch (Exception ex) { ShowStatus(S("OpenFailed", "打开失败"), ex.Message, InfoBarSeverity.Error); }
+        catch (Exception ex) { ShowStatus(S("OpenFailed", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K572", "打开失败")), ex.Message, InfoBarSeverity.Error); }
     }
 
     private void ToolFavorite_Click(object sender, RoutedEventArgs e)
@@ -215,7 +215,7 @@ public sealed partial class DashboardPage
         var open = new MenuFlyoutItem { Text = tool.LaunchButtonText, Icon = new SymbolIcon(Symbol.OpenFile) };
         open.Click += async (_, _) => await OpenCatalogToolAsync(tool); menu.Items.Add(open);
         var favorite = new MenuFlyoutItem { Text = FavoritesService.IsFavorite(tool.Path)
-            ? S("RemoveFavorite", "取消收藏") : S("AddFavorite", "收藏"), Icon = new SymbolIcon(Symbol.Favorite) };
+            ? S("RemoveFavorite", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K573", "取消收藏")) : S("AddFavorite", "收藏"), Icon = new SymbolIcon(Symbol.Favorite) };
         favorite.Click += (_, _) => { FavoritesService.ToggleFavorite(tool.Path); tool.IsFavorite = FavoritesService.IsFavorite(tool.Path); if (_favorites) ApplyToolFilter(); };
         menu.Items.Add(favorite);
         // 内置工具没有需要提权的独立 exe，与旧首页 / 收藏页同口径只对目录工具提供
@@ -244,7 +244,7 @@ public sealed partial class DashboardPage
         shortcut.Click += (_, _) =>
         {
             try { WindowsSearchIndexService.CreateDesktopShortcut(tool); }
-            catch (Exception ex) { ShowStatus(S("OpenFailed", "操作失败"), ex.Message, InfoBarSeverity.Error); }
+            catch (Exception ex) { ShowStatus(S("OpenFailed", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K574", "操作失败")), ex.Message, InfoBarSeverity.Error); }
         };
         menu.Items.Add(shortcut);
         if (!tool.IsBuiltinLink && Directory.Exists(tool.EffectiveWorkingDir))
@@ -253,7 +253,7 @@ public sealed partial class DashboardPage
             directory.Click += (_, _) =>
             {
                 try { Process.Start(new ProcessStartInfo("explorer.exe", tool.EffectiveWorkingDir) { UseShellExecute = true }); }
-                catch (Exception ex) { ShowStatus(S("OpenFailed", "操作失败"), ex.Message, InfoBarSeverity.Error); }
+                catch (Exception ex) { ShowStatus(S("OpenFailed", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K575", "操作失败")), ex.Message, InfoBarSeverity.Error); }
             };
             menu.Items.Add(directory);
         }

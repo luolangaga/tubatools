@@ -18,11 +18,11 @@ public sealed class FeatureRowVm : INotifyPropertyChanged
     public FeatureRowVm(FeatureFlagEntry entry, bool isAdmin) { _entry = entry; _isAdmin = isAdmin; }
     public FeatureRowVm Self => this;
     public uint FeatureId => _entry.FeatureId;
-    public string DisplayName => _entry.Name ?? $"功能 {FeatureId}";
-    public string ActionLabel => $"启用或禁用功能 {FeatureId}：{DisplayName}";
+    public string DisplayName => _entry.Name ?? TubaWinUi3.Services.LocalizationService.F("WindowsFeaturePage_K3315", "功能 {0}", FeatureId);
+    public string ActionLabel => TubaWinUi3.Services.LocalizationService.F("WindowsFeaturePage_K3316", "启用或禁用功能 {0}：{1}", FeatureId, DisplayName);
     public string IdText => $"#{FeatureId}";
     public string StateText => WindowsFeaturePage.StateLabel(_entry.RuntimeState);
-    public string RestartText => $"重启后的配置：{WindowsFeaturePage.StateLabel(_entry.BootState)}";
+    public string RestartText => TubaWinUi3.Services.LocalizationService.F("WindowsFeaturePage_K3317", "重启后的配置：{0}", WindowsFeaturePage.StateLabel(_entry.BootState));
     public Visibility RestartVisibility => _entry.RuntimeState != _entry.BootState ? Visibility.Visible : Visibility.Collapsed;
     // 开关表示保存的目标配置；当前与目标不一致时，在行内说明重启后的配置。
     public bool IsOn => (_entry.BootState ?? _entry.RuntimeState) == FeatureState.Enabled;
@@ -55,6 +55,7 @@ public sealed partial class WindowsFeaturePage : Page
     public WindowsFeaturePage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         // 已有的「当前未以管理员身份运行」提示条补上提权重启按钮
         NotAdminBar.ActionButton = TubaWinUi3.Controls.AdminGateBar.CreateRestartButton();
         _visibleRows = new FeatureIncrementalCollection(_rows, DispatcherQueue);
@@ -85,8 +86,8 @@ public sealed partial class WindowsFeaturePage : Page
             {
                 LoadingPanel.Visibility = Visibility.Collapsed;
                 MissingPanel.Visibility = Visibility.Visible;
-                MissingText.Text = "当前系统不支持功能配置 API（需要 Windows 10 1903 / build 18963 或更高版本）。" +
-                    "系统版本过低或 ntdll 缺少 RtlQueryAllFeatureConfigurations 等导出点时不可用。";
+                MissingText.Text = TubaWinUi3.Services.LocalizationService.L("WindowsFeaturePage_K3318", "当前系统不支持功能配置 API（需要 Windows 10 1903 / build 18963 或更高版本）。") +
+                    TubaWinUi3.Services.LocalizationService.L("WindowsFeaturePage_K3319", "系统版本过低或 ntdll 缺少 RtlQueryAllFeatureConfigurations 等导出点时不可用。");
                 return;
             }
 
@@ -103,7 +104,7 @@ public sealed partial class WindowsFeaturePage : Page
         catch (Exception ex)
         {
             LoadingPanel.Visibility = Visibility.Collapsed;
-            ErrorBar.Title = "加载功能配置失败";
+            ErrorBar.Title = TubaWinUi3.Services.LocalizationService.L("WindowsFeaturePage_K3320", "加载功能配置失败");
             ErrorBar.Message = ex.Message;
             ErrorBar.IsOpen = true;
         }
@@ -167,7 +168,7 @@ public sealed partial class WindowsFeaturePage : Page
         }
         catch (Exception ex)
         {
-            ErrorBar.Title = "刷新功能配置失败";
+            ErrorBar.Title = TubaWinUi3.Services.LocalizationService.L("WindowsFeaturePage_K3321", "刷新功能配置失败");
             ErrorBar.Message = ex.Message;
             ErrorBar.IsOpen = true;
         }
@@ -179,10 +180,10 @@ public sealed partial class WindowsFeaturePage : Page
 
     private void UpdateListStats()
     {
-        ListStats.Text = $"共 {_rows.Count:N0} 条 · 已显示 {_visibleRows.Count:N0} 条";
+        ListStats.Text = TubaWinUi3.Services.LocalizationService.F("WindowsFeaturePage_K3322", "共 {0:N0} 条 · 已显示 {1:N0} 条", _rows.Count, _visibleRows.Count);
         NoResultsText.Text = _search.Length == 0
-            ? "没有可显示的功能，请尝试关闭名称筛选"
-            : $"未找到与「{_search}」匹配的功能";
+            ? TubaWinUi3.Services.LocalizationService.L("WindowsFeaturePage_K3323", "没有可显示的功能，请尝试关闭名称筛选")
+            : TubaWinUi3.Services.LocalizationService.F("WindowsFeaturePage_K3324", "未找到与「{0}」匹配的功能", _search);
         NoResultsPanel.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -209,10 +210,10 @@ public sealed partial class WindowsFeaturePage : Page
 
     internal static string StateLabel(FeatureState? state) => state switch
     {
-        FeatureState.Enabled => "已启用",
+        FeatureState.Enabled => TubaWinUi3.Services.LocalizationService.L("WindowsFeaturePage_K3325", "已启用"),
         FeatureState.Disabled => "已禁用",
-        FeatureState.Default => "系统默认",
-        _ => "未配置"
+        FeatureState.Default => TubaWinUi3.Services.LocalizationService.L("WindowsFeaturePage_K3326", "系统默认"),
+        _ => TubaWinUi3.Services.LocalizationService.L("WindowsFeaturePage_K3327", "未配置")
     };
 
     private void FeatureToggle_Toggled(object sender, RoutedEventArgs e)
@@ -226,7 +227,7 @@ public sealed partial class WindowsFeaturePage : Page
     {
         if (toggle.Tag is not FeatureRowVm vm || !toggle.IsLoaded || toggle.IsOn == vm.IsOn) return;
         if (_busy || !_isAdmin) { toggle.IsOn = vm.IsOn; return; }
-        try { await RunActionsAsync([vm.FeatureId], toggle.IsOn ? "启用" : "禁用"); }
+        try { await RunActionsAsync([vm.FeatureId], toggle.IsOn ? "启用" : TubaWinUi3.Services.LocalizationService.L("WindowsFeaturePage_K3328", "禁用")); }
         finally
         {
             // 初始化、虚拟化重用、数据回读和失败回退都不会再次执行写入。
@@ -240,10 +241,10 @@ public sealed partial class WindowsFeaturePage : Page
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
             XamlRoot = XamlRoot,
-            Title = $"恢复功能 #{vm.FeatureId} 的默认配置？",
-            Content = $"{vm.DisplayName}\n将移除当前和重启后的 User 配置。",
-            PrimaryButtonText = "恢复默认",
-            CloseButtonText = "取消",
+            Title = TubaWinUi3.Services.LocalizationService.F("WindowsFeaturePage_K3329", "恢复功能 #{0} 的默认配置？", vm.FeatureId),
+            Content = TubaWinUi3.Services.LocalizationService.F("WindowsFeaturePage_K3330", "{0}\n将移除当前和重启后的 User 配置。", vm.DisplayName),
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("WindowsFeaturePage_K3331", "恢复默认"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("WindowsFeaturePage_K3332", "取消"),
             DefaultButton = ContentDialogButton.Close
         };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary)
@@ -269,7 +270,7 @@ public sealed partial class WindowsFeaturePage : Page
         try { ids = WindowsFeatureCatalog.ParseIds(FeatureIdsBox.Text); }
         catch (ArgumentException ex)
         {
-            ErrorBar.Title = "功能 ID 格式错误";
+            ErrorBar.Title = TubaWinUi3.Services.LocalizationService.L("WindowsFeaturePage_K3333", "功能 ID 格式错误");
             ErrorBar.Message = ex.Message;
             ErrorBar.IsOpen = true;
             SuccessBar.IsOpen = false;
@@ -312,20 +313,20 @@ public sealed partial class WindowsFeaturePage : Page
             var succeeded = ids.Length - failures.Count;
             if (succeeded > 0)
             {
-                SuccessBar.Title = $"{(action == "重置" ? "恢复默认" : action)}完成：{succeeded} 个功能";
-                SuccessBar.Message = "已更新当前配置并保存重启后的配置，建议重启 Windows。";
+                SuccessBar.Title = TubaWinUi3.Services.LocalizationService.F("WindowsFeaturePage_K3334", "{0}完成：{1} 个功能", (action == "重置" ? "恢复默认" : action), succeeded);
+                SuccessBar.Message = TubaWinUi3.Services.LocalizationService.L("WindowsFeaturePage_K3335", "已更新当前配置并保存重启后的配置，建议重启 Windows。");
                 SuccessBar.IsOpen = true;
             }
             if (failures.Count > 0)
             {
-                ErrorBar.Title = $"{failures.Count} 个功能操作失败";
+                ErrorBar.Title = TubaWinUi3.Services.LocalizationService.F("WindowsFeaturePage_K3336", "{0} 个功能操作失败", failures.Count);
                 ErrorBar.Message = string.Join("\n", failures);
                 ErrorBar.IsOpen = true;
             }
             try { await RefreshCoreAsync(); }
             catch (Exception ex)
             {
-                ErrorBar.Title = "操作后刷新失败";
+                ErrorBar.Title = TubaWinUi3.Services.LocalizationService.L("WindowsFeaturePage_K3337", "操作后刷新失败");
                 ErrorBar.Message = string.Join("\n", failures.Append(ex.Message));
                 ErrorBar.IsOpen = true;
             }

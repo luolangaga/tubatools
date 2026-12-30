@@ -40,19 +40,19 @@ public sealed partial class ScreenTestPage : Page
 
     private (string Name, Func<WriteableBitmap> Draw)[] PatternGenerators =>
     [
-        ("漏光测试", DrawLightBleed),
-        ("干扰测试", DrawInterference),
-        ("对焦测试", DrawFocus),
-        ("呼吸效应", DrawBreathing),
-        ("对比度 - 亮", DrawContrastBright),
-        ("对比度 - 暗", DrawContrastDark),
-        ("色阶 - 灰", DrawGrayscaleRamp),
-        ("色阶 - 红", DrawRedRamp),
-        ("色阶 - 绿", DrawGreenRamp),
-        ("色阶 - 蓝", DrawBlueRamp),
-        ("饱和度", DrawSaturation),
-        ("网格", DrawGrid),
-        ("棋盘格", DrawCheckerboard),
+        (TubaWinUi3.Services.LocalizationService.L("ScreenTestPage_K2826", "漏光测试"), DrawLightBleed),
+        (TubaWinUi3.Services.LocalizationService.L("ScreenTestPage_K2827", "干扰测试"), DrawInterference),
+        (TubaWinUi3.Services.LocalizationService.L("ScreenTestPage_K2828", "对焦测试"), DrawFocus),
+        (TubaWinUi3.Services.LocalizationService.L("ScreenTestPage_K2829", "呼吸效应"), DrawBreathing),
+        (TubaWinUi3.Services.LocalizationService.L("ScreenTestPage_K2830", "对比度 - 亮"), DrawContrastBright),
+        (TubaWinUi3.Services.LocalizationService.L("ScreenTestPage_K2831", "对比度 - 暗"), DrawContrastDark),
+        (TubaWinUi3.Services.LocalizationService.L("ScreenTestPage_K2832", "色阶 - 灰"), DrawGrayscaleRamp),
+        (TubaWinUi3.Services.LocalizationService.L("ScreenTestPage_K2833", "色阶 - 红"), DrawRedRamp),
+        (TubaWinUi3.Services.LocalizationService.L("ScreenTestPage_K2834", "色阶 - 绿"), DrawGreenRamp),
+        (TubaWinUi3.Services.LocalizationService.L("ScreenTestPage_K2835", "色阶 - 蓝"), DrawBlueRamp),
+        (TubaWinUi3.Services.LocalizationService.L("ScreenTestPage_K2836", "饱和度"), DrawSaturation),
+        (TubaWinUi3.Services.LocalizationService.L("ScreenTestPage_K2837", "网格"), DrawGrid),
+        (TubaWinUi3.Services.LocalizationService.L("ScreenTestPage_K2838", "棋盘格"), DrawCheckerboard),
     ];
 
     private int PixelWidth => Math.Max(16, (int)Math.Round(ActualWidth * (XamlRoot?.RasterizationScale ?? 1)));
@@ -62,6 +62,7 @@ public sealed partial class ScreenTestPage : Page
     public ScreenTestPage(Window window, int initialIndex = 0)
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         _window = window;
         _currentIndex = Math.Clamp(initialIndex, 0, TotalSlides - 1);
 
@@ -82,7 +83,7 @@ public sealed partial class ScreenTestPage : Page
     private string BuildHint()
     {
         var name = GetSlideName(_currentIndex);
-        return $"← → 切换  |  ESC 退出  |  {name}  ({_currentIndex + 1}/{TotalSlides})";
+        return TubaWinUi3.Services.LocalizationService.F("ScreenTestPage_K2839", "← → 切换  |  ESC 退出  |  {0}  ({1}/{2})", name, _currentIndex + 1, TotalSlides);
     }
 
     private string GetSlideName(int index)

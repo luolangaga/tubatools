@@ -373,7 +373,7 @@
                         <Grid x:Name="HardwareModelViewport">
                             <Image x:Name="HardwareModelImage" Stretch="Fill" Visibility="Collapsed" />
                             <ContentControl x:Name="HardwareSceneHost" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" AutomationProperties.AutomationId="HardwareInteractiveModel" />
-                            <TextBlock x:Name="HardwareModelError" Visibility="Collapsed" Text="3D 预览暂不可用，硬件参数仍可查看" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            <TextBlock x:Name="HardwareModelError" Visibility="Collapsed" Text="3D 预览暂不可用，硬件参数仍可查看" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center"  l:Uids.Uid="Hardware_U650" />
                         </Grid>
                     </Grid>
 

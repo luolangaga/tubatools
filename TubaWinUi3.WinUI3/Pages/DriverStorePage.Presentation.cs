@@ -21,27 +21,27 @@ public sealed class DriverPackageRow(DriverPackage package, Action<DriverPackage
             PropertyChanged?.Invoke(this, new(nameof(IsSelected)));
         }
     }
-    public string Version => string.IsNullOrEmpty(Package.Version) ? "未知版本" : Package.Version;
+    public string Version => string.IsNullOrEmpty(Package.Version) ? TubaWinUi3.Services.LocalizationService.L("DriverStorePage_K835", "未知版本") : Package.Version;
     public string Metadata => Package.InfName + (Package.Date is { } date ? $" · {date:yyyy-MM-dd}" : "")
-        + (Package.BootCritical ? " · 启动关键" : Package.InUse ? " · 有设备使用" : Package.UsageKnown ? " · 无设备关联" : " · 设备关联未知");
-    public string Size => Package.SizeKnown ? TempCleanupService.FormatBytes(Package.SizeBytes) : "大小未知";
-    public string SelectionName => $"选择 {Package.InfName}，版本 {Version}";
+        + (Package.BootCritical ? TubaWinUi3.Services.LocalizationService.L("DriverStorePage_K836", " · 启动关键") : Package.InUse ? TubaWinUi3.Services.LocalizationService.L("DriverStorePage_K837", " · 有设备使用") : Package.UsageKnown ? TubaWinUi3.Services.LocalizationService.L("DriverStorePage_K838", " · 无设备关联") : TubaWinUi3.Services.LocalizationService.L("DriverStorePage_K839", " · 设备关联未知"));
+    public string Size => Package.SizeKnown ? TempCleanupService.FormatBytes(Package.SizeBytes) : TubaWinUi3.Services.LocalizationService.L("DriverStorePage_K840", "大小未知");
+    public string SelectionName => TubaWinUi3.Services.LocalizationService.F("DriverStorePage_K841", "选择 {0}，版本 {1}", Package.InfName, Version);
     public bool CanDelete => Package.CanDelete;
     public Visibility LatestVisibility => Package.IsNewest ? Visibility.Visible : Visibility.Collapsed;
     public Visibility OldVisibility => Package.IsNewest ? Visibility.Collapsed : Visibility.Visible;
-    public string Details => $"{Package.OriginalInfName}\n发布名称：{Package.InfName}\n版本：{Version}\n日期：{Package.Date:yyyy-MM-dd}\n提供商：{Package.Provider}\n类别：{Package.ClassName}\n签名状态：{Package.Signer}\n占用：{Size}\n设备：{(Package.Devices.Count > 0 ? string.Join("、", Package.Devices) : Package.UsageKnown ? "无设备关联" : "未知")}\n驱动库路径：{Package.StoreInfPath}";
+    public string Details => TubaWinUi3.Services.LocalizationService.F("DriverStorePage_K842", "{0}\n发布名称：{1}\n版本：{2}\n日期：{3:yyyy-MM-dd}\n提供商：{4}\n类别：{5}\n签名状态：{6}\n占用：{7}\n设备：{8}\n驱动库路径：{9}", Package.OriginalInfName, Package.InfName, Version, Package.Date, Package.Provider, Package.ClassName, Package.Signer, Size, (Package.Devices.Count > 0 ? string.Join("、", Package.Devices) : Package.UsageKnown ? "无设备关联" : "未知"), Package.StoreInfPath);
     public event PropertyChangedEventHandler? PropertyChanged;
 }
 
 public sealed class DriverGroupCard(DriverGroup group, List<DriverPackageRow> rows)
 {
     public string Title => group.OriginalInfName;
-    public string Subtitle => string.Join(" · ", new[] { group.Provider, group.ClassName, $"{Rows.Count} 个版本",
-        $"占用 {TempCleanupService.FormatBytes(Rows.Sum(r => r.Package.SizeBytes))}" }.Where(s => !string.IsNullOrEmpty(s)));
+    public string Subtitle => string.Join(" · ", new[] { group.Provider, group.ClassName, TubaWinUi3.Services.LocalizationService.F("DriverStorePage_K843", "{0} 个版本", Rows.Count),
+        TubaWinUi3.Services.LocalizationService.F("DriverStorePage_K844", "占用 {0}", TempCleanupService.FormatBytes(Rows.Sum(r => r.Package.SizeBytes))) }.Where(s => !string.IsNullOrEmpty(s)));
     public List<DriverPackageRow> Rows { get; } = rows;
     public bool CanClean => Rows.Any(r => r.CanDelete);
-    public string CleanupLabel => CanClean ? $"清理 {Rows.Count(r => r.CanDelete)} 个旧版本" : "无旧版本";
-    public string DeviceSummary => "关联设备：" + string.Join("、", Rows.SelectMany(r => r.Package.Devices).Distinct());
+    public string CleanupLabel => CanClean ? TubaWinUi3.Services.LocalizationService.F("DriverStorePage_K845", "清理 {0} 个旧版本", Rows.Count(r => r.CanDelete)) : TubaWinUi3.Services.LocalizationService.L("DriverStorePage_K846", "无旧版本");
+    public string DeviceSummary => TubaWinUi3.Services.LocalizationService.L("DriverStorePage_K847", "关联设备：") + string.Join("、", Rows.SelectMany(r => r.Package.Devices).Distinct());
     public Visibility DeviceVisibility => Rows.Any(r => r.Package.Devices.Count > 0) ? Visibility.Visible : Visibility.Collapsed;
 }
 
@@ -107,7 +107,7 @@ public sealed partial class DriverStorePage
         if (sender is not MenuFlyoutItem { Tag: DriverPackageRow row }) return;
         await RunAsync(async () => await new TubaWinUi3.Controls.FluentContentDialog
         {
-            XamlRoot = XamlRoot, Title = "驱动版本详情", CloseButtonText = "关闭",
+            XamlRoot = XamlRoot, Title = TubaWinUi3.Services.LocalizationService.L("DriverStorePage_K848", "驱动版本详情"), CloseButtonText = TubaWinUi3.Services.LocalizationService.L("DriverStorePage_K849", "关闭"),
             RequestedTheme = ThemeService.CurrentElementTheme,
             Content = new ScrollViewer { MaxHeight = 420, Content = new TextBlock { Text = row.Details, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true } }
         }.ShowAsync());

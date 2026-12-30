@@ -6,7 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controls="using:TubaWinUi3.Controls"
-    mc:Ignorable="d">
+    mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -18,7 +18,7 @@
             Grid.Row="0"
             Title="常用官网"
             Subtitle="常用软件官方网站直达"
-            Glyph="&#xE8F1;" />
+            Glyph="&#xE8F1;"  l:Uids.Uid="OfficialWebsites_U777" />
 
         <Grid Grid.Row="1" ColumnSpacing="0">
             <Grid.ColumnDefinitions>
@@ -40,7 +40,7 @@
                             <ColumnDefinition Width="*" />
                         </Grid.ColumnDefinitions>
                         <FontIcon Grid.Column="0" Glyph="&#xE721;" FontSize="14" Foreground="{ThemeResource TextFillColorTertiaryBrush}" VerticalAlignment="Center" />
-                        <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" QueryIcon="Find" PlaceholderText="搜索软件名称..." TextChanged="SearchBox_TextChanged" QuerySubmitted="SearchBox_QuerySubmitted" />
+                        <AutoSuggestBox x:Name="SearchBox" Grid.Column="1" QueryIcon="Find" PlaceholderText="搜索软件名称..." TextChanged="SearchBox_TextChanged" QuerySubmitted="SearchBox_QuerySubmitted"  l:Uids.Uid="OfficialWebsites_U778" />
                     </Grid>
                 </Border>
 
@@ -62,7 +62,7 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <TextBlock x:Name="CurrentCategoryText" Style="{StaticResource CardTitleStyle}" Text="游戏平台" VerticalAlignment="Center" />
+                    <TextBlock x:Name="CurrentCategoryText" Style="{StaticResource CardTitleStyle}" Text="游戏平台" VerticalAlignment="Center"  l:Uids.Uid="OfficialWebsites_U779" />
                     <TextBlock x:Name="SiteCountText" Grid.Column="1" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" VerticalAlignment="Center" />
                 </Grid>
 
@@ -76,7 +76,7 @@
                 <Grid x:Name="EmptyState" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed">
                     <StackPanel Spacing="16">
                         <FontIcon Glyph="&#xE721;" FontSize="28" Foreground="{ThemeResource TextFillColorTertiaryBrush}" HorizontalAlignment="Center" />
-                        <TextBlock FontSize="14" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="未找到匹配的网站" TextAlignment="Center" />
+                        <TextBlock FontSize="14" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="未找到匹配的网站" TextAlignment="Center"  l:Uids.Uid="OfficialWebsites_U780" />
                     </StackPanel>
                 </Grid>
             </Grid>

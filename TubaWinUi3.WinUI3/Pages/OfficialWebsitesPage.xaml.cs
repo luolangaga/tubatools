@@ -17,6 +17,7 @@ public sealed partial class OfficialWebsitesPage : Page
     public OfficialWebsitesPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         PopulateNav();
 
@@ -184,7 +185,7 @@ public sealed partial class OfficialWebsitesPage : Page
 
         var copyBtn = new Button
         {
-            Content = "复制链接",
+            Content = TubaWinUi3.Services.LocalizationService.L("OfficialWebsitesPage_K1747", "复制链接"),
             Tag = site,
             VerticalAlignment = VerticalAlignment.Center,
             Style = Application.Current.Resources["SubtleButtonStyle"] as Style

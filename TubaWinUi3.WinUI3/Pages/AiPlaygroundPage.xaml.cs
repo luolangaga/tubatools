@@ -101,6 +101,7 @@ public sealed partial class AiPlaygroundPage : Page, ILocalizablePage
     public AiPlaygroundPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         _downloadTimer = _dispatcher.CreateTimer();
         _downloadTimer.Interval = TimeSpan.FromSeconds(1);
@@ -145,7 +146,7 @@ public sealed partial class AiPlaygroundPage : Page, ILocalizablePage
         // 运行库缺失时任何 AI 类型都不能被触碰（WinML/ORT 程序集可能不在应用目录）。
         if (!Services.AiRuntime.AiRuntimeLoader.IsReady)
         {
-            UnsupportedBanner.Message = "AI 运行库未初始化，请返回工具列表重新打开「本地AI试炼场」并按提示下载。";
+            UnsupportedBanner.Message = TubaWinUi3.Services.LocalizationService.L("AiPlaygroundPage_K170", "AI 运行库未初始化，请返回工具列表重新打开「本地AI试炼场」并按提示下载。");
             UnsupportedBanner.IsOpen = true;
             return;
         }
@@ -235,6 +236,7 @@ public sealed partial class AiPlaygroundPage : Page, ILocalizablePage
 
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         ApplyStaticTexts();
         RefreshEntries();
     }
@@ -621,7 +623,7 @@ public sealed partial class AiPlaygroundPage : Page, ILocalizablePage
 
         var statusText = new TextBlock
         {
-            Text = known ? status.Describe() : "检查中…",
+            Text = known ? status.Describe() : TubaWinUi3.Services.LocalizationService.L("AiPlaygroundPage_K171", "检查中…"),
             Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
             Foreground = Res("TextFillColorSecondaryBrush", Microsoft.UI.Colors.Gray),
         };
@@ -710,7 +712,7 @@ public sealed partial class AiPlaygroundPage : Page, ILocalizablePage
                 ? item!.Progress is null
                     ? DescribeState(item.State)
                     : $"{DescribeState(item.State)} · {percentage:F0}%"
-                : known ? status.Describe() : "检查中…";
+                : known ? status.Describe() : TubaWinUi3.Services.LocalizationService.L("AiPlaygroundPage_K172", "检查中…");
             card.ProgressBar.Visibility = item is not null && item.State is DownloadItemState.Downloading or DownloadItemState.Queued or DownloadItemState.Resolving
                 ? Visibility.Visible
                 : Visibility.Collapsed;
@@ -775,14 +777,14 @@ public sealed partial class AiPlaygroundPage : Page, ILocalizablePage
 
     private static string DescribeState(DownloadItemState state) => state switch
     {
-        DownloadItemState.Resolving => "解析中",
-        DownloadItemState.Queued => "排队中",
-        DownloadItemState.Downloading => "下载中",
-        DownloadItemState.Paused => "已暂停",
-        DownloadItemState.Processing => "处理中",
-        DownloadItemState.Completed => "已完成",
+        DownloadItemState.Resolving => TubaWinUi3.Services.LocalizationService.L("AiPlaygroundPage_K173", "解析中"),
+        DownloadItemState.Queued => TubaWinUi3.Services.LocalizationService.L("AiPlaygroundPage_K174", "排队中"),
+        DownloadItemState.Downloading => TubaWinUi3.Services.LocalizationService.L("AiPlaygroundPage_K175", "下载中"),
+        DownloadItemState.Paused => TubaWinUi3.Services.LocalizationService.L("AiPlaygroundPage_K176", "已暂停"),
+        DownloadItemState.Processing => TubaWinUi3.Services.LocalizationService.L("AiPlaygroundPage_K177", "处理中"),
+        DownloadItemState.Completed => TubaWinUi3.Services.LocalizationService.L("AiPlaygroundPage_K178", "已完成"),
         DownloadItemState.Failed => "失败",
-        _ => "已取消",
+        _ => TubaWinUi3.Services.LocalizationService.L("AiPlaygroundPage_K179", "已取消"),
     };
 
     private async Task DownloadEntryAsync(AiModelEntry entry)
@@ -910,7 +912,7 @@ public sealed partial class AiPlaygroundPage : Page, ILocalizablePage
 
     private async Task ImportSingleFileFlowAsync()
     {
-        var file = Win32Dialogs.PickOpen("ONNX 模型\0*.onnx\0所有文件\0*.*\0\0", "选择 ONNX 模型");
+        var file = Win32Dialogs.PickOpen("ONNX 模型\0*.onnx\0所有文件\0*.*\0\0", TubaWinUi3.Services.LocalizationService.L("AiPlaygroundPage_K180", "选择 ONNX 模型"));
         if (string.IsNullOrEmpty(file)) return;
 
         var taskCombo = new ComboBox { MinWidth = 220, SelectedIndex = 0 };
@@ -1906,7 +1908,7 @@ public sealed partial class AiPlaygroundPage : Page, ILocalizablePage
     {
         var file = Win32Dialogs.PickOpen(
             "图片\0*.png;*.jpg;*.jpeg;*.bmp;*.webp;*.gif;*.tif;*.tiff\0所有文件\0*.*\0\0",
-            "选择图片");
+            TubaWinUi3.Services.LocalizationService.L("AiPlaygroundPage_K181", "选择图片"));
         if (!string.IsNullOrEmpty(file)) SetImage(file);
     }
 
@@ -1996,7 +1998,7 @@ public sealed partial class AiPlaygroundPage : Page, ILocalizablePage
         var dir = AiModelLibrary.GetEntryDataDir(entry);
         var modelFile = entry.Custom?.Kind == "single-file" ? entry.Custom.Path : AiModelLibrary.FindVisionModelFile(dir);
         if (string.IsNullOrEmpty(modelFile))
-            throw new InvalidOperationException("模型目录中没有 .onnx 文件。");
+            throw new InvalidOperationException(TubaWinUi3.Services.LocalizationService.L("AiPlaygroundPage_K182", "模型目录中没有 .onnx 文件。"));
         var timmCrop = entry.Preset?.Family == "resnet";
         var runner = await LoadVisionRunnerAsync(
             modelFile, entry.Id, timmCrop, AiTaskKind.ImageClassification,
@@ -2013,7 +2015,7 @@ public sealed partial class AiPlaygroundPage : Page, ILocalizablePage
         var dir = AiModelLibrary.GetEntryDataDir(entry);
         var modelFile = entry.Custom?.Kind == "single-file" ? entry.Custom.Path : AiModelLibrary.FindVisionModelFile(dir);
         if (string.IsNullOrEmpty(modelFile))
-            throw new InvalidOperationException("模型目录中没有 .onnx 文件。");
+            throw new InvalidOperationException(TubaWinUi3.Services.LocalizationService.L("AiPlaygroundPage_K183", "模型目录中没有 .onnx 文件。"));
         var family = entry.Preset?.Family == "yolo" || entry.DisplayName.Contains("YOLO", StringComparison.OrdinalIgnoreCase)
             ? "yolo"
             : "detr";
@@ -2032,7 +2034,7 @@ public sealed partial class AiPlaygroundPage : Page, ILocalizablePage
         var dir = AiModelLibrary.GetEntryDataDir(entry);
         var modelFile = entry.Custom?.Kind == "single-file" ? entry.Custom.Path : AiModelLibrary.FindVisionModelFile(dir);
         if (string.IsNullOrEmpty(modelFile))
-            throw new InvalidOperationException("模型目录中没有 .onnx 文件。");
+            throw new InvalidOperationException(TubaWinUi3.Services.LocalizationService.L("AiPlaygroundPage_K184", "模型目录中没有 .onnx 文件。"));
         var runner = await LoadVisionRunnerAsync(
             modelFile, entry.Id, false, AiTaskKind.ImageEmbedding,
             result => new EmbeddingRunner(result));
@@ -2295,7 +2297,7 @@ public sealed partial class AiPlaygroundPage : Page, ILocalizablePage
         {
             ResultsPanel.Children.Add(new TextBlock
             {
-                Text = $"{Path.GetFileName(path)} · {vector.Length} 维",
+                Text = TubaWinUi3.Services.LocalizationService.F("AiPlaygroundPage_K185", "{0} · {1} 维", Path.GetFileName(path), vector.Length),
                 Style = (Style)Application.Current.Resources["CaptionTextBlockStyle"],
                 Foreground = Res("TextFillColorSecondaryBrush", Microsoft.UI.Colors.Gray),
                 TextWrapping = TextWrapping.Wrap,
@@ -2381,7 +2383,7 @@ public sealed partial class AiPlaygroundPage : Page, ILocalizablePage
                 : $"{npuName}{(string.IsNullOrEmpty(npuTops) ? "" : $" · {npuTops}")}"
                   + (npuEpRegistered ? "" : " · " + L("AiPlayground_NpuNeedEp", "未启用（安装加速包后可用于推理）")));
         AddDeviceRow(L("AiPlayground_Ram", "内存"),
-            totalMb > 0 ? $"{totalMb / 1024.0:F1} GB（可用 {availableMb / 1024.0:F1} GB）" : "—");
+            totalMb > 0 ? TubaWinUi3.Services.LocalizationService.F("AiPlaygroundPage_K186", "{0:F1} GB（可用 {1:F1} GB）", totalMb / 1024.0, availableMb / 1024.0) : "—");
         AddDeviceRow(L("AiPlayground_Os", "系统"), await Task.Run(() => HardwareInfoService.GetSystemInfoText()));
         AddDeviceRow(L("AiPlayground_Runtime", "推理运行时"),
             $"Windows ML · ONNX Runtime（{(Environment.Is64BitProcess ? Environment.OSVersion.VersionString : "?")}）");

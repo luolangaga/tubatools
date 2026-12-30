@@ -6,7 +6,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
 
     <Grid>
         <Grid.Transitions>
@@ -34,7 +34,7 @@
                         <TextBlock
                             FontSize="14"
                             Text="返回商店"
-                            VerticalAlignment="Center" />
+                            VerticalAlignment="Center"  l:Uids.Uid="WingetStoreDetail_U1285" />
                     </StackPanel>
                 </Button>
 
@@ -63,7 +63,7 @@
                 <StackPanel Spacing="12">
                     <TextBlock
                         Style="{StaticResource SectionHeaderStyle}"
-                        Text="简介" />
+                        Text="简介"  l:Uids.Uid="WingetStoreDetail_U1286" />
                     <Border
                         Padding="16"
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -83,7 +83,7 @@
                 <StackPanel Spacing="12">
                     <TextBlock
                         Style="{StaticResource SectionHeaderStyle}"
-                        Text="包信息" />
+                        Text="包信息"  l:Uids.Uid="WingetStoreDetail_U1287" />
                     <Border
                         Padding="16"
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -100,7 +100,7 @@
                                 <TextBlock
                                     FontSize="12"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="包 ID" />
+                                    Text="包 ID"  l:Uids.Uid="WingetStoreDetail_U1288" />
                                 <TextBlock
                                     x:Name="IdText"
                                     Grid.Column="1"
@@ -117,7 +117,7 @@
                                 <TextBlock
                                     FontSize="12"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="分类" />
+                                    Text="分类"  l:Uids.Uid="WingetStoreDetail_U1289" />
                                 <TextBlock
                                     x:Name="CategoryText"
                                     Grid.Column="1"
@@ -133,13 +133,13 @@
                                 <TextBlock
                                     FontSize="12"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="来源" />
+                                    Text="来源"  l:Uids.Uid="WingetStoreDetail_U1290" />
                                 <TextBlock
                                     x:Name="SourceText"
                                     TextWrapping="Wrap"
                                     Grid.Column="1"
                                     FontSize="14"
-                                    Text="WinGet 官方源 · 正版直链下载" />
+                                    Text="WinGet 官方源 · 正版直链下载"  l:Uids.Uid="WingetStoreDetail_U1291" />
                             </Grid>
                         </StackPanel>
                     </Border>

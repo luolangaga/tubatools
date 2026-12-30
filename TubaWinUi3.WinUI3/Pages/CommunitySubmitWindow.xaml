@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
 
     <Grid Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
         <Grid.RowDefinitions>
@@ -21,15 +21,15 @@
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
             </Grid.RowDefinitions>
-            <TextBlock x:Name="TitleText" Text="提交社区工具" FontSize="26" FontWeight="SemiBold"/>
+            <TextBlock x:Name="TitleText" Text="提交社区工具" FontSize="26" FontWeight="SemiBold" l:Uids.Uid="CommunitySubmit_U198" />
             <TextBlock Grid.Row="1" x:Name="SubtitleText" FontSize="13" TextWrapping="Wrap"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                       Text="选择压缩包并填好名称和分类即可提交，审核通过后在社区展示。"/>
+                       Text="选择压缩包并填好名称和分类即可提交，审核通过后在社区展示。" l:Uids.Uid="CommunitySubmit_U199" />
             <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="6" Margin="0,6,0,0">
                 <FontIcon x:Name="AccountIcon" Glyph="&#xE73E;" FontSize="12" VerticalAlignment="Center"
                           Foreground="{ThemeResource SystemFillColorSuccessBrush}"/>
                 <TextBlock x:Name="AccountText" FontSize="12" VerticalAlignment="Center"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="正在获取账号信息..."/>
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="正在获取账号信息..." l:Uids.Uid="CommunitySubmit_U200" />
             </StackPanel>
         </Grid>
 
@@ -40,7 +40,7 @@
                 <StackPanel x:Name="FormPanel" Spacing="12">
 
                     <InfoBar x:Name="FormErrorBar" IsOpen="False" IsClosable="True" Severity="Error"
-                             Title="请完善信息"/>
+                             Title="请完善信息" l:Uids.Uid="CommunitySubmit_U201" />
 
                     <!-- 卡片 1：来源（压缩包 / 链接 二选一） -->
                     <Border Style="{StaticResource FluentCardStyle}" Padding="16">
@@ -50,11 +50,11 @@
                                     <ColumnDefinition Width="*"/>
                                     <ColumnDefinition Width="Auto"/>
                                 </Grid.ColumnDefinitions>
-                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="工具来源" VerticalAlignment="Center"/>
+                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="工具来源" VerticalAlignment="Center" l:Uids.Uid="CommunitySubmit_U202" />
                                 <SelectorBar x:Name="SourceSelector" Grid.Column="1"
                                              SelectionChanged="SourceSelector_SelectionChanged">
-                                    <SelectorBarItem x:Name="ZipSourceItem" Text="压缩包"/>
-                                    <SelectorBarItem x:Name="UrlSourceItem" Text="下载链接"/>
+                                    <SelectorBarItem x:Name="ZipSourceItem" Text="压缩包" l:Uids.Uid="CommunitySubmit_U203" />
+                                    <SelectorBarItem x:Name="UrlSourceItem" Text="下载链接" l:Uids.Uid="CommunitySubmit_U204" />
                                 </SelectorBar>
                             </Grid>
 
@@ -64,23 +64,23 @@
                                     <ColumnDefinition Width="*"/>
                                 </Grid.ColumnDefinitions>
                                 <Button x:Name="PickPackageButton" Content="选择压缩包" Click="PickPackageButton_Click"
-                                        VerticalAlignment="Top"/>
+                                        VerticalAlignment="Top" l:Uids.Uid="CommunitySubmit_U205" />
                                 <StackPanel Grid.Column="1" Spacing="2">
                                     <TextBlock x:Name="PackageInfoText" FontSize="13" TextTrimming="CharacterEllipsis"
-                                               Text="未选择文件"/>
+                                               Text="未选择文件" l:Uids.Uid="CommunitySubmit_U206" />
                                     <TextBlock x:Name="PackageHintText" FontSize="11" TextWrapping="Wrap"
                                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                               Text=".zip，≤50 MB，包内需含 .exe"/>
+                                               Text=".zip，≤50 MB，包内需含 .exe" l:Uids.Uid="CommunitySubmit_U207" />
                                 </StackPanel>
                             </Grid>
 
                             <StackPanel x:Name="UrlPanel" Spacing="8" Visibility="Collapsed">
                                 <TextBox x:Name="DownloadUrlBox" Header="下载链接"
-                                         PlaceholderText="https://… 或 gh:owner/repo"/>
+                                         PlaceholderText="https://… 或 gh:owner/repo" l:Uids.Uid="CommunitySubmit_U208" />
                                 <TextBox x:Name="DownloadFilterBox" Header="下载筛选（可选）"
-                                         PlaceholderText="例如 *.exe 或 *x64*"/>
+                                         PlaceholderText="例如 *.exe 或 *x64*" l:Uids.Uid="CommunitySubmit_U209" />
                                 <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <Button x:Name="VerifyButton" Content="解析并检查" Click="VerifyButton_Click"/>
+                                    <Button x:Name="VerifyButton" Content="解析并检查" Click="VerifyButton_Click" l:Uids.Uid="CommunitySubmit_U210" />
                                     <TextBlock x:Name="VerifyStatusText" VerticalAlignment="Center" FontSize="12"
                                                TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                                Visibility="Collapsed"/>
@@ -93,7 +93,7 @@
                     <!-- 卡片 2：工具信息（含自动提取的图标） -->
                     <Border Style="{StaticResource FluentCardStyle}" Padding="16">
                         <StackPanel Spacing="12">
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="工具信息"/>
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="工具信息" l:Uids.Uid="CommunitySubmit_U211" />
 
                             <Grid ColumnSpacing="14">
                                 <Grid.ColumnDefinitions>
@@ -117,32 +117,32 @@
                                     <Button x:Name="IconPickButton" Width="26" Height="26" Padding="0"
                                             HorizontalAlignment="Right" VerticalAlignment="Bottom"
                                             CornerRadius="13" Click="IconPickButton_Click"
-                                            ToolTipService.ToolTip="更换图标">
+                                            ToolTipService.ToolTip="更换图标" l:Uids.Uid="CommunitySubmit_U212">
                                         <FontIcon Glyph="&#xE70F;" FontSize="11"/>
                                     </Button>
                                 </Grid>
 
                                 <StackPanel Grid.Column="1" Spacing="10">
-                                    <TextBox x:Name="NameBox" Header="工具名称" PlaceholderText="例如 CPU-Z（必填）"/>
+                                    <TextBox x:Name="NameBox" Header="工具名称" PlaceholderText="例如 CPU-Z（必填）" l:Uids.Uid="CommunitySubmit_U213" />
                                     <Grid ColumnSpacing="10">
                                         <Grid.ColumnDefinitions>
                                             <ColumnDefinition Width="*"/>
                                             <ColumnDefinition Width="Auto"/>
                                         </Grid.ColumnDefinitions>
-                                        <ComboBox x:Name="CategoryComboBox" Header="分类" HorizontalAlignment="Stretch"/>
+                                        <ComboBox x:Name="CategoryComboBox" Header="分类" HorizontalAlignment="Stretch" l:Uids.Uid="CommunitySubmit_U214" />
                                         <TextBox x:Name="VersionBox" Grid.Column="1" Width="120" Header="版本（可选）"
-                                                 PlaceholderText="1.0"/>
+                                                 PlaceholderText="1.0" l:Uids.Uid="CommunitySubmit_U215" />
                                     </Grid>
                                     <TextBox x:Name="DescBox" Header="简介（可选）" AcceptsReturn="True" TextWrapping="Wrap"
-                                             MinHeight="60" MaxHeight="110" PlaceholderText="工具用途、特点或注意事项"/>
+                                             MinHeight="60" MaxHeight="110" PlaceholderText="工具用途、特点或注意事项" l:Uids.Uid="CommunitySubmit_U216" />
                                 </StackPanel>
                             </Grid>
 
                             <Expander x:Name="MoreExpander" Header="更多选项（入口程序、作者、标签、官网）"
-                                      HorizontalAlignment="Stretch">
+                                      HorizontalAlignment="Stretch" l:Uids.Uid="CommunitySubmit_U217">
                                 <StackPanel Spacing="10" Margin="0,4,0,0">
                                     <ComboBox x:Name="PrimaryComboBox" Header="入口程序（双击时运行）"
-                                              HorizontalAlignment="Stretch"/>
+                                              HorizontalAlignment="Stretch" l:Uids.Uid="CommunitySubmit_U218" />
                                     <ListView x:Name="VariantsList" MaxHeight="120" SelectionMode="Multiple"
                                               Header="多架构文件（可选，按文件名识别 x64 / x86 / ARM64）"/>
                                     <Grid ColumnSpacing="10">
@@ -151,9 +151,9 @@
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBox x:Name="LaunchTargetBox" Header="启动目标（可选）"
-                                                 PlaceholderText="默认使用入口程序"/>
+                                                 PlaceholderText="默认使用入口程序" l:Uids.Uid="CommunitySubmit_U219" />
                                         <TextBox x:Name="PublisherBox" Grid.Column="1" Header="作者 / 发布者（可选）"
-                                                 PlaceholderText="原软件作者"/>
+                                                 PlaceholderText="原软件作者" l:Uids.Uid="CommunitySubmit_U220" />
                                     </Grid>
                                     <Grid ColumnSpacing="10">
                                         <Grid.ColumnDefinitions>
@@ -161,16 +161,16 @@
                                             <ColumnDefinition Width="*"/>
                                         </Grid.ColumnDefinitions>
                                         <TextBox x:Name="TagsBox" Header="标签（可选）"
-                                                 PlaceholderText="逗号分隔，例如 CPU, 跑分"/>
+                                                 PlaceholderText="逗号分隔，例如 CPU, 跑分" l:Uids.Uid="CommunitySubmit_U221" />
                                         <TextBox x:Name="HomepageBox" Grid.Column="1" Header="官方网站（可选）"
-                                                 PlaceholderText="https://…"/>
+                                                 PlaceholderText="https://…" l:Uids.Uid="CommunitySubmit_U222" />
                                     </Grid>
-                                    <Expander Header="预览 plugin.json">
+                                    <Expander Header="预览 plugin.json" l:Uids.Uid="CommunitySubmit_U223">
                                         <ScrollViewer MaxHeight="220" VerticalScrollBarVisibility="Auto">
                                             <TextBlock x:Name="PreviewJsonText"
                                                        FontFamily="Cascadia Code, Consolas" FontSize="12"
                                                        TextWrapping="Wrap" IsTextSelectionEnabled="True"
-                                                       Text="（填写必填信息后展开即可预览）"/>
+                                                       Text="（填写必填信息后展开即可预览）" l:Uids.Uid="CommunitySubmit_U224" />
                                         </ScrollViewer>
                                     </Expander>
                                 </StackPanel>
@@ -181,9 +181,9 @@
 
                 <Border x:Name="ProgressCard" Visibility="Collapsed" Style="{StaticResource FluentCardStyle}" Padding="16">
                     <StackPanel Spacing="12">
-                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="提交进度"/>
+                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="提交进度" l:Uids.Uid="CommunitySubmit_U225" />
                         <ProgressBar x:Name="SubmitProgressBar" IsIndeterminate="True"/>
-                        <TextBlock x:Name="ProgressText" FontSize="13" Text="正在准备..."/>
+                        <TextBlock x:Name="ProgressText" FontSize="13" Text="正在准备..." l:Uids.Uid="CommunitySubmit_U226" />
                     </StackPanel>
                 </Border>
 
@@ -191,11 +191,11 @@
                     <StackPanel Spacing="10">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xE73E;" FontSize="14" Foreground="{ThemeResource SystemFillColorSuccessBrush}"/>
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="提交成功"/>
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="提交成功" l:Uids.Uid="CommunitySubmit_U227" />
                         </StackPanel>
                         <TextBlock FontSize="13" TextWrapping="Wrap"
-                                   Text="已提交 Pull Request，审核通过后即可在社区中展示。"/>
-                        <HyperlinkButton x:Name="PrLink" Content="查看 Pull Request" Visibility="Collapsed"/>
+                                   Text="已提交 Pull Request，审核通过后即可在社区中展示。" l:Uids.Uid="CommunitySubmit_U228" />
+                        <HyperlinkButton x:Name="PrLink" Content="查看 Pull Request" Visibility="Collapsed" l:Uids.Uid="CommunitySubmit_U229" />
                     </StackPanel>
                 </Border>
 
@@ -208,13 +208,13 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon Glyph="&#xE783;" FontSize="14" Foreground="{ThemeResource SystemFillColorCriticalBrush}"/>
-                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="错误详情"/>
+                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="错误详情" l:Uids.Uid="CommunitySubmit_U230" />
                             </StackPanel>
                             <Button x:Name="CopyErrorButton" Grid.Column="1" Padding="8,4" CornerRadius="8"
-                                    Click="CopyErrorButton_Click" ToolTipService.ToolTip="复制错误信息">
+                                    Click="CopyErrorButton_Click" ToolTipService.ToolTip="复制错误信息" l:Uids.Uid="CommunitySubmit_U231">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8C8;"/>
-                                    <TextBlock x:Name="CopyErrorButtonText" FontSize="12" Text="复制"/>
+                                    <TextBlock x:Name="CopyErrorButtonText" FontSize="12" Text="复制" l:Uids.Uid="CommunitySubmit_U232" />
                                 </StackPanel>
                             </Button>
                         </Grid>
@@ -237,20 +237,20 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock x:Name="FooterHint" VerticalAlignment="Center" FontSize="11" TextWrapping="Wrap"
                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                           Text="提交内容会以 Pull Request 形式发送到社区仓库。"/>
+                           Text="提交内容会以 Pull Request 形式发送到社区仓库。" l:Uids.Uid="CommunitySubmit_U233" />
                 <Button x:Name="CancelButton" Grid.Column="1" Padding="16,8" CornerRadius="6"
-                        Click="CancelButton_Click" Content="取消"/>
+                        Click="CancelButton_Click" Content="取消" l:Uids.Uid="CommunitySubmit_U234" />
                 <Button x:Name="SubmitButton" Grid.Column="2" Padding="18,8" CornerRadius="6"
                         Click="SubmitButton_Click" Style="{ThemeResource AccentButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="7">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE8A5;"/>
-                        <TextBlock Text="提交"/>
+                        <TextBlock Text="提交" l:Uids.Uid="CommunitySubmit_U235" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="CloseButton" Grid.Column="2" Padding="16,8" CornerRadius="6" Visibility="Collapsed"
-                        Click="CloseButton_Click" Content="关闭"/>
+                        Click="CloseButton_Click" Content="关闭" l:Uids.Uid="CommunitySubmit_U236" />
                 <Button x:Name="RetryButton" Grid.Column="1" Padding="16,8" CornerRadius="6" Visibility="Collapsed"
-                        Click="RetryButton_Click" Style="{ThemeResource AccentButtonStyle}" Content="重试"/>
+                        Click="RetryButton_Click" Style="{ThemeResource AccentButtonStyle}" Content="重试" l:Uids.Uid="CommunitySubmit_U237" />
             </Grid>
         </Border>
     </Grid>

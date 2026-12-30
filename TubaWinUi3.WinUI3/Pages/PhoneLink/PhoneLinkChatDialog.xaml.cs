@@ -20,6 +20,7 @@ public sealed partial class PhoneLinkChatDialog : ContentDialog
     public PhoneLinkChatDialog(XamlRoot xamlRoot)
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         TubaWinUi3.Services.FluentDialogLayout.Attach(this);
         XamlRoot = xamlRoot;
         RequestedTheme = ThemeService.CurrentElementTheme;
@@ -71,7 +72,7 @@ public sealed partial class PhoneLinkChatDialog : ContentDialog
         {
             vm.FileVisibility = Visibility.Visible;
             vm.FileName = m.FileName;
-            vm.FileMeta = (m.Type == "image" ? "图片 · " : "文件 · ") + HumanSize(m.Size);
+            vm.FileMeta = (m.Type == "image" ? TubaWinUi3.Services.LocalizationService.L("PhoneLinkChatDialog_K2101", "图片 · ") : TubaWinUi3.Services.LocalizationService.L("PhoneLinkChatDialog_K2102", "文件 · ")) + HumanSize(m.Size);
             var path = PhoneLinkService.GetMessageFilePath(m.Id);
             if (path is not null && File.Exists(path))
             {
@@ -126,7 +127,7 @@ public sealed partial class PhoneLinkChatDialog : ContentDialog
 
             var lines = _transfers.Values.Select(t =>
             {
-                var verb = t.Direction == PhoneTransferDirection.Upload ? "接收中" : "发送中";
+                var verb = t.Direction == PhoneTransferDirection.Upload ? TubaWinUi3.Services.LocalizationService.L("PhoneLinkChatDialog_K2103", "接收中") : TubaWinUi3.Services.LocalizationService.L("PhoneLinkChatDialog_K2104", "发送中");
                 var percent = t.TotalBytes > 0 ? $" · {t.Bytes * 100 / t.TotalBytes}%" : "";
                 return $"{verb}：{t.FileName} · {PhoneTransferProgress.FormatSpeed(t.BytesPerSecond)}{percent}";
             }).ToList();
@@ -157,7 +158,7 @@ public sealed partial class PhoneLinkChatDialog : ContentDialog
 
     private void SendFile_Click(object sender, RoutedEventArgs e)
     {
-        foreach (var file in Win32Dialogs.PickOpenMultiple("所有文件\0*.*\0\0", "选择要发送给手机的文件"))
+        foreach (var file in Win32Dialogs.PickOpenMultiple("所有文件\0*.*\0\0", TubaWinUi3.Services.LocalizationService.L("PhoneLinkChatDialog_K2105", "选择要发送给手机的文件")))
             PhoneLinkService.AddPcFile(file);
     }
 
@@ -169,19 +170,19 @@ public sealed partial class PhoneLinkChatDialog : ContentDialog
             var path = PhoneLinkService.GetMessageFilePath(id);
             if (path is null || !File.Exists(path))
             {
-                ShowStatus(InfoBarSeverity.Warning, "源文件已不存在");
+                ShowStatus(InfoBarSeverity.Warning, TubaWinUi3.Services.LocalizationService.L("PhoneLinkChatDialog_K2106", "源文件已不存在"));
                 return;
             }
             var ext = Path.GetExtension(path).TrimStart('.');
-            var target = Win32Dialogs.PickSave("所有文件 (*.*)|*.*", string.IsNullOrEmpty(ext) ? "bin" : ext,
+            var target = Win32Dialogs.PickSave(TubaWinUi3.Services.LocalizationService.L("PhoneLinkChatDialog_K2107", "所有文件 (*.*)|*.*"), string.IsNullOrEmpty(ext) ? "bin" : ext,
                 Path.GetFileName(path));
             if (string.IsNullOrEmpty(target)) return;
             await Task.Run(() => File.Copy(path, target, true));
-            ShowStatus(InfoBarSeverity.Success, "已另存为：" + target);
+            ShowStatus(InfoBarSeverity.Success, TubaWinUi3.Services.LocalizationService.L("PhoneLinkChatDialog_K2108", "已另存为：") + target);
         }
         catch (Exception ex)
         {
-            ShowStatus(InfoBarSeverity.Error, "另存为失败：" + ex.Message);
+            ShowStatus(InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.L("PhoneLinkChatDialog_K2109", "另存为失败：") + ex.Message);
         }
     }
 

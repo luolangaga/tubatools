@@ -7,7 +7,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:lvc="using:LiveChartsCore.SkiaSharpView.WinUI"
-    mc:Ignorable="d">
+    mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
 
     <Grid RowSpacing="0">
         <ScrollViewer HorizontalContentAlignment="Stretch" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto" Padding="24,4,24,32">
@@ -18,64 +18,64 @@
                     <Grid ColumnSpacing="12" RowSpacing="16">
 <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
 <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                        <CheckBox x:Name="CpuSelBox" IsChecked="True" Content="CPU 烤机" MinWidth="96" />
-                        <CheckBox x:Name="GpuSelBox" Grid.Column="1" IsChecked="True" Content="GPU 烤机" MinWidth="96" />
+                        <CheckBox x:Name="CpuSelBox" IsChecked="True" Content="CPU 烤机" MinWidth="96"  l:Uids.Uid="StressTest_U26" />
+                        <CheckBox x:Name="GpuSelBox" Grid.Column="1" IsChecked="True" Content="GPU 烤机" MinWidth="96"  l:Uids.Uid="StressTest_U27" />
                         <Button x:Name="CpuGpuStressBtn" Grid.Row="1" Grid.Column="1" HorizontalAlignment="Left" Click="CpuGpuStress_Click">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon FontSize="12" Glyph="&#xECAD;" />
-                                <TextBlock Text="CPU + GPU 烤机" />
+                                <TextBlock Text="CPU + GPU 烤机"  l:Uids.Uid="StressTest_U28" />
                             </StackPanel>
                         </Button>
                         <Button x:Name="StartStressBtn" Grid.Row="1" Grid.Column="0" HorizontalAlignment="Left" Click="StartStress_Click" Style="{StaticResource AccentButtonStyle}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon FontSize="12" Glyph="&#xE768;" />
-                                <TextBlock Text="开始烤机" />
+                                <TextBlock Text="开始烤机"  l:Uids.Uid="StressTest_U29" />
                             </StackPanel>
                         </Button>
                         <Button x:Name="ExportBtn" Grid.Row="1" Grid.Column="3" HorizontalAlignment="Left" Click="Export_Click" IsEnabled="False">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon FontSize="12" Glyph="&#xEDE1;" />
-                                <TextBlock Text="导出报告" />
+                                <TextBlock Text="导出报告"  l:Uids.Uid="StressTest_U30" />
                             </StackPanel>
                         </Button>
                         <Button x:Name="StopBtn" Grid.Row="1" Grid.Column="2" HorizontalAlignment="Left" Click="Stop_Click" IsEnabled="False">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon FontSize="12" Glyph="&#xE71A;" />
-                                <TextBlock Text="停止" />
+                                <TextBlock Text="停止"  l:Uids.Uid="StressTest_U31" />
                             </StackPanel>
                         </Button>
                     </Grid>
                 </Border>
 
                 <StackPanel Spacing="8">
-                    <TextBlock Text="内置传感器可能存在读数错误或不支持部分设备，建议打开 HWMonitor 查看温度、功耗和频率。" TextWrapping="Wrap" />
-                    <Button Content="打开 HWMonitor" Click="OpenHwMonitor_Click" HorizontalAlignment="Left" />
+                    <TextBlock Text="内置传感器可能存在读数错误或不支持部分设备，建议打开 HWMonitor 查看温度、功耗和频率。" TextWrapping="Wrap"  l:Uids.Uid="StressTest_U32" />
+                    <Button Content="打开 HWMonitor" Click="OpenHwMonitor_Click" HorizontalAlignment="Left"  l:Uids.Uid="StressTest_U33" />
                 </StackPanel>
 
                 <Border BorderThickness="1" CornerRadius="8" Padding="16"
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
                     <StackPanel Spacing="8">
-                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="烤机时长设置" />
+                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="烤机时长设置"  l:Uids.Uid="StressTest_U34" />
                         <Grid ColumnSpacing="16">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Spacing="4">
-                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="CPU 烤机时长 (分钟)" />
+                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="CPU 烤机时长 (分钟)"  l:Uids.Uid="StressTest_U35" />
                                 <NumberBox x:Name="CpuDurationBox" Value="15" Minimum="1" Maximum="1440" SpinButtonPlacementMode="Compact" HorizontalAlignment="Stretch" MinWidth="120" />
                             </StackPanel>
                             <StackPanel Grid.Column="1" Spacing="4">
-                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="GPU 烤机时长 (分钟)" />
+                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="GPU 烤机时长 (分钟)"  l:Uids.Uid="StressTest_U36" />
                                 <NumberBox x:Name="GpuDurationBox" Value="15" Minimum="1" Maximum="1440" SpinButtonPlacementMode="Compact" HorizontalAlignment="Stretch" MinWidth="120" />
                             </StackPanel>
                         </Grid>
                         <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" TextWrapping="Wrap">
-                            <Run FontWeight="SemiBold" Text="时长含义：" />
-                            <Run Text="15 分钟 — 快速验证散热与稳定性；30 分钟 — 常规稳定性测试；1 小时+ — 深度烤机。" />
+                            <Run FontWeight="SemiBold" Text="时长含义："  x:Name="LocE_1" />
+                            <Run Text="15 分钟 — 快速验证散热与稳定性；30 分钟 — 常规稳定性测试；1 小时+ — 深度烤机。"  x:Name="LocE_2" />
                             <LineBreak />
-                            <Run Text="CPU 和 GPU 按各自设定的时长运行。" />
+                            <Run Text="CPU 和 GPU 按各自设定的时长运行。"  x:Name="LocE_3" />
                         </TextBlock>
                     </StackPanel>
                 </Border>
@@ -89,11 +89,11 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="FurMark GPU 参数设置" VerticalAlignment="Center" />
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="FurMark GPU 参数设置" VerticalAlignment="Center"  l:Uids.Uid="StressTest_U37" />
                             <Button x:Name="ResetFurMarkSettingsButton" Grid.Column="1" Click="ResetFurMarkSettings_Click" Padding="8,4">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE72C;" />
-                                    <TextBlock FontSize="12" Text="恢复默认" />
+                                    <TextBlock FontSize="12" Text="恢复默认"  l:Uids.Uid="StressTest_U38" />
                                 </StackPanel>
                             </Button>
                         </Grid>
@@ -112,12 +112,12 @@
                             </Grid.RowDefinitions>
 
                             <StackPanel Spacing="4">
-                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="渲染 API" />
+                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="渲染 API"  l:Uids.Uid="StressTest_U39" />
                                 <ComboBox x:Name="ApiBox" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="FurMarkSetting_Changed">
                                     <ComboBoxItem Content="OpenGL 3.2 (furmark-gl)" Tag="furmark-gl" />
                                     <ComboBoxItem Content="Vulkan (furmark-vk)" Tag="furmark-vk" />
-                                    <ComboBoxItem Content="Knot 打结 OpenGL" Tag="furmark-knot-gl" />
-                                    <ComboBoxItem Content="Knot 打结 Vulkan" Tag="furmark-knot-vk" />
+                                    <ComboBoxItem Content="Knot 打结 OpenGL" Tag="furmark-knot-gl"  l:Uids.Uid="StressTest_U40" />
+                                    <ComboBoxItem Content="Knot 打结 Vulkan" Tag="furmark-knot-vk"  l:Uids.Uid="StressTest_U41" />
                                 </ComboBox>
                             </StackPanel>
                             <StackPanel Grid.Column="1" Spacing="4">
@@ -133,18 +133,18 @@
                                 </ComboBox>
                             </StackPanel>
                             <StackPanel Grid.Column="2" Spacing="4">
-                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="MSAA 抗锯齿" />
+                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="MSAA 抗锯齿"  l:Uids.Uid="StressTest_U42" />
                                 <ComboBox x:Name="MsaaBox" HorizontalAlignment="Stretch" SelectedIndex="2" SelectionChanged="FurMarkSetting_Changed">
-                                    <ComboBoxItem Content="关闭 (1x)" Tag="1" />
+                                    <ComboBoxItem Content="关闭 (1x)" Tag="1"  l:Uids.Uid="StressTest_U43" />
                                     <ComboBoxItem Content="2x" Tag="2" />
                                     <ComboBoxItem Content="4x" Tag="4" />
                                     <ComboBoxItem Content="8x" Tag="8" />
                                 </ComboBox>
                             </StackPanel>
                             <StackPanel Grid.Column="3" Spacing="4">
-                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="显存数据量 (VRAM)" />
+                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="显存数据量 (VRAM)"  l:Uids.Uid="StressTest_U44" />
                                 <ComboBox x:Name="VramBox" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="FurMarkSetting_Changed">
-                                    <ComboBoxItem Content="默认 (0 GB)" Tag="0" />
+                                    <ComboBoxItem Content="默认 (0 GB)" Tag="0"  l:Uids.Uid="StressTest_U45" />
                                     <ComboBoxItem Content="2 GB" Tag="2" />
                                     <ComboBoxItem Content="4 GB" Tag="4" />
                                     <ComboBoxItem Content="6 GB" Tag="6" />
@@ -159,42 +159,42 @@
 
                             <StackPanel Grid.Row="1" Spacing="4">
                                 <ComboBox x:Name="StressGpuBox" Header="烤机显卡" HorizontalAlignment="Stretch"
-                                          SelectionChanged="StressGpu_Changed" />
-                                <ComboBox x:Name="MonitorGpuBox" Header="监测显卡" HorizontalAlignment="Stretch" />
+                                          SelectionChanged="StressGpu_Changed"  l:Uids.Uid="StressTest_U46" />
+                                <ComboBox x:Name="MonitorGpuBox" Header="监测显卡" HorizontalAlignment="Stretch"  l:Uids.Uid="StressTest_U47" />
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
-                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="VSync 垂直同步" />
+                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="VSync 垂直同步"  l:Uids.Uid="StressTest_U48" />
                                 <ComboBox x:Name="VsyncBox" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="FurMarkSetting_Changed">
-                                    <ComboBoxItem Content="关闭" Tag="0" />
-                                    <ComboBoxItem Content="开启" Tag="1" />
+                                    <ComboBoxItem Content="关闭" Tag="0"  l:Uids.Uid="StressTest_U49" />
+                                    <ComboBoxItem Content="开启" Tag="1"  l:Uids.Uid="StressTest_U50" />
                                 </ComboBox>
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="2" Spacing="4">
-                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="动态背景图像" />
+                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="动态背景图像"  l:Uids.Uid="StressTest_U51" />
                                 <ComboBox x:Name="BkgImgBox" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="FurMarkSetting_Changed">
-                                    <ComboBoxItem Content="默认 (0)" Tag="0" />
-                                    <ComboBoxItem Content="背景 1" Tag="1" />
-                                    <ComboBoxItem Content="背景 2" Tag="2" />
-                                    <ComboBoxItem Content="背景 3" Tag="3" />
+                                    <ComboBoxItem Content="默认 (0)" Tag="0"  l:Uids.Uid="StressTest_U52" />
+                                    <ComboBoxItem Content="背景 1" Tag="1"  l:Uids.Uid="StressTest_U53" />
+                                    <ComboBoxItem Content="背景 2" Tag="2"  l:Uids.Uid="StressTest_U54" />
+                                    <ComboBoxItem Content="背景 3" Tag="3"  l:Uids.Uid="StressTest_U55" />
                                 </ComboBox>
                             </StackPanel>
                             <StackPanel Grid.Row="1" Grid.Column="3" Spacing="4">
-                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="毛皮颜色图像" />
+                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="毛皮颜色图像"  l:Uids.Uid="StressTest_U56" />
                                 <ComboBox x:Name="FurImgBox" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="FurMarkSetting_Changed">
-                                    <ComboBoxItem Content="默认 (0)" Tag="0" />
-                                    <ComboBoxItem Content="图像 1" Tag="1" />
+                                    <ComboBoxItem Content="默认 (0)" Tag="0"  l:Uids.Uid="StressTest_U57" />
+                                    <ComboBoxItem Content="图像 1" Tag="1"  l:Uids.Uid="StressTest_U58" />
                                 </ComboBox>
                             </StackPanel>
 
-                            <ToggleSwitch Grid.Row="2" x:Name="FullscreenToggle" Header="显示模式" OnContent="全屏" OffContent="窗口" IsOn="True" Toggled="FurMarkToggle_Changed" />
-                            <ToggleSwitch Grid.Row="2" Grid.Column="1" x:Name="BfcToggle" Header="背面剔除" OnContent="开" OffContent="关" IsOn="True" Toggled="FurMarkToggle_Changed" />
-                            <ToggleSwitch Grid.Row="2" Grid.Column="2" x:Name="Dxt5Toggle" Header="DXT5 压缩纹理" OnContent="开" OffContent="关" IsOn="False" Toggled="FurMarkToggle_Changed" />
-                            <ToggleSwitch Grid.Row="2" Grid.Column="3" x:Name="OsiToggle" Header="OSD 屏幕信息" OnContent="开" OffContent="关" IsOn="True" Toggled="FurMarkToggle_Changed" />
+                            <ToggleSwitch Grid.Row="2" x:Name="FullscreenToggle" Header="显示模式" OnContent="全屏" OffContent="窗口" IsOn="True" Toggled="FurMarkToggle_Changed"  l:Uids.Uid="StressTest_U59" />
+                            <ToggleSwitch Grid.Row="2" Grid.Column="1" x:Name="BfcToggle" Header="背面剔除" OnContent="开" OffContent="关" IsOn="True" Toggled="FurMarkToggle_Changed"  l:Uids.Uid="StressTest_U60" />
+                            <ToggleSwitch Grid.Row="2" Grid.Column="2" x:Name="Dxt5Toggle" Header="DXT5 压缩纹理" OnContent="开" OffContent="关" IsOn="False" Toggled="FurMarkToggle_Changed"  l:Uids.Uid="StressTest_U61" />
+                            <ToggleSwitch Grid.Row="2" Grid.Column="3" x:Name="OsiToggle" Header="OSD 屏幕信息" OnContent="开" OffContent="关" IsOn="True" Toggled="FurMarkToggle_Changed"  l:Uids.Uid="StressTest_U62" />
 
-                            <ToggleSwitch Grid.Row="3" x:Name="GpumonToggle" Header="GPU 监控" OnContent="开" OffContent="关" IsOn="True" Toggled="FurMarkToggle_Changed" />
-                            <ToggleSwitch Grid.Row="3" Grid.Column="1" x:Name="GlCoreToggle" Header="OpenGL 核心模式" OnContent="开" OffContent="关" IsOn="False" Toggled="FurMarkToggle_Changed" />
+                            <ToggleSwitch Grid.Row="3" x:Name="GpumonToggle" Header="GPU 监控" OnContent="开" OffContent="关" IsOn="True" Toggled="FurMarkToggle_Changed"  l:Uids.Uid="StressTest_U63" />
+                            <ToggleSwitch Grid.Row="3" Grid.Column="1" x:Name="GlCoreToggle" Header="OpenGL 核心模式" OnContent="开" OffContent="关" IsOn="False" Toggled="FurMarkToggle_Changed"  l:Uids.Uid="StressTest_U64" />
                             <TextBlock Grid.Row="3" Grid.Column="2" Grid.ColumnSpan="2" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center"
-                                       Text="显存数据量会大幅提高 VRAM 负载（显存不足时自动按 0 处理）；DXT5 压缩纹理与 OpenGL 核心模式仅对 OpenGL 渲染有效。" />
+                                       Text="显存数据量会大幅提高 VRAM 负载（显存不足时自动按 0 处理）；DXT5 压缩纹理与 OpenGL 核心模式仅对 OpenGL 渲染有效。"  l:Uids.Uid="StressTest_U65" />
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -209,28 +209,28 @@
                     <Border Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8">
                         <StackPanel Spacing="2">
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="CPU 温度" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="CPU 温度"  l:Uids.Uid="StressTest_U66" />
                             <TextBlock x:Name="CpuTempText" Style="{StaticResource StatValueStyle}" Text="--" />
                         </StackPanel>
                     </Border>
                     <Border Grid.Column="1" Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8">
                         <StackPanel Spacing="2">
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="CPU 占用" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="CPU 占用"  l:Uids.Uid="StressTest_U67" />
                             <TextBlock x:Name="CpuUsageText" Style="{StaticResource StatValueStyle}" Text="--" />
                         </StackPanel>
                     </Border>
                     <Border Grid.Column="2" Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8">
                         <StackPanel Spacing="2">
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="CPU 频率" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="CPU 频率"  l:Uids.Uid="StressTest_U68" />
                             <TextBlock x:Name="CpuClockText" Style="{StaticResource StatValueStyle}" Text="--" />
                         </StackPanel>
                     </Border>
                     <Border Grid.Column="3" Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8">
                         <StackPanel Spacing="2">
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="CPU 功耗" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="CPU 功耗"  l:Uids.Uid="StressTest_U69" />
                             <TextBlock x:Name="CpuPowerText" Style="{StaticResource StatValueStyle}" Text="--" />
                         </StackPanel>
                     </Border>
@@ -246,28 +246,28 @@
                     <Border Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8">
                         <StackPanel Spacing="2">
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="GPU 温度" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="GPU 温度"  l:Uids.Uid="StressTest_U70" />
                             <TextBlock x:Name="GpuTempText" Style="{StaticResource StatValueStyle}" Text="--" />
                         </StackPanel>
                     </Border>
                     <Border Grid.Column="1" Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8">
                         <StackPanel Spacing="2">
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="GPU 频率" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="GPU 频率"  l:Uids.Uid="StressTest_U71" />
                             <TextBlock x:Name="GpuClockText" Style="{StaticResource StatValueStyle}" Text="--" />
                         </StackPanel>
                     </Border>
                     <Border Grid.Column="2" Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8">
                         <StackPanel Spacing="2">
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="GPU 功耗" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="GPU 功耗"  l:Uids.Uid="StressTest_U72" />
                             <TextBlock x:Name="GpuPowerText" Style="{StaticResource StatValueStyle}" Text="--" />
                         </StackPanel>
                     </Border>
                     <Border Grid.Column="3" Padding="12" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
                             BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8">
                         <StackPanel Spacing="2">
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="已运行" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="已运行"  l:Uids.Uid="StressTest_U73" />
                             <TextBlock x:Name="ElapsedText" Style="{StaticResource StatValueStyle}" Text="0:00" />
                         </StackPanel>
                     </Border>
@@ -277,7 +277,7 @@
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
                     <StackPanel Spacing="8">
-                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="CPU 监控曲线" />
+                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="CPU 监控曲线"  l:Uids.Uid="StressTest_U74" />
                         <Grid ColumnSpacing="8" Height="120">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -291,7 +291,7 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="温度 (°C)" HorizontalAlignment="Center" />
+                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="温度 (°C)" HorizontalAlignment="Center"  l:Uids.Uid="StressTest_U75" />
                                     <lvc:CartesianChart x:Name="CpuTempChart" Grid.Row="1" Background="Transparent" />
                                 </Grid>
                             </Border>
@@ -301,7 +301,7 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="占用 (%)" HorizontalAlignment="Center" />
+                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="占用 (%)" HorizontalAlignment="Center"  l:Uids.Uid="StressTest_U76" />
                                     <lvc:CartesianChart x:Name="CpuUsageChart" Grid.Row="1" Background="Transparent" />
                                 </Grid>
                             </Border>
@@ -311,7 +311,7 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="频率 (MHz)" HorizontalAlignment="Center" />
+                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="频率 (MHz)" HorizontalAlignment="Center"  l:Uids.Uid="StressTest_U77" />
                                     <lvc:CartesianChart x:Name="CpuClockChart" Grid.Row="1" Background="Transparent" />
                                 </Grid>
                             </Border>
@@ -321,7 +321,7 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="功耗 (W)" HorizontalAlignment="Center" />
+                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="功耗 (W)" HorizontalAlignment="Center"  l:Uids.Uid="StressTest_U78" />
                                     <lvc:CartesianChart x:Name="CpuPowerChart" Grid.Row="1" Background="Transparent" />
                                 </Grid>
                             </Border>
@@ -333,7 +333,7 @@
                         BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
                     <StackPanel Spacing="8">
-                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="GPU 监控曲线" />
+                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="GPU 监控曲线"  l:Uids.Uid="StressTest_U79" />
                         <Grid ColumnSpacing="8" Height="120">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
@@ -346,7 +346,7 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="温度 (°C)" HorizontalAlignment="Center" />
+                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="温度 (°C)" HorizontalAlignment="Center"  l:Uids.Uid="StressTest_U80" />
                                     <lvc:CartesianChart x:Name="GpuTempChart" Grid.Row="1" Background="Transparent" />
                                 </Grid>
                             </Border>
@@ -356,7 +356,7 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="频率 (MHz)" HorizontalAlignment="Center" />
+                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="频率 (MHz)" HorizontalAlignment="Center"  l:Uids.Uid="StressTest_U81" />
                                     <lvc:CartesianChart x:Name="GpuClockChart" Grid.Row="1" Background="Transparent" />
                                 </Grid>
                             </Border>
@@ -366,7 +366,7 @@
                                         <RowDefinition Height="Auto" />
                                         <RowDefinition Height="*" />
                                     </Grid.RowDefinitions>
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="功耗 (W)" HorizontalAlignment="Center" />
+                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="功耗 (W)" HorizontalAlignment="Center"  l:Uids.Uid="StressTest_U82" />
                                     <lvc:CartesianChart x:Name="GpuPowerChart" Grid.Row="1" Background="Transparent" />
                                 </Grid>
                             </Border>
@@ -383,8 +383,8 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="运行日志" />
-                            <Button Grid.Column="1" Click="ClearLog_Click" ToolTipService.ToolTip="清空日志">
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="运行日志"  l:Uids.Uid="StressTest_U83" />
+                            <Button Grid.Column="1" Click="ClearLog_Click" ToolTipService.ToolTip="清空日志" l:Uids.Uid="StressTest_U84">
                                 <FontIcon Glyph="&#xE74D;" FontSize="12" />
                             </Button>
                         </Grid>

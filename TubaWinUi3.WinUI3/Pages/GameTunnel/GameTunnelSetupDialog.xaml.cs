@@ -21,6 +21,7 @@ public sealed partial class GameTunnelSetupDialog : ContentDialog
     public GameTunnelSetupDialog(XamlRoot xamlRoot)
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         TubaWinUi3.Services.FluentDialogLayout.Attach(this);
         XamlRoot = xamlRoot;
         RequestedTheme = ThemeService.CurrentElementTheme;
@@ -42,9 +43,9 @@ public sealed partial class GameTunnelSetupDialog : ContentDialog
         if (_ready)
         {
             MarkDone(Step1Badge, Step1Icon);
-            Step1Status.Text = "联机组件已就绪";
+            Step1Status.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1486", "联机组件已就绪");
             MarkDone(Step2Badge, Step2Icon);
-            Step2Status.Text = "可以建房或加入房间了";
+            Step2Status.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1487", "可以建房或加入房间了");
             ComponentVersionText.Text = $"EasyTier {EasyTierPackage.Version} · {EasyTierPackage.Architecture}";
             ComponentVersionText.Visibility = Visibility.Visible;
             ComponentPathText.Text = EasyTierPackage.InstallDirectory;
@@ -53,15 +54,15 @@ public sealed partial class GameTunnelSetupDialog : ContentDialog
         else
         {
             MarkPending(Step1Badge, Step1Icon);
-            Step1Status.Text = "未下载 · 首次联机需要下载约 30MB";
+            Step1Status.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1488", "未下载 · 首次联机需要下载约 30MB");
             MarkIdle(Step2Badge, Step2Icon);
-            Step2Status.Text = "组件下载完成后即可建房或加入";
+            Step2Status.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1489", "组件下载完成后即可建房或加入");
             ComponentVersionText.Visibility = Visibility.Collapsed;
             ComponentPathText.Visibility = Visibility.Collapsed;
         }
 
-        PrimaryButtonText = _ready ? "完成" : "下载联机组件";
-        SecondaryButtonText = _ready && !_busy ? "卸载组件" : null;
+        PrimaryButtonText = _ready ? TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1490", "完成") : TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1491", "下载联机组件");
+        SecondaryButtonText = _ready && !_busy ? TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1492", "卸载组件") : null;
         IsPrimaryButtonEnabled = !_busy;
         IsSecondaryButtonEnabled = !_busy && _ready;
     }
@@ -85,9 +86,9 @@ public sealed partial class GameTunnelSetupDialog : ContentDialog
         Step1Progress.Visibility = Visibility.Visible;
         Step1Progress.IsIndeterminate = true;
         Step1ProgressText.Visibility = Visibility.Visible;
-        Step1ProgressText.Text = "正在准备下载…";
+        Step1ProgressText.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1493", "正在准备下载…");
         SetButtonsEnabled(false);
-        ShowStatus(InfoBarSeverity.Informational, "开始下载联机组件");
+        ShowStatus(InfoBarSeverity.Informational, TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1494", "开始下载联机组件"));
 
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
@@ -102,11 +103,11 @@ public sealed partial class GameTunnelSetupDialog : ContentDialog
         try
         {
             await EasyTierPackage.EnsureInstalledAsync(progress, _cts.Token);
-            ShowStatus(InfoBarSeverity.Success, "联机组件已就绪");
+            ShowStatus(InfoBarSeverity.Success, TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1495", "联机组件已就绪"));
         }
         catch (OperationCanceledException)
         {
-            ShowStatus(InfoBarSeverity.Warning, "下载已取消");
+            ShowStatus(InfoBarSeverity.Warning, TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1496", "下载已取消"));
         }
         catch (Exception ex)
         {
@@ -130,9 +131,9 @@ public sealed partial class GameTunnelSetupDialog : ContentDialog
         if (!_confirmUninstall)
         {
             _confirmUninstall = true;
-            SecondaryButtonText = "再点一次确认卸载";
+            SecondaryButtonText = TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1497", "再点一次确认卸载");
             ShowStatus(InfoBarSeverity.Warning,
-                "卸载会删掉已下载的联机组件（约 60MB），下次联机需要重新下载；房间码与设置不受影响。");
+                TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1498", "卸载会删掉已下载的联机组件（约 60MB），下次联机需要重新下载；房间码与设置不受影响。"));
             return;
         }
 
@@ -140,14 +141,14 @@ public sealed partial class GameTunnelSetupDialog : ContentDialog
         EasyTierPackage.Uninstall();
         _ready = false;
         Refresh();
-        ShowStatus(InfoBarSeverity.Success, "已卸载联机组件");
+        ShowStatus(InfoBarSeverity.Success, TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1499", "已卸载联机组件"));
     }
 
     private void SetButtonsEnabled(bool enabled)
     {
         IsPrimaryButtonEnabled = enabled;
         IsSecondaryButtonEnabled = enabled;
-        CloseButtonText = enabled ? "关闭" : "稍后再说";
+        CloseButtonText = enabled ? TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1500", "关闭") : TubaWinUi3.Services.LocalizationService.L("GameTunnelSetupDialog_K1501", "稍后再说");
     }
 
     private void ShowStatus(InfoBarSeverity severity, string message)

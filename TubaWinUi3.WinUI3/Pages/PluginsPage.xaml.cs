@@ -55,6 +55,7 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
     public PluginsPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         _animationsEnabled = _uiSettings.AnimationsEnabled;
         NavBar.SizeChanged += (_, _) => PositionNavUnderline(false);
         AvailableList.SizeChanged += (_, _) => UpdateGridMetrics();
@@ -110,6 +111,7 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
 
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         if (!IsLoaded) return;
         ApplyTooltips();
         ApplySafeModeState();
@@ -1423,7 +1425,7 @@ public sealed partial class PluginsPage : Page, ILocalizablePage
     {
         try
         {
-            var text = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Metadata", "插件开发文档.md"));
+            var text = await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Metadata", TubaWinUi3.Services.LocalizationService.L("PluginsPage_K2139", "插件开发文档.md")));
             var dialog = new TubaWinUi3.Controls.FluentContentDialog
             {
                 XamlRoot = XamlRoot, Title = L("DocsTitle", "插件开发文档"), CloseButtonText = L("Close", "关闭"),

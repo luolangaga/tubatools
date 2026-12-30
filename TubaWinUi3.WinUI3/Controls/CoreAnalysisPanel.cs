@@ -15,7 +15,7 @@ namespace TubaWinUi3.Controls;
 /// 同一进程的连续采样合并成一段色块。时间刻度固定在顶部、核心标签固定在左侧，
 /// 中间绘图区可左右滚动；整页铺满垂直空间。数据来自内核 ETW 采样。
 /// </summary>
-public sealed class CoreAnalysisPanel : UserControl
+public sealed partial class CoreAnalysisPanel : UserControl
 {
     private const int WindowSeconds = 60;
 
@@ -51,6 +51,8 @@ public sealed class CoreAnalysisPanel : UserControl
 
     public CoreAnalysisPanel()
     {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        
         Background = new SolidColorBrush(ThemeColors.CardBg);
         BorderBrush = new SolidColorBrush(ThemeColors.BorderColor);
         BorderThickness = new Thickness(1);
@@ -69,14 +71,14 @@ public sealed class CoreAnalysisPanel : UserControl
         var title = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
         title.Children.Add(new TextBlock
         {
-            Text = "核心分析",
+            Text = TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K4", "核心分析"),
             FontSize = 15,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(ThemeColors.PrimaryText),
         });
         title.Children.Add(new TextBlock
         {
-            Text = "每个核心一条时间轴 · 左右滚动查看历史",
+            Text = TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K5", "每个核心一条时间轴 · 左右滚动查看历史"),
             FontSize = 13.5,
             Foreground = new SolidColorBrush(ThemeColors.DimText),
             VerticalAlignment = VerticalAlignment.Center,
@@ -130,7 +132,7 @@ public sealed class CoreAnalysisPanel : UserControl
         body.Children.Add(_scroll);
         _hintText = new TextBlock
         {
-            Text = "核心分析需要管理员权限采样内核事件。",
+            Text = TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K6", "核心分析需要管理员权限采样内核事件。"),
             FontSize = 13,
             TextAlignment = TextAlignment.Center,
             Foreground = new SolidColorBrush(ThemeColors.DimText),
@@ -138,7 +140,7 @@ public sealed class CoreAnalysisPanel : UserControl
         _unavailableHint.Children.Add(_hintText);
         var relaunch = new Button
         {
-            Content = "以管理员身份重新启动",
+            Content = TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K7", "以管理员身份重新启动"),
             Style = Application.Current.Resources["AccentButtonStyle"] as Style,
             HorizontalAlignment = HorizontalAlignment.Center,
         };
@@ -148,7 +150,7 @@ public sealed class CoreAnalysisPanel : UserControl
             relaunch.IsEnabled = false;
             // 提权重启需要一点时间，不换文案的话这段时间看着像“点了没反应”。
             var original = relaunch.Content;
-            relaunch.Content = "正在启动管理员实例…";
+            relaunch.Content = TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K8", "正在启动管理员实例…");
             var (ok, detail) = await Task.Run(() =>
             {
                 bool success = App.TryRelaunchElevated(Array.Empty<string>(), out var d);
@@ -159,7 +161,7 @@ public sealed class CoreAnalysisPanel : UserControl
             {
                 relaunch.Content = original;
                 relaunch.IsEnabled = true;
-                _status.Text = $"提权失败：{detail}";
+                _status.Text = TubaWinUi3.Services.LocalizationService.F("CoreAnalysisPanel_K9", "提权失败：{0}", detail);
             }
         };
         _unavailableHint.Children.Add(relaunch);
@@ -177,7 +179,7 @@ public sealed class CoreAnalysisPanel : UserControl
         detailHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var detailTitle = new TextBlock
         {
-            Text = "进程切换记录",
+            Text = TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K10", "进程切换记录"),
             FontSize = 12.5,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(ThemeColors.SecondaryText),
@@ -185,7 +187,7 @@ public sealed class CoreAnalysisPanel : UserControl
         detailHeader.Children.Add(detailTitle);
         var clear = new Button
         {
-            Content = "清空",
+            Content = TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K11", "清空"),
             FontSize = 13.5,
             Padding = new Thickness(10, 2, 10, 2),
             CornerRadius = new CornerRadius(5),
@@ -206,7 +208,7 @@ public sealed class CoreAnalysisPanel : UserControl
         table.Children.Add(_recordScroll);
         _emptyText = new TextBlock
         {
-            Text = "发生核心切换后，这里会记录详细过程",
+            Text = TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K12", "发生核心切换后，这里会记录详细过程"),
             FontSize = 13.5,
             Foreground = new SolidColorBrush(ThemeColors.DimText),
             HorizontalAlignment = HorizontalAlignment.Center,
@@ -239,9 +241,9 @@ public sealed class CoreAnalysisPanel : UserControl
         if (!CpuTopology.IsHybrid) return;
         _status.Inlines.Add(new Run { Text = "　·　", Foreground = new SolidColorBrush(ThemeColors.DimText) });
         _status.Inlines.Add(new Run { Text = "■", Foreground = new SolidColorBrush(CoreTimelinePalette.ToUiColor(CoreTimelinePalette.PerformanceCore)) });
-        _status.Inlines.Add(new Run { Text = " 大核　", Foreground = new SolidColorBrush(ThemeColors.SecondaryText) });
+        _status.Inlines.Add(new Run { Text = TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K13", " 大核　"), Foreground = new SolidColorBrush(ThemeColors.SecondaryText) });
         _status.Inlines.Add(new Run { Text = "■", Foreground = new SolidColorBrush(CoreTimelinePalette.ToUiColor(CoreTimelinePalette.EfficiencyCore)) });
-        _status.Inlines.Add(new Run { Text = " 能效核", Foreground = new SolidColorBrush(ThemeColors.SecondaryText) });
+        _status.Inlines.Add(new Run { Text = TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K14", " 能效核"), Foreground = new SolidColorBrush(ThemeColors.SecondaryText) });
     }
 
     public void ClearRecords()
@@ -275,8 +277,8 @@ public sealed class CoreAnalysisPanel : UserControl
             string reason = CpuCoreAttributionService.Instance.UnavailableReason;
             bool needAdmin = reason.Contains("管理员", StringComparison.Ordinal);
             _hintText.Text = needAdmin
-                ? "核心分析需要管理员权限采样内核事件。"
-                : $"内核采样启动失败：{reason}。重启工具箱通常可恢复。";
+                ? TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K15", "核心分析需要管理员权限采样内核事件。")
+                : TubaWinUi3.Services.LocalizationService.F("CoreAnalysisPanel_K16", "内核采样启动失败：{0}。重启工具箱通常可恢复。", reason);
             _relaunchButton.Visibility = needAdmin ? Visibility.Visible : Visibility.Collapsed;
             _unavailableHint.Visibility = Visibility.Visible;
             return;
@@ -396,11 +398,11 @@ public sealed class CoreAnalysisPanel : UserControl
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(90) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(110) });
-        AddCaption(grid, "时间", 0);
-        AddCaption(grid, "核心", 1);
-        AddCaption(grid, "进程", 2);
+        AddCaption(grid, TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K17", "时间"), 0);
+        AddCaption(grid, TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K18", "核心"), 1);
+        AddCaption(grid, TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K19", "进程"), 2);
         AddCaption(grid, "PID", 3);
-        AddCaption(grid, "持续", 4);
+        AddCaption(grid, TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K20", "持续"), 4);
         return grid;
     }
 
@@ -479,8 +481,8 @@ public sealed class CoreAnalysisPanel : UserControl
         if (ReferenceEquals(segment, _tipSegment)) return;
         _tipSegment = segment;
         string text = segment.IsIdle
-            ? $"CPU {segment.Core} · {segment.Start:HH:mm:ss}–{segment.End:HH:mm:ss} · 空闲"
-            : $"CPU {segment.Core} · {segment.Start:HH:mm:ss}–{segment.End:HH:mm:ss}\n{segment.Name}（PID {segment.Pid}）· {FormatDuration(segment.End - segment.Start)} · {segment.Samples} 个采样";
+            ? TubaWinUi3.Services.LocalizationService.F("CoreAnalysisPanel_K21", "CPU {0} · {1:HH:mm:ss}–{2:HH:mm:ss} · 空闲", segment.Core, segment.Start, segment.End)
+            : TubaWinUi3.Services.LocalizationService.F("CoreAnalysisPanel_K22", "CPU {0} · {1:HH:mm:ss}–{2:HH:mm:ss}\n{3}（PID {4}）· {5} · {6} 个采样", segment.Core, segment.Start, segment.End, segment.Name, segment.Pid, FormatDuration(segment.End - segment.Start), segment.Samples);
         if (_timelineTip is null)
         {
             _timelineTipText = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, MaxWidth = 360 };
@@ -641,7 +643,7 @@ internal sealed class CoreRulerCanvas : UserControl
             canvas.DrawText(time.ToString("HH:mm:ss"), x, 18, _font, _text);
         }
         _text.Color = CoreTimelinePalette.ToSkColor(ThemeColors.PrimaryText);
-        canvas.DrawText("现在", Math.Max(4, width - 40), 18, _font, _text);
+        canvas.DrawText(TubaWinUi3.Services.LocalizationService.L("CoreAnalysisPanel_K23", "现在"), Math.Max(4, width - 40), 18, _font, _text);
     }
 }
 

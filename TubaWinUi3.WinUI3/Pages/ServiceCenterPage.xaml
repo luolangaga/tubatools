@@ -1,12 +1,12 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <Page xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:fluentIcons="using:TubaWinUi3.Controls" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:controls="using:TubaWinUi3.Controls" x:Class="TubaWinUi3.Pages.ServiceCenterPage" mc:Ignorable="d">
+    xmlns:fluentIcons="using:TubaWinUi3.Controls" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:controls="using:TubaWinUi3.Controls" x:Class="TubaWinUi3.Pages.ServiceCenterPage" mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
     <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <controls:ToolPageHeader ToolId="service-center" Grid.Row="0" Title="服务网点查询" Subtitle="查询各大品牌官方服务网点与售后支持" Glyph="&#xE80F;"/>
+        <controls:ToolPageHeader ToolId="service-center" Grid.Row="0" Title="服务网点查询" Subtitle="查询各大品牌官方服务网点与售后支持" Glyph="&#xE80F;" l:Uids.Uid="ServiceCenter_U1014" />
         <Grid Grid.Row="1" ColumnSpacing="0" x:Name="ServiceWorkspace" SizeChanged="ServiceWorkspace_SizeChanged" Margin="24,4,24,24" CornerRadius="8" BorderThickness="1" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}">
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"/>
@@ -20,7 +20,7 @@
             <Grid Grid.Column="0" Background="{ThemeResource LayerFillColorDefaultBrush}" x:Name="BrandPane">
                 <ScrollView HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
                     <StackPanel x:Name="NavPanel" Spacing="4" Padding="12,8,12,12">
-                        <Expander x:Name="LaptopExpander" Header="笔记本" IsExpanded="True" HorizontalAlignment="Stretch">
+                        <Expander x:Name="LaptopExpander" Header="笔记本" IsExpanded="True" HorizontalAlignment="Stretch" l:Uids.Uid="ServiceCenter_U1015">
                             <Expander.HeaderTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -31,7 +31,7 @@
                             </Expander.HeaderTemplate>
                             <StackPanel x:Name="LaptopList" Spacing="2"/>
                         </Expander>
-                        <Expander x:Name="DesktopExpander" Header="台式机/品牌机" IsExpanded="True" HorizontalAlignment="Stretch">
+                        <Expander x:Name="DesktopExpander" Header="台式机/品牌机" IsExpanded="True" HorizontalAlignment="Stretch" l:Uids.Uid="ServiceCenter_U1016">
                             <Expander.HeaderTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -42,7 +42,7 @@
                             </Expander.HeaderTemplate>
                             <StackPanel x:Name="DesktopList" Spacing="2"/>
                         </Expander>
-                        <Expander x:Name="AccessoryExpander" Header="配件/外设" IsExpanded="True" HorizontalAlignment="Stretch">
+                        <Expander x:Name="AccessoryExpander" Header="配件/外设" IsExpanded="True" HorizontalAlignment="Stretch" l:Uids.Uid="ServiceCenter_U1017">
                             <Expander.HeaderTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
@@ -70,11 +70,11 @@
                             <ColumnDefinition Width="Auto"/>
                         </Grid.ColumnDefinitions>
                         <FontIcon Grid.Column="0" Glyph="&#xE71B;" FontSize="14" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                        <TextBlock x:Name="UrlText" Grid.Column="1" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="请从左侧选择品牌" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                        <TextBlock x:Name="UrlText" Grid.Column="1" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="请从左侧选择品牌" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" l:Uids.Uid="ServiceCenter_U1018" />
                         <HyperlinkButton x:Name="OpenExternalBtn" Grid.Column="2" Click="OpenExternalBtn_Click" Visibility="Collapsed">
                             <StackPanel Orientation="Horizontal" Spacing="4">
                                 <FontIcon Glyph="&#xE7A6;" FontSize="12"/>
-                                <TextBlock FontSize="12" Text="在新窗口打开"/>
+                                <TextBlock FontSize="12" Text="在新窗口打开" l:Uids.Uid="ServiceCenter_U1019" />
                             </StackPanel>
                         </HyperlinkButton>
                     </Grid>
@@ -87,7 +87,7 @@
                         </Grid.OpacityTransition>
                         <StackPanel Spacing="16">
                             <FontIcon Glyph="&#xE80F;" FontSize="28" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
-                            <TextBlock FontSize="14" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="选择左侧品牌查看服务网点" TextAlignment="Center"/>
+                            <TextBlock FontSize="14" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="选择左侧品牌查看服务网点" TextAlignment="Center" l:Uids.Uid="ServiceCenter_U1020" />
                         </StackPanel>
                     </Grid>
                     <Grid x:Name="LoadingState" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" Opacity="0">
@@ -98,7 +98,7 @@
                             <ProgressRing Width="40" Height="40" IsActive="True"/>
                             <StackPanel Spacing="4">
                                 <TextBlock x:Name="LoadingBrandText" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextAlignment="Center"/>
-                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="正在加载服务网点..." TextAlignment="Center"/>
+                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="正在加载服务网点..." TextAlignment="Center" l:Uids.Uid="ServiceCenter_U1021" />
                             </StackPanel>
                         </StackPanel>
                     </Grid>

@@ -70,6 +70,7 @@ public sealed partial class RingGauge : UserControl
     public RingGauge()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         Loaded += (_, _) => Redraw();
     }
 

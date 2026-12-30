@@ -16,6 +16,7 @@ public sealed partial class UpdateBanner : UserControl
     public UpdateBanner()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         ApplyLocalizedNames();
     }
 
@@ -257,9 +258,9 @@ public sealed partial class UpdateBanner : UserControl
         try
         {
             var message = (string.IsNullOrWhiteSpace(reason)
-                              ? "自动更新没能准备好。"
-                              : "自动更新没能准备好：" + reason) +
-                          "\n\n可以退出程序后，把更新压缩包解压覆盖到安装目录；也可以重新下载后再试。";
+                              ? TubaWinUi3.Services.LocalizationService.L("UpdateBanner_K135", "自动更新没能准备好。")
+                              : TubaWinUi3.Services.LocalizationService.L("UpdateBanner_K136", "自动更新没能准备好：") + reason) +
+                          TubaWinUi3.Services.LocalizationService.L("UpdateBanner_K137", "\n\n可以退出程序后，把更新压缩包解压覆盖到安装目录；也可以重新下载后再试。");
 
             var dialog = new FluentContentDialog
             {
@@ -314,7 +315,7 @@ public sealed partial class UpdateBanner : UserControl
                 ? LocalizationService.L("UpdateBanner_LaunchFailedMessage", "更新安装包已被移除或损坏（可能受安全软件、清理工具或磁盘错误影响），无法启动。请重新下载后再安装。")
                 : LocalizationService.L("UpdateBanner_LaunchFailedReason", "更新包无法启动。") +
                   "\n\n" + UpdateService.LastLaunchError +
-                  "\n\n请重新下载后再安装；若要手动覆盖，请先退出工具箱再解压。";
+                  TubaWinUi3.Services.LocalizationService.L("UpdateBanner_K138", "\n\n请重新下载后再安装；若要手动覆盖，请先退出工具箱再解压。");
 
             var dialog = new TubaWinUi3.Controls.FluentContentDialog
             {

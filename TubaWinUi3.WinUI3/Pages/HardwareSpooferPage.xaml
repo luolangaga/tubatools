@@ -1,13 +1,13 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <Page xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:fluentIcons="using:TubaWinUi3.Controls" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:controls="using:TubaWinUi3.Controls" xmlns:toolkit="using:CommunityToolkit.WinUI.Controls" x:Class="TubaWinUi3.Pages.HardwareSpooferPage" mc:Ignorable="d">
+    xmlns:fluentIcons="using:TubaWinUi3.Controls" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" xmlns:controls="using:TubaWinUi3.Controls" xmlns:toolkit="using:CommunityToolkit.WinUI.Controls" x:Class="TubaWinUi3.Pages.HardwareSpooferPage" mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
     <Grid RowSpacing="0">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
-        <controls:ToolPageHeader ToolId="hardware-spoofer" x:Name="PageHeader" Grid.Row="0" Title="配置修改器" Subtitle="修改注册表中的硬件信息显示" Glyph="&#xEEA1;"/>
+        <controls:ToolPageHeader ToolId="hardware-spoofer" x:Name="PageHeader" Grid.Row="0" Title="配置修改器" Subtitle="修改注册表中的硬件信息显示" Glyph="&#xEEA1;" l:Uids.Uid="HardwareSpoofer_U651" />
         <ScrollViewer Grid.Row="1" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto" Padding="24,4,24,32" HorizontalContentAlignment="Stretch" controls:ToolViewport.ConstrainContent="True">
             <StackPanel x:Name="MainPanel" Spacing="24" MaxWidth="1120">
                 <StackPanel.ChildrenTransitions>
@@ -23,20 +23,20 @@
                     </Grid.ColumnDefinitions>
                     <Border>
                         <StackPanel Spacing="2">
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="已修改项"/>
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="已修改项" l:Uids.Uid="HardwareSpoofer_U652" />
                             <TextBlock x:Name="ModifiedCountText" FontSize="20" FontWeight="SemiBold" Text="0"/>
                         </StackPanel>
                     </Border>
                     <Border Grid.Column="1">
                         <StackPanel Spacing="2">
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="备份状态"/>
-                            <TextBlock x:Name="BackupStatusText" FontSize="14" FontWeight="SemiBold" Text="无备份"/>
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="备份状态" l:Uids.Uid="HardwareSpoofer_U653" />
+                            <TextBlock x:Name="BackupStatusText" FontSize="14" FontWeight="SemiBold" Text="无备份" l:Uids.Uid="HardwareSpoofer_U654" />
                         </StackPanel>
                     </Border>
                     <Border Grid.Column="2">
                         <StackPanel Spacing="2">
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="管理员权限"/>
-                            <TextBlock x:Name="AdminStatusText" FontSize="14" FontWeight="SemiBold" Text="检测中..."/>
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="管理员权限" l:Uids.Uid="HardwareSpoofer_U655" />
+                            <TextBlock x:Name="AdminStatusText" FontSize="14" FontWeight="SemiBold" Text="检测中..." l:Uids.Uid="HardwareSpoofer_U656" />
                         </StackPanel>
                     </Border>
                 </Grid>
@@ -47,25 +47,25 @@
                             <ColumnDefinition Width="*"/>
                         </Grid.ColumnDefinitions>
                         <FontIcon x:Name="WarningIcon" FontSize="16" Glyph="&#xE7BA;"/>
-                        <TextBlock FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center" Text="修改注册表可能影响系统稳定性，建议在修改前创建系统还原点。部分软件可能仍通过其他方式检测真实硬件。" Grid.Column="1"/>
+                        <TextBlock FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center" Text="修改注册表可能影响系统稳定性，建议在修改前创建系统还原点。部分软件可能仍通过其他方式检测真实硬件。" Grid.Column="1" l:Uids.Uid="HardwareSpoofer_U657" />
                     </Grid>
                 </Border>
                 <toolkit:SettingsExpander x:Name="CpuExpander" IsExpanded="True" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
                     <toolkit:SettingsExpander.Header>
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon FontSize="16" Glyph="&#xEEA1;"/>
-                            <TextBlock FontWeight="SemiBold" Text="CPU 处理器"/>
+                            <TextBlock FontWeight="SemiBold" Text="CPU 处理器" l:Uids.Uid="HardwareSpoofer_U658" />
                         </StackPanel>
                     </toolkit:SettingsExpander.Header>
                     <toolkit:SettingsExpander.Items>
                         <toolkit:SettingsCard ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
                             <StackPanel Spacing="16" Padding="0,8">
-                                <ComboBox x:Name="CpuNameBox" IsEditable="True" HorizontalAlignment="Stretch" PlaceholderText="输入或选择 CPU 名称" Header="CPU 名称"/>
-                                <ComboBox x:Name="CpuVendorBox" HorizontalAlignment="Stretch" SelectedIndex="0" Header="厂商标识">
+                                <ComboBox x:Name="CpuNameBox" IsEditable="True" HorizontalAlignment="Stretch" PlaceholderText="输入或选择 CPU 名称" Header="CPU 名称" l:Uids.Uid="HardwareSpoofer_U659" />
+                                <ComboBox x:Name="CpuVendorBox" HorizontalAlignment="Stretch" SelectedIndex="0" Header="厂商标识" l:Uids.Uid="HardwareSpoofer_U660">
                                     <x:String>GenuineIntel</x:String>
                                     <x:String>AuthenticAMD</x:String>
                                 </ComboBox>
-                                <TextBox x:Name="CpuMhzBox" HorizontalAlignment="Stretch" PlaceholderText="如 3600" Header="频率 (MHz)"/>
+                                <TextBox x:Name="CpuMhzBox" HorizontalAlignment="Stretch" PlaceholderText="如 3600" Header="频率 (MHz)" l:Uids.Uid="HardwareSpoofer_U661" />
                                 <TextBlock x:Name="CpuOriginalText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
                             </StackPanel>
                         </toolkit:SettingsCard>
@@ -75,13 +75,13 @@
                     <toolkit:SettingsExpander.Header>
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon FontSize="16" Glyph="&#xF211;"/>
-                            <TextBlock FontWeight="SemiBold" Text="GPU 显卡"/>
+                            <TextBlock FontWeight="SemiBold" Text="GPU 显卡" l:Uids.Uid="HardwareSpoofer_U662" />
                         </StackPanel>
                     </toolkit:SettingsExpander.Header>
                     <toolkit:SettingsExpander.Items>
                         <toolkit:SettingsCard ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
                             <StackPanel Spacing="12" Padding="0,8">
-                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="每张显卡可单独修改；一键恢复会按每张显卡还原各自的原值。"/>
+                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="每张显卡可单独修改；一键恢复会按每张显卡还原各自的原值。" l:Uids.Uid="HardwareSpoofer_U663" />
                                 <StackPanel x:Name="GpuListPanel" Spacing="12"/>
                             </StackPanel>
                         </toolkit:SettingsCard>
@@ -97,7 +97,7 @@
                     <toolkit:SettingsExpander.Items>
                         <toolkit:SettingsCard ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
                             <StackPanel Spacing="16" Padding="0,8">
-                                <ComboBox x:Name="SystemProductBox" IsEditable="True" HorizontalAlignment="Stretch" PlaceholderText="如 XPS 15 9530" Header="产品名称"/>
+                                <ComboBox x:Name="SystemProductBox" IsEditable="True" HorizontalAlignment="Stretch" PlaceholderText="如 XPS 15 9530" Header="产品名称" l:Uids.Uid="HardwareSpoofer_U664" />
                                 <ComboBox x:Name="SystemManufacturerBox" IsEditable="True" HorizontalAlignment="Stretch" Header="制造商">
                                     <x:String>Dell Inc.</x:String>
                                     <x:String>LENOVO</x:String>
@@ -106,7 +106,7 @@
                                     <x:String>Microsoft Corporation</x:String>
                                     <x:String>Apple Inc.</x:String>
                                 </ComboBox>
-                                <TextBox x:Name="SystemFamilyBox" HorizontalAlignment="Stretch" PlaceholderText="可选" Header="系统系列"/>
+                                <TextBox x:Name="SystemFamilyBox" HorizontalAlignment="Stretch" PlaceholderText="可选" Header="系统系列" l:Uids.Uid="HardwareSpoofer_U665" />
                                 <TextBlock x:Name="SystemOriginalText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
                             </StackPanel>
                         </toolkit:SettingsCard>
@@ -116,26 +116,26 @@
                     <toolkit:SettingsExpander.Header>
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon FontSize="16" Glyph="&#xE977;"/>
-                            <TextBlock FontWeight="SemiBold" Text="BIOS / 主板"/>
+                            <TextBlock FontWeight="SemiBold" Text="BIOS / 主板" l:Uids.Uid="HardwareSpoofer_U666" />
                         </StackPanel>
                     </toolkit:SettingsExpander.Header>
                     <toolkit:SettingsExpander.Items>
                         <toolkit:SettingsCard ContentAlignment="Vertical" HorizontalContentAlignment="Stretch">
                             <StackPanel Spacing="16" Padding="0,8">
-                                <ComboBox x:Name="BiosVendorBox" IsEditable="True" HorizontalAlignment="Stretch" Header="BIOS 厂商">
+                                <ComboBox x:Name="BiosVendorBox" IsEditable="True" HorizontalAlignment="Stretch" Header="BIOS 厂商" l:Uids.Uid="HardwareSpoofer_U667">
                                     <x:String>American Megatrends Inc.</x:String>
                                     <x:String>Insyde Corp.</x:String>
                                     <x:String>Phoenix Technologies LTD</x:String>
                                     <x:String>Dell Inc.</x:String>
                                 </ComboBox>
-                                <TextBox x:Name="BiosVersionBox" HorizontalAlignment="Stretch" PlaceholderText="可选" Header="BIOS 版本"/>
-                                <ComboBox x:Name="BoardManufacturerBox" IsEditable="True" HorizontalAlignment="Stretch" Header="主板制造商">
+                                <TextBox x:Name="BiosVersionBox" HorizontalAlignment="Stretch" PlaceholderText="可选" Header="BIOS 版本" l:Uids.Uid="HardwareSpoofer_U668" />
+                                <ComboBox x:Name="BoardManufacturerBox" IsEditable="True" HorizontalAlignment="Stretch" Header="主板制造商" l:Uids.Uid="HardwareSpoofer_U669">
                                     <x:String>ASUSTeK COMPUTER INC.</x:String>
                                     <x:String>Micro-Star International Co., Ltd.</x:String>
                                     <x:String>Gigabyte Technology Co., Ltd.</x:String>
                                     <x:String>ASRock</x:String>
                                 </ComboBox>
-                                <TextBox x:Name="BoardProductBox" HorizontalAlignment="Stretch" PlaceholderText="可选" Header="主板型号"/>
+                                <TextBox x:Name="BoardProductBox" HorizontalAlignment="Stretch" PlaceholderText="可选" Header="主板型号" l:Uids.Uid="HardwareSpoofer_U670" />
                                 <TextBlock x:Name="BiosOriginalText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
                             </StackPanel>
                         </toolkit:SettingsCard>
@@ -156,25 +156,25 @@
                 <Button Click="ApplyButton_Click" Style="{ThemeResource AccentButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontSize="12" Glyph="&#xE73E;"/>
-                        <TextBlock Text="应用修改"/>
+                        <TextBlock Text="应用修改" l:Uids.Uid="HardwareSpoofer_U671" />
                     </StackPanel>
                 </Button>
                 <Button Grid.Column="1" Click="RestoreButton_Click">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE72C;"/>
-                        <TextBlock Text="一键恢复"/>
+                        <TextBlock Text="一键恢复" l:Uids.Uid="HardwareSpoofer_U672" />
                     </StackPanel>
                 </Button>
                 <Button Grid.Column="2" Click="BackupButton_Click">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE787;"/>
-                        <TextBlock Text="备份当前"/>
+                        <TextBlock Text="备份当前" l:Uids.Uid="HardwareSpoofer_U673" />
                     </StackPanel>
                 </Button>
                 <Button Grid.Column="4" Click="RefreshButton_Click">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE72C;"/>
-                        <TextBlock Text="刷新"/>
+                        <TextBlock Text="刷新" l:Uids.Uid="HardwareSpoofer_U674" />
                     </StackPanel>
                 </Button>
             </Grid>

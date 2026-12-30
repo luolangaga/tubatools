@@ -31,14 +31,14 @@ public sealed partial class DisplayToolsPage
             number.ValueChanged += (_, _) => { if (!double.IsNaN(number.Value) && Math.Abs(number.Value - slider.Value) > .00001) slider.Value = number.Value; };
             _colorSliders.Add(id, slider); group.Children.Add(slider); target.Children.Add(group);
         }
-        Add(BasicColorControls, "temperature", "色温 · K（近似）", 3500, 9000, 100, 6500);
-        Add(BasicColorControls, "brightness", "画面亮度 · %", 75, 110, 1, 100);
-        Add(BasicColorControls, "contrast", "对比度 · %", 80, 120, 1, 100);
-        Add(AdvancedColorControls, "gamma", "Gamma · 中间调", .8, 1.3, .01, 1);
-        Add(AdvancedColorControls, "red", "红色通道 · %", 75, 110, 1, 100);
-        Add(AdvancedColorControls, "green", "绿色通道 · %", 75, 110, 1, 100);
-        Add(AdvancedColorControls, "blue", "蓝色通道 · %", 75, 110, 1, 100);
-        ColorPreset.PlaceholderText = "自定义参数";
+        Add(BasicColorControls, "temperature", TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K1", "色温 · K（近似）"), 3500, 9000, 100, 6500);
+        Add(BasicColorControls, "brightness", TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K2", "画面亮度 · %"), 75, 110, 1, 100);
+        Add(BasicColorControls, "contrast", TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K3", "对比度 · %"), 80, 120, 1, 100);
+        Add(AdvancedColorControls, "gamma", TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K4", "Gamma · 中间调"), .8, 1.3, .01, 1);
+        Add(AdvancedColorControls, "red", TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K5", "红色通道 · %"), 75, 110, 1, 100);
+        Add(AdvancedColorControls, "green", TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K6", "绿色通道 · %"), 75, 110, 1, 100);
+        Add(AdvancedColorControls, "blue", TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K7", "蓝色通道 · %"), 75, 110, 1, 100);
+        ColorPreset.PlaceholderText = TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K8", "自定义参数");
         ColorPreset.SelectedIndex = 0;
     }
     private DisplayColorSettings ReadColorValues() => new(_colorSliders["temperature"].Value,
@@ -62,30 +62,30 @@ public sealed partial class DisplayToolsPage
     {
         if (_loadingColor) return;
         ColorPreset.SelectedIndex = -1;
-        ColorEffectStatus.Text = "参数已修改，点击“应用到所选屏幕”预览。";
+        ColorEffectStatus.Text = TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K9", "参数已修改，点击“应用到所选屏幕”预览。");
     }
     private void ColorPreset_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (_loadingColor || ColorPreset.SelectedItem is not ComboBoxItem { Tag: string id } || _colorSliders.Count < 7) return;
         SetColorValues(DisplayColorSettings.Preset(id));
-        ColorEffectStatus.Text = "预设已选好，点击“应用到所选屏幕”预览。";
+        ColorEffectStatus.Text = TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K10", "预设已选好，点击“应用到所选屏幕”预览。");
     }
-    private void ResetColorValues_Click(object sender, RoutedEventArgs e) { SetColorValues(new()); ColorEffectStatus.Text = "参数已重置，尚未应用。"; }
+    private void ResetColorValues_Click(object sender, RoutedEventArgs e) { SetColorValues(new()); ColorEffectStatus.Text = TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K11", "参数已重置，尚未应用。"); }
     private void RefreshColorEditor(DisplayInspection display)
     {
         StopColorPreview();
         var existing = DisplayColorAdjustment.Find(display.InterfaceId);
         SetColorValues(existing?.Settings ?? new());
-        ColorEffectStatus.Text = existing is null ? "参数尚未应用" : "显示当前会话的颜色参数。";
+        ColorEffectStatus.Text = existing is null ? TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K12", "参数尚未应用") : TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K13", "显示当前会话的颜色参数。");
         bool sdr = display.AdvancedColorActive == false;
         ColorCapability.IsOpen = !sdr || display.Mirrored;
-        ColorCapability.Message = !sdr ? "此屏幕处于 HDR / 高级颜色模式，或系统未能确认颜色状态；滤镜与 SDR 配置暂不可用。"
-            : "此屏幕使用镜像输出，颜色调节也会作用于共享同一输出的屏幕。";
+        ColorCapability.Message = !sdr ? TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K14", "此屏幕处于 HDR / 高级颜色模式，或系统未能确认颜色状态；滤镜与 SDR 配置暂不可用。")
+            : TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K15", "此屏幕使用镜像输出，颜色调节也会作用于共享同一输出的屏幕。");
         ColorEditor.IsEnabled = ApplyColorButton.IsEnabled = sdr;
         RestoreColorButton.IsEnabled = existing is not null;
         ApplyProfileButton.IsEnabled = false;
         RestoreProfileButton.IsEnabled = DisplayColorProfiles.CanRestore(display);
-        ProfileName.Text = string.IsNullOrEmpty(display.ProfilePath) ? "系统默认" : System.IO.Path.GetFileName(display.ProfilePath);
+        ProfileName.Text = string.IsNullOrEmpty(display.ProfilePath) ? TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K16", "系统默认") : System.IO.Path.GetFileName(display.ProfilePath);
         ProfileDetails.Text = DisplayInspectionService.ProfileDescription(display.ProfilePath).Split('\n')[0];
         _ = LoadColorProfilesAsync(display, ++_colorRevision);
     }
@@ -100,18 +100,18 @@ public sealed partial class DisplayToolsPage
             foreach (var option in options) ColorProfilePicker.Items.Add(option);
             int selected = options.FindIndex(p => !p.IsNative && string.Equals(p.Path, display.ProfilePath, StringComparison.OrdinalIgnoreCase));
             if (options.Count > 0) ColorProfilePicker.SelectedIndex = Math.Max(0, selected);
-            else ProfileChoiceDescription.Text = "没有发现可用的显示器配置。";
+            else ProfileChoiceDescription.Text = TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K17", "没有发现可用的显示器配置。");
         }
-        catch (Exception ex) { if (revision == _colorRevision) ProfileChoiceDescription.Text = $"无法读取可用配置：{ex.Message}"; }
+        catch (Exception ex) { if (revision == _colorRevision) ProfileChoiceDescription.Text = TubaWinUi3.Services.LocalizationService.F("DisplayToolsPage_K18", "无法读取可用配置：{0}", ex.Message); }
         finally { if (revision == _colorRevision) ColorProfilePicker.IsEnabled = !_colorBusy; }
     }
     private void ColorProfile_Changed(object sender, SelectionChangedEventArgs e)
     {
         if (ColorProfilePicker.SelectedItem is not DisplayProfileOption option) return;
         ProfileChoiceDescription.Text = option.IsNative
-            ? "自动读取这块屏幕的三原色、白点与 Gamma，生成并安装原生 ICC 描述，无需寻找或导入文件；未提供 Gamma 时采用 2.2。"
-            : option.Name.Contains("sRGB") ? "使用系统内置的 sRGB 配置；适合本身接近 sRGB 的屏幕，不会扩大或限制屏幕的物理色域。"
-            : "使用此系统已安装配置作为所选屏幕的默认 SDR 配置，请选择与屏幕匹配的型号。";
+            ? TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K19", "自动读取这块屏幕的三原色、白点与 Gamma，生成并安装原生 ICC 描述，无需寻找或导入文件；未提供 Gamma 时采用 2.2。")
+            : option.Name.Contains("sRGB") ? TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K20", "使用系统内置的 sRGB 配置；适合本身接近 sRGB 的屏幕，不会扩大或限制屏幕的物理色域。")
+            : TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K21", "使用此系统已安装配置作为所选屏幕的默认 SDR 配置，请选择与屏幕匹配的型号。");
         ApplyProfileButton.IsEnabled = !_colorBusy && Selected?.AdvancedColorActive == false;
     }
     private void SetColorBusy(bool busy)
@@ -134,17 +134,17 @@ public sealed partial class DisplayToolsPage
             var session = await Task.Run(async () => { await DisplayInspectionService.RefreshAdvancedColorAsync(display); var s = DisplayColorAdjustment.Get(display); s.Preview(settings); return s; });
             if (!_loaded || Selected?.InterfaceId != display.InterfaceId) { session.CancelPreview(); return; }
             _pendingColor = session;
-            ColorEffectStatus.Text = "效果预览中，请在全屏窗口确认是否保留。";
+            ColorEffectStatus.Text = TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K22", "效果预览中，请在全屏窗口确认是否保留。");
             _colorConfirmation = new DisplayColorConfirmationPage(display, session, ActualTheme);
             var result = await _colorConfirmation.ShowAsync();
             if (_loaded)
             {
                 SetColorValues(session.Settings);
-                ColorEffectStatus.Text = result.Kept ? "效果已保留；退出工具箱时恢复原始曲线。" : "未保留此次调整，已恢复到预览前。";
-                if (result.Error is not null) { ColorEffectStatus.Text = "此次调整未确认完成。"; Notice(result.Error, InfoBarSeverity.Error); }
+                ColorEffectStatus.Text = result.Kept ? TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K23", "效果已保留；退出工具箱时恢复原始曲线。") : TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K24", "未保留此次调整，已恢复到预览前。");
+                if (result.Error is not null) { ColorEffectStatus.Text = TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K25", "此次调整未确认完成。"); Notice(result.Error, InfoBarSeverity.Error); }
             }
         }
-        catch (Exception ex) { Notice($"未能应用滤镜：{ex.Message}", InfoBarSeverity.Error); }
+        catch (Exception ex) { Notice(TubaWinUi3.Services.LocalizationService.F("DisplayToolsPage_K26", "未能应用滤镜：{0}", ex.Message), InfoBarSeverity.Error); }
         finally { StopColorPreview(); SetColorBusy(false); }
     }
     private void StopColorPreview()
@@ -156,7 +156,7 @@ public sealed partial class DisplayToolsPage
     {
         if (_colorBusy || Selected is not { } display) return;
         StopColorPreview(); SetColorBusy(true);
-        try { await Task.Run(() => DisplayColorAdjustment.Reset(display.InterfaceId)); SetColorValues(new()); ColorEffectStatus.Text = "已恢复本工具调整前的原始效果。"; }
+        try { await Task.Run(() => DisplayColorAdjustment.Reset(display.InterfaceId)); SetColorValues(new()); ColorEffectStatus.Text = TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K27", "已恢复本工具调整前的原始效果。"); }
         catch (Exception ex) { Notice(ex.Message, InfoBarSeverity.Error); }
         finally { SetColorBusy(false); }
     }
@@ -168,9 +168,9 @@ public sealed partial class DisplayToolsPage
         {
             string path = await Task.Run(async () => { await DisplayInspectionService.RefreshAdvancedColorAsync(display); DisplayColorAdjustment.Reset(display.InterfaceId); return DisplayColorProfiles.Apply(display, option); });
             display.ProfilePath = path; RefreshColorEditor(display);
-            Notice("颜色配置已应用到所选屏幕，支持色彩管理的程序将使用该配置。", InfoBarSeverity.Success);
+            Notice(TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K28", "颜色配置已应用到所选屏幕，支持色彩管理的程序将使用该配置。"), InfoBarSeverity.Success);
         }
-        catch (Exception ex) { RefreshColorEditor(display); Notice($"未能应用颜色配置：{ex.Message}", InfoBarSeverity.Error); }
+        catch (Exception ex) { RefreshColorEditor(display); Notice(TubaWinUi3.Services.LocalizationService.F("DisplayToolsPage_K29", "未能应用颜色配置：{0}", ex.Message), InfoBarSeverity.Error); }
         finally { SetColorBusy(false); }
     }
     private async void RestoreProfile_Click(object sender, RoutedEventArgs e)
@@ -180,7 +180,7 @@ public sealed partial class DisplayToolsPage
         try
         {
             display.ProfilePath = await Task.Run(() => { DisplayColorAdjustment.Reset(display.InterfaceId); DisplayColorProfiles.Restore(display); return DisplayInspectionService.GetProfile(display.DeviceName); });
-            RefreshColorEditor(display); Notice("已恢复本工具更改前的颜色配置。", InfoBarSeverity.Success);
+            RefreshColorEditor(display); Notice(TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K30", "已恢复本工具更改前的颜色配置。"), InfoBarSeverity.Success);
         }
         catch (Exception ex) { Notice(ex.Message, InfoBarSeverity.Error); }
         finally { SetColorBusy(false); }

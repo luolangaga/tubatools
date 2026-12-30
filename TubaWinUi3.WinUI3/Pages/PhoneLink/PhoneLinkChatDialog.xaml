@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:TubaWinUi3.Pages"
     Title="聊天与文件"
-    CloseButtonText="关闭">
+    CloseButtonText="关闭" x:Name="LocE_1" xmlns:l="using:WinUI3Localizer">
 
     <Grid Width="580" RowSpacing="8">
         <Grid.RowDefinitions>
@@ -40,7 +40,7 @@
                                         <TextBlock Text="{x:Bind FileName}" TextWrapping="Wrap" FontWeight="SemiBold"/>
                                         <TextBlock Text="{x:Bind FileMeta}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12"/>
                                         <Button Content="另存为" Tag="{x:Bind MessageId}" Click="SaveAs_Click"
-                                                Padding="8,2" Margin="0,4,0,0" Visibility="{x:Bind SaveVisibility}"/>
+                                                Padding="8,2" Margin="0,4,0,0" Visibility="{x:Bind SaveVisibility}" l:Uids.Uid="PhoneLinkChat_U781" />
                                     </StackPanel>
                                     <TextBlock Text="{x:Bind TimeText}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                                 </StackPanel>
@@ -52,7 +52,7 @@
             <TextBlock x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center"
                        MaxWidth="320" TextAlignment="Center" TextWrapping="Wrap"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="14"
-                       Text="还没有消息。手机连接后，这里可以互发文字、图片和文件。"/>
+                       Text="还没有消息。手机连接后，这里可以互发文字、图片和文件。" l:Uids.Uid="PhoneLinkChat_U782" />
         </Grid>
 
         <TextBlock x:Name="TransferText" Grid.Row="2" TextWrapping="Wrap" FontSize="12"
@@ -66,9 +66,9 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBox x:Name="InputBox" Grid.Column="0" PlaceholderText="发送给手机的文字…" MaxLength="4000"
-                     KeyDown="InputBox_KeyDown"/>
-            <Button x:Name="SendButton" Grid.Column="1" Content="发送" Click="Send_Click"/>
-            <Button x:Name="SendFileButton" Grid.Column="2" Content="发送文件…" Click="SendFile_Click"/>
+                     KeyDown="InputBox_KeyDown" l:Uids.Uid="PhoneLinkChat_U783" />
+            <Button x:Name="SendButton" Grid.Column="1" Content="发送" Click="Send_Click" l:Uids.Uid="PhoneLinkChat_U784" />
+            <Button x:Name="SendFileButton" Grid.Column="2" Content="发送文件…" Click="SendFile_Click" l:Uids.Uid="PhoneLinkChat_U785" />
         </Grid>
     </Grid>
 </ContentDialog>

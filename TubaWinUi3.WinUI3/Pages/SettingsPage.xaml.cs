@@ -62,10 +62,10 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
 
     private static readonly (string Tag, string TitleKey, string Fallback)[] DefaultPageOptions =
     [
-        ("home", "Settings_DefaultPageOptionHome", "首页"),
-        ("computer", "Dashboard_Computer", "小组件"),
-        ("hardware", "Settings_DefaultPageOptionHardware", "硬件信息"),
-        ("builtin", "Settings_DefaultPageOptionBuiltin", "内置工具"),
+        ("home", "Settings_DefaultPageOptionHome", TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2865", "首页")),
+        ("computer", "Dashboard_Computer", TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2866", "小组件")),
+        ("hardware", "Settings_DefaultPageOptionHardware", TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2867", "硬件信息")),
+        ("builtin", "Settings_DefaultPageOptionBuiltin", TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2868", "内置工具")),
     ];
 
     private string? _pendingHighlightKey;
@@ -191,6 +191,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
     public SettingsPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         InitializeSettingsLayout();
         InitializePluginSettings();
 
@@ -579,6 +580,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
     /// <summary>语言切换后刷新自绘文本（打了 Uid 的控件由 WinUI3Localizer 自动更新）。</summary>
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         RefreshDesktopWidgetHotkey();
         InitLanguageComboBox();
         InitDefaultPageComboBox();
@@ -1322,7 +1324,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
             // 运行时已内置：只写设置并热启停，不再创建独立后端计划任务。
             var ok = ActiveInterceptService.SetEnabled(enabled);
             if (!ok)
-                ActiveInterceptStatusText.Text = enabled ? "启动失败，详见日志" : "关闭失败";
+                ActiveInterceptStatusText.Text = enabled ? TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2869", "启动失败，详见日志") : TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2870", "关闭失败");
             _activeInterceptInitializing = true;
             ActiveInterceptToggle.IsOn = AppSettings.GetBool("ActiveInterceptEnabled", false);
             _activeInterceptInitializing = false;
@@ -1469,9 +1471,9 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
             AutoStartStatusText.Text = status.State switch
             {
                 AutoStartState.On => "已开启",
-                AutoStartState.NeedsRepair => "待修复：" + (status.Detail ?? "任务配置已变化"),
-                AutoStartState.Off => "未开启",
-                _ => status.Detail ?? "状态未知",
+                AutoStartState.NeedsRepair => TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2871", "待修复：") + (status.Detail ?? TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2872", "任务配置已变化")),
+                AutoStartState.Off => TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2873", "未开启"),
+                _ => status.Detail ?? TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2874", "状态未知"),
             };
             AutoStartStatusText.Foreground = new SolidColorBrush(status.State switch
             {
@@ -1483,7 +1485,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         }
         catch (Exception ex)
         {
-            AutoStartStatusText.Text = "状态未知：" + ex.Message;
+            AutoStartStatusText.Text = TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2875", "状态未知：") + ex.Message;
             AutoStartStatusText.Foreground = new SolidColorBrush(ThemeColors.AccentRed);
         }
     }
@@ -1493,7 +1495,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         if (_autoStartInitializing) return;
         var desired = AutoStartToggle.IsOn;
         AutoStartToggle.IsEnabled = false;
-        AutoStartStatusText.Text = desired ? "正在启用…" : "正在关闭…";
+        AutoStartStatusText.Text = desired ? TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2876", "正在启用…") : TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2877", "正在关闭…");
         try
         {
             var result = await AutoStartService.SetEnabledAsync(desired);
@@ -1508,7 +1510,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         }
         catch (Exception ex)
         {
-            AutoStartStatusText.Text = "操作失败：" + ex.Message;
+            AutoStartStatusText.Text = TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2878", "操作失败：") + ex.Message;
             AutoStartStatusText.Foreground = new SolidColorBrush(ThemeColors.AccentRed);
             _autoStartInitializing = true;
             AutoStartToggle.IsOn = AppSettings.GetBool(AutoStartService.EnabledSettingKey, false);
@@ -1557,7 +1559,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
         }
         catch (Exception ex)
         {
-            TaskMgrReplaceStatusText.Text = "操作失败：" + ex.Message;
+            TaskMgrReplaceStatusText.Text = TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2879", "操作失败：") + ex.Message;
             // 回滚到实际状态，避免开关显示与注册表不一致。
             _taskMgrReplaceInitializing = true;
             TaskMgrReplaceToggle.IsOn = TaskManagerReplacementService.GetStatus().Enabled;
@@ -1575,13 +1577,13 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
     private void UpdateTaskMgrReplaceStatus(TaskManagerReplacementStatus status)
     {
         if (!status.IsElevated)
-            TaskMgrReplaceStatusText.Text = "需要管理员权限";
+            TaskMgrReplaceStatusText.Text = TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2880", "需要管理员权限");
         else if (status.Enabled)
-            TaskMgrReplaceStatusText.Text = "已接管 · 劫持后直达详细信息窗口";
+            TaskMgrReplaceStatusText.Text = TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2881", "已接管 · 劫持后直达详细信息窗口");
         else if (status.ReplacedByOther)
-            TaskMgrReplaceStatusText.Text = "当前由其他程序接管";
+            TaskMgrReplaceStatusText.Text = TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2882", "当前由其他程序接管");
         else
-            TaskMgrReplaceStatusText.Text = "未接管";
+            TaskMgrReplaceStatusText.Text = TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2883", "未接管");
     }
 
     private void InitTelemetryToggle()

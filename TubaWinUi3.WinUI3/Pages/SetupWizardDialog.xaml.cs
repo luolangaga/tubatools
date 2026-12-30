@@ -13,6 +13,7 @@ public sealed partial class SetupWizardDialog : ContentDialog
     public SetupWizardDialog()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         TubaWinUi3.Services.FluentDialogLayout.Attach(this);
         LayoutChoices.SelectedIndex = CompactModeService.IsCompactModeEnabled() ? 1 : 0;
         NavStyleChoices.SelectedItem = NavStyleChoices.Items.Cast<ComboBoxItem>()
@@ -52,13 +53,13 @@ public sealed partial class SetupWizardDialog : ContentDialog
     {
         PreferencesPanel.Visibility = _currentStep == 0 ? Visibility.Visible : Visibility.Collapsed;
         SearchPicker.Visibility = _currentStep == 1 ? Visibility.Visible : Visibility.Collapsed;
-        StepTitleText.Text = _currentStep == 0 ? "欢迎使用图吧工具箱" : "把常用工具，放进 Windows 搜索";
-        StepSubtitleText.Text = _currentStep == 0 ? "先选好外观与使用习惯，马上开始。" : "按 Win 键搜索名称，直接打开你勾选的工具。";
+        StepTitleText.Text = _currentStep == 0 ? TubaWinUi3.Services.LocalizationService.L("SetupWizardDialog_K2884", "欢迎使用图吧工具箱") : TubaWinUi3.Services.LocalizationService.L("SetupWizardDialog_K2885", "把常用工具，放进 Windows 搜索");
+        StepSubtitleText.Text = _currentStep == 0 ? TubaWinUi3.Services.LocalizationService.L("SetupWizardDialog_K2886", "先选好外观与使用习惯，马上开始。") : TubaWinUi3.Services.LocalizationService.L("SetupWizardDialog_K2887", "按 Win 键搜索名称，直接打开你勾选的工具。");
         StepCountText.Text = $"{_currentStep + 1} / 2";
         StepProgress.Value = _currentStep + 1;
-        PrimaryButtonText = _currentStep == 0 ? "下一步" : "完成设置";
-        SecondaryButtonText = _currentStep == 0 ? "" : "上一步";
-        CloseButtonText = "跳过设置";
+        PrimaryButtonText = _currentStep == 0 ? TubaWinUi3.Services.LocalizationService.L("SetupWizardDialog_K2888", "下一步") : TubaWinUi3.Services.LocalizationService.L("SetupWizardDialog_K2889", "完成设置");
+        SecondaryButtonText = _currentStep == 0 ? "" : TubaWinUi3.Services.LocalizationService.L("SetupWizardDialog_K2890", "上一步");
+        CloseButtonText = TubaWinUi3.Services.LocalizationService.L("SetupWizardDialog_K2891", "跳过设置");
         UpdateSearchState();
         if (animate) AnimateStep(forward);
     }

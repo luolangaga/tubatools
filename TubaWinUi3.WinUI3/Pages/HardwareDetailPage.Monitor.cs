@@ -125,7 +125,7 @@ public sealed partial class HardwareDetailPage
                     TrafficMonitorService.KeepBackgroundOnClose, TrafficMonitorService.IsRunning, App.IsLiteMode))
             {
                 App.IsLiteMode = true;
-                TrayIconService.Show("流量监控器", TrafficMonitorService.Stop);
+                TrayIconService.Show(TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1540", "流量监控器"), TrafficMonitorService.Stop);
             }
             else TrafficMonitorService.Stop();
         }
@@ -376,9 +376,9 @@ public sealed partial class HardwareDetailPage
 
     private void AddCpuModeItems(MenuFlyout flyout)
     {
-        var total = new MenuFlyoutItem { Text = "显示总占用", IsEnabled = _cpuCoreMode || _cpuCoreFocus >= 0 };
+        var total = new MenuFlyoutItem { Text = TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1541", "显示总占用"), IsEnabled = _cpuCoreMode || _cpuCoreFocus >= 0 };
         total.Click += (_, _) => SetCpuChartMode(false, -1);
-        var cores = new MenuFlyoutItem { Text = "显示每个核心", IsEnabled = !_cpuCoreMode };
+        var cores = new MenuFlyoutItem { Text = TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1542", "显示每个核心"), IsEnabled = !_cpuCoreMode };
         cores.Click += (_, _) => SetCpuChartMode(true, -1);
         flyout.Items.Add(total);
         flyout.Items.Add(cores);
@@ -389,11 +389,11 @@ public sealed partial class HardwareDetailPage
         if (_perfResource != "Cpu" || sender is not FrameworkElement cell || cell.Tag is not int index) return;
         e.Handled = true;
         var flyout = new MenuFlyout();
-        var focus = new MenuFlyoutItem { Text = $"放大 CPU 核心 {index + 1}" };
+        var focus = new MenuFlyoutItem { Text = TubaWinUi3.Services.LocalizationService.F("HardwareDetailPage_K1543", "放大 CPU 核心 {0}", index + 1) };
         focus.Click += (_, _) => SetCpuChartMode(false, index);
-        var all = new MenuFlyoutItem { Text = "显示全部核心" };
+        var all = new MenuFlyoutItem { Text = TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1544", "显示全部核心") };
         all.Click += (_, _) => SetCpuChartMode(true, -1);
-        var total = new MenuFlyoutItem { Text = "显示总占用" };
+        var total = new MenuFlyoutItem { Text = TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1545", "显示总占用") };
         total.Click += (_, _) => SetCpuChartMode(false, -1);
         flyout.Items.Add(focus);
         flyout.Items.Add(all);
@@ -486,7 +486,7 @@ public sealed partial class HardwareDetailPage
                 VerticalAlignment = VerticalAlignment.Center,
             };
             if (hybrid)
-                ToolTipService.SetToolTip(label, CpuTopology.ClassFor(i) > 0 ? "能效核（E-Core）" : "大核（P-Core）");
+                ToolTipService.SetToolTip(label, CpuTopology.ClassFor(i) > 0 ? TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1546", "能效核（E-Core）") : TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1547", "大核（P-Core）"));
             var value = new TextBlock
             {
                 Text = "--",
@@ -521,7 +521,7 @@ public sealed partial class HardwareDetailPage
                 TextTrimming = TextTrimming.CharacterEllipsis,
                 Margin = new Thickness(0, 1, 0, 0),
             };
-            ToolTipService.SetToolTip(proc, "该核心上一秒采样命中最多的进程（ETW；需要管理员权限）");
+            ToolTipService.SetToolTip(proc, TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1548", "该核心上一秒采样命中最多的进程（ETW；需要管理员权限）"));
             Grid.SetRow(proc, 2);
             cell.Children.Add(proc);
             cell.RightTapped += CoreCell_RightTapped;
@@ -551,8 +551,8 @@ public sealed partial class HardwareDetailPage
             var top = i < tops.Length ? tops[i] : new CoreAttribution(0, "—", 0, 0);
             _coreProcTexts[i].Text = top.Name;
             ToolTipService.SetToolTip(_coreProcTexts[i], top.Pid > 0
-                ? $"{top.Name}（PID {top.Pid}）· 上一秒 {top.Count}/{top.Total} 个采样命中"
-                : "该核心上一秒没有可归因的进程采样");
+                ? TubaWinUi3.Services.LocalizationService.F("HardwareDetailPage_K1549", "{0}（PID {1}）· 上一秒 {2}/{3} 个采样命中", top.Name, top.Pid, top.Count, top.Total)
+                : TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1550", "该核心上一秒没有可归因的进程采样"));
         }
     }
 
@@ -567,8 +567,8 @@ public sealed partial class HardwareDetailPage
         var attrs = CpuCoreAttributionService.Instance.SnapshotDetailed(coreCount);
         CoreAnalysisPanel.Push(DateTime.Now, attrs, normalizedLoads);
         CoreAnalysisPanel.SetStatus(CpuCoreAttributionService.Instance.IsAvailable
-            ? $"ETW 采样中 · {coreCount} 核 · 最近 {_coreAnalysisWindowSeconds}s"
-            : $"内核采样不可用：{CpuCoreAttributionService.Instance.UnavailableReason}");
+            ? TubaWinUi3.Services.LocalizationService.F("HardwareDetailPage_K1551", "ETW 采样中 · {0} 核 · 最近 {1}s", coreCount, _coreAnalysisWindowSeconds)
+            : TubaWinUi3.Services.LocalizationService.F("HardwareDetailPage_K1552", "内核采样不可用：{0}", CpuCoreAttributionService.Instance.UnavailableReason));
     }
 
     private const int _coreAnalysisWindowSeconds = 60;
@@ -657,8 +657,8 @@ public sealed partial class HardwareDetailPage
         {
             CpuCoreAttributionService.Instance.Start(coreCount);
             CoreAnalysisPanel.SetStatus(CpuCoreAttributionService.Instance.IsAvailable
-                ? $"ETW 采样中 · {coreCount} 核 · 最近 {_coreAnalysisWindowSeconds}s"
-                : $"内核采样不可用：{CpuCoreAttributionService.Instance.UnavailableReason}");
+                ? TubaWinUi3.Services.LocalizationService.F("HardwareDetailPage_K1553", "ETW 采样中 · {0} 核 · 最近 {1}s", coreCount, _coreAnalysisWindowSeconds)
+                : TubaWinUi3.Services.LocalizationService.F("HardwareDetailPage_K1554", "内核采样不可用：{0}", CpuCoreAttributionService.Instance.UnavailableReason));
             // 切到该页立刻铺出核心行，不能等下一次采样（非管理员时 CPU 核负载可能为空）。
             PushCoreAnalysis(_lastMonitor?.CpuCoreLoads is { Length: > 0 } initialLoads
                 ? initialLoads
@@ -698,7 +698,7 @@ public sealed partial class HardwareDetailPage
                         System.IO.Path.Combine(ConfigManager.GetDataDir(), "startup-view-error.txt"), ex.ToString());
                     var error = new TextBlock
                     {
-                        Text = "启动项视图创建失败：" + ex.Message,
+                        Text = TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1555", "启动项视图创建失败：") + ex.Message,
                         Margin = new Thickness(16),
                         TextWrapping = TextWrapping.Wrap,
                         Foreground = new SolidColorBrush(ThemeColors.SecondaryText)
@@ -1056,7 +1056,7 @@ public sealed partial class HardwareDetailPage
                 }
                 else
                 {
-                    title = _cpuCoreFocus >= 0 ? $"CPU 核心 {_cpuCoreFocus + 1}" : "CPU";
+                    title = _cpuCoreFocus >= 0 ? TubaWinUi3.Services.LocalizationService.F("HardwareDetailPage_K1556", "CPU 核心 {0}", _cpuCoreFocus + 1) : "CPU";
                     hardware = m?.CpuName is { Length: > 0 } cn ? cn : data?.Cpu?.Name ?? "";
                     PerfChart.FixedMax = 100;
                     PerfChart.AxisLabelFormat = v => $"{v:0}%";

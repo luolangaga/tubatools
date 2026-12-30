@@ -13,7 +13,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controls="using:TubaWinUi3.Controls"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
-    mc:Ignorable="d">
+    mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -25,7 +25,7 @@
             x:Name="PageHeader"
             Grid.Row="0"
             Title="省电神器"
-            Glyph="&#xE83F;">
+            Glyph="&#xE83F;" l:Uids.Uid="EnergyStar_U373">
             <controls:ToolPageHeader.Actions>
                 <Border x:Name="StatusBadge" Style="{StaticResource StatusPillStyle}" VerticalAlignment="Center">
                     <TextBlock x:Name="StatusBadgeText" FontSize="12" FontWeight="SemiBold" />
@@ -46,18 +46,18 @@
                     <StackPanel Spacing="8">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon FontSize="16" Glyph="&#xE83F;" />
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="EcoQoS 效率模式 (Energy Star X 内核)" />
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="EcoQoS 效率模式 (Energy Star X 内核)"  l:Uids.Uid="EnergyStar_U374" />
                         </StackPanel>
-                        <TextBlock FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap">
+                        <TextBlock FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" l:Uids.Uid="EnergyStar_U375">
                             通过 Windows 11 Process Power Throttling API 节流后台进程以提升电池续航与散热；前台应用不会被节流以保证体验。任务管理器的“状态”列会对节流的后台进程显示绿色叶子图标。
                         </TextBlock>
                         <InfoBar x:Name="AdminWarningBar" Severity="Warning" IsOpen="False" IsClosable="False"
                                  Title="当前未以管理员身份运行"
-                                 Message="后台进程节流可能失败，部分设置无法保存。"/>
+                                 Message="后台进程节流可能失败，部分设置无法保存。" l:Uids.Uid="EnergyStar_U376" />
                         <StackPanel Orientation="Horizontal" Spacing="4" Margin="0,2,0,0">
                             <FontIcon FontSize="12" Glyph="&#xE71B;" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                             <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}">
-                                <Run Text="源自开源项目 " /><Run FontWeight="SemiBold" Text="EnergyStarX" />
+                                <Run Text="源自开源项目 "  x:Name="LocE_1" /><Run FontWeight="SemiBold" Text="EnergyStarX" />
                                 <Hyperlink NavigateUri="https://github.com/JasonWei512/EnergyStarX">
                                     <Run Text="github.com/JasonWei512/EnergyStarX" />
                                 </Hyperlink>
@@ -67,28 +67,28 @@
                     </StackPanel>
                 </Border>
 
-                <toolkit:SettingsCard Header="效率模式" Description="自动降低后台进程的功耗，让前台应用保持流畅。">
+                <toolkit:SettingsCard Header="效率模式" Description="自动降低后台进程的功耗，让前台应用保持流畅。" l:Uids.Uid="EnergyStar_U377">
                     <toolkit:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE83F;" /></toolkit:SettingsCard.HeaderIcon>
                     <StackPanel Orientation="Horizontal" Spacing="12">
-                        <Button x:Name="PauseButton" Click="PauseButton_Click" ToolTipService.ToolTip="暂停节流但保留进程列表和启动设置">
+                        <Button x:Name="PauseButton" Click="PauseButton_Click" ToolTipService.ToolTip="暂停节流但保留进程列表和启动设置" l:Uids.Uid="EnergyStar_U378">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon x:Name="PauseButtonIcon" Glyph="&#xE769;" FontSize="16" />
-                                <TextBlock x:Name="PauseButtonText" Text="暂停节流" />
+                                <TextBlock x:Name="PauseButtonText" Text="暂停节流"  l:Uids.Uid="EnergyStar_U379" />
                             </StackPanel>
                         </Button>
-                        <ToggleSwitch x:Name="MainToggle" AutomationProperties.Name="效率模式" OnContent="开启" OffContent="停止" Toggled="MainToggle_Toggled" />
+                        <ToggleSwitch x:Name="MainToggle" AutomationProperties.Name="效率模式" OnContent="开启" OffContent="停止" Toggled="MainToggle_Toggled"  l:Uids.Uid="EnergyStar_U380" />
                     </StackPanel>
                 </toolkit:SettingsCard>
                 <InfoBar x:Name="ToastBar" IsClosable="True" IsOpen="False" />
                 <StackPanel Spacing="8">
-                    <TextBlock Text="节流选项" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,0,0,4" />
-                    <toolkit:SettingsCard Header="接通电源时继续节流" Description="关闭时仅节流黑名单；开启时节流所有不在白名单中的后台进程。">
+                    <TextBlock Text="节流选项" Style="{StaticResource SubtitleTextBlockStyle}" Margin="0,0,0,4"  l:Uids.Uid="EnergyStar_U381" />
+                    <toolkit:SettingsCard Header="接通电源时继续节流" Description="关闭时仅节流黑名单；开启时节流所有不在白名单中的后台进程。" l:Uids.Uid="EnergyStar_U382">
                         <toolkit:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE945;"  Foreground="{ThemeResource FluentIconForegroundBrush}" /></toolkit:SettingsCard.HeaderIcon>
-                        <ToggleSwitch x:Name="ThrottleWhenPluggedInToggle" AutomationProperties.Name="接通电源时继续节流" OffContent="关" OnContent="开" Toggled="ThrottleWhenPluggedInToggle_Toggled" />
+                        <ToggleSwitch x:Name="ThrottleWhenPluggedInToggle" AutomationProperties.Name="接通电源时继续节流" OffContent="关" OnContent="开" Toggled="ThrottleWhenPluggedInToggle_Toggled"  l:Uids.Uid="EnergyStar_U383" />
                     </toolkit:SettingsCard>
-                    <toolkit:SettingsCard Header="登录时启动" Description="通过管理员计划任务自动启用效率模式。">
+                    <toolkit:SettingsCard Header="登录时启动" Description="通过管理员计划任务自动启用效率模式。" l:Uids.Uid="EnergyStar_U384">
                         <toolkit:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE7E8;" /></toolkit:SettingsCard.HeaderIcon>
-                        <ToggleSwitch x:Name="RunAtStartupToggle" AutomationProperties.Name="登录时启动效率模式" OnContent="已启用" OffContent="未启用" Toggled="RunAtStartupToggle_Toggled" />
+                        <ToggleSwitch x:Name="RunAtStartupToggle" AutomationProperties.Name="登录时启动效率模式" OnContent="已启用" OffContent="未启用" Toggled="RunAtStartupToggle_Toggled"  l:Uids.Uid="EnergyStar_U385" />
                     </toolkit:SettingsCard>
                     <TextBlock x:Name="RunAtStartupHint" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" IsTextSelectionEnabled="True" />
                 </StackPanel>
@@ -104,16 +104,16 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Spacing="2">
-                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="进程白名单" />
-                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="白名单中的进程绝不会被节流 (一行一个)" />
+                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="进程白名单"  l:Uids.Uid="EnergyStar_U386" />
+                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="白名单中的进程绝不会被节流 (一行一个)"  l:Uids.Uid="EnergyStar_U387" />
                             </StackPanel>
                             <Button Grid.Column="1" Click="ToggleWhitelistEdit_Click" x:Name="ToggleWhitelistEditButton">
-                                <TextBlock x:Name="ToggleWhitelistEditText" Text="编辑" />
+                                <TextBlock x:Name="ToggleWhitelistEditText" Text="编辑"  l:Uids.Uid="EnergyStar_U388" />
                             </Button>
                             <Button Grid.Column="2" Click="SaveWhitelist_Click" x:Name="SaveWhitelistButton" Visibility="Collapsed">
-                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE74E;" FontSize="12" /><TextBlock Text="保存" /></StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE74E;" FontSize="12" /><TextBlock Text="保存"  l:Uids.Uid="EnergyStar_U389" /></StackPanel>
                             </Button>
-                            <Button Grid.Column="3" Click="RestoreWhitelist_Click" ToolTipService.ToolTip="还原为默认白名单">
+                            <Button Grid.Column="3" Click="RestoreWhitelist_Click" ToolTipService.ToolTip="还原为默认白名单" l:Uids.Uid="EnergyStar_U390">
                                 <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE72C;" FontSize="12" />
                             </Button>
                         </Grid>
@@ -141,16 +141,16 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Spacing="2">
-                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="进程黑名单" />
-                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="黑名单中的进程始终被节流, 即使在插电时 (一行一个)" />
+                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="进程黑名单"  l:Uids.Uid="EnergyStar_U391" />
+                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="黑名单中的进程始终被节流, 即使在插电时 (一行一个)"  l:Uids.Uid="EnergyStar_U392" />
                             </StackPanel>
                             <Button Grid.Column="1" Click="ToggleBlacklistEdit_Click" x:Name="ToggleBlacklistEditButton">
-                                <TextBlock x:Name="ToggleBlacklistEditText" Text="编辑" />
+                                <TextBlock x:Name="ToggleBlacklistEditText" Text="编辑"  l:Uids.Uid="EnergyStar_U393" />
                             </Button>
                             <Button Grid.Column="2" Click="SaveBlacklist_Click" x:Name="SaveBlacklistButton" Visibility="Collapsed">
-                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE74E;" FontSize="12" /><TextBlock Text="保存" /></StackPanel>
+                                <StackPanel Orientation="Horizontal" Spacing="8"><FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE74E;" FontSize="12" /><TextBlock Text="保存"  l:Uids.Uid="EnergyStar_U394" /></StackPanel>
                             </Button>
-                            <Button Grid.Column="3" Click="RestoreBlacklist_Click" ToolTipService.ToolTip="还原为默认黑名单">
+                            <Button Grid.Column="3" Click="RestoreBlacklist_Click" ToolTipService.ToolTip="还原为默认黑名单" l:Uids.Uid="EnergyStar_U395">
                                 <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE72C;" FontSize="12" />
                             </Button>
                         </Grid>
@@ -175,8 +175,8 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="活动日志" />
-                            <Button Grid.Column="1" Click="ClearLog_Click" ToolTipService.ToolTip="清空日志"><FontIcon Glyph="&#xE74D;" FontSize="12" /></Button>
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="活动日志"  l:Uids.Uid="EnergyStar_U396" />
+                            <Button Grid.Column="1" Click="ClearLog_Click" ToolTipService.ToolTip="清空日志" l:Uids.Uid="EnergyStar_U397"><FontIcon Glyph="&#xE74D;" FontSize="12" /></Button>
                         </Grid>
                         <Border BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" Padding="8" CornerRadius="4">
                             <ScrollViewer x:Name="LogScrollViewer" Height="140" VerticalScrollBarVisibility="Auto">

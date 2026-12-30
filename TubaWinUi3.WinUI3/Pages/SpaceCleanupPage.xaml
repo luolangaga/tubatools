@@ -6,7 +6,7 @@
     xmlns:controls="using:TubaWinUi3.Controls"
     xmlns:models="using:TubaWinUi3.Services.SpaceCleanup"
     xmlns:local="using:TubaWinUi3.Pages"
-    Background="{ThemeResource SolidBackgroundFillColorBaseBrush}">
+    Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" xmlns:l="using:WinUI3Localizer">
     <Page.Resources>
         <local:BoolToVisibilityConverter x:Key="BoolToVis"/>
         <DataTemplate x:Key="SpaceFileRowTemplate" x:DataType="models:SpaceFileRow">
@@ -39,21 +39,21 @@
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
         <controls:ToolPageHeader ToolId="space-cleanup" Title="空间清理" Glyph="&#xEDA8;"
-            Subtitle="看清空间去向，再决定清理什么" HeaderPadding="0,0,0,0">
+            Subtitle="看清空间去向，再决定清理什么" HeaderPadding="0,0,0,0" l:Uids.Uid="SpaceCleanup_U1047">
             <controls:ToolPageHeader.Actions>
                 <Button x:Name="FullscreenButton" Click="ToggleFullscreen" ToolTipService.ToolTip="全屏工具视图（F11）；Esc 退出"
-                    AutomationProperties.Name="全屏工具视图" AutomationProperties.AutomationId="SpaceFullscreen">
+                    AutomationProperties.Name="全屏工具视图" AutomationProperties.AutomationId="SpaceFullscreen" l:Uids.Uid="SpaceCleanup_U1048">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon x:Name="FullscreenIcon" Glyph="&#xE740;" FontSize="16"/>
-                        <TextBlock x:Name="FullscreenText" Text="全屏"/>
+                        <TextBlock x:Name="FullscreenText" Text="全屏" l:Uids.Uid="SpaceCleanup_U1049" />
                     </StackPanel>
                 </Button>
             </controls:ToolPageHeader.Actions>
         </controls:ToolPageHeader>
         <SelectorBar x:Name="Modes" Grid.Row="1" SelectionChanged="ModeChanged" AutomationProperties.AutomationId="SpaceCleanupModes">
-            <SelectorBarItem x:Name="AnalysisMode" Text="空间分析" IsSelected="True"/>
-            <SelectorBarItem x:Name="JunkMode" Text="垃圾清理"/>
-            <SelectorBarItem x:Name="WindowsMode" Text="Windows 清理"/>
+            <SelectorBarItem x:Name="AnalysisMode" Text="空间分析" IsSelected="True" l:Uids.Uid="SpaceCleanup_U1050" />
+            <SelectorBarItem x:Name="JunkMode" Text="垃圾清理" l:Uids.Uid="SpaceCleanup_U1051" />
+            <SelectorBarItem x:Name="WindowsMode" Text="Windows 清理" l:Uids.Uid="SpaceCleanup_U1052" />
         </SelectorBar>
         <StackPanel x:Name="NoticeStack" Grid.Row="2" Spacing="8">
             <InfoBar x:Name="Notice" IsOpen="False" IsClosable="True"/>
@@ -75,7 +75,7 @@
                     <ColumnDefinition Width="Auto"/>
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
-                <TextBlock Text="位置" VerticalAlignment="Center"/>
+                <TextBlock Text="位置" VerticalAlignment="Center" l:Uids.Uid="SpaceCleanup_U1053" />
                 <ComboBox x:Name="DrivePicker" Grid.Column="1" MinWidth="0" HorizontalAlignment="Stretch" AutomationProperties.Name="扫描位置"
                     AutomationProperties.AutomationId="SpaceDrivePicker">
                     <ComboBox.ItemTemplate><DataTemplate x:DataType="models:SpaceDriveChoice">
@@ -88,18 +88,18 @@
                 <Button x:Name="FolderButton" Grid.Column="2" Content="文件夹" VerticalAlignment="Bottom" Click="ChooseFolder"
                     AutomationProperties.AutomationId="SpaceChooseFolder"/>
                 <Button x:Name="ScanButton" Grid.Column="3" Content="开始扫描" Style="{StaticResource AccentButtonStyle}" VerticalAlignment="Bottom" Click="StartScan"
-                    AutomationProperties.AutomationId="SpaceStartScan"/>
+                    AutomationProperties.AutomationId="SpaceStartScan" l:Uids.Uid="SpaceCleanup_U1054" />
                 <Button x:Name="PauseButton" Grid.Column="4" Content="暂停" Visibility="Collapsed" VerticalAlignment="Bottom" Click="PauseScan"
-                    AutomationProperties.AutomationId="SpacePauseScan"/>
+                    AutomationProperties.AutomationId="SpacePauseScan" l:Uids.Uid="SpaceCleanup_U1055" />
                 <Button x:Name="StopButton" Grid.Column="5" Content="停止" Visibility="Collapsed" VerticalAlignment="Bottom" Click="StopScan"
-                    AutomationProperties.AutomationId="SpaceStopScan"/>
+                    AutomationProperties.AutomationId="SpaceStopScan" l:Uids.Uid="SpaceCleanup_U1056" />
             </Grid>
             <Grid x:Name="ScanProgressPane" Visibility="Collapsed" ColumnSpacing="12">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <ProgressBar x:Name="ScanProgressBar" Minimum="0" Maximum="100" IsIndeterminate="True" VerticalAlignment="Center"
                     AutomationProperties.Name="磁盘扫描进度" AutomationProperties.AutomationId="SpaceScanProgress"/>
                 <TextBlock x:Name="ScanProgressText" Grid.Column="1" Text="准备扫描…" Style="{StaticResource CaptionTextBlockStyle}"
-                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.AutomationId="SpaceScanProgressText"/>
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" AutomationProperties.AutomationId="SpaceScanProgressText" l:Uids.Uid="SpaceCleanup_U1057" />
             </Grid>
             </StackPanel>
             <Grid Grid.Row="1" RowSpacing="8">
@@ -108,32 +108,32 @@
                     SelectionChanged="ViewChanged" TabCloseRequested="CloseView" Visibility="Collapsed" AutomationProperties.AutomationId="SpaceViews"/>
                 <Grid Grid.Row="1" ColumnSpacing="8">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <Button x:Name="UpButton" Click="GoUp" IsEnabled="False" ToolTipService.ToolTip="上一级（Backspace）" AutomationProperties.Name="上一级" AutomationProperties.AutomationId="SpaceUp"><FontIcon Glyph="&#xE74A;"/></Button>
-                    <Button x:Name="RootButton" Grid.Column="1" Click="GoHome" ToolTipService.ToolTip="返回扫描根目录" AutomationProperties.Name="扫描根目录" AutomationProperties.AutomationId="SpaceRoot"><FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE80F;"/></Button>
+                    <Button x:Name="UpButton" Click="GoUp" IsEnabled="False" ToolTipService.ToolTip="上一级（Backspace）" AutomationProperties.Name="上一级" AutomationProperties.AutomationId="SpaceUp" l:Uids.Uid="SpaceCleanup_U1058"><FontIcon Glyph="&#xE74A;"/></Button>
+                    <Button x:Name="RootButton" Grid.Column="1" Click="GoHome" ToolTipService.ToolTip="返回扫描根目录" AutomationProperties.Name="扫描根目录" AutomationProperties.AutomationId="SpaceRoot" l:Uids.Uid="SpaceCleanup_U1059"><FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE80F;"/></Button>
                     <BreadcrumbBar x:Name="Breadcrumb" Grid.Column="2" ItemClicked="BreadcrumbClicked" VerticalAlignment="Center" AutomationProperties.AutomationId="SpaceBreadcrumb"/>
                     <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="8">
-                        <TextBlock x:Name="FilterLabel" Text="筛选" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="FilterLabel" Text="筛选" VerticalAlignment="Center" l:Uids.Uid="SpaceCleanup_U1060" />
                         <AutoSuggestBox x:Name="FilterBox" Width="180" PlaceholderText="*.zip 或 &gt;500mb" AutomationProperties.Name="筛选文件"
                             ToolTipService.ToolTip="分号表示或，空格表示且；支持 !*.dll、date&gt;2026-01-01、tag:red"
-                            TextChanged="FilterChanged" QueryIcon="Find" AutomationProperties.AutomationId="SpaceFilter"/>
+                            TextChanged="FilterChanged" QueryIcon="Find" AutomationProperties.AutomationId="SpaceFilter" l:Uids.Uid="SpaceCleanup_U1061" />
                     </StackPanel>
-                    <DropDownButton Grid.Column="4" Content="视图" AutomationProperties.AutomationId="SpaceViewOptions">
+                    <DropDownButton Grid.Column="4" Content="视图" AutomationProperties.AutomationId="SpaceViewOptions" l:Uids.Uid="SpaceCleanup_U1062">
                         <DropDownButton.Flyout><MenuFlyout>
-                            <MenuFlyoutItem Text="新建共享视图" Click="NewView"/>
-                            <MenuFlyoutItem Text="返回扫描根目录" Click="GoHome"/>
+                            <MenuFlyoutItem Text="新建共享视图" Click="NewView" l:Uids.Uid="SpaceCleanup_U1063" />
+                            <MenuFlyoutItem Text="返回扫描根目录" Click="GoHome" l:Uids.Uid="SpaceCleanup_U1064" />
                             <MenuFlyoutSeparator/>
-                            <MenuFlyoutItem Text="按目录分支配色" Click="ColorByBranch"/>
-                            <MenuFlyoutItem Text="按文件类型配色" Click="ColorByType"/>
-                            <MenuFlyoutItem Text="减少层级" Click="LessDetail"/>
-                            <MenuFlyoutItem Text="增加层级" Click="MoreDetail"/>
-                            <ToggleMenuFlyoutItem x:Name="ListToggle" Text="显示文件列表" IsChecked="True" Click="ToggleList"/>
-                            <ToggleMenuFlyoutItem x:Name="AnimationToggle" Text="动画与扫描高亮" IsChecked="True" Click="ToggleAnimations"/>
-                            <ToggleMenuFlyoutItem x:Name="WatchToggle" Text="监视文件变化（增加扫描开销）" IsChecked="False" Click="ToggleWatching"/>
-                            <ToggleMenuFlyoutItem x:Name="StreamsToggle" Text="扫描 NTFS 备用数据流（下次扫描）"/>
+                            <MenuFlyoutItem Text="按目录分支配色" Click="ColorByBranch" l:Uids.Uid="SpaceCleanup_U1065" />
+                            <MenuFlyoutItem Text="按文件类型配色" Click="ColorByType" l:Uids.Uid="SpaceCleanup_U1066" />
+                            <MenuFlyoutItem Text="减少层级" Click="LessDetail" l:Uids.Uid="SpaceCleanup_U1067" />
+                            <MenuFlyoutItem Text="增加层级" Click="MoreDetail" l:Uids.Uid="SpaceCleanup_U1068" />
+                            <ToggleMenuFlyoutItem x:Name="ListToggle" Text="显示文件列表" IsChecked="True" Click="ToggleList" l:Uids.Uid="SpaceCleanup_U1069" />
+                            <ToggleMenuFlyoutItem x:Name="AnimationToggle" Text="动画与扫描高亮" IsChecked="True" Click="ToggleAnimations" l:Uids.Uid="SpaceCleanup_U1070" />
+                            <ToggleMenuFlyoutItem x:Name="WatchToggle" Text="监视文件变化（增加扫描开销）" IsChecked="False" Click="ToggleWatching" l:Uids.Uid="SpaceCleanup_U1071" />
+                            <ToggleMenuFlyoutItem x:Name="StreamsToggle" Text="扫描 NTFS 备用数据流（下次扫描）" l:Uids.Uid="SpaceCleanup_U1072" />
                             <MenuFlyoutSeparator/>
-                            <MenuFlyoutItem Text="刷新当前目录" Click="RescanFolder"/>
-                            <MenuFlyoutItem Text="导出 CSV 报告" Click="ExportReport"/>
-                            <MenuFlyoutItem Text="查看扫描日志" Click="ShowScanLog"/>
+                            <MenuFlyoutItem Text="刷新当前目录" Click="RescanFolder" l:Uids.Uid="SpaceCleanup_U1073" />
+                            <MenuFlyoutItem Text="导出 CSV 报告" Click="ExportReport" l:Uids.Uid="SpaceCleanup_U1074" />
+                            <MenuFlyoutItem Text="查看扫描日志" Click="ShowScanLog" l:Uids.Uid="SpaceCleanup_U1075" />
                         </MenuFlyout></DropDownButton.Flyout>
                     </DropDownButton>
                 </Grid>
@@ -148,41 +148,41 @@
                             <Image Width="104" Height="104" Margin="0,0,0,4" AutomationProperties.AccessibilityView="Raw">
                                 <Image.Source><SvgImageSource UriSource="ms-appx:///Assets/SpaceCleanup/empty-treemap.svg"/></Image.Source>
                             </Image>
-                            <TextBlock x:Name="EmptyTitle" Text="先选一个位置开始扫描" Style="{StaticResource SubtitleTextBlockStyle}" TextAlignment="Center"/>
-                            <TextBlock x:Name="EmptyDescription" Text="选好磁盘或文件夹后点「开始扫描」。方块越大占用越多，双击方块可逐层深入。" TextWrapping="Wrap" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                            <TextBlock x:Name="EmptyHint" Text="扫描只读取文件信息，不会改动或删除任何文件。" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" TextAlignment="Center" Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                            <TextBlock x:Name="EmptyTitle" Text="先选一个位置开始扫描" Style="{StaticResource SubtitleTextBlockStyle}" TextAlignment="Center" l:Uids.Uid="SpaceCleanup_U1076" />
+                            <TextBlock x:Name="EmptyDescription" Text="选好磁盘或文件夹后点「开始扫描」。方块越大占用越多，双击方块可逐层深入。" TextWrapping="Wrap" TextAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="SpaceCleanup_U1077" />
+                            <TextBlock x:Name="EmptyHint" Text="扫描只读取文件信息，不会改动或删除任何文件。" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" TextAlignment="Center" Foreground="{ThemeResource TextFillColorTertiaryBrush}" l:Uids.Uid="SpaceCleanup_U1078" />
                         </StackPanel>
                     </Grid>
                 </Border>
                 <Grid x:Name="FileListPane" Grid.Column="1" RowSpacing="8">
                     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-                    <TextBlock x:Name="ListHeading" Text="文件树 · 占当前目录" Style="{StaticResource BodyStrongTextBlockStyle}"/>
+                    <TextBlock x:Name="ListHeading" Text="文件树 · 占当前目录" Style="{StaticResource BodyStrongTextBlockStyle}" l:Uids.Uid="SpaceCleanup_U1079" />
                     <ContentControl x:Name="FileListHost" Grid.Row="1" HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch"/>
                 </Grid>
             </Grid>
             <StackPanel Grid.Row="3" Spacing="4">
-                <TextBlock x:Name="SelectionText" Text="双击缩放 · 右键操作 · 方向键选择 · Enter 进入目录" TextTrimming="CharacterEllipsis"/>
-                <TextBlock x:Name="DiskSummary" Text="面积按文件大小计算；硬链接可能重复计数，未读取的目录和文件系统保留空间不计入。" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="SelectionText" Text="双击缩放 · 右键操作 · 方向键选择 · Enter 进入目录" TextTrimming="CharacterEllipsis" l:Uids.Uid="SpaceCleanup_U1080" />
+                <TextBlock x:Name="DiskSummary" Text="面积按文件大小计算；硬链接可能重复计数，未读取的目录和文件系统保留空间不计入。" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" TextWrapping="Wrap" l:Uids.Uid="SpaceCleanup_U1081" />
             </StackPanel>
         </Grid>
         <Grid x:Name="CleanupPane" Grid.Row="3" Visibility="Collapsed" RowSpacing="12">
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <StackPanel Spacing="8">
-                <TextBlock x:Name="CleanupTitle" Text="应用缓存与临时文件" Style="{StaticResource SubtitleTextBlockStyle}"/>
-                <TextBlock x:Name="CleanupDescription" Text="使用内置 Winapp2 规则库。先扫描，预览文件，再清理选中的项目。" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="CleanupTitle" Text="应用缓存与临时文件" Style="{StaticResource SubtitleTextBlockStyle}" l:Uids.Uid="SpaceCleanup_U1082" />
+                <TextBlock x:Name="CleanupDescription" Text="使用内置 Winapp2 规则库。先扫描，预览文件，再清理选中的项目。" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" l:Uids.Uid="SpaceCleanup_U1083" />
             </StackPanel>
             <Grid Grid.Row="1" ColumnSpacing="8" RowSpacing="8">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <ComboBox x:Name="CleanupCategory" MinWidth="0" HorizontalAlignment="Stretch" SelectionChanged="CleanupCategoryChanged" Header="清理范围" AutomationProperties.AutomationId="SpaceCleanupCategory"/>
-                <Button x:Name="CleanupScanButton" Grid.Column="1" Content="扫描垃圾" Click="ScanCleanup" VerticalAlignment="Bottom" AutomationProperties.AutomationId="SpaceCleanupScan"/>
-                <DropDownButton x:Name="CleanupMore" Grid.Column="2" Content="更多" VerticalAlignment="Bottom" AutomationProperties.AutomationId="SpaceCleanupMore">
+                <ComboBox x:Name="CleanupCategory" MinWidth="0" HorizontalAlignment="Stretch" SelectionChanged="CleanupCategoryChanged" Header="清理范围" AutomationProperties.AutomationId="SpaceCleanupCategory" l:Uids.Uid="SpaceCleanup_U1084" />
+                <Button x:Name="CleanupScanButton" Grid.Column="1" Content="扫描垃圾" Click="ScanCleanup" VerticalAlignment="Bottom" AutomationProperties.AutomationId="SpaceCleanupScan" l:Uids.Uid="SpaceCleanup_U1085" />
+                <DropDownButton x:Name="CleanupMore" Grid.Column="2" Content="更多" VerticalAlignment="Bottom" AutomationProperties.AutomationId="SpaceCleanupMore" l:Uids.Uid="SpaceCleanup_U1086">
                     <DropDownButton.Flyout><MenuFlyout>
-                        <MenuFlyoutItem Text="全选当前列表（含风险项）" Click="SelectAllCleanup"/>
-                        <MenuFlyoutItem x:Name="SelectSafeItem" Text="勾选低风险项目" Click="SelectSafeCleanup"/>
-                        <MenuFlyoutItem Text="取消全选" Click="ClearCleanupSelection"/>
+                        <MenuFlyoutItem Text="全选当前列表（含风险项）" Click="SelectAllCleanup" l:Uids.Uid="SpaceCleanup_U1087" />
+                        <MenuFlyoutItem x:Name="SelectSafeItem" Text="勾选低风险项目" Click="SelectSafeCleanup" l:Uids.Uid="SpaceCleanup_U1088" />
+                        <MenuFlyoutItem Text="取消全选" Click="ClearCleanupSelection" l:Uids.Uid="SpaceCleanup_U1089" />
                         <MenuFlyoutSeparator/>
-                        <MenuFlyoutItem x:Name="UpdateRulesItem" Text="更新规则库" Click="UpdateRules"/>
-                        <MenuFlyoutItem x:Name="AppxItem" Text="管理预装应用" Click="ManageAppx"/>
+                        <MenuFlyoutItem x:Name="UpdateRulesItem" Text="更新规则库" Click="UpdateRules" l:Uids.Uid="SpaceCleanup_U1090" />
+                        <MenuFlyoutItem x:Name="AppxItem" Text="管理预装应用" Click="ManageAppx" l:Uids.Uid="SpaceCleanup_U1091" />
                     </MenuFlyout></DropDownButton.Flyout>
                 </DropDownButton>
             </Grid>
@@ -201,31 +201,31 @@
                             <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center" HorizontalAlignment="Right">
                                 <Border Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}" CornerRadius="4" Padding="6,1"
                                     Visibility="{x:Bind IsDangerous, Mode=OneTime, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Text="高风险" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorCriticalBrush}"/>
+                                    <TextBlock Text="高风险" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorCriticalBrush}" l:Uids.Uid="SpaceCleanup_U1092" />
                                 </Border>
                                 <Border Background="{ThemeResource SystemFillColorCautionBackgroundBrush}" CornerRadius="4" Padding="6,1"
                                     Visibility="{x:Bind IsCaution, Mode=OneTime, Converter={StaticResource BoolToVis}}">
-                                    <TextBlock Text="注意" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorCautionBrush}"/>
+                                    <TextBlock Text="注意" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource SystemFillColorCautionBrush}" l:Uids.Uid="SpaceCleanup_U1093" />
                                 </Border>
                                 <TextBlock Text="{x:Bind SizeText}" HorizontalAlignment="Right"/>
                             </StackPanel>
                         </Grid>
                     </DataTemplate></ListView.ItemTemplate>
                 </ListView>
-                <TextBlock x:Name="CleanupEmpty" Text="扫描后，可清理的项目会显示在这里。" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="CleanupEmpty" Text="扫描后，可清理的项目会显示在这里。" VerticalAlignment="Center" HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" l:Uids.Uid="SpaceCleanup_U1094" />
             </Grid>
             <Grid Grid.Row="3" ColumnSpacing="12">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <TextBlock x:Name="CleanupSelectionText" Text="尚未选择项目" VerticalAlignment="Center" TextWrapping="Wrap"/>
-                <Button Grid.Column="1" Content="预览明细" Click="PreviewCleanupClick" AutomationProperties.AutomationId="SpacePreviewCleanup"/>
-                <Button x:Name="CleanButton" Grid.Column="2" Content="清理选中项" IsEnabled="False" Click="CleanSelected" Style="{StaticResource AccentButtonStyle}" AutomationProperties.AutomationId="SpaceCleanSelected"/>
+                <TextBlock x:Name="CleanupSelectionText" Text="尚未选择项目" VerticalAlignment="Center" TextWrapping="Wrap" l:Uids.Uid="SpaceCleanup_U1095" />
+                <Button Grid.Column="1" Content="预览明细" Click="PreviewCleanupClick" AutomationProperties.AutomationId="SpacePreviewCleanup" l:Uids.Uid="SpaceCleanup_U1096" />
+                <Button x:Name="CleanButton" Grid.Column="2" Content="清理选中项" IsEnabled="False" Click="CleanSelected" Style="{StaticResource AccentButtonStyle}" AutomationProperties.AutomationId="SpaceCleanSelected" l:Uids.Uid="SpaceCleanup_U1097" />
             </Grid>
         </Grid>
         <StackPanel Grid.Row="4" Spacing="6">
             <ProgressBar x:Name="BusyProgress" IsIndeterminate="True" Visibility="Collapsed"/>
             <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <TextBlock x:Name="StatusText" Text="准备就绪" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}"/>
-                <Button x:Name="CancelCleanupButton" Grid.Column="1" Content="取消操作" Visibility="Collapsed" Click="CancelCleanup" AutomationProperties.AutomationId="SpaceCancelCleanup"/>
+                <TextBlock x:Name="StatusText" Text="准备就绪" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" l:Uids.Uid="SpaceCleanup_U1098" />
+                <Button x:Name="CancelCleanupButton" Grid.Column="1" Content="取消操作" Visibility="Collapsed" Click="CancelCleanup" AutomationProperties.AutomationId="SpaceCancelCleanup" l:Uids.Uid="SpaceCleanup_U1099" />
             </Grid>
         </StackPanel>
     </Grid>

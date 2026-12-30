@@ -89,6 +89,94 @@ public static class LocalizationService
         }
     }
 
+    /// <summary>读取本地化字符串并按参数格式化；格式模板异常时回退为未格式化模板，保证界面不崩溃。</summary>
+    public static string F(string key, string fallback, params object?[] args)
+    {
+        var template = L(key, fallback);
+        if (args is null || args.Length == 0) return template;
+        try
+        {
+            return string.Format(System.Globalization.CultureInfo.CurrentCulture, template, args);
+        }
+        catch (FormatException)
+        {
+            return template;
+        }
+    }
+
+    private sealed class LocalizationRefreshRegistration
+    {
+        public required Action Apply { get; init; }
+    }
+
+    // ConditionalWeakTable 使用 ephemeron 语义：value（apply 委托）引用 key（页面/窗口/控件）不会造成泄漏。
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<object, LocalizationRefreshRegistration> _refreshTargets = new();
+    private static bool _refreshEventHooked;
+    private static readonly object _refreshSync = new();
+
+    /// <summary>
+    /// 为任意 UI 元素（Page / UserControl / Window / ContentDialog）注册本地化刷新：
+    /// 1) FrameworkElement.Loaded 时执行一次，保证 Run/ToolTip/AutomationProperties 等代码文案在首次显示即生效；
+    /// 2) LanguageChanged 时刷新所有仍存活的注册实例（包含后台标签页与主窗口 Frame 之外的页面/控件/弹窗）。
+    /// </summary>
+    public static void RegisterForLanguageRefresh(object target, Action apply)
+    {
+        if (target is null || apply is null) return;
+        var reg = new LocalizationRefreshRegistration { Apply = apply };
+        lock (_refreshSync)
+        {
+            if (!_refreshTargets.TryGetValue(target, out _))
+                _refreshTargets.Add(target, reg);
+            if (!_refreshEventHooked)
+            {
+                _refreshEventHooked = true;
+                LanguageChanged += OnRegisteredLanguageRefresh;
+            }
+        }
+        if (target is Microsoft.UI.Xaml.FrameworkElement fe)
+        {
+            fe.Loaded += (_, _) => SafeRunApply(reg.Apply);
+        }
+    }
+
+    private static void OnRegisteredLanguageRefresh()
+    {
+        KeyValuePair<object, LocalizationRefreshRegistration>[] snapshot;
+        lock (_refreshSync)
+        {
+            var list = new List<KeyValuePair<object, LocalizationRefreshRegistration>>();
+            foreach (var kv in _refreshTargets) list.Add(kv);
+            snapshot = list.ToArray();
+        }
+        foreach (var kv in snapshot)
+        {
+            var apply = kv.Value.Apply;
+            var target = kv.Key;
+            try
+            {
+                var dq = target switch
+                {
+                    Microsoft.UI.Xaml.FrameworkElement fe => fe.DispatcherQueue,
+                    Microsoft.UI.Xaml.Window w => w.DispatcherQueue,
+                    _ => null
+                };
+                if (dq is not null && !dq.HasThreadAccess)
+                    dq.TryEnqueue(() => SafeRunApply(apply));
+                else
+                    SafeRunApply(apply);
+            }
+            catch
+            {
+                // 元素可能已析构或 Dispatcher 已关闭，忽略本次刷新。
+            }
+        }
+    }
+
+    private static void SafeRunApply(Action apply)
+    {
+        try { apply(); } catch { }
+    }
+
     /// <summary>
     /// 硬件信息标签的显示翻译。HardwareInfoService 的 Label 是数据键（恒中文，服务内部按它比较），
     /// 只在显示层经此映射翻译；未知标签原样返回。

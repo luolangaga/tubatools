@@ -21,6 +21,7 @@ public sealed partial class WebsiteAccelerationPage : Page
     public WebsiteAccelerationPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         // 网站加速要写 Hosts 并信任证书；MSIX 版不会自动提权，这里常驻一条提示并提供提权重启按钮，
         // 重启后带 --open-builtin 直接回到本页（--takeover 让新实例等旧实例退出后接管）。
         AdminGateBar.Attach(NoticeHost,
@@ -31,7 +32,7 @@ public sealed partial class WebsiteAccelerationPage : Page
         SiteGroups.ItemsSource = _siteGroups;
         foreach (var rule in _siteGroups.SelectMany(g => g.Rules)) rule.PropertyChanged += (_, _) => UpdateSelectionLabel();
         UpdateSelectionLabel();
-        CatalogLabel.Text = $"Watt Toolkit 项目列表 · {_siteGroups.Count} 个分类 / {_siteGroups.Sum(g => g.Rules.Count)} 项服务 · 2026/11/01 快照";
+        CatalogLabel.Text = TubaWinUi3.Services.LocalizationService.F("WebsiteAccelerationPage_K3205", "Watt Toolkit 项目列表 · {0} 个分类 / {1} 项服务 · 2026/11/01 快照", _siteGroups.Count, _siteGroups.Sum(g => g.Rules.Count));
         NetworkConnections.ItemsSource = _connectionRows;
         ActualThemeChanged += (_, _) => { _chartReady = false; _lastChartPoint = null; };
         _timer.Tick += (_, _) => RenderNetworkDashboard();
@@ -59,7 +60,7 @@ public sealed partial class WebsiteAccelerationPage : Page
     private void ShowError(Exception e) { Notice.Message = e.Message; Notice.Severity = InfoBarSeverity.Warning; Notice.IsOpen = true; }
     private void UpdateSelectionLabel()
     {
-        if (SelectionLabel != null) SelectionLabel.Text = $"已选择 {_siteGroups.SelectMany(g => g.Rules).Count(r => r.IsSelected && r.Available)} / {_siteGroups.SelectMany(g => g.Rules).Count(r => r.Available)} 项可用服务";
+        if (SelectionLabel != null) SelectionLabel.Text = TubaWinUi3.Services.LocalizationService.F("WebsiteAccelerationPage_K3206", "已选择 {0} / {1} 项可用服务", _siteGroups.SelectMany(g => g.Rules).Count(r => r.IsSelected && r.Available), _siteGroups.SelectMany(g => g.Rules).Count(r => r.Available));
     }
 
     private async void StartAcceleration_Click(object sender, RoutedEventArgs e)
@@ -76,12 +77,12 @@ public sealed partial class WebsiteAccelerationPage : Page
     {
         if (!SteamAccelerationService.IsPermissionDenied(ex))
         {
-            ShowError(new InvalidOperationException("加速启动失败：" + ex.Message + "。请确认 80/443 端口未被其他程序占用。"));
+            ShowError(new InvalidOperationException(TubaWinUi3.Services.LocalizationService.L("WebsiteAccelerationPage_K3207", "加速启动失败：") + ex.Message + TubaWinUi3.Services.LocalizationService.L("WebsiteAccelerationPage_K3208", "。请确认 80/443 端口未被其他程序占用。")));
             return;
         }
         string message = App.IsRunningAsAdmin()
-            ? "加速启动失败：无法写入 Hosts 文件或安装证书，可能被杀毒软件、系统策略锁定。详情：" + ex.Message
-            : "加速启动失败：当前没有管理员权限，无法写入 Hosts 文件。请点击上方「以管理员身份重启」，重启后会自动回到本页，再开启加速即可。";
+            ? TubaWinUi3.Services.LocalizationService.L("WebsiteAccelerationPage_K3209", "加速启动失败：无法写入 Hosts 文件或安装证书，可能被杀毒软件、系统策略锁定。详情：") + ex.Message
+            : TubaWinUi3.Services.LocalizationService.L("WebsiteAccelerationPage_K3210", "加速启动失败：当前没有管理员权限，无法写入 Hosts 文件。请点击上方「以管理员身份重启」，重启后会自动回到本页，再开启加速即可。");
         ShowError(new InvalidOperationException(message));
     }
 
@@ -107,13 +108,13 @@ public sealed partial class WebsiteAccelerationPage : Page
         {
             _networkRun = traffic.StartedAt; _lastChartPoint = null; _connectionRows.Clear();
         }
-        NetworkUptime.Text = $"运行 {(long)(DateTimeOffset.Now - traffic.StartedAt).TotalMinutes} 分钟 · 每秒更新";
+        NetworkUptime.Text = TubaWinUi3.Services.LocalizationService.F("WebsiteAccelerationPage_K3211", "运行 {0} 分钟 · 每秒更新", (long)(DateTimeOffset.Now - traffic.StartedAt).TotalMinutes);
         NetworkDownloadRate.Text = SteamTrafficSession.FormatBytes(traffic.DownloadRate) + "/s";
         NetworkUploadRate.Text = SteamTrafficSession.FormatBytes(traffic.UploadRate) + "/s";
-        NetworkDownloadTotal.Text = "累计下载 " + SteamTrafficSession.FormatBytes(traffic.Download);
-        NetworkUploadTotal.Text = "累计上传 " + SteamTrafficSession.FormatBytes(traffic.Upload);
-        NetworkRequestCounts.Text = $"{traffic.Requests} 次请求 · {traffic.Failures} 次失败";
-        NetworkConnectionCount.Text = $"{traffic.ActiveConnections} 个活动连接";
+        NetworkDownloadTotal.Text = TubaWinUi3.Services.LocalizationService.L("WebsiteAccelerationPage_K3212", "累计下载 ") + SteamTrafficSession.FormatBytes(traffic.Download);
+        NetworkUploadTotal.Text = TubaWinUi3.Services.LocalizationService.L("WebsiteAccelerationPage_K3213", "累计上传 ") + SteamTrafficSession.FormatBytes(traffic.Upload);
+        NetworkRequestCounts.Text = TubaWinUi3.Services.LocalizationService.F("WebsiteAccelerationPage_K3214", "{0} 次请求 · {1} 次失败", traffic.Requests, traffic.Failures);
+        NetworkConnectionCount.Text = TubaWinUi3.Services.LocalizationService.F("WebsiteAccelerationPage_K3215", "{0} 个活动连接", traffic.ActiveConnections);
         NetworkEmpty.Visibility = traffic.Connections.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         var ids = traffic.Connections.Select(c => c.Id).ToHashSet();
         for (int j = _connectionRows.Count - 1; j >= 0; j--) if (!ids.Contains(_connectionRows[j].Id)) _connectionRows.RemoveAt(j);
@@ -142,7 +143,7 @@ public sealed partial class WebsiteAccelerationPage : Page
             Stroke = new SolidColorPaint(color) { StrokeThickness = 2 },
             Fill = new SolidColorPaint(new SKColor(color.Red, color.Green, color.Blue, 22))
         };
-        ProxyTrafficChart.Series = new[] { Series("下载", Sk(ThemeColors.Series3)), Series("上传", Sk(ThemeColors.Series1)) };
+        ProxyTrafficChart.Series = new[] { Series(TubaWinUi3.Services.LocalizationService.L("WebsiteAccelerationPage_K3216", "下载"), Sk(ThemeColors.Series3)), Series(TubaWinUi3.Services.LocalizationService.L("WebsiteAccelerationPage_K3217", "上传"), Sk(ThemeColors.Series1)) };
         ProxyTrafficChart.XAxes = new[] { new Axis
         {
             Labeler = v => v >= DateTime.MinValue.Ticks && v <= DateTime.MaxValue.Ticks ? new DateTime((long)v).ToString("HH:mm:ss") : "",
@@ -173,7 +174,7 @@ public sealed partial class WebsiteAccelerationPage : Page
         if (_probing) return;
         _probing = true;
         ProbeButton.IsEnabled = DashboardProbeButton.IsEnabled = false;
-        ProbeResult.Text = DashboardProbeResult.Text = "正在检测三个网站…";
+        ProbeResult.Text = DashboardProbeResult.Text = TubaWinUi3.Services.LocalizationService.L("WebsiteAccelerationPage_K3218", "正在检测三个网站…");
         try { ProbeResult.Text = DashboardProbeResult.Text = await SteamCompanionService.ProbeAsync(); }
         catch (Exception ex) { ShowError(ex); }
         finally { _probing = false; ProbeButton.IsEnabled = DashboardProbeButton.IsEnabled = true; }

@@ -56,6 +56,7 @@ public sealed partial class DotnetCompletionPage : Page
     public DotnetCompletionPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         Content = BuildContent();
 
         Unloaded += (_, _) =>
@@ -167,8 +168,8 @@ public sealed partial class DotnetCompletionPage : Page
         var header = new ToolPageHeader
         {
             ToolId = "dotnet-completion",
-            Title = ".NET 环境补全",
-            Subtitle = "检测已安装的 .NET Runtime/SDK/Framework，从官网获取最新版本，一键补全缺失组件",
+            Title = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3398", ".NET 环境补全"),
+            Subtitle = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3399", "检测已安装的 .NET Runtime/SDK/Framework，从官网获取最新版本，一键补全缺失组件"),
             Glyph = "\uE950"
         };
 
@@ -180,7 +181,7 @@ public sealed partial class DotnetCompletionPage : Page
             VerticalAlignment = VerticalAlignment.Center
         };
         helpBtn.Click += OnHelpClick;
-        ToolTipService.SetToolTip(helpBtn, "查看 Runtime / SDK / Framework 区别说明");
+        ToolTipService.SetToolTip(helpBtn, TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3400", "查看 Runtime / SDK / Framework 区别说明"));
         header.Actions.Add(helpBtn);
 
         _archText = new TextBlock { FontSize = 20, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
@@ -194,9 +195,9 @@ public sealed partial class DotnetCompletionPage : Page
         statsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         statsGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var archCard = MakeStatCard("架构", _archText, "\uE912");
-        var rtCard = MakeStatCard("已装 Runtime", _runtimeCountText, "\uE950");
-        var sdkCard2 = MakeStatCard("已装 SDK", _sdkCountText, "\uE943");
-        var missCard = MakeStatCard("可补全", _missingCountText, "\uE823");
+        var rtCard = MakeStatCard(TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3401", "已装 Runtime"), _runtimeCountText, "\uE950");
+        var sdkCard2 = MakeStatCard(TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3402", "已装 SDK"), _sdkCountText, "\uE943");
+        var missCard = MakeStatCard(TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3403", "可补全"), _missingCountText, "\uE823");
         statsGrid.Children.Add(archCard); Grid.SetColumn(archCard, 0);
         statsGrid.Children.Add(rtCard); Grid.SetColumn(rtCard, 1);
         statsGrid.Children.Add(sdkCard2); Grid.SetColumn(sdkCard2, 2);
@@ -214,12 +215,12 @@ public sealed partial class DotnetCompletionPage : Page
         _filterCombo.Items.Add("仅未安装");
         _filterCombo.SelectionChanged += (_, _) => { _filterType = _filterCombo.SelectedItem as string ?? "全部"; ApplyFilter(); };
 
-        _searchBox = new AutoSuggestBox { PlaceholderText = "搜索版本号...", MinWidth = 200, QueryIcon = new SymbolIcon(Symbol.Find) };
+        _searchBox = new AutoSuggestBox { PlaceholderText = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3404", "搜索版本号..."), MinWidth = 200, QueryIcon = new SymbolIcon(Symbol.Find) };
         _searchBox.TextChanged += (_, _) => { _searchFilter = _searchBox.Text ?? ""; ApplyFilter(); };
 
         var refreshBtn = new Button
         {
-            Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new FontIcon { Glyph = "\uE72C", FontSize = 12 }, new TextBlock { Text = "刷新" } } }
+            Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new FontIcon { Glyph = "\uE72C", FontSize = 12 }, new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3405", "刷新") } } }
         };
         refreshBtn.Click += async (_, _) => await LoadDataAsync();
 
@@ -234,7 +235,7 @@ public sealed partial class DotnetCompletionPage : Page
         _itemsList = new StackPanel { Spacing = 4 };
 
         _loadingRing = new ProgressRing { Width = 40, Height = 40, IsActive = true };
-        _loadingText = new TextBlock { Text = "正在检测 .NET 环境...", FontSize = 14, Foreground = new SolidColorBrush(ThemeColors.SecondaryText) };
+        _loadingText = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3406", "正在检测 .NET 环境..."), FontSize = 14, Foreground = new SolidColorBrush(ThemeColors.SecondaryText) };
         _loadingPanel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, Spacing = 8, Padding = new Thickness(0, 40, 0, 40), Children = { _loadingRing, _loadingText } };
 
         _contentPanel = new StackPanel { Spacing = 14, Visibility = Visibility.Collapsed };
@@ -252,10 +253,10 @@ public sealed partial class DotnetCompletionPage : Page
     {
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = ".NET 组件说明",
+            Title = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3407", ".NET 组件说明"),
             XamlRoot = Content.XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme,
-            CloseButtonText = "知道了",
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3408", "知道了"),
             Content = new ScrollViewer
             {
                 MaxHeight = 400,
@@ -264,16 +265,16 @@ public sealed partial class DotnetCompletionPage : Page
                     Spacing = 12,
                     Children =
                     {
-                        MakeHelpSection("Runtime（运行时）",
-                            "应用程序运行所需的最小环境。只装 Runtime 就能跑 .NET 程序，但不能开发。适合只需要运行 .NET 应用的用户。"),
-                        MakeHelpSection("SDK（软件开发工具包）",
-                            "包含 Runtime + 编译器 + CLI 工具。开发 .NET 应用必须安装 SDK。SDK 包含对应版本的 Runtime，装了 SDK 就不需要单独装 Runtime。"),
+                        MakeHelpSection(TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3409", "Runtime（运行时）"),
+                            TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3410", "应用程序运行所需的最小环境。只装 Runtime 就能跑 .NET 程序，但不能开发。适合只需要运行 .NET 应用的用户。")),
+                        MakeHelpSection(TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3411", "SDK（软件开发工具包）"),
+                            TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3412", "包含 Runtime + 编译器 + CLI 工具。开发 .NET 应用必须安装 SDK。SDK 包含对应版本的 Runtime，装了 SDK 就不需要单独装 Runtime。")),
                         MakeHelpSection("ASP.NET Core Runtime",
-                            "用于运行 ASP.NET Core Web 应用的专用 Runtime。如果服务器只托管 Web 应用（不开发），装这个比完整 SDK 更轻量。它依赖基础 Runtime。"),
+                            TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3413", "用于运行 ASP.NET Core Web 应用的专用 Runtime。如果服务器只托管 Web 应用（不开发），装这个比完整 SDK 更轻量。它依赖基础 Runtime。")),
                         MakeHelpSection("Windows Desktop Runtime",
-                            "包含 WPF / WinForms / WinUI 等 Windows 桌面 UI 框架的 Runtime。运行桌面应用必须安装。它依赖基础 Runtime，不包含开发工具。"),
+                            TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3414", "包含 WPF / WinForms / WinUI 等 Windows 桌面 UI 框架的 Runtime。运行桌面应用必须安装。它依赖基础 Runtime，不包含开发工具。")),
                         MakeHelpSection(".NET Framework",
-                            "Windows 系统自带的经典 .NET 运行时（4.x / 3.5 等）。许多老软件依赖它。通过 Windows 功能或独立安装包安装，与 .NET (Core) 5+ 是不同的运行时。")
+                            TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3415", "Windows 系统自带的经典 .NET 运行时（4.x / 3.5 等）。许多老软件依赖它。通过 Windows 功能或独立安装包安装，与 .NET (Core) 5+ 是不同的运行时。"))
                     }
                 }
             }
@@ -292,14 +293,14 @@ public sealed partial class DotnetCompletionPage : Page
     private async Task LoadDataAsync()
     {
         _loadingRing.IsActive = true;
-        _loadingText.Text = "正在检测 .NET 环境...";
+        _loadingText.Text = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3416", "正在检测 .NET 环境...");
         _loadingPanel.Visibility = Visibility.Visible;
         _contentPanel.Visibility = Visibility.Collapsed;
 
         try { await DotnetCompletionService.LoadAsync(); }
         catch (Exception ex)
         {
-            _errorBar.Title = "加载失败";
+            _errorBar.Title = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3417", "加载失败");
             _errorBar.Message = ex.Message;
             _errorBar.Severity = InfoBarSeverity.Error;
             _errorBar.IsOpen = true;
@@ -473,7 +474,7 @@ public sealed partial class DotnetCompletionPage : Page
                 Children =
                 {
                     new FontIcon { Glyph = "\uE73E", FontSize = 28, Foreground = new SolidColorBrush(ThemeColors.AccentGreen) },
-                    new TextBlock { Text = "所有 .NET 组件已安装", FontSize = 14, Foreground = new SolidColorBrush(ThemeColors.SecondaryText) }
+                    new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3418", "所有 .NET 组件已安装"), FontSize = 14, Foreground = new SolidColorBrush(ThemeColors.SecondaryText) }
                 }
             });
         }
@@ -563,13 +564,13 @@ public sealed partial class DotnetCompletionPage : Page
 
     private static (string Text, Color Color) GetStatusInfo(DotnetInstallableItem item) => item.Status switch
     {
-        DotnetInstallStatus.Installed => ("已安装", ThemeColors.AccentGreen),
-        DotnetInstallStatus.NotInstalled => ("未安装", ThemeColors.AccentOrange),
-        DotnetInstallStatus.Downloading => (item.DownloadProgress > 0 ? $"下载 {item.DownloadProgress:F0}%" : "队列中", ThemeColors.AccentBlue),
-        DotnetInstallStatus.Installing => ("安装中", ThemeColors.AccentBlue),
+        DotnetInstallStatus.Installed => (TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3419", "已安装"), ThemeColors.AccentGreen),
+        DotnetInstallStatus.NotInstalled => (TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3420", "未安装"), ThemeColors.AccentOrange),
+        DotnetInstallStatus.Downloading => (item.DownloadProgress > 0 ? TubaWinUi3.Services.LocalizationService.F("DotnetCompletionPage_K3421", "下载 {0:F0}%", item.DownloadProgress) : TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3422", "队列中"), ThemeColors.AccentBlue),
+        DotnetInstallStatus.Installing => (TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3423", "安装中"), ThemeColors.AccentBlue),
         DotnetInstallStatus.Failed => ("失败", ThemeColors.AccentRed),
-        DotnetInstallStatus.Cancelled => ("已取消", ThemeColors.DimText),
-        DotnetInstallStatus.RestartRequired => ("需重启", ThemeColors.AccentOrange),
+        DotnetInstallStatus.Cancelled => (TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3424", "已取消"), ThemeColors.DimText),
+        DotnetInstallStatus.RestartRequired => (TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3425", "需重启"), ThemeColors.AccentOrange),
         _ => ("未知", ThemeColors.DimText)
     };
 
@@ -588,21 +589,21 @@ public sealed partial class DotnetCompletionPage : Page
         switch (item.Status)
         {
             case DotnetInstallStatus.Installed:
-                return (new TextBlock { Text = item.InstalledVersion is not null ? $"已装 {item.InstalledVersion}" : "已安装", FontSize = 12 }, false, 0.6);
+                return (new TextBlock { Text = item.InstalledVersion is not null ? TubaWinUi3.Services.LocalizationService.F("DotnetCompletionPage_K3426", "已装 {0}", item.InstalledVersion) : TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3427", "已安装"), FontSize = 12 }, false, 0.6);
             case DotnetInstallStatus.Downloading:
                 {
                     var pct = item.DownloadProgress > 0 ? $" {item.DownloadProgress:F0}%" : "";
-                    return (new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { new ProgressRing { Width = 14, Height = 14, IsActive = true }, new TextBlock { Text = $"下载中{pct}", FontSize = 12 } } }, false, 1);
+                    return (new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { new ProgressRing { Width = 14, Height = 14, IsActive = true }, new TextBlock { Text = TubaWinUi3.Services.LocalizationService.F("DotnetCompletionPage_K3428", "下载中{0}", pct), FontSize = 12 } } }, false, 1);
                 }
             case DotnetInstallStatus.Installing:
-                return (new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { new ProgressRing { Width = 14, Height = 14, IsActive = true }, new TextBlock { Text = "安装中", FontSize = 12 } } }, false, 1);
+                return (new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { new ProgressRing { Width = 14, Height = 14, IsActive = true }, new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3429", "安装中"), FontSize = 12 } } }, false, 1);
             case DotnetInstallStatus.RestartRequired:
-                return (new TextBlock { Text = "重启后检测", FontSize = 12 }, false, 0.6);
+                return (new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3430", "重启后检测"), FontSize = 12 }, false, 0.6);
             case DotnetInstallStatus.Cancelled:
             case DotnetInstallStatus.Failed:
-                return (new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { new FontIcon { Glyph = "\uE783", FontSize = 12 }, new TextBlock { Text = "重试", FontSize = 12 } } }, true, 1);
+                return (new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { new FontIcon { Glyph = "\uE783", FontSize = 12 }, new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3431", "重试"), FontSize = 12 } } }, true, 1);
             default:
-                return (new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { new FontIcon { Glyph = "\uE896", FontSize = 12 }, new TextBlock { Text = "安装", FontSize = 12 } } }, true, 1);
+                return (new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4, Children = { new FontIcon { Glyph = "\uE896", FontSize = 12 }, new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3432", "安装"), FontSize = 12 } } }, true, 1);
         }
     }
 
@@ -637,7 +638,7 @@ public sealed partial class DotnetCompletionPage : Page
 
         if (item.Status is DotnetInstallStatus.NotInstalled or DotnetInstallStatus.Failed or DotnetInstallStatus.Cancelled)
         {
-            var downloadOnlyItem = new MenuFlyoutItem { Text = "仅下载（手动安装）", Icon = new FontIcon { Glyph = "\uE896" } };
+            var downloadOnlyItem = new MenuFlyoutItem { Text = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3433", "仅下载（手动安装）"), Icon = new FontIcon { Glyph = "\uE896" } };
             downloadOnlyItem.Click += (_, _) =>
             {
                 DotnetCompletionService.EnqueueDownloadOnly(item);
@@ -645,7 +646,7 @@ public sealed partial class DotnetCompletionPage : Page
             menu.Items.Add(downloadOnlyItem);
         }
 
-        var openWebItem = new MenuFlyoutItem { Text = "在浏览器中下载", Icon = new FontIcon { Glyph = "\uE774" } };
+        var openWebItem = new MenuFlyoutItem { Text = TubaWinUi3.Services.LocalizationService.L("DotnetCompletionPage_K3434", "在浏览器中下载"), Icon = new FontIcon { Glyph = "\uE774" } };
         openWebItem.Click += (_, _) => DotnetCompletionService.OpenDownloadPage(item);
         menu.Items.Add(openWebItem);
 

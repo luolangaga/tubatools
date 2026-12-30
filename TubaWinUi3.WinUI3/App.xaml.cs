@@ -147,7 +147,7 @@ public partial class App : Application
         var exePath = Process.GetCurrentProcess().MainModule?.FileName;
         if (string.IsNullOrWhiteSpace(exePath))
         {
-            detail = "无法定位程序自身路径。";
+            detail = TubaWinUi3.Services.LocalizationService.L("App_K1", "无法定位程序自身路径。");
             return false;
         }
 
@@ -181,7 +181,7 @@ public partial class App : Application
             var target = File.Exists(alias) ? alias : Path.Combine(AppContext.BaseDirectory, "TubaWinUi3.exe");
             if (!File.Exists(target))
             {
-                detail = "找不到可启动的程序（执行别名与包内 exe 均不可用）。";
+                detail = TubaWinUi3.Services.LocalizationService.L("App_K2", "找不到可启动的程序（执行别名与包内 exe 均不可用）。");
                 return false;
             }
 
@@ -203,20 +203,20 @@ public partial class App : Application
             using var process = Process.Start(psi);
             if (process is null)
             {
-                detail = "PowerShell 载体启动失败。";
+                detail = TubaWinUi3.Services.LocalizationService.L("App_K3", "PowerShell 载体启动失败。");
                 return false;
             }
 
             if (!process.WaitForExit(90000))
             {
                 try { process.Kill(true); } catch { }
-                detail = "等待提权结果超时。";
+                detail = TubaWinUi3.Services.LocalizationService.L("App_K4", "等待提权结果超时。");
                 return false;
             }
 
             if (process.ExitCode == 0) return true;
 
-            detail = "提权请求未成功（可能取消了 UAC，或系统拒绝了请求）。商店（MSIX）版受系统限制，必要时可改用便携版以管理员身份运行。";
+            detail = TubaWinUi3.Services.LocalizationService.L("App_K5", "提权请求未成功（可能取消了 UAC，或系统拒绝了请求）。商店（MSIX）版受系统限制，必要时可改用便携版以管理员身份运行。");
             return false;
         }
         catch (Exception ex)
@@ -342,7 +342,7 @@ public partial class App : Application
                 {
                     if (!string.IsNullOrWhiteSpace(probeOut))
                     {
-                        File.WriteAllText(probeOut, "{\"Title\":null,\"Icon\":null,\"Error\":\"探测过程出错。\",\"Source\":null}", new System.Text.UTF8Encoding(false));
+                        File.WriteAllText(probeOut, TubaWinUi3.Services.LocalizationService.L("App_K6", "{\"Title\":null,\"Icon\":null,\"Error\":\"探测过程出错。\",\"Source\":null}"), new System.Text.UTF8Encoding(false));
                     }
                 }
                 catch
@@ -808,14 +808,14 @@ public partial class App : Application
                 {
                     XamlRoot = window.Content?.XamlRoot,
                     RequestedTheme = ThemeService.CurrentElementTheme,
-                    Title = "手机请求连接这台电脑",
+                    Title = TubaWinUi3.Services.LocalizationService.L("App_K7", "手机请求连接这台电脑"),
                     Content = new TextBlock
                     {
                         TextWrapping = TextWrapping.Wrap,
-                        Text = $"「{deviceName}」正在请求连接。\n\n允许后，这台手机可以查看电脑信息、执行 PowerShell 命令、安装软件并互传文件；该设备会被记住，下次连接不再询问。"
+                        Text = TubaWinUi3.Services.LocalizationService.F("App_K8", "「{0}」正在请求连接。\n\n允许后，这台手机可以查看电脑信息、执行 PowerShell 命令、安装软件并互传文件；该设备会被记住，下次连接不再询问。", deviceName)
                     },
-                    PrimaryButtonText = "允许",
-                    CloseButtonText = "拒绝",
+                    PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("App_K9", "允许"),
+                    CloseButtonText = TubaWinUi3.Services.LocalizationService.L("App_K10", "拒绝"),
                     DefaultButton = ContentDialogButton.Primary
                 };
                 dialog.PrimaryButtonClick += (_, _) => confirmed = true;
@@ -847,10 +847,10 @@ public partial class App : Application
         // （更新中途被打断、覆盖安装时程序仍在运行、杀软隔离）。点名为用户给出可执行的修复指引。
         var integrity = BuildIntegrityDiagnostic(ex);
 
-        var detail = $"[{DateTime.Now:yyyy-MM-dd HH:mm:ss.fff}] 启动失败（App.OnLaunched）:\n" +
-                     $"版本: {UpdateService.CurrentVersion}  打包: {RuntimeHelper.IsMsixPackaged}  " +
-                     $"管理员: {IsRunningAsAdmin()}  系统: {WindowsVersionText()}\n" +
-                     $"程序: {Environment.ProcessPath}\n" +
+        var detail = TubaWinUi3.Services.LocalizationService.F("App_K11", "[{0:yyyy-MM-dd HH:mm:ss.fff}] 启动失败（App.OnLaunched）:\n", DateTime.Now) +
+                     TubaWinUi3.Services.LocalizationService.F("App_K12", "版本: {0}  打包: {1}  ", UpdateService.CurrentVersion, RuntimeHelper.IsMsixPackaged) +
+                     TubaWinUi3.Services.LocalizationService.F("App_K13", "管理员: {0}  系统: {1}\n", IsRunningAsAdmin(), WindowsVersionText()) +
+                     TubaWinUi3.Services.LocalizationService.F("App_K14", "程序: {0}\n", Environment.ProcessPath) +
                      $"{ex}\n" +
                      (integrity.Length > 0 ? integrity + "\n" : string.Empty) +
                      new string('-', 80) + "\n";
@@ -880,10 +880,10 @@ public partial class App : Application
         try
         {
             MessageBoxW(IntPtr.Zero,
-                $"图吧工具箱启动失败：\n\n{ex.GetType().Name}: {ex.Message}\n\n" +
-                $"诊断日志：{LogService.PathFor(LogService.Crash)}\n" +
-                "请在「设置 → 错误报告」中打包日志并反馈。",
-                "图吧工具箱", MB_OK | MB_ICONERROR);
+                TubaWinUi3.Services.LocalizationService.F("App_K15", "图吧工具箱启动失败：\n\n{0}: {1}\n\n", ex.GetType().Name, ex.Message) +
+                TubaWinUi3.Services.LocalizationService.F("App_K16", "诊断日志：{0}\n", LogService.PathFor(LogService.Crash)) +
+                TubaWinUi3.Services.LocalizationService.L("App_K17", "请在「设置 → 错误报告」中打包日志并反馈。"),
+                TubaWinUi3.Services.LocalizationService.L("App_K18", "图吧工具箱"), MB_OK | MB_ICONERROR);
         }
         catch { }
 
@@ -1056,14 +1056,14 @@ public partial class App : Application
         // 保留硬件预热，与硬件页共用缓存和盘点锁。低配模式跳过后台维护。
         if (!FastModeService.IsFastModeEnabled())
         {
-            _ = StartupMaintenance.ScheduleAsync("硬件预热", TimeSpan.FromSeconds(20), HardwareInfoService.PreloadAsync);
-            _ = StartupMaintenance.ScheduleAsync("图标缓存清理", TimeSpan.FromSeconds(45), () =>
+            _ = StartupMaintenance.ScheduleAsync(TubaWinUi3.Services.LocalizationService.L("App_K19", "硬件预热"), TimeSpan.FromSeconds(20), HardwareInfoService.PreloadAsync);
+            _ = StartupMaintenance.ScheduleAsync(TubaWinUi3.Services.LocalizationService.L("App_K20", "图标缓存清理"), TimeSpan.FromSeconds(45), () =>
             {
                 ToolIconService.CleanExpiredCache();
                 return Task.CompletedTask;
             });
         }
-        _ = StartupMaintenance.ScheduleAsync("日志与临时文件清理", TimeSpan.FromSeconds(60), () => Task.Run(() =>
+        _ = StartupMaintenance.ScheduleAsync(TubaWinUi3.Services.LocalizationService.L("App_K21", "日志与临时文件清理"), TimeSpan.FromSeconds(60), () => Task.Run(() =>
         {
             try { LogService.Prepare(); } catch { }
             try { LogService.EnforceQuota(); } catch { }
@@ -1080,7 +1080,7 @@ public partial class App : Application
         // 低配模式：跳过历史空白分类清理（后台磁盘扫描）。
         if (!FastModeService.IsFastModeEnabled())
         {
-            _ = StartupMaintenance.ScheduleAsync("空分类清理", TimeSpan.FromSeconds(90), () => Task.Run(async () =>
+            _ = StartupMaintenance.ScheduleAsync(TubaWinUi3.Services.LocalizationService.L("App_K22", "空分类清理"), TimeSpan.FromSeconds(90), () => Task.Run(async () =>
             {
                 if (FastModeService.IsFastModeEnabled()) return;
 
@@ -1330,7 +1330,7 @@ public partial class App : Application
                         XamlRoot = root.XamlRoot,
                         RequestedTheme = ThemeService.CurrentElementTheme
                     };
-                    dialog.SetDescription("发现工具包新版本，建议更新以获取最新工具。");
+                    dialog.SetDescription(TubaWinUi3.Services.LocalizationService.L("App_K23", "发现工具包新版本，建议更新以获取最新工具。"));
                     // ShowDownloadAsync 内部会等已有对话框关闭（如刚弹过的「下载完成」提示）；
                     // 这里再兜一层异常，保证静默检查的 async 回调永远不会把异常抛到全局。
                     await dialog.ShowDownloadAsync(info);
@@ -1419,7 +1419,7 @@ public partial class App : Application
         try
         {
             TubaWinUi3.Services.Agent.AgentDebugLog.Error(
-                "[App] AI 面板销毁竞态异常（已忽略，不影响使用）", ex);
+                TubaWinUi3.Services.LocalizationService.L("App_K24", "[App] AI 面板销毁竞态异常（已忽略，不影响使用）"), ex);
         }
         catch { }
 
@@ -1428,7 +1428,7 @@ public partial class App : Application
 
     private void OnUnhandledException(object sender, System.UnhandledExceptionEventArgs e)
     {
-        var ex = e.ExceptionObject as Exception ?? new Exception(e.ExceptionObject?.ToString() ?? "未知错误");
+        var ex = e.ExceptionObject as Exception ?? new Exception(e.ExceptionObject?.ToString() ?? TubaWinUi3.Services.LocalizationService.L("App_K25", "未知错误"));
 
         // 先过已知噪声过滤，再决定要不要把错误窗口弹给用户
         var ignorable = IsIgnorableAiPanelTeardownRace(ex);
@@ -1445,7 +1445,7 @@ public partial class App : Application
         // 失败重试耗尽后遗留）不应打断用户：记日志并标记已观察即可。
         // 业务路径（provider 流/页面回调）的异常均已各自处理并展示错误气泡。
         TubaWinUi3.Services.Agent.AgentDebugLog.Error(
-            "[App] 未观察任务异常（已标记观察，不影响使用）", e.Exception);
+            TubaWinUi3.Services.LocalizationService.L("App_K26", "[App] 未观察任务异常（已标记观察，不影响使用）"), e.Exception);
         TelemetryService.TrackException(e.Exception, "Task");
         e.SetObserved();
     }
@@ -1484,7 +1484,7 @@ public partial class App : Application
 
         _pendingException = e.Exception ?? new Exception(
             string.IsNullOrWhiteSpace(e.Message)
-                ? "XAML 原生层未提供异常对象与消息（可能为 stowed exception / fail-fast）"
+                ? TubaWinUi3.Services.LocalizationService.L("App_K27", "XAML 原生层未提供异常对象与消息（可能为 stowed exception / fail-fast）")
                 : e.Message);
         NavigateToErrorPage();
     }
@@ -1564,9 +1564,9 @@ public partial class App : Application
                 try
                 {
                     MessageBoxW(IntPtr.Zero,
-                        $"图吧工具箱遇到未处理异常：\n\n{ex.GetType().Name}: {ex.Message}\n\n" +
-                        $"诊断日志：{LogService.PathFor(LogService.Crash)}",
-                        "图吧工具箱CE - 错误报告",
+                        TubaWinUi3.Services.LocalizationService.F("App_K28", "图吧工具箱遇到未处理异常：\n\n{0}: {1}\n\n", ex.GetType().Name, ex.Message) +
+                        TubaWinUi3.Services.LocalizationService.F("App_K29", "诊断日志：{0}", LogService.PathFor(LogService.Crash)),
+                        TubaWinUi3.Services.LocalizationService.L("App_K30", "图吧工具箱CE - 错误报告"),
                         MB_OK | MB_ICONERROR);
                 }
                 catch { }

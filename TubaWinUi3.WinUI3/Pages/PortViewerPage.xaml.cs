@@ -22,6 +22,7 @@ public sealed partial class PortViewerPage : Page, ILocalizablePage
     public PortViewerPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         HeaderBorder.Background = new SolidColorBrush(ThemeColors.HeaderBg);
         ListBorder.BorderBrush = new SolidColorBrush(ThemeColors.BorderColor);
@@ -40,6 +41,7 @@ public sealed partial class PortViewerPage : Page, ILocalizablePage
     /// <summary>语言切换后刷新计数文案与列表（表头等 Uid 控件由 WinUI3Localizer 自动更新）。</summary>
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         ApplyFilter();
     }
     private async Task LoadDataAsync()

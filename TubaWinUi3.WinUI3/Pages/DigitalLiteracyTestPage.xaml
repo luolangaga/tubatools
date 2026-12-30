@@ -3,7 +3,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:TubaWinUi3.Controls"
-    Background="Transparent">
+    Background="Transparent" xmlns:l="using:WinUI3Localizer">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -15,7 +15,7 @@
             Grid.Row="0"
             Title="数字素养测试"
             Subtitle="用几道题快速检验你的电脑常识与安全意识水平"
-            Glyph="&#xE9CE;" />
+            Glyph="&#xE9CE;"  l:Uids.Uid="DigitalLiteracyTest_U260" />
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" Padding="24,4,24,32" HorizontalContentAlignment="Stretch" controls:ToolViewport.ConstrainContent="True">
             <StackPanel x:Name="ContentPanel" Spacing="24" VerticalAlignment="Center" MaxWidth="1120">

@@ -81,6 +81,7 @@ public sealed partial class SpeedTestPage : Page
     public SpeedTestPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
     }
 
     // ───────────────────────────── 初始化 / 清理 ─────────────────────────────
@@ -142,14 +143,14 @@ public sealed partial class SpeedTestPage : Page
     {
         try
         {
-            IpText.Text = "本机 IP：检测中…";
+            IpText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3018", "本机 IP：检测中…");
             using var ipCts = new CancellationTokenSource(TimeSpan.FromSeconds(8));
             var ip = await _engine.GetPublicIpAsync(ipCts.Token);
-            IpText.Text = "本机 IP：" + ip;
+            IpText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3019", "本机 IP：") + ip;
         }
         catch
         {
-            IpText.Text = "本机 IP：--";
+            IpText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3020", "本机 IP：--");
         }
     }
 
@@ -199,19 +200,19 @@ public sealed partial class SpeedTestPage : Page
         if (ResultBanner.Visibility == Visibility.Visible)
         {
             var (title, _, comment) = Evaluate(_dlMbps, _pingMs);
-            ResultTitleText.Text = "网络状况：" + title;
+            ResultTitleText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3021", "网络状况：") + title;
             ResultDetailText.Text = BuildResultDetail(comment);
         }
 
         ChartHint.Text = _phase == Phase.Done
-            ? "峰值速率 " + FmtSpeed(ChartPeakMbps()) + " " + UnitLabel + " · 图表由 LiveCharts 渲染，纵轴自动缩放"
-            : "开始测速后，下载 / 上传实时速率将在此绘制（" + UnitLabel + "）";
+            ? TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3022", "峰值速率 ") + FmtSpeed(ChartPeakMbps()) + " " + UnitLabel + TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3023", " · 图表由 LiveCharts 渲染，纵轴自动缩放")
+            : TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3024", "开始测速后，下载 / 上传实时速率将在此绘制（") + UnitLabel + "）";
     }
 
     private string BuildResultDetail(string comment)
     {
-        var text = $"下载 {FmtSpeed(_dlMbps)} {UnitLabel} · 上传 {FmtSpeed(_ulMbps)} {UnitLabel}" +
-                   $" · 延迟 {FmtValue(_pingMs)} ms · 抖动 {FmtValue(_jitterMs)} ms";
+        var text = TubaWinUi3.Services.LocalizationService.F("SpeedTestPage_K3025", "下载 {0} {1} · 上传 {2} {3}", FmtSpeed(_dlMbps), UnitLabel, FmtSpeed(_ulMbps), UnitLabel) +
+                   TubaWinUi3.Services.LocalizationService.F("SpeedTestPage_K3026", " · 延迟 {0} ms · 抖动 {1} ms", FmtValue(_pingMs), FmtValue(_jitterMs));
         if (comment.Length > 0) text += "　" + comment;
         return text;
     }
@@ -262,8 +263,8 @@ public sealed partial class SpeedTestPage : Page
         _targetValue = double.NaN;
         _displayValue = 0;
         UnitText.Text = UnitLabel;
-        StageText.Text = "准备就绪";
-        StatusText.Text = "点击下方按钮开始测速，完整测试约需 20~25 秒";
+        StageText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3027", "准备就绪");
+        StatusText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3028", "点击下方按钮开始测速，完整测试约需 20~25 秒");
         PhaseBar.Value = 0;
         PctText.Text = "0%";
         ErrorBar.IsOpen = false;
@@ -271,7 +272,7 @@ public sealed partial class SpeedTestPage : Page
         _pingMs = _jitterMs = _dlMbps = _ulMbps = double.NaN;
         DlValue.Text = UlValue.Text = PingValue.Text = JitValue.Text = "--";
         DlUnitText.Text = UlUnitText.Text = UnitLabel;
-        ChartHint.Text = "开始测速后，下载 / 上传实时速率将在此绘制（" + UnitLabel + "）";
+        ChartHint.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3029", "开始测速后，下载 / 上传实时速率将在此绘制（") + UnitLabel + "）";
         ValueText.Text = "--";
     }
 
@@ -400,7 +401,7 @@ public sealed partial class SpeedTestPage : Page
     private void StopTest()
     {
         _cts?.Cancel();
-        StatusText.Text = "正在停止…";
+        StatusText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3030", "正在停止…");
     }
 
     private async Task RunTestAsync()
@@ -420,7 +421,7 @@ public sealed partial class SpeedTestPage : Page
         try
         {
             // 1) 本机 IP
-            StatusText.Text = "正在连接测速节点…";
+            StatusText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3031", "正在连接测速节点…");
             if (NodeBox.SelectedItem is NodeOption { Node: null })
             {
                 NodeBox.Header = NodeHeader;
@@ -432,19 +433,19 @@ public sealed partial class SpeedTestPage : Page
             }
             try
             {
-                IpText.Text = "本机 IP：…";
+                IpText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3032", "本机 IP：…");
                 using var ipTimeout = CancellationTokenSource.CreateLinkedTokenSource(ct);
                 ipTimeout.CancelAfter(TimeSpan.FromSeconds(2));
                 var ip = await _engine.GetPublicIpAsync(ipTimeout.Token);
-                IpText.Text = "本机 IP：" + ip;
+                IpText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3033", "本机 IP：") + ip;
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
-            catch { IpText.Text = "本机 IP：--"; }
+            catch { IpText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3034", "本机 IP：--"); }
 
             // 2) 延迟 / 抖动
             _phase = Phase.Ping;
             _phaseBaseProgress = 0;
-            BeginPhase("网络延迟", "ms", _pingColor, ChipPing);
+            BeginPhase(TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3035", "网络延迟"), "ms", _pingColor, ChipPing);
             var (ping, jitter) = await _engine.MeasureLatencyAsync(
                 (p, j, d, t) => EngineLive(() => OnPingLive(p, j, d, t)), ct);
             _pingMs = ping;
@@ -456,7 +457,7 @@ public sealed partial class SpeedTestPage : Page
             // 3) 下载
             _phase = Phase.Download;
             _phaseBaseProgress = 0.08;
-            BeginPhase("下载速度", UnitLabel, _dlColor, ChipDownload);
+            BeginPhase(TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3036", "下载速度"), UnitLabel, _dlColor, ChipDownload);
             _targetValue = 0;
             _dlMbps = await _engine.MeasureDownloadAsync(
                 (m, p, s) => EngineLive(() => OnDlLive(m, p, s)), ct);
@@ -466,7 +467,7 @@ public sealed partial class SpeedTestPage : Page
             // 4) 上传
             _phase = Phase.Upload;
             _phaseBaseProgress = 0.65;
-            BeginPhase("上传速度", UnitLabel, _ulColor, ChipUpload);
+            BeginPhase(TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3037", "上传速度"), UnitLabel, _ulColor, ChipUpload);
             _targetValue = 0;
             _ulMbps = await _engine.MeasureUploadAsync(
                 (m, p, s) => EngineLive(() => OnUlLive(m, p, s)), ct);
@@ -479,11 +480,11 @@ public sealed partial class SpeedTestPage : Page
         }
         catch (OperationCanceledException)
         {
-            OnAborted("已手动停止测速", false);
+            OnAborted(TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3038", "已手动停止测速"), false);
         }
         catch (Exception ex)
         {
-            OnAborted("测速失败：" + ex.Message, true);
+            OnAborted(TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3039", "测速失败：") + ex.Message, true);
         }
         finally
         {
@@ -509,7 +510,7 @@ public sealed partial class SpeedTestPage : Page
     {
         StageText.Text = stage;
         UnitText.Text = unit;
-        StatusText.Text = stage + "测试进行中…";
+        StatusText.Text = stage + TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3040", "测试进行中…");
         SetProgress(_phaseBaseProgress);
         _phaseStartGlobalSec = _testSw.Elapsed.TotalSeconds;
         _targetValue = double.NaN;
@@ -521,20 +522,20 @@ public sealed partial class SpeedTestPage : Page
     private void FinishTest()
     {
         double elapsed = _testSw.Elapsed.TotalSeconds;
-        StatusText.Text = $"测速完成 · 总耗时 {elapsed:0} 秒";
-        StageText.Text = "测速完成";
+        StatusText.Text = TubaWinUi3.Services.LocalizationService.F("SpeedTestPage_K3041", "测速完成 · 总耗时 {0:0} 秒", elapsed);
+        StageText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3042", "测速完成");
         UnitText.Text = UnitLabel;
         _targetValue = double.IsNaN(_dlMbps) ? 0 : _dlMbps;
         SetProgress(1);
 
         var (title, color, comment) = Evaluate(_dlMbps, _pingMs);
-        ResultTitleText.Text = "网络状况：" + title;
+        ResultTitleText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3043", "网络状况：") + title;
         ResultDetailText.Text = BuildResultDetail(comment);
         ApplyResultBanner();
         ResultBanner.Visibility = Visibility.Visible;
 
-        ChartHint.Text = "峰值速率 " + FmtSpeed(ChartPeakMbps()) + " " + UnitLabel +
-                         " · 图表由 LiveCharts 渲染，纵轴自动缩放";
+        ChartHint.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3044", "峰值速率 ") + FmtSpeed(ChartPeakMbps()) + " " + UnitLabel +
+                         TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3045", " · 图表由 LiveCharts 渲染，纵轴自动缩放");
     }
 
     private void ApplyResultBanner()
@@ -548,7 +549,7 @@ public sealed partial class SpeedTestPage : Page
     private void OnAborted(string status, bool isError)
     {
         StatusText.Text = status;
-        StageText.Text = isError ? "测速失败" : "已停止";
+        StageText.Text = isError ? TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3046", "测速失败") : TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3047", "已停止");
         UnitText.Text = UnitLabel;
         _targetValue = double.NaN;
         ValueText.Text = "--";
@@ -559,16 +560,16 @@ public sealed partial class SpeedTestPage : Page
     private static (string Title, Color Color, string Comment) Evaluate(double dl, double ping)
     {
         if (double.IsNaN(dl))
-            return ("无法评定", ThemeColors.Neutral, "");
+            return (TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3048", "无法评定"), ThemeColors.Neutral, "");
         if (dl >= 800)
-            return ("极速", ThemeColors.Series2, "带宽惊人，接近万兆级网络体验");
+            return (TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3049", "极速"), ThemeColors.Series2, TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3050", "带宽惊人，接近万兆级网络体验"));
         if (dl >= 200)
-            return ("优秀", ThemeColors.AccentGreen, "带宽充足，4K 流媒体与大型下载毫无压力");
+            return (TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3051", "优秀"), ThemeColors.AccentGreen, TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3052", "带宽充足，4K 流媒体与大型下载毫无压力"));
         if (dl >= 50)
-            return ("良好", ThemeColors.AccentBlue, "可满足高清视频与在线游戏需求");
+            return (TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3053", "良好"), ThemeColors.AccentBlue, TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3054", "可满足高清视频与在线游戏需求"));
         if (dl >= 10)
-            return ("一般", ThemeColors.AccentOrange, "适合网页浏览与标清视频，建议优化网络");
-        return ("较差", ThemeColors.AccentRed, "网络较慢，建议检查设备或联系运营商");
+            return (TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3055", "一般"), ThemeColors.AccentOrange, TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3056", "适合网页浏览与标清视频，建议优化网络"));
+        return (TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3057", "较差"), ThemeColors.AccentRed, TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3058", "网络较慢，建议检查设备或联系运营商"));
     }
 
     // ───────────────────────────── 引擎实时回调（UI 线程） ─────────────────────────────
@@ -581,7 +582,7 @@ public sealed partial class SpeedTestPage : Page
         _targetValue = pingMs;
         PingValue.Text = FmtValue(pingMs);
         JitValue.Text = FmtValue(jitterMs);
-        StatusText.Text = $"正在测量延迟：第 {done}/{total} 次 · 当前中位 {FmtValue(pingMs)} ms";
+        StatusText.Text = TubaWinUi3.Services.LocalizationService.F("SpeedTestPage_K3059", "正在测量延迟：第 {0}/{1} 次 · 当前中位 {2} ms", done, total, FmtValue(pingMs));
         SetProgress(_phaseBaseProgress + (done / (double)total) * 0.08);
     }
 
@@ -590,7 +591,7 @@ public sealed partial class SpeedTestPage : Page
         if (!_running || _phase != Phase.Download) return;
         _targetValue = mbps;
         DlValue.Text = FmtSpeed(mbps);
-        StatusText.Text = $"下载测试中：{FmtSpeed(mbps)} {UnitLabel} · 4 路并发";
+        StatusText.Text = TubaWinUi3.Services.LocalizationService.F("SpeedTestPage_K3060", "下载测试中：{0} {1} · 4 路并发", FmtSpeed(mbps), UnitLabel);
         SetProgress(_phaseBaseProgress + progress * 0.57);
         _dlPts.Add(new ObservablePoint(_phaseStartGlobalSec + seconds, mbps));
         TrimSeries(_dlPts);
@@ -601,7 +602,7 @@ public sealed partial class SpeedTestPage : Page
         if (!_running || _phase != Phase.Upload) return;
         _targetValue = mbps;
         UlValue.Text = FmtSpeed(mbps);
-        StatusText.Text = $"上传测试中：{FmtSpeed(mbps)} {UnitLabel} · 3 路并发";
+        StatusText.Text = TubaWinUi3.Services.LocalizationService.F("SpeedTestPage_K3061", "上传测试中：{0} {1} · 3 路并发", FmtSpeed(mbps), UnitLabel);
         SetProgress(_phaseBaseProgress + progress * 0.35);
         _ulPts.Add(new ObservablePoint(_phaseStartGlobalSec + seconds, mbps));
         TrimSeries(_ulPts);
@@ -861,7 +862,7 @@ public sealed partial class SpeedTestPage : Page
         StartIcon.ClearValue(FontIcon.ForegroundProperty);
         StartText.ClearValue(TextBlock.ForegroundProperty);
         StartIcon.Glyph = "\uE768";
-        StartText.Text = "开始测速";
+        StartText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3062", "开始测速");
         NodeBox.IsEnabled = UnitBox.IsEnabled = true;
     }
 
@@ -875,7 +876,7 @@ public sealed partial class SpeedTestPage : Page
         StartIcon.Foreground = redBrush;
         StartText.Foreground = redBrush;
         StartIcon.Glyph = "\uE71A";
-        StartText.Text = "停止测速";
+        StartText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3063", "停止测速");
         NodeBox.IsEnabled = UnitBox.IsEnabled = false;
     }
 
@@ -980,7 +981,7 @@ public sealed partial class SpeedTestPage : Page
             var dot = new Ellipse { Width = 8, Height = 8, VerticalAlignment = VerticalAlignment.Center };
             var lat = new TextBlock
             {
-                Text = "检测中…",
+                Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3064", "检测中…"),
                 FontSize = 14,
                 FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
                 MinWidth = 60,
@@ -1088,7 +1089,7 @@ public sealed partial class SpeedTestPage : Page
             view.RttMs = null;
             view.Dot.Fill = dim;
             view.LatText.Foreground = dim;
-            view.LatText.Text = "检测中…";
+            view.LatText.Text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3065", "检测中…");
         }
 
         try
@@ -1132,7 +1133,7 @@ public sealed partial class SpeedTestPage : Page
         if (double.IsNaN(rttMs))
         {
             color = ThemeColors.AccentRed;
-            text = "超时";
+            text = TubaWinUi3.Services.LocalizationService.L("SpeedTestPage_K3066", "超时");
         }
         else if (rttMs < 150)
         {

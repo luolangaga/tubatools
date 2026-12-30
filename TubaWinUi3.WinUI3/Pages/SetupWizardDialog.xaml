@@ -8,7 +8,7 @@
     PrimaryButtonClick="OnPrimaryButtonClick"
     SecondaryButtonClick="OnSecondaryButtonClick"
     CloseButtonClick="OnCloseButtonClick"
-    Opened="OnOpened" Closed="OnClosed">
+    Opened="OnOpened" Closed="OnClosed" xmlns:l="using:WinUI3Localizer">
     <ContentDialog.Resources>
         <x:Double x:Key="ContentDialogMaxWidth">680</x:Double>
         <x:Double x:Key="ContentDialogMinWidth">280</x:Double>
@@ -47,11 +47,11 @@
                             <Grid.ColumnDefinitions><ColumnDefinition Width="40" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                             <Image Width="40" Height="40" Source="ms-appx:///Assets/BuiltinIcons/official-websites.svg" />
                             <StackPanel Grid.Column="1" Spacing="4">
-                                <TextBlock Text="开源免费，放心使用" FontWeight="SemiBold" TextWrapping="Wrap" />
+                                <TextBlock Text="开源免费，放心使用" FontWeight="SemiBold" TextWrapping="Wrap"  l:Uids.Uid="SetupWizard_U1028" />
                                 <TextBlock Text="两步完成初始设置，以后随时可以调整。" TextWrapping="Wrap"
-                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="SetupWizard_U1029" />
                                 <HyperlinkButton Content="官方网站 · tubawinui3.cn" NavigateUri="https://tubawinui3.cn"
-                                    Padding="0" HorizontalAlignment="Left" AutomationProperties.AutomationId="WizardWebsite" />
+                                    Padding="0" HorizontalAlignment="Left" AutomationProperties.AutomationId="WizardWebsite"  l:Uids.Uid="SetupWizard_U1030" />
                             </StackPanel>
                         </Grid>
                     </Border>
@@ -59,25 +59,25 @@
                         <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                         <Image Width="32" Height="32" VerticalAlignment="Top" Source="ms-appx:///Assets/BuiltinIcons/display-tools.svg" />
                         <StackPanel Grid.Column="1" Spacing="8">
-                            <TextBlock Text="工具显示方式" FontWeight="SemiBold" />
+                            <TextBlock Text="工具显示方式" FontWeight="SemiBold"  l:Uids.Uid="SetupWizard_U1031" />
                             <RadioButtons x:Name="LayoutChoices" MaxColumns="1"
                                 AutomationProperties.AutomationId="WizardLayout">
                                 <RadioButton Tag="Card" AutomationProperties.AutomationId="WizardCardMode"
-                                    AutomationProperties.Name="默认模式（卡片），推荐新手使用">
+                                    AutomationProperties.Name="默认模式（卡片），推荐新手使用" x:Name="LocE_1">
                                     <StackPanel Spacing="4">
-                                        <TextBlock Text="默认模式（卡片）" FontWeight="SemiBold" />
+                                        <TextBlock Text="默认模式（卡片）" FontWeight="SemiBold"  l:Uids.Uid="SetupWizard_U1032" />
                                         <TextBlock Text="推荐新手使用，工具信息更直观。" TextWrapping="Wrap"
                                             Style="{StaticResource CaptionTextBlockStyle}"
-                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="SetupWizard_U1033" />
                                     </StackPanel>
                                 </RadioButton>
                                 <RadioButton Tag="Compact" AutomationProperties.AutomationId="WizardCompactMode"
-                                    AutomationProperties.Name="简洁模式，与原版图吧工具箱一致">
+                                    AutomationProperties.Name="简洁模式，与原版图吧工具箱一致" x:Name="LocE_2">
                                     <StackPanel Spacing="4">
-                                        <TextBlock Text="简洁模式" FontWeight="SemiBold" />
+                                        <TextBlock Text="简洁模式" FontWeight="SemiBold"  l:Uids.Uid="SetupWizard_U1034" />
                                         <TextBlock Text="与原版图吧工具箱一致，适合习惯原版界面的用户。" TextWrapping="Wrap"
                                             Style="{StaticResource CaptionTextBlockStyle}"
-                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="SetupWizard_U1035" />
                                     </StackPanel>
                                 </RadioButton>
                             </RadioButtons>
@@ -88,27 +88,27 @@
                         <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                         <Image Width="32" Height="32" VerticalAlignment="Top" Source="ms-appx:///Assets/BuiltinIcons/window-manager.svg" />
                         <StackPanel Grid.Column="1" Spacing="8">
-                            <TextBlock Text="导航样式" FontWeight="SemiBold" />
+                            <TextBlock Text="导航样式" FontWeight="SemiBold"  l:Uids.Uid="SetupWizard_U1036" />
                             <ComboBox x:Name="NavStyleChoices" HorizontalAlignment="Stretch"
                                 AutomationProperties.AutomationId="WizardNavStyle">
-                                <ComboBoxItem Content="侧边栏（默认）" Tag="sidebar" />
-                                <ComboBoxItem Content="顶部标签页" Tag="tabs" />
-                                <ComboBoxItem Content="图标菜单（类似 Microsoft Store）" Tag="rail" />
+                                <ComboBoxItem Content="侧边栏（默认）" Tag="sidebar"  l:Uids.Uid="SetupWizard_U1037" />
+                                <ComboBoxItem Content="顶部标签页" Tag="tabs"  l:Uids.Uid="SetupWizard_U1038" />
+                                <ComboBoxItem Content="图标菜单（类似 Microsoft Store）" Tag="rail"  l:Uids.Uid="SetupWizard_U1039" />
                             </ComboBox>
                             <TextBlock Text="以后可在设置 → 外观和布局 → 导航布局中随时切换。" TextWrapping="Wrap"
                                 Style="{StaticResource CaptionTextBlockStyle}"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="SetupWizard_U1040" />
                         </StackPanel>
                     </Grid>
                     <Grid ColumnSpacing="12">
                         <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
                         <Image Width="32" Height="32" VerticalAlignment="Top" Source="ms-appx:///Assets/BuiltinIcons/windows-feature.svg" />
                         <ComboBox x:Name="BackdropChoices" Grid.Column="1" Header="窗口背景" HorizontalAlignment="Stretch"
-                            AutomationProperties.AutomationId="WizardBackdrop">
-                            <ComboBoxItem Content="云母 · 柔和自然" Tag="Mica" />
-                            <ComboBoxItem Content="云母 Alt · 层次更丰富" Tag="MicaAlt" />
-                            <ComboBoxItem Content="亚克力 · 磨砂玻璃" Tag="Acrylic" />
-                            <ComboBoxItem Content="轻亚克力 · 更通透" Tag="AcrylicThin" />
+                            AutomationProperties.AutomationId="WizardBackdrop" l:Uids.Uid="SetupWizard_U1041">
+                            <ComboBoxItem Content="云母 · 柔和自然" Tag="Mica"  l:Uids.Uid="SetupWizard_U1042" />
+                            <ComboBoxItem Content="云母 Alt · 层次更丰富" Tag="MicaAlt"  l:Uids.Uid="SetupWizard_U1043" />
+                            <ComboBoxItem Content="亚克力 · 磨砂玻璃" Tag="Acrylic"  l:Uids.Uid="SetupWizard_U1044" />
+                            <ComboBoxItem Content="轻亚克力 · 更通透" Tag="AcrylicThin"  l:Uids.Uid="SetupWizard_U1045" />
                         </ComboBox>
                     </Grid>
                     <Grid ColumnSpacing="12">
@@ -116,7 +116,7 @@
                         <Image Width="32" Height="32" VerticalAlignment="Top" Source="ms-appx:///Assets/BuiltinIcons/energy-star.svg" />
                         <ToggleSwitch x:Name="WizardCloseToTrayToggle" Grid.Column="1" Header="关闭窗口后留在系统托盘"
                             OnContent="关闭后继续在后台运行" OffContent="关闭窗口时退出程序（默认）"
-                            AutomationProperties.AutomationId="WizardCloseToTray" />
+                            AutomationProperties.AutomationId="WizardCloseToTray"  l:Uids.Uid="SetupWizard_U1046" />
                     </Grid>
                 </StackPanel>
             </ScrollViewer>

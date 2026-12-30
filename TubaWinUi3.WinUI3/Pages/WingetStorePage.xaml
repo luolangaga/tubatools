@@ -7,7 +7,7 @@
     xmlns:fluentIcons="using:TubaWinUi3.Controls"
     xmlns:controls="using:TubaWinUi3.Controls"
     xmlns:models="using:TubaWinUi3.Models"
-    NavigationCacheMode="Enabled">
+    NavigationCacheMode="Enabled" xmlns:l="using:WinUI3Localizer">
     <Page.Resources>
         <CollectionViewSource x:Name="StoreGroups" IsSourceGrouped="True" />
         <!-- Keep the platform item presenter: keyboard focus, pointer and contrast states. -->
@@ -78,10 +78,10 @@
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
         <controls:ToolPageHeader x:Name="PageHeader" ToolId="winget-store" HeaderPadding="0"
-            Title="正版应用商店" Subtitle="精选日常应用与 AI Agent，从官方渠道开始。" Glyph="&#xE719;" />
+            Title="正版应用商店" Subtitle="精选日常应用与 AI Agent，从官方渠道开始。" Glyph="&#xE719;"  l:Uids.Uid="WingetStore_U1292" />
         <AutoSuggestBox x:Name="SearchBox" Grid.Row="1" Header="搜索应用" PlaceholderText="搜索名称、用途或 WinGet 包 ID"
             QueryIcon="Find" TextChanged="SearchBox_TextChanged" QuerySubmitted="SearchBox_QuerySubmitted"
-            KeyDown="SearchBox_KeyDown" AutomationProperties.AutomationId="StoreSearch" />
+            KeyDown="SearchBox_KeyDown" AutomationProperties.AutomationId="StoreSearch"  l:Uids.Uid="WingetStore_U1293" />
         <NavigationView x:Name="CategoryNavigation" Grid.Row="2" PaneDisplayMode="Top" IsBackButtonVisible="Collapsed"
             IsSettingsVisible="False" IsPaneToggleButtonVisible="False" IsTitleBarAutoPaddingEnabled="False"
             SelectionChanged="CategoryNavigation_SelectionChanged" AutomationProperties.AutomationId="StoreCategories">
@@ -90,7 +90,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <InfoBar x:Name="SearchErrorBar" IsClosable="True" IsOpen="False" Severity="Warning" Title="在线搜索不可用" />
+                <InfoBar x:Name="SearchErrorBar" IsClosable="True" IsOpen="False" Severity="Warning" Title="在线搜索不可用"  l:Uids.Uid="WingetStore_U1294" />
                 <Grid Grid.Row="1">
                     <!-- One scrolling, virtualized collection for the whole storefront. -->
                     <GridView x:Name="PackageGrid" ItemsSource="{Binding Source={StaticResource StoreGroups}}"
@@ -104,10 +104,10 @@
                                 Background="{ThemeResource CardBackgroundFillColorSecondaryBrush}"
                                 BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1">
                                 <StackPanel Spacing="8">
-                                    <TextBlock Text="为下一件事，找到趁手的应用。" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap" />
+                                    <TextBlock Text="为下一件事，找到趁手的应用。" Style="{StaticResource SubtitleTextBlockStyle}" TextWrapping="Wrap"  l:Uids.Uid="WingetStore_U1295" />
                                     <TextBlock x:Name="CatalogSummary" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                     <TextBlock Text="点击“安装”直接安装应用；DeepSeek Harness 使用官方安装包，可在下载中心查看进度。"
-                                        TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                        TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="WingetStore_U1296" />
                                 </StackPanel>
                             </Border>
                         </GridView.Header>
@@ -129,13 +129,13 @@
                     </GridView>
                     <StackPanel x:Name="LoadingPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Visibility="Collapsed">
                         <ProgressRing Width="32" Height="32" IsActive="True" HorizontalAlignment="Center" />
-                        <TextBlock x:Name="LoadingText" Text="正在加载软件目录…" />
+                        <TextBlock x:Name="LoadingText" Text="正在加载软件目录…"  l:Uids.Uid="WingetStore_U1297" />
                     </StackPanel>
                     <StackPanel x:Name="EmptyPanel" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" MaxWidth="420" Visibility="Collapsed">
                         <fluentIcons:FluentColorIcon Glyph="&#xE721;" FontSize="32" HorizontalAlignment="Center" />
                         <TextBlock x:Name="EmptyText" TextWrapping="Wrap" TextAlignment="Center" />
-                        <Button Content="返回精选" Click="ResetButton_Click" HorizontalAlignment="Center" />
-                        <Button Content="重新加载目录" Click="ReloadButton_Click" HorizontalAlignment="Center" />
+                        <Button Content="返回精选" Click="ResetButton_Click" HorizontalAlignment="Center"  l:Uids.Uid="WingetStore_U1298" />
+                        <Button Content="重新加载目录" Click="ReloadButton_Click" HorizontalAlignment="Center"  l:Uids.Uid="WingetStore_U1299" />
                     </StackPanel>
                 </Grid>
             </Grid>

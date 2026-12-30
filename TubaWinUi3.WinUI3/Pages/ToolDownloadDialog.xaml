@@ -9,7 +9,7 @@
     PrimaryButtonText="开始下载"
     CloseButtonText="取消"
     DefaultButton="Primary"
-    PrimaryButtonClick="OnPrimaryButtonClick">
+    PrimaryButtonClick="OnPrimaryButtonClick" x:Name="LocE_1" xmlns:l="using:WinUI3Localizer">
 
     <ContentDialog.Resources>
         <ResourceDictionary>
@@ -71,7 +71,7 @@
                 <TextBlock
                     FontSize="12"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="正在解析最新版下载地址..." />
+                    Text="正在解析最新版下载地址..."  l:Uids.Uid="ToolDownload_U1124" />
             </StackPanel>
         </StackPanel>
 
@@ -136,7 +136,7 @@
             IsOpen="False"
             IsClosable="True"
             Severity="Error"
-            Title="下载失败" />
+            Title="下载失败"  l:Uids.Uid="ToolDownload_U1125" />
 
     </Grid>
 </ContentDialog>

@@ -28,6 +28,7 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
     {
         using var constructionTrace = StartupTiming.Measure("dashboard construct");
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         ToolsGrid.ItemsSource = _tools;
         _filterDebounce.Tick += (_, _) => ApplyToolFilter();
         _ = new CustomToolDropHandler(this, LoadCatalogAsync, ShowStatus);
@@ -83,6 +84,7 @@ public sealed partial class DashboardPage : Page, ILocalizablePage
 
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         ApplyGreeting();
         AllToolsFilter.Text = S("AllTools", "全部工具"); FavoritesFilter.Text = S("Favorites", "收藏");
         ManageButton.Content = S("EditFeatured", "编辑大卡片");

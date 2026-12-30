@@ -31,13 +31,13 @@
             Glyph="&#xE774;">
             <controls:ToolPageHeader.Actions>
                 <ProgressRing x:Name="LoadingRing" Width="20" Height="20" IsActive="False" VerticalAlignment="Center" />
-                <Button x:Name="BackButton" Click="BackButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" ToolTipService.ToolTip="网页后退">
+                <Button x:Name="BackButton" Click="BackButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" ToolTipService.ToolTip="网页后退" l:Uids.Uid="Browser_U191">
                     <FontIcon FontSize="12" Glyph="&#xE72B;" />
                 </Button>
-                <Button x:Name="RefreshButton" Click="RefreshButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" ToolTipService.ToolTip="刷新">
+                <Button x:Name="RefreshButton" Click="RefreshButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" ToolTipService.ToolTip="刷新" l:Uids.Uid="Browser_U192">
                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE72C;" />
                 </Button>
-                <Button x:Name="OpenInBrowserButton" Click="OpenInBrowserButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" ToolTipService.ToolTip="在浏览器中打开">
+                <Button x:Name="OpenInBrowserButton" Click="OpenInBrowserButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" ToolTipService.ToolTip="在浏览器中打开" l:Uids.Uid="Browser_U193">
                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE774;" />
                 </Button>
             </controls:ToolPageHeader.Actions>
@@ -56,13 +56,13 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <Button x:Name="ToolbarBackButton" Click="BackButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" ToolTipService.ToolTip="后退">
+                <Button x:Name="ToolbarBackButton" Click="BackButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" ToolTipService.ToolTip="后退" l:Uids.Uid="Browser_U194">
                     <FontIcon FontSize="12" Glyph="&#xE72B;" />
                 </Button>
-                <Button x:Name="ToolbarForwardButton" Grid.Column="1" Click="ForwardButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" ToolTipService.ToolTip="前进">
+                <Button x:Name="ToolbarForwardButton" Grid.Column="1" Click="ForwardButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" ToolTipService.ToolTip="前进" l:Uids.Uid="Browser_U195">
                     <FontIcon FontSize="12" Glyph="&#xE72A;" />
                 </Button>
-                <Button x:Name="ToolbarRefreshButton" Grid.Column="2" Click="RefreshButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" ToolTipService.ToolTip="刷新">
+                <Button x:Name="ToolbarRefreshButton" Grid.Column="2" Click="RefreshButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" ToolTipService.ToolTip="刷新" l:Uids.Uid="Browser_U196">
                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE72C;" />
                 </Button>
                 <TextBox x:Name="AddressBox" Grid.Column="3" MinHeight="32" Padding="10,4" FontSize="13"
@@ -70,7 +70,7 @@
                          PlaceholderText="输入网址或搜索…" l:Uids.Uid="Browser_AddressPlaceholder"
                          KeyDown="AddressBox_KeyDown" GotFocus="AddressBox_GotFocus" LostFocus="AddressBox_LostFocus"
                          AutomationProperties.Name="地址栏" />
-                <Button x:Name="ToolbarOpenButton" Grid.Column="4" Click="OpenInBrowserButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" ToolTipService.ToolTip="在默认浏览器中打开">
+                <Button x:Name="ToolbarOpenButton" Grid.Column="4" Click="OpenInBrowserButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" ToolTipService.ToolTip="在默认浏览器中打开" l:Uids.Uid="Browser_U197">
                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE774;" />
                 </Button>
                 <StackPanel Grid.Column="5" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">

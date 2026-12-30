@@ -10,7 +10,7 @@
     xmlns:controls="using:TubaWinUi3.Controls"
     mc:Ignorable="d"
     Loaded="SpeedTestPage_Loaded"
-    Unloaded="SpeedTestPage_Unloaded">
+    Unloaded="SpeedTestPage_Unloaded" xmlns:l="using:WinUI3Localizer">
 
     <Grid RowSpacing="0">
 
@@ -23,7 +23,7 @@
             Grid.Row="0"
             Title="网速测试"
             Subtitle="多线程并发测速 · 教育网 / Ookla / Cloudflare · 速率单位可切换"
-            Glyph="&#xE86F;" />
+            Glyph="&#xE86F;"  l:Uids.Uid="SpeedTest_U1100" />
 
         <!-- 正文 -->
         <ScrollViewer x:Name="SpeedScroll" SizeChanged="SpeedViewport_SizeChanged" Grid.Row="1" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
@@ -35,7 +35,7 @@
                     </TransitionCollection>
                 </StackPanel.ChildrenTransitions>
 
-                <InfoBar x:Name="ErrorBar" Severity="Error" IsOpen="False" IsClosable="True" Title="测速失败" />
+                <InfoBar x:Name="ErrorBar" Severity="Error" IsOpen="False" IsClosable="True" Title="测速失败"  l:Uids.Uid="SpeedTest_U1101" />
 
                 <!-- ═════════ 主测速卡片 ═════════ -->
                 <Border Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
@@ -52,13 +52,13 @@
                             <StackPanel>
 
                                 <ComboBox Header="测速节点" HorizontalAlignment="Stretch" x:Name="NodeBox" MinWidth="200" FontSize="14"
-                                          SelectionChanged="NodeBox_SelectionChanged" />
+                                          SelectionChanged="NodeBox_SelectionChanged"  l:Uids.Uid="SpeedTest_U1102" />
                             </StackPanel>
                             <StackPanel Grid.Column="1">
 
                                 <ComboBox Header="显示单位" x:Name="UnitBox" MinWidth="96" FontSize="14"
                                           ToolTipService.ToolTip="Mbps = 兆比特/秒（运营商口径）；MB/s = 兆字节/秒（下载工具口径）。换算：1 MB/s = 8 Mbps"
-                                          SelectionChanged="UnitBox_SelectionChanged" />
+                                          SelectionChanged="UnitBox_SelectionChanged"  l:Uids.Uid="SpeedTest_U1103" />
                             </StackPanel>
                         </Grid>
 
@@ -89,7 +89,7 @@
                             </Grid>
                             <TextBlock x:Name="ChipPingText" Grid.Column="0" Grid.Row="1" Text="延迟"
                                        FontSize="12" HorizontalAlignment="Center" Margin="0,3,0,0"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="SpeedTest_U1104" />
 
                             <!-- 连接线 1（延迟 → 下载） -->
                             <Border x:Name="StepLink1" Grid.Column="1" Grid.Row="0" Height="3"
@@ -109,7 +109,7 @@
                             </Grid>
                             <TextBlock x:Name="ChipDownloadText" Grid.Column="2" Grid.Row="1" Text="下载"
                                        FontSize="12" HorizontalAlignment="Center" Margin="0,3,0,0"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="SpeedTest_U1105" />
 
                             <!-- 连接线 2（下载 → 上传） -->
                             <Border x:Name="StepLink2" Grid.Column="3" Grid.Row="0" Height="3"
@@ -129,7 +129,7 @@
                             </Grid>
                             <TextBlock x:Name="ChipUploadText" Grid.Column="4" Grid.Row="1" Text="上传"
                                        FontSize="12" HorizontalAlignment="Center" Margin="0,3,0,0"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="SpeedTest_U1106" />
                         </Grid>
 
                         <!-- 中部：仪表盘(左) + 四项指标(右) -->
@@ -146,7 +146,7 @@
                                 <StackPanel HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="0,0,0,8" Spacing="-2">
                                     <TextBlock x:Name="ValueText" FontSize="40" FontWeight="SemiBold" HorizontalAlignment="Center" Text="--" />
                                     <TextBlock x:Name="UnitText" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" Text="Mbps" />
-                                    <TextBlock x:Name="StageText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" Text="准备就绪" Margin="0,2,0,0" />
+                                    <TextBlock x:Name="StageText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" Text="准备就绪" Margin="0,2,0,0"  l:Uids.Uid="SpeedTest_U1107" />
                                 </StackPanel>
                             </Grid>
 
@@ -169,7 +169,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <Border x:Name="DlIconBg" Width="28" Height="28" CornerRadius="8" VerticalAlignment="Center" />
-                                        <TextBlock x:Name="DlCardLabel" Grid.Column="1" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Center" Text="下载速度" />
+                                        <TextBlock x:Name="DlCardLabel" Grid.Column="1" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Center" Text="下载速度"  l:Uids.Uid="SpeedTest_U1108" />
                                         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                             <TextBlock x:Name="DlValue" Style="{StaticResource StatValueStyle}" Text="--" />
                                             <TextBlock x:Name="DlUnitText" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" VerticalAlignment="Bottom" Margin="0,0,0,4" Text="Mbps" />
@@ -187,7 +187,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <Border x:Name="UlIconBg" Width="28" Height="28" CornerRadius="8" VerticalAlignment="Center" />
-                                        <TextBlock x:Name="UlCardLabel" Grid.Column="1" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Center" Text="上传速度" />
+                                        <TextBlock x:Name="UlCardLabel" Grid.Column="1" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Center" Text="上传速度"  l:Uids.Uid="SpeedTest_U1109" />
                                         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                             <TextBlock x:Name="UlValue" Style="{StaticResource StatValueStyle}" Text="--" />
                                             <TextBlock x:Name="UlUnitText" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" VerticalAlignment="Bottom" Margin="0,0,0,4" Text="Mbps" />
@@ -205,7 +205,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <Border x:Name="PingIconBg" Width="28" Height="28" CornerRadius="8" VerticalAlignment="Center" />
-                                        <TextBlock x:Name="PingCardLabel" Grid.Column="1" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Center" Text="延迟 Ping" />
+                                        <TextBlock x:Name="PingCardLabel" Grid.Column="1" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Center" Text="延迟 Ping"  l:Uids.Uid="SpeedTest_U1110" />
                                         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                             <TextBlock x:Name="PingValue" Style="{StaticResource StatValueStyle}" Text="--" />
                                             <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" VerticalAlignment="Bottom" Margin="0,0,0,4" Text="ms" />
@@ -223,7 +223,7 @@
                                             <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <Border x:Name="JitIconBg" Width="28" Height="28" CornerRadius="8" VerticalAlignment="Center" />
-                                        <TextBlock x:Name="JitCardLabel" Grid.Column="1" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Center" Text="抖动 Jitter" />
+                                        <TextBlock x:Name="JitCardLabel" Grid.Column="1" Style="{StaticResource SectionHeaderStyle}" VerticalAlignment="Center" Text="抖动 Jitter"  l:Uids.Uid="SpeedTest_U1111" />
                                         <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
                                             <TextBlock x:Name="JitValue" Style="{StaticResource StatValueStyle}" Text="--" />
                                             <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" VerticalAlignment="Bottom" Margin="0,0,0,4" Text="ms" />
@@ -234,7 +234,7 @@
                         </Grid>
 
                         <TextBlock x:Name="StatusText" FontSize="14" HorizontalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                   Text="点击下方按钮开始测速，完整测试约需 20~25 秒" TextAlignment="Center" TextWrapping="Wrap" />
+                                   Text="点击下方按钮开始测速，完整测试约需 20~25 秒" TextAlignment="Center" TextWrapping="Wrap"  l:Uids.Uid="SpeedTest_U1112" />
 
                         <!-- 进度 -->
                         <Grid ColumnSpacing="8" Margin="0,2,0,0">
@@ -254,15 +254,15 @@
                             </Grid.ColumnDefinitions>
                             <Border HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="8" Padding="8,4"
                                     Background="{ThemeResource SubtleFillColorSecondaryBrush}">
-                                <StackPanel Orientation="Horizontal" Spacing="8" ToolTipService.ToolTip="点击复制本机公网 IP">
+                                <StackPanel Orientation="Horizontal" Spacing="8" ToolTipService.ToolTip="点击复制本机公网 IP" x:Name="LocE_1">
                                     <FontIcon x:Name="IpIcon" FontSize="12" Glyph="&#xE774;" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="IpText" FontSize="12" Text="本机 IP：--" />
+                                    <TextBlock x:Name="IpText" FontSize="12" Text="本机 IP：--"  l:Uids.Uid="SpeedTest_U1113" />
                                 </StackPanel>
                             </Border>
                             <Button x:Name="StartButton" Grid.Column="1" Click="StartButton_Click" MinWidth="168" MinHeight="40" Padding="16,0">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon x:Name="StartIcon" FontSize="14" Glyph="&#xE768;" VerticalAlignment="Center" />
-                                    <TextBlock x:Name="StartText" FontSize="14" FontWeight="SemiBold" Text="开始测速" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="StartText" FontSize="14" FontWeight="SemiBold" Text="开始测速" VerticalAlignment="Center"  l:Uids.Uid="SpeedTest_U1114" />
                                 </StackPanel>
                             </Button>
                         </Grid>
@@ -291,23 +291,23 @@
                     <StackPanel Spacing="8">
                         <Grid>
                             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Left">
-                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="实时速率曲线" VerticalAlignment="Center" />
+                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="实时速率曲线" VerticalAlignment="Center"  l:Uids.Uid="SpeedTest_U1115" />
                             </StackPanel>
                             <StackPanel Orientation="Horizontal" Spacing="12" HorizontalAlignment="Right" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <Ellipse x:Name="DlDot" Width="9" Height="9" VerticalAlignment="Center" />
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="下载" VerticalAlignment="Center" />
+                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="下载" VerticalAlignment="Center"  l:Uids.Uid="SpeedTest_U1116" />
                                 </StackPanel>
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <Ellipse x:Name="UlDot" Width="9" Height="9" VerticalAlignment="Center" />
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="上传" VerticalAlignment="Center" />
+                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="上传" VerticalAlignment="Center"  l:Uids.Uid="SpeedTest_U1117" />
                                 </StackPanel>
                             </StackPanel>
                         </Grid>
                         <Border x:Name="ChartFrame" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="8" Padding="2">
                             <lvc:CartesianChart x:Name="RateChart" Height="132" Background="Transparent" />
                         </Border>
-                        <TextBlock x:Name="ChartHint" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="开始测速后，下载 / 上传实时速率将在此绘制（Mbps）" />
+                        <TextBlock x:Name="ChartHint" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="开始测速后，下载 / 上传实时速率将在此绘制（Mbps）"  l:Uids.Uid="SpeedTest_U1118" />
                     </StackPanel>
                 </Border>
 
@@ -328,15 +328,15 @@
                                           Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" />
                             </Border>
                             <StackPanel Grid.Column="1" Spacing="1" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="常用网站连通性" />
+                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="常用网站连通性"  l:Uids.Uid="SpeedTest_U1119" />
                                 <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                           Text="并发探测可达性与响应延迟 · 绿 = 健康，黄 = 偏慢，红 = 过高或不可达" />
+                                           Text="并发探测可达性与响应延迟 · 绿 = 健康，黄 = 偏慢，红 = 过高或不可达"  l:Uids.Uid="SpeedTest_U1120" />
                             </StackPanel>
                             <Button x:Name="SiteRefreshButton" Grid.Column="2" Click="SiteRefreshButton_Click"
                                     Padding="8,4" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE72C;" />
-                                    <TextBlock FontSize="12" Text="重新检测" />
+                                    <TextBlock FontSize="12" Text="重新检测"  l:Uids.Uid="SpeedTest_U1121" />
                                 </StackPanel>
                             </Button>
                         </Grid>

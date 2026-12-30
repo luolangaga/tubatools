@@ -75,6 +75,7 @@ public sealed partial class CpuRankingPage : Page
     public CpuRankingPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         CpuRankingService.Load();
         LoadBrandLogos();
 
@@ -142,8 +143,8 @@ public sealed partial class CpuRankingPage : Page
     };
 
     private static string HeaderSubtitle() =>
-        $"数据来源 TopCPU.net · 更新于 {CpuRankingService.LastUpdated ?? "内置数据"} · " +
-        "Cinebench R23 多核 / 单核 · 条形长度 = 相对榜首性能";
+        TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K512", "数据来源 TopCPU.net · 更新于 {0} · ", CpuRankingService.LastUpdated ?? "内置数据") +
+        TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K513", "Cinebench R23 多核 / 单核 · 条形长度 = 相对榜首性能");
 
     private Grid BuildUI()
     {
@@ -182,7 +183,7 @@ public sealed partial class CpuRankingPage : Page
         {
             ToolId = "performance-ranking",
             HeaderPadding = new Thickness(0, 16, 0, 0),
-            Title = "CPU 天梯图",
+            Title = TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K514", "CPU 天梯图"),
             Subtitle = HeaderSubtitle(),
             Glyph = "\uEEA1"
         };
@@ -196,7 +197,7 @@ public sealed partial class CpuRankingPage : Page
                 Children =
                 {
                     new FontIcon { Glyph = "\uE72C", FontSize = 12 },
-                    new TextBlock { Text = "刷新数据" }
+                    new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K515", "刷新数据") }
                 }
             },
             Style = (Style)Application.Current.Resources["ToolHeaderActionButtonStyle"]
@@ -237,8 +238,8 @@ public sealed partial class CpuRankingPage : Page
         if (!CpuRankingService.CanRefresh)
         {
             var remaining = CpuRankingService.CooldownTime - (DateTime.Now - CpuRankingService.LastRefreshTime);
-            _infoBar.Title = "提示";
-            _infoBar.Message = $"数据已是最新，{remaining.Minutes} 分钟后可再次刷新";
+            _infoBar.Title = TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K516", "提示");
+            _infoBar.Message = TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K517", "数据已是最新，{0} 分钟后可再次刷新", remaining.Minutes);
             _infoBar.Severity = InfoBarSeverity.Warning;
             _infoBar.IsOpen = true;
             return;
@@ -255,7 +256,7 @@ public sealed partial class CpuRankingPage : Page
 
         if (refreshResult.Success)
         {
-            _infoBar.Title = "刷新成功";
+            _infoBar.Title = TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K518", "刷新成功");
             _infoBar.Message = refreshResult.Message;
             _infoBar.Severity = InfoBarSeverity.Success;
             _infoBar.IsOpen = true;
@@ -265,7 +266,7 @@ public sealed partial class CpuRankingPage : Page
         }
         else
         {
-            _infoBar.Title = "刷新失败";
+            _infoBar.Title = TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K519", "刷新失败");
             _infoBar.Message = refreshResult.Message;
             _infoBar.Severity = InfoBarSeverity.Error;
             _infoBar.IsOpen = true;
@@ -290,7 +291,7 @@ public sealed partial class CpuRankingPage : Page
 
         _searchBox = new AutoSuggestBox
         {
-            PlaceholderText = "搜索 CPU 名称、核心数、制程...",
+            PlaceholderText = TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K520", "搜索 CPU 名称、核心数、制程..."),
             QueryIcon = new SymbolIcon(Symbol.Find),
             MinWidth = 200
         };
@@ -309,9 +310,9 @@ public sealed partial class CpuRankingPage : Page
             SelectedIndex = 0,
             Header = null
         };
-        _sortCombo.Items.Add("多核性能");
-        _sortCombo.Items.Add("单核性能");
-        _sortCombo.Items.Add("排名顺序");
+        _sortCombo.Items.Add(TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K521", "多核性能"));
+        _sortCombo.Items.Add(TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K522", "单核性能"));
+        _sortCombo.Items.Add(TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K523", "排名顺序"));
         _sortCombo.SelectionChanged += (s, e) =>
         {
             if (_suppressFilterEvents) return;
@@ -334,14 +335,14 @@ public sealed partial class CpuRankingPage : Page
     {
         var ladderBtn = new Button
         {
-            Content = "天梯",
+            Content = TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K524", "天梯"),
             Padding = new Thickness(14, 8, 14, 8),
             CornerRadius = new CornerRadius(8, 0, 0, 8),
             Tag = "ladder"
         };
         var listBtn = new Button
         {
-            Content = "列表",
+            Content = TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K525", "列表"),
             Padding = new Thickness(14, 8, 14, 8),
             CornerRadius = new CornerRadius(0, 8, 8, 0),
             Tag = "list"
@@ -403,7 +404,7 @@ public sealed partial class CpuRankingPage : Page
                 Children =
                 {
                     new FontIcon { Glyph = "\uE964", FontSize = 14 },
-                    new TextBlock { Text = "桌面", FontSize = 14 }
+                    new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K526", "桌面"), FontSize = 14 }
                 }
             },
             Padding = new Thickness(16, 8, 16, 8),
@@ -420,7 +421,7 @@ public sealed partial class CpuRankingPage : Page
                 Children =
                 {
                     new FontIcon { Glyph = "\uE7F7", FontSize = 14 },
-                    new TextBlock { Text = "笔记本", FontSize = 14 }
+                    new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K527", "笔记本"), FontSize = 14 }
                 }
             },
             Padding = new Thickness(16, 8, 16, 8),
@@ -634,9 +635,9 @@ public sealed partial class CpuRankingPage : Page
 
         _listHeaderHost.Children.Clear();
 
-        var rank = new RankingHeaderLabel("排名", null, _palette);
+        var rank = new RankingHeaderLabel(TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K528", "排名"), null, _palette);
         var model = new RankingHeaderLabel("处理器", null, _palette);
-        _metricHeader = new RankingHeaderLabel(MetricHeaderText(), "条形 = 相对榜首", _palette);
+        _metricHeader = new RankingHeaderLabel(MetricHeaderText(), TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K529", "条形 = 相对榜首"), _palette);
         _secondaryHeader = new RankingHeaderLabel(SecondaryHeaderText(), null, _palette);
 
         _listHeaderHost.Children.Add(rank); Grid.SetColumn(rank, 0);
@@ -645,9 +646,9 @@ public sealed partial class CpuRankingPage : Page
         _listHeaderHost.Children.Add(_secondaryHeader); Grid.SetColumn(_secondaryHeader, 3);
     }
 
-    private string MetricHeaderText() => _sortBy == "singleCore" ? "单核性能" : "多核性能";
+    private string MetricHeaderText() => _sortBy == "singleCore" ? TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K530", "单核性能") : TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K531", "多核性能");
 
-    private string SecondaryHeaderText() => _sortBy == "singleCore" ? "多核" : "单核";
+    private string SecondaryHeaderText() => _sortBy == "singleCore" ? TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K532", "多核") : TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K533", "单核");
 
     private void OnListScrollChanged(object? sender, ScrollViewerViewChangedEventArgs e)
     {
@@ -749,8 +750,8 @@ public sealed partial class CpuRankingPage : Page
         }
 
         var beat = inView.Rank > 0 ? RankingScale.BeatPercent(inView.Rank - 1, categoryCount) : -1;
-        var details = $"第 {inView.Rank} 名 · 多核 {inView.MultiCore:N0} · 单核 {inView.SingleCore:N0}"
-            + (beat >= 0 ? $" · 超过 {beat}% 的机型" : "");
+        var details = TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K534", "第 {0} 名 · 多核 {1:N0} · 单核 {2:N0}", inView.Rank, inView.MultiCore, inView.SingleCore)
+            + (beat >= 0 ? TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K535", " · 超过 {0}% 的机型", beat) : "");
 
         _localRanking.Children.Add(LocalRankingCard.Create("CPU", inView.Name, details,
             () => LocateInFullRanking(inView)));
@@ -785,8 +786,8 @@ public sealed partial class CpuRankingPage : Page
         if (entries.Count == 0)
         {
             _listScroll.Content = RankingVisuals.CreateEmptyState(
-                "没有符合条件的处理器",
-                "换个关键词，或清除品牌筛选后再看",
+                TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K536", "没有符合条件的处理器"),
+                TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K537", "换个关键词，或清除品牌筛选后再看"),
                 ClearFilters, _palette);
             _locateTarget = null;
             return;
@@ -874,12 +875,12 @@ public sealed partial class CpuRankingPage : Page
         ExpandNav();
 
         var percent = RankingScale.Percent(item.Metric, _metricMax);
-        _infoBar.Title = "已选中";
-        _infoBar.Message = $"{entry.Name} · 第 {item.Position} 名 · 多核 {entry.MultiCore:N0} · "
-            + $"单核 {entry.SingleCore:N0} · 相对榜首 {percent}%";
+        _infoBar.Title = TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K538", "已选中");
+        _infoBar.Message = TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K539", "{0} · 第 {1} 名 · 多核 {2:N0} · ", entry.Name, item.Position, entry.MultiCore)
+            + TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K540", "单核 {0:N0} · 相对榜首 {1}%", entry.SingleCore, percent);
         _infoBar.Severity = InfoBarSeverity.Informational;
 
-        var locate = new Button { Content = "在列表中定位" };
+        var locate = new Button { Content = TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K541", "在列表中定位") };
         locate.Click += (_, _) =>
         {
             _locateTarget = entry;
@@ -904,7 +905,7 @@ public sealed partial class CpuRankingPage : Page
             ? FormatScore(high)
             : $"{FormatScore(high)} – {FormatScore(low)}";
 
-        return RankingVisuals.CreateTierHeader(tier, $"{tier.Count} 款 · {range}", _palette);
+        return RankingVisuals.CreateTierHeader(tier, TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K542", "{0} 款 · {1}", tier.Count, range), _palette);
     }
 
     private static string FormatScore(long value) => value > 0 ? value.ToString("N0") : "—";
@@ -969,7 +970,7 @@ public sealed partial class CpuRankingPage : Page
         Grid.SetColumn(textStack, 1);
 
         var metricCell = RankingVisuals.CreateMetricCell(metricValue, _metricMax, brandColor, _palette,
-            $"相对榜首 {percent}%");
+            TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K543", "相对榜首 {0}%", percent));
 
         var secondaryText = new TextBlock
         {
@@ -987,10 +988,10 @@ public sealed partial class CpuRankingPage : Page
         rowGrid.Children.Add(secondaryText); Grid.SetColumn(secondaryText, 3);
 
         var row = RankingVisuals.CreateRowShell(rowGrid, _palette,
-            $"{entry.Name}，第 {position} 名，多核 {entry.MultiCore:N0}，单核 {entry.SingleCore:N0}，相对榜首 {percent}%");
+            TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K544", "{0}，第 {1} 名，多核 {2:N0}，单核 {3:N0}，相对榜首 {4}%", entry.Name, position, entry.MultiCore, entry.SingleCore, percent));
 
         ToolTipService.SetToolTip(row, BuildRowTooltip(entry, position, percent));
-        AutomationProperties.SetHelpText(row, "点击在完整排名中定位");
+        AutomationProperties.SetHelpText(row, TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K545", "点击在完整排名中定位"));
         row.Tag = entry;
         row.Tapped += OnRowTapped;
         return row;
@@ -1008,14 +1009,14 @@ public sealed partial class CpuRankingPage : Page
     private static string BuildRowTooltip(CpuRankingEntry entry, int position, int percent)
     {
         var lines = new List<string> { entry.Name };
-        if (!string.IsNullOrWhiteSpace(entry.Process)) lines.Add($"制程 {entry.Process}");
-        if (!string.IsNullOrWhiteSpace(entry.Cores)) lines.Add($"核心 {entry.Cores}");
-        if (!string.IsNullOrWhiteSpace(entry.Cache)) lines.Add($"缓存 {entry.Cache}");
+        if (!string.IsNullOrWhiteSpace(entry.Process)) lines.Add(TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K546", "制程 {0}", entry.Process));
+        if (!string.IsNullOrWhiteSpace(entry.Cores)) lines.Add(TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K547", "核心 {0}", entry.Cores));
+        if (!string.IsNullOrWhiteSpace(entry.Cache)) lines.Add(TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K548", "缓存 {0}", entry.Cache));
         if (!string.IsNullOrWhiteSpace(entry.Tdp)) lines.Add($"TDP {entry.Tdp}");
-        lines.Add($"多核 {FormatScore(entry.MultiCore)} · 单核 {FormatScore(entry.SingleCore)}");
-        if (entry.Rank > 0 && entry.Rank != position) lines.Add($"完整排名 第 {entry.Rank} 名");
-        lines.Add($"相对榜首 {percent}%");
-        lines.Add("点击在完整排名中定位");
+        lines.Add(TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K549", "多核 {0} · 单核 {1}", FormatScore(entry.MultiCore), FormatScore(entry.SingleCore)));
+        if (entry.Rank > 0 && entry.Rank != position) lines.Add(TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K550", "完整排名 第 {0} 名", entry.Rank));
+        lines.Add(TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K551", "相对榜首 {0}%", percent));
+        lines.Add(TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K552", "点击在完整排名中定位"));
         return string.Join("\n", lines);
     }
 
@@ -1059,9 +1060,9 @@ public sealed partial class CpuRankingPage : Page
 
         RefreshList();
 
-        _infoBar.Title = "已定位";
+        _infoBar.Title = TubaWinUi3.Services.LocalizationService.L("CpuRankingPage_K553", "已定位");
         _infoBar.Message = entry.Rank > 0
-            ? $"{entry.Name} · 完整排名第 {entry.Rank} 名"
+            ? TubaWinUi3.Services.LocalizationService.F("CpuRankingPage_K554", "{0} · 完整排名第 {1} 名", entry.Name, entry.Rank)
             : entry.Name;
         _infoBar.Severity = InfoBarSeverity.Informational;
         _infoBar.IsOpen = true;

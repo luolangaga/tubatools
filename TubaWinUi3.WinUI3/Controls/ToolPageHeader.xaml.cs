@@ -21,6 +21,7 @@ public sealed partial class ToolPageHeader : UserControl
     public ToolPageHeader()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         _defaultIconBackground = IconTile.Background;
         _defaultIconForeground = IconGlyph.Foreground;
         ActualThemeChanged += (_, _) => ApplyIcon();

@@ -9,12 +9,13 @@ namespace TubaWinUi3.Pages;
 
 public sealed partial class ErrorPage : Page
 {
-    private string _errorType = "应用异常";
+    private string _errorType = TubaWinUi3.Services.LocalizationService.L("ErrorPage_K916", "应用异常");
     private string _errorDetail = "";
 
     public ErrorPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         LoadErrorGif();
 
@@ -42,15 +43,15 @@ public sealed partial class ErrorPage : Page
     public void SetError(Exception ex)
     {
         _errorType = ex.GetType().Name;
-        _errorDetail = $"异常类型：{ex.GetType().FullName}\n" +
-                       $"消息：{ex.Message}\n" +
-                       $"堆栈：\n{ex.StackTrace}";
+        _errorDetail = TubaWinUi3.Services.LocalizationService.F("ErrorPage_K917", "异常类型：{0}\n", ex.GetType().FullName) +
+                       TubaWinUi3.Services.LocalizationService.F("ErrorPage_K918", "消息：{0}\n", ex.Message) +
+                       TubaWinUi3.Services.LocalizationService.F("ErrorPage_K919", "堆栈：\n{0}", ex.StackTrace);
 
         if (ex.InnerException is not null)
         {
-            _errorDetail += $"\n\n内部异常：{ex.InnerException.GetType().FullName}\n" +
-                            $"消息：{ex.InnerException.Message}\n" +
-                            $"堆栈：\n{ex.InnerException.StackTrace}";
+            _errorDetail += TubaWinUi3.Services.LocalizationService.F("ErrorPage_K920", "\n\n内部异常：{0}\n", ex.InnerException.GetType().FullName) +
+                            TubaWinUi3.Services.LocalizationService.F("ErrorPage_K921", "消息：{0}\n", ex.InnerException.Message) +
+                            TubaWinUi3.Services.LocalizationService.F("ErrorPage_K922", "堆栈：\n{0}", ex.InnerException.StackTrace);
         }
 
         ErrorText.Text = _errorDetail;
@@ -66,11 +67,11 @@ public sealed partial class ErrorPage : Page
             if (result.Success)
             {
                 sp.Children.Add(new FontIcon { FontSize = 12, Glyph = "\uE73E" });
-                sp.Children.Add(new TextBlock { FontSize = 12, Text = "已复制" });
+                sp.Children.Add(new TextBlock { FontSize = 12, Text = TubaWinUi3.Services.LocalizationService.L("ErrorPage_K923", "已复制") });
             }
             else
             {
-                sp.Children.Add(new TextBlock { FontSize = 12, Text = "复制失败，请重试" });
+                sp.Children.Add(new TextBlock { FontSize = 12, Text = TubaWinUi3.Services.LocalizationService.L("ErrorPage_K924", "复制失败，请重试") });
             }
         }
     }
@@ -81,12 +82,12 @@ public sealed partial class ErrorPage : Page
 
         if (string.IsNullOrEmpty(reproSteps))
         {
-            ReproStepsBox.Header = "⚠️ 复现步骤为必填项";
+            ReproStepsBox.Header = TubaWinUi3.Services.LocalizationService.L("ErrorPage_K925", "⚠️ 复现步骤为必填项");
             var dialog = new TubaWinUi3.Controls.FluentContentDialog
             {
-                Title = "请填写复现步骤",
-                Content = "提交 Issue 前请描述你遇到此错误时的操作步骤，这能帮助我们快速定位和修复问题。",
-                CloseButtonText = "知道了",
+                Title = TubaWinUi3.Services.LocalizationService.L("ErrorPage_K926", "请填写复现步骤"),
+                Content = TubaWinUi3.Services.LocalizationService.L("ErrorPage_K927", "提交 Issue 前请描述你遇到此错误时的操作步骤，这能帮助我们快速定位和修复问题。"),
+                CloseButtonText = TubaWinUi3.Services.LocalizationService.L("ErrorPage_K928", "知道了"),
                 XamlRoot = XamlRoot,
                 RequestedTheme = ThemeService.CurrentElementTheme,
             };
@@ -98,9 +99,9 @@ public sealed partial class ErrorPage : Page
         ReproStepsBox.Header = null;
 
         var body = Uri.EscapeDataString(
-            "## 复现步骤\n\n" + reproSteps + "\n\n" +
-            "## 异常信息\n\n```\n" + _errorDetail + "\n```\n\n" +
-            "## 环境\n\n- OS: Windows\n- 应用版本: " + GetAppVersion() + "\n");
+            TubaWinUi3.Services.LocalizationService.L("ErrorPage_K929", "## 复现步骤\n\n") + reproSteps + "\n\n" +
+            TubaWinUi3.Services.LocalizationService.L("ErrorPage_K930", "## 异常信息\n\n```\n") + _errorDetail + "\n```\n\n" +
+            TubaWinUi3.Services.LocalizationService.L("ErrorPage_K931", "## 环境\n\n- OS: Windows\n- 应用版本: ") + GetAppVersion() + "\n");
         var url = IssueFeedback.Url("Bug", $"[{_errorType}] {reproSteps}", body);
         await Launcher.LaunchUriAsync(new Uri(url));
     }
@@ -110,7 +111,7 @@ public sealed partial class ErrorPage : Page
         var processPath = Environment.ProcessPath;
         if (string.IsNullOrEmpty(processPath) || !File.Exists(processPath))
         {
-            ShowRestartError("找不到当前程序文件：" + (processPath ?? "（未知路径）"));
+            ShowRestartError(TubaWinUi3.Services.LocalizationService.L("ErrorPage_K932", "找不到当前程序文件：") + (processPath ?? TubaWinUi3.Services.LocalizationService.L("ErrorPage_K933", "（未知路径）")));
             return;
         }
 
@@ -137,8 +138,8 @@ public sealed partial class ErrorPage : Page
     private void ShowRestartError(string message)
     {
         ErrorText.Text = _errorDetail +
-            "\n\n重开失败：" + message +
-            "\n请手动关闭本程序后重新打开。";
+            TubaWinUi3.Services.LocalizationService.L("ErrorPage_K934", "\n\n重开失败：") + message +
+            TubaWinUi3.Services.LocalizationService.L("ErrorPage_K935", "\n请手动关闭本程序后重新打开。");
     }
 
     private static string GetAppVersion()

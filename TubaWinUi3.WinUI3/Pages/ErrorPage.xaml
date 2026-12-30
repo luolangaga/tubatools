@@ -6,7 +6,7 @@
     xmlns:fluentIcons="using:TubaWinUi3.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
 
     <Grid Padding="24,8,24,24" RowSpacing="0">
         <Grid.RowDefinitions>
@@ -32,13 +32,13 @@
                 <TextBlock
                     HorizontalAlignment="Center"
                     Style="{StaticResource PageTitleStyle}"
-                    Text="出现了意外错误" />
+                    Text="出现了意外错误"  l:Uids.Uid="Error_U398" />
                 <TextBlock
                     HorizontalAlignment="Center"
                     Style="{StaticResource PageSubtitleStyle}"
                     Text="应用遇到了一个未处理的异常，你可以复制详细信息并提交 Issue。"
                     TextAlignment="Center"
-                    TextWrapping="Wrap" />
+                    TextWrapping="Wrap"  l:Uids.Uid="Error_U399" />
             </StackPanel>
 
             <Border
@@ -52,16 +52,16 @@
                         <TextBlock
                             VerticalAlignment="Center"
                             Style="{StaticResource SectionHeaderStyle}"
-                            Text="异常详情" />
+                            Text="异常详情"  l:Uids.Uid="Error_U400" />
                         <Button
                             x:Name="CopyButton"
                             HorizontalAlignment="Right"
                             Padding="8,4"
                             Click="CopyButton_Click"
-                            ToolTipService.ToolTip="复制到剪贴板">
+                            ToolTipService.ToolTip="复制到剪贴板" l:Uids.Uid="Error_U401">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8C8;" />
-                                <TextBlock FontSize="12" Text="复制" />
+                                <TextBlock FontSize="12" Text="复制"  l:Uids.Uid="Error_U402" />
                             </StackPanel>
                         </Button>
                     </Grid>
@@ -84,18 +84,18 @@
                 <StackPanel Spacing="8">
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                         <fluentIcons:FluentColorIcon FontSize="14" Glyph="&#xE8BD;" />
-                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="复现步骤" />
-                        <TextBlock FontSize="12" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="*必填" />
+                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="复现步骤"  l:Uids.Uid="Error_U403" />
+                        <TextBlock FontSize="12" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="*必填"  l:Uids.Uid="Error_U404" />
                     </StackPanel>
                     <TextBlock FontSize="12" TextWrapping="Wrap"
-                               Text="请描述你遇到此错误时的操作步骤，帮助我们定位问题。" />
+                               Text="请描述你遇到此错误时的操作步骤，帮助我们定位问题。"  l:Uids.Uid="Error_U405" />
                     <TextBox x:Name="ReproStepsBox"
                              PlaceholderText="例如：1. 打开硬件信息页&#x0a;2. 点击刷新按钮&#x0a;3. 应用崩溃"
                              AcceptsReturn="True"
                              TextWrapping="Wrap"
                              MinHeight="80" MaxHeight="160"
                              FontSize="14"
-                             CornerRadius="8" />
+                             CornerRadius="8"  l:Uids.Uid="Error_U406" />
                 </StackPanel>
             </Border>
 
@@ -109,7 +109,7 @@
                     Click="ReportButton_Click">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE8F1;" />
-                        <TextBlock Text="提交 GitHub Issue" />
+                        <TextBlock Text="提交 GitHub Issue"  l:Uids.Uid="Error_U407" />
                     </StackPanel>
                 </Button>
                 <Button
@@ -118,7 +118,7 @@
                     Click="RestartButton_Click">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE72C;" />
-                        <TextBlock Text="重启应用" />
+                        <TextBlock Text="重启应用"  l:Uids.Uid="Error_U408" />
                     </StackPanel>
                 </Button>
             </StackPanel>

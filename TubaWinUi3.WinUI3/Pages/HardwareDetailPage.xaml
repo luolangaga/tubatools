@@ -86,28 +86,28 @@
                     ItemInvoked="ShellNav_ItemInvoked">
         <NavigationView.MenuItems>
             <NavigationViewItem x:Name="NavProcesses" Content="进程" Tag="Processes" IsSelected="True"
-                                ToolTipService.ToolTip="进程">
+                                ToolTipService.ToolTip="进程" l:Uids.Uid="HardwareDetail_U627">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE8FD;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem x:Name="NavPerformance" Content="性能" Tag="Performance">
+            <NavigationViewItem x:Name="NavPerformance" Content="性能" Tag="Performance" l:Uids.Uid="HardwareDetail_U628">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE9D2;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem x:Name="NavCoreAnalysis" Content="核心分析" Tag="CoreAnalysis">
+            <NavigationViewItem x:Name="NavCoreAnalysis" Content="核心分析" Tag="CoreAnalysis" l:Uids.Uid="HardwareDetail_U629">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE950;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem x:Name="NavNetwork" Content="网络详情" Tag="Network">
+            <NavigationViewItem x:Name="NavNetwork" Content="网络详情" Tag="Network" l:Uids.Uid="HardwareDetail_U630">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE968;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem x:Name="NavStartup" Content="启动项" Tag="Startup">
+            <NavigationViewItem x:Name="NavStartup" Content="启动项" Tag="Startup" l:Uids.Uid="HardwareDetail_U631">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE7E8;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
             <NavigationViewItem x:Name="NavUsers" Content="用户" Tag="Users">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE77B;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem x:Name="NavServices" Content="服务" Tag="Services">
+            <NavigationViewItem x:Name="NavServices" Content="服务" Tag="Services" l:Uids.Uid="HardwareDetail_U632">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE912;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
-            <NavigationViewItem x:Name="NavParams" Content="硬件参数" Tag="Params">
+            <NavigationViewItem x:Name="NavParams" Content="硬件参数" Tag="Params" l:Uids.Uid="HardwareDetail_U633">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE770;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
             <NavigationViewItem x:Name="NavMonitor" Content="游戏监控" Tag="Monitor"
@@ -117,7 +117,7 @@
         </NavigationView.MenuItems>
 
         <NavigationView.FooterMenuItems>
-            <NavigationViewItem x:Name="NavSettings" Content="设置" Tag="Settings">
+            <NavigationViewItem x:Name="NavSettings" Content="设置" Tag="Settings" l:Uids.Uid="HardwareDetail_U634">
                 <NavigationViewItem.Icon><FontIcon Glyph="&#xE713;" /></NavigationViewItem.Icon>
             </NavigationViewItem>
         </NavigationView.FooterMenuItems>
@@ -134,7 +134,7 @@
         <StackPanel Grid.Row="0" Spacing="8">
         <Grid x:Name="SearchStrip" Margin="4,0,0,0">
             <TextBox x:Name="SearchBox" Width="300" HorizontalAlignment="Left" VerticalAlignment="Center"
-                     PlaceholderText="搜索进程名称或 PID" TextChanged="Search_TextChanged" />
+                     PlaceholderText="搜索进程名称或 PID" TextChanged="Search_TextChanged"  l:Uids.Uid="HardwareDetail_U635" />
         </Grid>
         <Grid x:Name="HeaderPanel" ColumnSpacing="8">
             <Grid.ColumnDefinitions>
@@ -165,7 +165,7 @@
             <Button x:Name="PauseButton" Grid.Column="3" Click="Pause_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <FontIcon x:Name="PauseIcon" FontSize="14" Glyph="&#xE769;" />
-                    <TextBlock x:Name="PauseLabel" FontSize="14" Text="暂停" />
+                    <TextBlock x:Name="PauseLabel" FontSize="14" Text="暂停"  l:Uids.Uid="HardwareDetail_U636" />
                 </StackPanel>
             </Button>
             <Button x:Name="RefreshButton" Grid.Column="4" Click="RefreshButton_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" VerticalAlignment="Center">
@@ -184,14 +184,14 @@
             <Button x:Name="TopmostButton" Grid.Column="6" Visibility="Collapsed" Click="Topmost_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="6">
                     <FontIcon x:Name="TopmostIcon" FontSize="14" Glyph="&#xE718;" />
-                    <TextBlock x:Name="TopmostLabel" FontSize="14" Text="顶置" />
+                    <TextBlock x:Name="TopmostLabel" FontSize="14" Text="顶置"  l:Uids.Uid="HardwareDetail_U637" />
                 </StackPanel>
             </Button>
         </Grid>
         <InfoBar x:Name="DetachedBar" IsOpen="False" IsClosable="False" Severity="Informational">
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <Button x:Name="DetachedActivateButton" Content="前往窗口" Click="DetachedActivate_Click" Style="{StaticResource AccentButtonStyle}" />
-                <Button x:Name="DetachedReturnButton" Content="收回到本页" Click="DetachedReturn_Click" />
+                <Button x:Name="DetachedActivateButton" Content="前往窗口" Click="DetachedActivate_Click" Style="{StaticResource AccentButtonStyle}"  l:Uids.Uid="HardwareDetail_U638" />
+                <Button x:Name="DetachedReturnButton" Content="收回到本页" Click="DetachedReturn_Click"  l:Uids.Uid="HardwareDetail_U639" />
             </StackPanel>
         </InfoBar>
         </StackPanel>
@@ -355,15 +355,15 @@
                                 <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="ProcessCountText" Style="{StaticResource SectionTitleStyle}" Text="进程" Visibility="Collapsed" />
+                            <TextBlock x:Name="ProcessCountText" Style="{StaticResource SectionTitleStyle}" Text="进程" Visibility="Collapsed"  l:Uids.Uid="HardwareDetail_U640" />
                             <TextBlock x:Name="ProcSelectionText" Grid.Column="1" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                        VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                             <Button x:Name="ProcColumnMenuButton" Grid.Column="2" Padding="6,4" Background="Transparent" BorderThickness="0"
-                                    Click="ColumnMenu_Click" ToolTipService.ToolTip="显示 / 隐藏 / 恢复列">
+                                    Click="ColumnMenu_Click" ToolTipService.ToolTip="显示 / 隐藏 / 恢复列" l:Uids.Uid="HardwareDetail_U641">
                                 <FontIcon FontSize="13" Glyph="&#xE712;" />
                             </Button>
                             <Button x:Name="ConfigToggleButton" Grid.Column="3" Padding="6,4" Background="Transparent" BorderThickness="0"
-                                    Click="ConfigToggle_Click" ToolTipService.ToolTip="显示 / 隐藏本机配置">
+                                    Click="ConfigToggle_Click" ToolTipService.ToolTip="显示 / 隐藏本机配置" l:Uids.Uid="HardwareDetail_U642">
                                 <FontIcon x:Name="ConfigToggleIcon" FontSize="14" Glyph="&#xE7B3;" />
                             </Button>
                         </Grid>
@@ -411,7 +411,7 @@
                         </Grid.RowDefinitions>
                         <StackPanel Orientation="Horizontal" Spacing="8" Margin="16,14,16,10">
                             <FontIcon FontSize="16" Glyph="&#xE7F8;" />
-                            <TextBlock x:Name="ConfigTitleText" Style="{StaticResource SectionTitleStyle}" Text="本机配置" />
+                            <TextBlock x:Name="ConfigTitleText" Style="{StaticResource SectionTitleStyle}" Text="本机配置"  l:Uids.Uid="HardwareDetail_U643" />
                         </StackPanel>
                         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="16,0,16,16">
                             <StackPanel x:Name="ConfigEntries" Spacing="14" />
@@ -434,18 +434,18 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <Button x:Name="ProcessDetailBackButton" Padding="6,4" Background="Transparent" BorderThickness="0"
-                                    Click="ProcessDetailBack_Click" ToolTipService.ToolTip="切回本机配置">
+                                    Click="ProcessDetailBack_Click" ToolTipService.ToolTip="切回本机配置" l:Uids.Uid="HardwareDetail_U644">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <FontIcon FontSize="12" Glyph="&#xE72B;" />
-                                    <TextBlock x:Name="ProcessDetailBackLabel" FontSize="12" Text="本机配置" />
+                                    <TextBlock x:Name="ProcessDetailBackLabel" FontSize="12" Text="本机配置"  l:Uids.Uid="HardwareDetail_U645" />
                                 </StackPanel>
                             </Button>
                             <TextBlock x:Name="ProcessDetailTitleText" Grid.Column="1" FontSize="12.5" FontWeight="SemiBold"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       VerticalAlignment="Center" Text="进程详情" />
+                                       VerticalAlignment="Center" Text="进程详情"  l:Uids.Uid="HardwareDetail_U646" />
                             <Button x:Name="ProcessDetailRefreshButton" Grid.Column="2" Padding="6,4"
                                     Background="Transparent" BorderThickness="0"
-                                    Click="ProcessDetailRefresh_Click" ToolTipService.ToolTip="刷新详情">
+                                    Click="ProcessDetailRefresh_Click" ToolTipService.ToolTip="刷新详情" l:Uids.Uid="HardwareDetail_U647">
                                 <FontIcon FontSize="13" Glyph="&#xE72C;" />
                             </Button>
                         </Grid>
@@ -501,10 +501,10 @@
                                 <TextBlock x:Name="PerfTitleText" FontSize="15" FontWeight="SemiBold" Text="CPU" VerticalAlignment="Center" />
                                 <TextBlock x:Name="PerfHardwareText" Grid.Column="1" FontSize="11.5" Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Right" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
                                 <Button x:Name="CleanMemoryButton" Grid.Column="2" Padding="10,4" Click="CleanMemory_Click"
-                                        ToolTipService.ToolTip="清空工作集与待机缓存">
+                                        ToolTipService.ToolTip="清空工作集与待机缓存" l:Uids.Uid="HardwareDetail_U648">
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <FontIcon FontSize="13" Glyph="&#xE74B;" />
-                                        <TextBlock x:Name="CleanMemoryLabel" FontSize="12" Text="清理内存" />
+                                        <TextBlock x:Name="CleanMemoryLabel" FontSize="12" Text="清理内存"  l:Uids.Uid="HardwareDetail_U649" />
                                     </StackPanel>
                                 </Button>
                             </Grid>

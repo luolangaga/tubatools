@@ -15,7 +15,7 @@
     CloseButtonText="取消"
     DefaultButton="Primary"
     PrimaryButtonClick="OnPrimaryButtonClick"
-    SecondaryButtonClick="OnSecondaryButtonClick">
+    SecondaryButtonClick="OnSecondaryButtonClick" x:Name="LocE_1" xmlns:l="using:WinUI3Localizer">
 
     <ContentDialog.Resources>
         <ResourceDictionary>
@@ -36,8 +36,8 @@
 
             <!-- 步骤指示 -->
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBlock x:Name="StepText" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Text="第 1 步 / 共 3 步" />
-                <TextBlock x:Name="StepNameText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="· 选择游戏" />
+                <TextBlock x:Name="StepText" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Text="第 1 步 / 共 3 步"  l:Uids.Uid="GameTunnelHost_U558" />
+                <TextBlock x:Name="StepNameText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="· 选择游戏"  l:Uids.Uid="GameTunnelHost_U559" />
             </StackPanel>
 
             <!-- ══════════ 第 1 步：选择游戏 ══════════ -->
@@ -46,7 +46,7 @@
                     FontSize="12"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     TextWrapping="Wrap"
-                    Text="选一个游戏，端口和教程都会自动准备好。列表里没有的，选最右边的「自定义游戏」自己填。" />
+                    Text="选一个游戏，端口和教程都会自动准备好。列表里没有的，选最右边的「自定义游戏」自己填。"  l:Uids.Uid="GameTunnelHost_U560" />
 
                 <GridView
                     x:Name="GameGrid"
@@ -107,7 +107,7 @@
                     FontSize="12"
                     Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                     TextWrapping="Wrap"
-                    Text="游戏 Logo 取自各家官方公开素材，版权归各自所有者，仅用于标识对应游戏。" />
+                    Text="游戏 Logo 取自各家官方公开素材，版权归各自所有者，仅用于标识对应游戏。"  l:Uids.Uid="GameTunnelHost_U561" />
 
                 <!-- 选中游戏的说明（只展示当前这一个游戏，不堆在一起） -->
                 <Border
@@ -127,8 +127,8 @@
                             TextWrapping="Wrap" />
                         <TextBlock x:Name="GameHintNote" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
                         <StackPanel x:Name="CustomGameActions" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
-                            <Button x:Name="EditCustomGameButton" Click="EditCustomGame_Click" Padding="8,4" CornerRadius="8" Content="编辑" FontSize="12" />
-                            <Button x:Name="DeleteCustomGameButton" Click="DeleteCustomGame_Click" Padding="8,4" CornerRadius="8" Content="删除" FontSize="12" />
+                            <Button x:Name="EditCustomGameButton" Click="EditCustomGame_Click" Padding="8,4" CornerRadius="8" Content="编辑" FontSize="12"  l:Uids.Uid="GameTunnelHost_U562" />
+                            <Button x:Name="DeleteCustomGameButton" Click="DeleteCustomGame_Click" Padding="8,4" CornerRadius="8" Content="删除" FontSize="12"  l:Uids.Uid="GameTunnelHost_U563" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -143,20 +143,20 @@
                     CornerRadius="8"
                     Visibility="Collapsed">
                     <StackPanel Spacing="8">
-                        <TextBlock x:Name="CustomGameFormTitle" Style="{StaticResource SectionHeaderStyle}" Text="新建自定义游戏" />
+                        <TextBlock x:Name="CustomGameFormTitle" Style="{StaticResource SectionHeaderStyle}" Text="新建自定义游戏"  l:Uids.Uid="GameTunnelHost_U564" />
                         <TextBlock
                             FontSize="12"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             TextWrapping="Wrap"
-                            Text="只需要填游戏用的端口。不知道的话，在游戏「开服 / 建房」时通常会显示。" />
+                            Text="只需要填游戏用的端口。不知道的话，在游戏「开服 / 建房」时通常会显示。"  l:Uids.Uid="GameTunnelHost_U565" />
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="130" />
                                 <ColumnDefinition Width="130" />
                             </Grid.ColumnDefinitions>
-                            <TextBox x:Name="CustomNameBox" PlaceholderText="游戏名称，如 深岩银河" />
-                            <TextBox x:Name="CustomPortBox" Grid.Column="1" PlaceholderText="端口" InputScope="Number" />
+                            <TextBox x:Name="CustomNameBox" PlaceholderText="游戏名称，如 深岩银河"  l:Uids.Uid="GameTunnelHost_U566" />
+                            <TextBox x:Name="CustomPortBox" Grid.Column="1" PlaceholderText="端口" InputScope="Number"  l:Uids.Uid="GameTunnelHost_U567" />
                             <ComboBox x:Name="CustomProtocolBox" Grid.Column="2" HorizontalAlignment="Stretch" SelectedIndex="0">
                                 <ComboBoxItem Content="TCP" />
                                 <ComboBoxItem Content="UDP" />
@@ -165,8 +165,8 @@
                         </Grid>
                         <TextBlock x:Name="CustomGameError" FontSize="12" Foreground="{ThemeResource SystemFillColorCriticalBrush}" TextWrapping="Wrap" Visibility="Collapsed" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button x:Name="SaveCustomGameButton" Click="SaveCustomGame_Click" Style="{StaticResource AccentButtonStyle}" CornerRadius="8" Padding="12,8" Content="保存并选中" FontSize="14" />
-                            <Button x:Name="CancelCustomGameButton" Click="CancelCustomGame_Click" CornerRadius="8" Padding="12,8" Content="取消" FontSize="14" />
+                            <Button x:Name="SaveCustomGameButton" Click="SaveCustomGame_Click" Style="{StaticResource AccentButtonStyle}" CornerRadius="8" Padding="12,8" Content="保存并选中" FontSize="14"  l:Uids.Uid="GameTunnelHost_U568" />
+                            <Button x:Name="CancelCustomGameButton" Click="CancelCustomGame_Click" CornerRadius="8" Padding="12,8" Content="取消" FontSize="14"  l:Uids.Uid="GameTunnelHost_U569" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
@@ -186,7 +186,7 @@
                             <TextBlock x:Name="Step2GameMeta" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Spacing="4">
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="联机端口" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="联机端口"  l:Uids.Uid="GameTunnelHost_U570" />
                             <NumberBox
                                 x:Name="PortBox"
                                 Width="130"
@@ -202,7 +202,7 @@
                     <StackPanel Spacing="8">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon FontSize="14" Glyph="&#xE7FC;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="先在游戏里把游戏开起来" />
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="先在游戏里把游戏开起来"  l:Uids.Uid="GameTunnelHost_U571" />
                         </StackPanel>
                         <ItemsControl x:Name="HostStepsList">
                             <ItemsControl.ItemTemplate>
@@ -250,7 +250,7 @@
                             FontSize="12"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             TextWrapping="Wrap"
-                            Text="正在检查端口…" />
+                            Text="正在检查端口…"  l:Uids.Uid="GameTunnelHost_U572" />
                         <Button
                             x:Name="RecheckPortButton"
                             Grid.Column="2"
@@ -258,7 +258,7 @@
                             Click="RecheckPort_Click"
                             Content="重新检测"
                             CornerRadius="8"
-                            FontSize="12" />
+                            FontSize="12"  l:Uids.Uid="GameTunnelHost_U573" />
                     </Grid>
                 </Border>
             </StackPanel>
@@ -273,7 +273,7 @@
                     BorderThickness="1"
                     CornerRadius="8">
                     <StackPanel Spacing="8">
-                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="你的房间码（发给朋友，粘贴后直接加入）" />
+                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="你的房间码（发给朋友，粘贴后直接加入）"  l:Uids.Uid="GameTunnelHost_U574" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBlock
                                 x:Name="RoomAddressText"
@@ -285,7 +285,7 @@
                             <Button x:Name="CopyRoomAddressButton" Click="CopyRoomAddress_Click" CornerRadius="8" Padding="12,8" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8C8;" />
-                                    <TextBlock FontSize="14" Text="复制" />
+                                    <TextBlock FontSize="14" Text="复制"  l:Uids.Uid="GameTunnelHost_U575" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -296,9 +296,9 @@
 
                 <controls:GameTunnelInvitePanel x:Name="InvitePanel" />
 
-                <Expander Header="朋友加入后，在游戏里怎么操作？" HorizontalAlignment="Stretch">
+                <Expander Header="朋友加入后，在游戏里怎么操作？" HorizontalAlignment="Stretch" l:Uids.Uid="GameTunnelHost_U576">
                     <StackPanel Padding="0,8" Spacing="8">
-                        <TextBlock FontSize="12" FontWeight="SemiBold" Text="朋友侧" />
+                        <TextBlock FontSize="12" FontWeight="SemiBold" Text="朋友侧"  l:Uids.Uid="GameTunnelHost_U577" />
                         <ItemsControl x:Name="GuestStepsList">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -322,28 +322,28 @@
                     </StackPanel>
                 </Expander>
 
-                <Expander Header="朋友连不上？按顺序检查这几项" HorizontalAlignment="Stretch">
+                <Expander Header="朋友连不上？按顺序检查这几项" HorizontalAlignment="Stretch" l:Uids.Uid="GameTunnelHost_U578">
                     <StackPanel Padding="0,8" Spacing="8">
                         <TextBlock
                             FontSize="12"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             TextWrapping="Wrap"
-                            Text="1. 朋友要先运行一键加入脚本（或粘贴邀请码），加入成功后他在游戏里才有这个地址。" />
+                            Text="1. 朋友要先运行一键加入脚本（或粘贴邀请码），加入成功后他在游戏里才有这个地址。"  l:Uids.Uid="GameTunnelHost_U579" />
                         <TextBlock
                             FontSize="12"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             TextWrapping="Wrap"
-                            Text="2. 你的游戏必须已经开好（建好房间或启动服务器），并且监听上面这个端口（本页会自动检测）。" />
+                            Text="2. 你的游戏必须已经开好（建好房间或启动服务器），并且监听上面这个端口（本页会自动检测）。"  l:Uids.Uid="GameTunnelHost_U580" />
                         <TextBlock
                             FontSize="12"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             TextWrapping="Wrap"
-                            Text="3. 用「网络检测」看看是不是走了中继——中继也能玩，但延迟会高一些。" />
+                            Text="3. 用「网络检测」看看是不是走了中继——中继也能玩，但延迟会高一些。"  l:Uids.Uid="GameTunnelHost_U581" />
                         <TextBlock
                             FontSize="12"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             TextWrapping="Wrap"
-                            Text="4. 还是不行就让朋友先停掉安全软件的网络防护试一次，个别安全软件会拦截 EasyTier 的 P2P 连接。" />
+                            Text="4. 还是不行就让朋友先停掉安全软件的网络防护试一次，个别安全软件会拦截 EasyTier 的 P2P 连接。"  l:Uids.Uid="GameTunnelHost_U582" />
                     </StackPanel>
                 </Expander>
 

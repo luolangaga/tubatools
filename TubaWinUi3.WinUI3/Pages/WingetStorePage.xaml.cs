@@ -22,6 +22,7 @@ public sealed partial class WingetStorePage : Page
     public WingetStorePage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         Loaded += OnPageLoaded;
     }
 
@@ -50,15 +51,15 @@ public sealed partial class WingetStorePage : Page
 
     private async Task LoadCatalogAsync()
     {
-        ShowLoading("正在加载软件目录…");
+        ShowLoading(TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3357", "正在加载软件目录…"));
         _catalog = await WingetStoreService.LoadCatalogAsync();
         if (_catalog.Count == 0)
         {
-            ShowEmpty("无法加载软件目录，请重新加载。");
+            ShowEmpty(TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3358", "无法加载软件目录，请重新加载。"));
             return;
         }
         _catalogLoaded = true;
-        CatalogSummary.Text = $"{_catalog.Sum(c => GetAllPackages(c).Count)} 款精选应用 · {_catalog.Count} 个分类 · AI 编程与日常办公，一站发现。";
+        CatalogSummary.Text = TubaWinUi3.Services.LocalizationService.F("WingetStorePage_K3359", "{0} 款精选应用 · {1} 个分类 · AI 编程与日常办公，一站发现。", _catalog.Sum(c => GetAllPackages(c).Count), _catalog.Count);
         BuildCategoryBar();
         ApplyFilter();
     }
@@ -103,8 +104,8 @@ public sealed partial class WingetStorePage : Page
                 .Where(p => p.IsRecommended).Take(6);
             var sections = new List<StoreSection>();
             if (agents is not null)
-                sections.Add(new StoreSection("AI Agent", "从编写代码到完成工作，探索六款智能助手。", GetAllPackages(agents)));
-            sections.Add(new StoreSection("装机精选", "先装好这几款；更多选择在上方分类中。", essentials));
+                sections.Add(new StoreSection("AI Agent", TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3360", "从编写代码到完成工作，探索六款智能助手。"), GetAllPackages(agents)));
+            sections.Add(new StoreSection(TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3361", "装机精选"), TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3362", "先装好这几款；更多选择在上方分类中。"), essentials));
             StoreGroups.Source = sections;
         }
         else
@@ -112,7 +113,7 @@ public sealed partial class WingetStorePage : Page
             var category = _catalog.FirstOrDefault(c => c.Name == _currentCategory);
             if (category is null) return;
             var packages = GetAllPackages(category);
-            StoreGroups.Source = new[] { new StoreSection(category.Name, $"精选 {packages.Count} 款应用", packages) };
+            StoreGroups.Source = new[] { new StoreSection(category.Name, TubaWinUi3.Services.LocalizationService.F("WingetStorePage_K3363", "精选 {0} 款应用", packages.Count), packages) };
         }
         ShowContent();
     }
@@ -150,7 +151,7 @@ public sealed partial class WingetStorePage : Page
         {
             if (string.IsNullOrWhiteSpace(query)) { ApplyFilter(); return; }
             if (debounce) await Task.Delay(350, cts.Token);
-            ShowLoading("正在搜索精选目录与 WinGet 官方源…");
+            ShowLoading(TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3364", "正在搜索精选目录与 WinGet 官方源…"));
             var combined = WingetStoreService.SearchLocal(query, _catalog);
             var searchStatus = new Progress<string>(text =>
             {
@@ -170,17 +171,17 @@ public sealed partial class WingetStorePage : Page
             cts.Token.ThrowIfCancellationRequested();
             if (version != _searchVersion) return;
             HomeIntro.Visibility = Visibility.Collapsed;
-            StoreGroups.Source = new[] { new StoreSection($"“{query}”的搜索结果", $"找到 {combined.Count} 款应用", combined) };
-            if (combined.Count == 0) ShowEmpty("未找到相关应用，试试其他名称或 WinGet 包 ID。");
+            StoreGroups.Source = new[] { new StoreSection(TubaWinUi3.Services.LocalizationService.F("WingetStorePage_K3365", "“{0}”的搜索结果", query), TubaWinUi3.Services.LocalizationService.F("WingetStorePage_K3366", "找到 {0} 款应用", combined.Count), combined) };
+            if (combined.Count == 0) ShowEmpty(TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3367", "未找到相关应用，试试其他名称或 WinGet 包 ID。"));
             else ShowContent();
-            SearchErrorBar.Title = "在线搜索不可用";
+            SearchErrorBar.Title = TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3368", "在线搜索不可用");
             SearchErrorBar.Message = onlineError ?? "";
             SearchErrorBar.IsOpen = !string.IsNullOrEmpty(onlineError);
         }
         catch (OperationCanceledException) { }
         catch (Exception ex)
         {
-            if (version == _searchVersion) ShowEmpty($"搜索失败：{ex.Message}");
+            if (version == _searchVersion) ShowEmpty(TubaWinUi3.Services.LocalizationService.F("WingetStorePage_K3369", "搜索失败：{0}", ex.Message));
         }
         finally
         {
@@ -209,9 +210,9 @@ public sealed partial class WingetStorePage : Page
         button.IsEnabled = package.CanInstall && package.InstallState is not ("installing" or "queued" or "done");
         button.Content = package.InstallState switch
         {
-            "installing" => "正在安装…", "queued" => "已加入队列", "done" => "已安装", "error" => "重试", _ => package.ActionLabel
+            "installing" => TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3370", "正在安装…"), "queued" => TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3371", "已加入队列"), "done" => TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3372", "已安装"), "error" => TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3373", "重试"), _ => package.ActionLabel
         };
-        ToolTipService.SetToolTip(button, package.UnavailableReason ?? package.StatusText ?? $"安装 {package.Name} · {package.SourceLabel}");
+        ToolTipService.SetToolTip(button, package.UnavailableReason ?? package.StatusText ?? TubaWinUi3.Services.LocalizationService.F("WingetStorePage_K3374", "安装 {0} · {1}", package.Name, package.SourceLabel));
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(button, $"{button.Content} {package.Name}");
     }
 
@@ -220,7 +221,7 @@ public sealed partial class WingetStorePage : Page
         if (sender is not Button btn || btn.Tag is not StorePackage pkg) return;
         if (!pkg.CanInstall || pkg.InstallState is "installing" or "queued" or "done") return;
         btn.IsEnabled = false;
-        btn.Content = StoreVisuals.BuildResolvingContent("正在安装…");
+        btn.Content = StoreVisuals.BuildResolvingContent(TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3375", "正在安装…"));
         pkg.InstallState = "installing";
         try
         {
@@ -229,12 +230,12 @@ public sealed partial class WingetStorePage : Page
                 pkg.StatusText = status;
                 ToolTipService.SetToolTip(btn, status);
                 if (pkg.InstallState == "installing")
-                    btn.Content = StoreVisuals.BuildResolvingContent(status.StartsWith("等待") ? "等待安装…" : "正在安装…");
+                    btn.Content = StoreVisuals.BuildResolvingContent(status.StartsWith("等待") ? TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3376", "等待安装…") : TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3377", "正在安装…"));
             });
             var result = await WingetStoreService.InstallStorePackageAsync(pkg, progress);
             pkg.InstallState = result.Queued ? "queued" : "done";
             pkg.StatusText = result.Message;
-            btn.Content = result.Queued ? "已加入队列" : "已安装";
+            btn.Content = result.Queued ? TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3378", "已加入队列") : TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3379", "已安装");
             ToolTipService.SetToolTip(btn, result.Message);
             if (result.Queued) return;
         }
@@ -243,16 +244,16 @@ public sealed partial class WingetStorePage : Page
             pkg.InstallState = "error";
             pkg.StatusText = ex.Message;
             btn.IsEnabled = true;
-            btn.Content = "重试";
+            btn.Content = TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3380", "重试");
             if (XamlRoot is null) return;
             await new TubaWinUi3.Controls.FluentContentDialog
             {
-                Title = $"无法安装 {pkg.Name}", Content = new TextBlock
+                Title = TubaWinUi3.Services.LocalizationService.F("WingetStorePage_K3381", "无法安装 {0}", pkg.Name), Content = new TextBlock
                 {
                     Text = ex.Message, TextWrapping = TextWrapping.Wrap,
                     IsTextSelectionEnabled = true, MaxHeight = 400
                 },
-                CloseButtonText = "确定", XamlRoot = XamlRoot
+                CloseButtonText = TubaWinUi3.Services.LocalizationService.L("WingetStorePage_K3382", "确定"), XamlRoot = XamlRoot
             }.ShowAsync();
         }
     }

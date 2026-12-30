@@ -88,12 +88,12 @@
                             </InfoBar>
                             <StackPanel Spacing="12">
                                 <AutoSuggestBox x:Name="SearchBox" PlaceholderText="搜索 Windows 版本、语言..." l:Uids.Uid="WindowsImage_SearchPlaceholder" MinWidth="240" QueryIcon="Find" TextChanged="SearchBox_TextChanged"/>
-                                <ComboBox x:Name="CategoryCombo" SelectedIndex="0" SelectionChanged="CategoryCombo_SelectionChanged" Header="选择版本" HorizontalAlignment="Stretch">
+                                <ComboBox x:Name="CategoryCombo" SelectedIndex="0" SelectionChanged="CategoryCombo_SelectionChanged" Header="选择版本" HorizontalAlignment="Stretch" l:Uids.Uid="WindowsImage_U1280">
                                     <ComboBoxItem Content="全部" l:Uids.Uid="WindowsImage_FilterAll" Tag="全部"/>
                                     <ComboBoxItem Content="Desktop Windows" Tag="Desktop Windows"/>
                                     <ComboBoxItem Content="Windows Server" Tag="Windows Server"/>
                                 </ComboBox>
-                                <ComboBox x:Name="LangCombo" SelectedIndex="0" SelectionChanged="LangCombo_SelectionChanged" Header="选择版本" HorizontalAlignment="Stretch">
+                                <ComboBox x:Name="LangCombo" SelectedIndex="0" SelectionChanged="LangCombo_SelectionChanged" Header="选择版本" HorizontalAlignment="Stretch" l:Uids.Uid="WindowsImage_U1281">
                                     <ComboBoxItem Content="全部语言" l:Uids.Uid="WindowsImage_FilterAllLanguages" Tag="全部语言"/>
                                     <ComboBoxItem Content="简体中文" l:Uids.Uid="WindowsImage_LangChinese" Tag="简体中文"/>
                                     <ComboBoxItem Content="English" Tag="English"/>
@@ -146,13 +146,13 @@
                                 <StackPanel Spacing="8">
                                     <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="1. 选择系统版本" l:Uids.Uid="WindowsImage_Step1"/>
                                     <StackPanel Spacing="12">
-                                        <ComboBox x:Name="UupChannelCombo" SelectedIndex="1" SelectionChanged="UupChannelCombo_SelectionChanged" Header="选择版本" HorizontalAlignment="Stretch">
+                                        <ComboBox x:Name="UupChannelCombo" SelectedIndex="1" SelectionChanged="UupChannelCombo_SelectionChanged" Header="选择版本" HorizontalAlignment="Stretch" l:Uids.Uid="WindowsImage_U1282">
                                             <ComboBoxItem Content="全部" l:Uids.Uid="WindowsImage_ChannelAll" Tag="全部"/>
                                             <ComboBoxItem Content="正式版" l:Uids.Uid="WindowsImage_ChannelRetail" Tag="正式版"/>
                                             <ComboBoxItem Content="预览体验版" l:Uids.Uid="WindowsImage_ChannelInsider" Tag="预览体验版"/>
                                             <ComboBoxItem Content="Server" Tag="Server"/>
                                         </ComboBox>
-                                        <ComboBox x:Name="UupArchCombo" SelectedIndex="0" SelectionChanged="UupArchCombo_SelectionChanged" Header="选择版本" HorizontalAlignment="Stretch"/>
+                                        <ComboBox x:Name="UupArchCombo" SelectedIndex="0" SelectionChanged="UupArchCombo_SelectionChanged" Header="选择版本" HorizontalAlignment="Stretch" l:Uids.Uid="WindowsImage_U1283" />
                                         <AutoSuggestBox x:Name="UupSearchBox" PlaceholderText="搜索版本号或关键词，如 26100、24H2、LTSC" l:Uids.Uid="WindowsImage_UupSearchPlaceholder" QueryIcon="Find" QuerySubmitted="UupSearchBox_QuerySubmitted"/>
                                         <Button x:Name="UupSearchBtn" Click="UupSearchBtn_Click">
                                             <StackPanel Orientation="Horizontal" Spacing="8">
@@ -185,7 +185,7 @@
                                     <TextBlock x:Name="UupSelectedBuildText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="请先在上方第 1 步中选择一个系统版本" l:Uids.Uid="WindowsImage_UupSelectBuildHint"/>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBlock Text="语言" VerticalAlignment="Center" FontSize="14" l:Uids.Uid="WindowsImage_LabelLanguage"/>
-                                        <ComboBox x:Name="UupLangCombo" DisplayMemberPath="DisplayName" SelectionChanged="UupLangCombo_SelectionChanged" IsEnabled="False" Header="选择版本" HorizontalAlignment="Stretch"/>
+                                        <ComboBox x:Name="UupLangCombo" DisplayMemberPath="DisplayName" SelectionChanged="UupLangCombo_SelectionChanged" IsEnabled="False" Header="选择版本" HorizontalAlignment="Stretch" l:Uids.Uid="WindowsImage_U1284" />
                                         <ProgressRing x:Name="UupLangProgress" Width="20" Height="20" Visibility="Collapsed" IsActive="True"/>
                                     </StackPanel>
                                     <TextBlock Text="版本" FontSize="14" l:Uids.Uid="WindowsImage_LabelEdition"/>

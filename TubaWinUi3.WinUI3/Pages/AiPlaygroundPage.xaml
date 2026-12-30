@@ -35,7 +35,7 @@
                     <TextBlock
                         Text="引擎"
                         VerticalAlignment="Center"
-                        Style="{ThemeResource CaptionTextBlockStyle}" />
+                        Style="{ThemeResource CaptionTextBlockStyle}"  l:Uids.Uid="AiPlayground_U93" />
                     <ComboBox x:Name="ModeCombo" MinWidth="150" SelectionChanged="ModeCombo_SelectionChanged" />
                     <TextBlock
                         Text="设备"
@@ -60,25 +60,25 @@
                                 Width="240"
                                 PlaceholderText="搜索模型"
                                 QueryIcon="Find"
-                                TextChanged="SearchBox_TextChanged" />
+                                TextChanged="SearchBox_TextChanged"  l:Uids.Uid="AiPlayground_U94" />
                             <ComboBox x:Name="FilterCombo" MinWidth="130" SelectionChanged="FilterCombo_SelectionChanged">
                                 <ComboBoxItem Content="全部" Tag="all" />
-                                <ComboBoxItem Content="对话" Tag="chat" />
-                                <ComboBoxItem Content="图像分类" Tag="classification" />
-                                <ComboBoxItem Content="目标检测" Tag="detection" />
-                                <ComboBoxItem Content="图像特征" Tag="embedding" />
-                                <ComboBoxItem Content="已下载" Tag="ready" />
+                                <ComboBoxItem Content="对话" Tag="chat"  l:Uids.Uid="AiPlayground_U95" />
+                                <ComboBoxItem Content="图像分类" Tag="classification"  l:Uids.Uid="AiPlayground_U96" />
+                                <ComboBoxItem Content="目标检测" Tag="detection"  l:Uids.Uid="AiPlayground_U97" />
+                                <ComboBoxItem Content="图像特征" Tag="embedding"  l:Uids.Uid="AiPlayground_U98" />
+                                <ComboBoxItem Content="已下载" Tag="ready"  l:Uids.Uid="AiPlayground_U99" />
                             </ComboBox>
                             <Button x:Name="ImportButton" Click="ImportButton_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon FontSize="14" Glyph="&#xE8B5;" />
-                                    <TextBlock x:Name="ImportButtonText" Text="导入本地模型" />
+                                    <TextBlock x:Name="ImportButtonText" Text="导入本地模型"  l:Uids.Uid="AiPlayground_U100" />
                                 </StackPanel>
                             </Button>
                             <Button x:Name="OpenFolderButton" Click="OpenFolderButton_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon FontSize="14" Glyph="&#xE8DA;" />
-                                    <TextBlock x:Name="OpenFolderButtonText" Text="打开模型目录" />
+                                    <TextBlock x:Name="OpenFolderButtonText" Text="打开模型目录"  l:Uids.Uid="AiPlayground_U101" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -106,7 +106,7 @@
                 <PivotItem l:Uids.Uid="AiPlayground_TabPlayground">
                     <Grid Padding="16,8" RowDefinitions="Auto,*">
                         <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
-                            <TextBlock x:Name="CurrentModelLabel" Text="当前模型" VerticalAlignment="Center" />
+                            <TextBlock x:Name="CurrentModelLabel" Text="当前模型" VerticalAlignment="Center"  l:Uids.Uid="AiPlayground_U102" />
                             <ComboBox
                                 x:Name="ModelCombo"
                                 MinWidth="320"
@@ -114,7 +114,7 @@
                             <Button x:Name="ReloadModelButton" Click="ReloadModelButton_Click">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE72C;" />
-                                    <TextBlock x:Name="ReloadModelText" Text="重新加载" />
+                                    <TextBlock x:Name="ReloadModelText" Text="重新加载"  l:Uids.Uid="AiPlayground_U103" />
                                 </StackPanel>
                             </Button>
                             <TextBlock
@@ -135,14 +135,14 @@
                                     FontSize="40"
                                     Glyph="&#xE950;"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-                                <TextBlock x:Name="EmptyHint" Text="还没有可用的模型：请先在「模型库」下载一个模型。" />
-                                <Button x:Name="GoLibraryButton" Content="去模型库" Click="GoLibraryButton_Click" HorizontalAlignment="Center" />
+                                <TextBlock x:Name="EmptyHint" Text="还没有可用的模型：请先在「模型库」下载一个模型。"  l:Uids.Uid="AiPlayground_U104" />
+                                <Button x:Name="GoLibraryButton" Content="去模型库" Click="GoLibraryButton_Click" HorizontalAlignment="Center"  l:Uids.Uid="AiPlayground_U105" />
                             </StackPanel>
 
                             <!-- 对话 -->
                             <Grid x:Name="ChatPane" Visibility="Collapsed" RowDefinitions="Auto,Auto,*,Auto,Auto">
                                 <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
-                                    <TextBlock x:Name="SessionLabel" Text="会话" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" />
+                                    <TextBlock x:Name="SessionLabel" Text="会话" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}"  l:Uids.Uid="AiPlayground_U106" />
                                     <ComboBox
                                         x:Name="SessionCombo"
                                         MinWidth="220"
@@ -150,25 +150,25 @@
                                     <Button x:Name="NewSessionButton" Click="NewSessionButton_Click">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE710;" />
-                                            <TextBlock x:Name="NewSessionText" Text="新建对话" />
+                                            <TextBlock x:Name="NewSessionText" Text="新建对话"  l:Uids.Uid="AiPlayground_U107" />
                                         </StackPanel>
                                     </Button>
                                     <Button x:Name="DeleteSessionButton" Click="DeleteSessionButton_Click">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <FontIcon FontSize="13" Glyph="&#xE74D;" />
-                                            <TextBlock x:Name="DeleteSessionText" Text="删除会话" />
+                                            <TextBlock x:Name="DeleteSessionText" Text="删除会话"  l:Uids.Uid="AiPlayground_U108" />
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
 
-                                <Expander x:Name="SystemPromptExpander" Grid.Row="1" HorizontalAlignment="Stretch" Header="系统提示词（可选）">
+                                <Expander x:Name="SystemPromptExpander" Grid.Row="1" HorizontalAlignment="Stretch" Header="系统提示词（可选）" l:Uids.Uid="AiPlayground_U109">
                                     <TextBox
                                         x:Name="SystemPromptBox"
                                         AcceptsReturn="True"
                                         MinHeight="60"
                                         MaxHeight="140"
                                         TextWrapping="Wrap"
-                                        PlaceholderText="例如：你是一个简洁的助手，只回答要点。" />
+                                        PlaceholderText="例如：你是一个简洁的助手，只回答要点。"  l:Uids.Uid="AiPlayground_U110" />
                                 </Expander>
 
                                 <ScrollViewer x:Name="ChatScroll" Grid.Row="2" Margin="0,8,0,0" Padding="4">
@@ -179,9 +179,9 @@
                                     <TextBlock x:Name="TemperatureLabel" Text="温度" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" />
                                     <Slider x:Name="TemperatureSlider" Width="160" Minimum="0" Maximum="1.5" StepFrequency="0.05" Value="0.7" ValueChanged="TemperatureSlider_ValueChanged" />
                                     <TextBlock x:Name="TemperatureValue" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" />
-                                    <TextBlock x:Name="MaxTokensLabel" Text="最大生成" VerticalAlignment="Center" Margin="12,0,0,0" Style="{ThemeResource CaptionTextBlockStyle}" />
+                                    <TextBlock x:Name="MaxTokensLabel" Text="最大生成" VerticalAlignment="Center" Margin="12,0,0,0" Style="{ThemeResource CaptionTextBlockStyle}"  l:Uids.Uid="AiPlayground_U111" />
                                     <NumberBox x:Name="MaxTokensBox" Width="110" Minimum="64" Maximum="4096" Value="1024" SpinButtonPlacementMode="Compact" />
-                                    <TextBlock x:Name="ContextLabel" Text="上下文" VerticalAlignment="Center" Margin="12,0,0,0" Style="{ThemeResource CaptionTextBlockStyle}" />
+                                    <TextBlock x:Name="ContextLabel" Text="上下文" VerticalAlignment="Center" Margin="12,0,0,0" Style="{ThemeResource CaptionTextBlockStyle}"  l:Uids.Uid="AiPlayground_U112" />
                                     <NumberBox x:Name="ContextTokensBox" Width="110" Minimum="0" Maximum="16384" Value="0"
                                                SmallChange="256" SpinButtonPlacementMode="Compact" ValueChanged="ContextTokensBox_ValueChanged"
                                                ToolTipService.ToolTip="上下文 token 上限；0 = 自动（按可用内存）。自定义值不会超过内存安全上限。" />
@@ -196,17 +196,17 @@
                                         MaxHeight="120"
                                         TextWrapping="Wrap"
                                         PlaceholderText="输入消息，Enter 发送（Shift+Enter 换行）"
-                                        KeyDown="ChatInput_KeyDown" />
+                                        KeyDown="ChatInput_KeyDown"  l:Uids.Uid="AiPlayground_U113" />
                                     <Button x:Name="SendButton" Grid.Column="1" Click="SendButton_Click" Style="{ThemeResource AccentButtonStyle}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <FontIcon FontSize="14" Glyph="&#xE725;" />
-                                            <TextBlock x:Name="SendButtonText" Text="发送" />
+                                            <TextBlock x:Name="SendButtonText" Text="发送"  l:Uids.Uid="AiPlayground_U114" />
                                         </StackPanel>
                                     </Button>
                                     <Button x:Name="StopButton" Grid.Column="2" Click="StopButton_Click" Visibility="Collapsed">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <FontIcon FontSize="14" Glyph="&#xE71A;" />
-                                            <TextBlock x:Name="StopButtonText" Text="停止" />
+                                            <TextBlock x:Name="StopButtonText" Text="停止"  l:Uids.Uid="AiPlayground_U115" />
                                         </StackPanel>
                                     </Button>
                                 </Grid>
@@ -226,37 +226,37 @@
                                                 <Button x:Name="PickImageButton" Click="PickImageButton_Click">
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                                         <FontIcon FontSize="14" Glyph="&#xEB9F;" />
-                                                        <TextBlock x:Name="PickImageText" Text="选择图片" />
+                                                        <TextBlock x:Name="PickImageText" Text="选择图片"  l:Uids.Uid="AiPlayground_U116" />
                                                     </StackPanel>
                                                 </Button>
                                                 <ComboBox x:Name="SourceCombo" MinWidth="130" SelectionChanged="SourceCombo_SelectionChanged">
-                                                    <ComboBoxItem Content="本地图片" Tag="file" />
-                                                    <ComboBoxItem Content="摄像头" Tag="camera" />
-                                                    <ComboBoxItem Content="屏幕" Tag="screen" />
-                                                    <ComboBoxItem Content="窗口" Tag="window" />
+                                                    <ComboBoxItem Content="本地图片" Tag="file"  l:Uids.Uid="AiPlayground_U117" />
+                                                    <ComboBoxItem Content="摄像头" Tag="camera"  l:Uids.Uid="AiPlayground_U118" />
+                                                    <ComboBoxItem Content="屏幕" Tag="screen"  l:Uids.Uid="AiPlayground_U119" />
+                                                    <ComboBoxItem Content="窗口" Tag="window"  l:Uids.Uid="AiPlayground_U120" />
                                                 </ComboBox>
                                                 <Button x:Name="PickWindowButton" Click="PickWindowButton_Click" Visibility="Collapsed">
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE8A7;" />
-                                                        <TextBlock x:Name="PickWindowText" Text="选择窗口" />
+                                                        <TextBlock x:Name="PickWindowText" Text="选择窗口"  l:Uids.Uid="AiPlayground_U121" />
                                                     </StackPanel>
                                                 </Button>
                                                 <Button x:Name="RunInferenceButton" Click="RunInferenceButton_Click" Style="{ThemeResource AccentButtonStyle}">
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                                         <FontIcon FontSize="14" Glyph="&#xE768;" />
-                                                        <TextBlock x:Name="RunInferenceText" Text="开始推理" />
+                                                        <TextBlock x:Name="RunInferenceText" Text="开始推理"  l:Uids.Uid="AiPlayground_U122" />
                                                     </StackPanel>
                                                 </Button>
                                                 <Button x:Name="LiveToggleButton" Click="LiveToggleButton_Click" Visibility="Collapsed">
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                                         <FontIcon FontSize="14" Glyph="&#xE895;" />
-                                                        <TextBlock x:Name="LiveToggleText" Text="开始实时" />
+                                                        <TextBlock x:Name="LiveToggleText" Text="开始实时"  l:Uids.Uid="AiPlayground_U123" />
                                                     </StackPanel>
                                                 </Button>
                                                 <Button x:Name="ClearGalleryButton" Click="ClearGalleryButton_Click" Visibility="Collapsed">
                                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                                         <FontIcon FontSize="14" Glyph="&#xE74D;" />
-                                                        <TextBlock x:Name="ClearGalleryText" Text="清空对比" />
+                                                        <TextBlock x:Name="ClearGalleryText" Text="清空对比"  l:Uids.Uid="AiPlayground_U124" />
                                                     </StackPanel>
                                                 </Button>
                                             </StackPanel>
@@ -281,7 +281,7 @@
                                         Visibility="Collapsed" HorizontalContentAlignment="Stretch">
                                         <StackPanel Orientation="Horizontal" Spacing="12">
                                             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                                <TextBlock x:Name="ThresholdLabel" Text="置信度" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" />
+                                                <TextBlock x:Name="ThresholdLabel" Text="置信度" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}"  l:Uids.Uid="AiPlayground_U125" />
                                                 <Slider x:Name="ThresholdSlider" Width="120" Minimum="1" Maximum="99" StepFrequency="1" Value="25" ValueChanged="ThresholdSlider_ValueChanged" />
                                                 <TextBlock x:Name="ThresholdValue" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" MinWidth="34" />
                                             </StackPanel>
@@ -291,17 +291,17 @@
                                                 <TextBlock x:Name="IouValue" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" MinWidth="34" />
                                             </StackPanel>
                                             <NumberBox x:Name="MaxDetBox" Width="90" Minimum="1" Maximum="1000" Value="300" SpinButtonPlacementMode="Compact" />
-                                            <CheckBox x:Name="ClassAwareNmsCheck" Content="类别内 NMS" VerticalAlignment="Center" />
+                                            <CheckBox x:Name="ClassAwareNmsCheck" Content="类别内 NMS" VerticalAlignment="Center"  l:Uids.Uid="AiPlayground_U126" />
                                             <Button x:Name="ClassFilterButton" Click="ClassFilterButton_Click">
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                                     <FontIcon FontSize="13" Glyph="&#xE71C;" />
-                                                    <TextBlock x:Name="ClassFilterText" Text="类别过滤" />
+                                                    <TextBlock x:Name="ClassFilterText" Text="类别过滤"  l:Uids.Uid="AiPlayground_U127" />
                                                 </StackPanel>
                                             </Button>
                                             <Button x:Name="DrawRulesButton" Click="DrawRulesButton_Click">
                                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="13" Glyph="&#xE790;" />
-                                                    <TextBlock x:Name="DrawRulesText" Text="绘制规则" />
+                                                    <TextBlock x:Name="DrawRulesText" Text="绘制规则"  l:Uids.Uid="AiPlayground_U128" />
                                                 </StackPanel>
                                             </Button>
                                         </StackPanel>
@@ -321,7 +321,7 @@
                                                 HorizontalAlignment="Center"
                                                 VerticalAlignment="Center"
                                                 Text="把图片拖到这里，或点击「选择图片」"
-                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="AiPlayground_U129" />
                                             <Image x:Name="PreviewImage" Stretch="Uniform" Margin="4" />
                                             <Canvas x:Name="DetectOverlay" IsHitTestVisible="False" />
                                         </Grid>
@@ -353,10 +353,10 @@
                                 IsOpen="False"
                                 IsClosable="False" />
 
-                            <TextBlock x:Name="DeviceSectionTitle" Text="设备信息" Style="{ThemeResource SubtitleTextBlockStyle}" />
+                            <TextBlock x:Name="DeviceSectionTitle" Text="设备信息" Style="{ThemeResource SubtitleTextBlockStyle}"  l:Uids.Uid="AiPlayground_U130" />
                             <StackPanel x:Name="DeviceInfoPanel" Spacing="4" />
 
-                            <TextBlock x:Name="EpSectionTitle" Text="加速包（执行提供程序）" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,8,0,0" />
+                            <TextBlock x:Name="EpSectionTitle" Text="加速包（执行提供程序）" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,8,0,0"  l:Uids.Uid="AiPlayground_U131" />
                             <TextBlock
                                 x:Name="EpHintText"
                                 Style="{ThemeResource CaptionTextBlockStyle}"
@@ -367,21 +367,21 @@
                                 <Button x:Name="InstallAllButton" Click="InstallAllButton_Click">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE896;" />
-                                        <TextBlock x:Name="InstallAllText" Text="一键下载并注册推荐加速包" />
+                                        <TextBlock x:Name="InstallAllText" Text="一键下载并注册推荐加速包"  l:Uids.Uid="AiPlayground_U132" />
                                     </StackPanel>
                                 </Button>
                                 <ProgressRing x:Name="EpBusyRing" Width="20" Height="20" IsActive="False" />
                                 <TextBlock x:Name="EpStatusText" VerticalAlignment="Center" Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             </StackPanel>
 
-                            <TextBlock x:Name="DeviceTableTitle" Text="已注册设备（ONNX Runtime）" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,8,0,0" />
+                            <TextBlock x:Name="DeviceTableTitle" Text="已注册设备（ONNX Runtime）" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,8,0,0"  l:Uids.Uid="AiPlayground_U133" />
                             <StackPanel x:Name="DeviceTablePanel" Spacing="4" />
 
-                            <TextBlock x:Name="CacheSectionTitle" Text="NPU 编译缓存" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,8,0,0" />
+                            <TextBlock x:Name="CacheSectionTitle" Text="NPU 编译缓存" Style="{ThemeResource SubtitleTextBlockStyle}" Margin="0,8,0,0"  l:Uids.Uid="AiPlayground_U134" />
                             <StackPanel Orientation="Horizontal" Spacing="12">
                                 <TextBlock x:Name="CacheText" VerticalAlignment="Center" />
                                 <Button x:Name="ClearCacheButton" Click="ClearCacheButton_Click">
-                                    <TextBlock x:Name="ClearCacheText" Text="清理缓存" />
+                                    <TextBlock x:Name="ClearCacheText" Text="清理缓存"  l:Uids.Uid="AiPlayground_U135" />
                                 </Button>
                             </StackPanel>
                         </StackPanel>

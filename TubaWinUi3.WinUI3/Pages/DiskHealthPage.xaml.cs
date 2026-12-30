@@ -111,15 +111,18 @@ public sealed partial class DiskHealthPage : Page, ILocalizablePage
 
     public IReadOnlyList<DiskCardVm> DiskCards { get; private set; } = [];
 
-    public DiskHealthPage() : this(embedded: false) { }
+    public DiskHealthPage() : this(embedded: false) {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+         }
 
     public DiskHealthPage(bool embedded)
     {
         _embedded = embedded;
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         // 内嵌 / 独立两种形态都保留提示条：SMART 读取本来就靠管理员权限
         TubaWinUi3.Controls.AdminGateBar.Attach(BodyStack,
-            "读取磁盘 SMART 健康数据需要管理员权限；当前只能看到型号、容量等基础信息。");
+            TubaWinUi3.Services.LocalizationService.L("DiskHealthPage_K749", "读取磁盘 SMART 健康数据需要管理员权限；当前只能看到型号、容量等基础信息。"));
         if (embedded)
         {
             PageHeader.Visibility = Visibility.Collapsed;
@@ -156,6 +159,7 @@ public sealed partial class DiskHealthPage : Page, ILocalizablePage
     /// <summary>语言切换后按当前语言重渲染（卡片文本由代码生成；表头等 Uid 控件自动更新）。</summary>
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         if (!_loading && _lastResponse is not null)
             Render(_lastResponse);
     }
@@ -247,7 +251,7 @@ public sealed partial class DiskHealthPage : Page, ILocalizablePage
         if (_embedded)
         {
             var selected = response.Disks.ToList().FindIndex(d => d.Index == _selectedDiskIndex);
-            InspectionDiskSelector.ItemsSource = response.Disks.Select(d => $"磁盘 {d.Index} · {d.Model}").ToList();
+            InspectionDiskSelector.ItemsSource = response.Disks.Select(d => TubaWinUi3.Services.LocalizationService.F("DiskHealthPage_K750", "磁盘 {0} · {1}", d.Index, d.Model)).ToList();
             InspectionDiskSelector.SelectedIndex = Math.Max(0, selected);
             RenderInspectionDisk();
             LoadingPanel.Visibility = Visibility.Collapsed;
@@ -274,12 +278,12 @@ public sealed partial class DiskHealthPage : Page, ILocalizablePage
         InspectionDiskList.ItemsSource = new[] { DiskCards[index] };
         var (severity, title, message) = disk switch
         {
-            { HasError: true } => (InfoBarSeverity.Error, "此磁盘读取失败", disk.Error ?? "请重新检测。"),
-            { HealthStatus: "unhealthy" } => (InfoBarSeverity.Error, "磁盘健康异常", "请检查硬盘状况，并向商家核实；重要数据建议及时备份。"),
-            { HealthStatus: "warning" } => (InfoBarSeverity.Warning, "磁盘健康警告", "SMART 检测发现风险，请结合通电记录与保修信息核实。"),
-            { HasSmart: false } => (InfoBarSeverity.Informational, "暂未读到 SMART 信息", "本次检测未获得 SMART 数据，可能与接口、驱动或访问权限有关，可重新检测。"),
-            { HealthStatus: "healthy" } => (InfoBarSeverity.Success, "磁盘健康正常", "SMART 未报告健康告警，请继续核对通电记录与累计写入量。"),
-            _ => (InfoBarSeverity.Informational, "健康状态未知", "已读取磁盘信息，但暂时无法判定健康状态。"),
+            { HasError: true } => (InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.L("DiskHealthPage_K751", "此磁盘读取失败"), disk.Error ?? TubaWinUi3.Services.LocalizationService.L("DiskHealthPage_K752", "请重新检测。")),
+            { HealthStatus: "unhealthy" } => (InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.L("DiskHealthPage_K753", "磁盘健康异常"), TubaWinUi3.Services.LocalizationService.L("DiskHealthPage_K754", "请检查硬盘状况，并向商家核实；重要数据建议及时备份。")),
+            { HealthStatus: "warning" } => (InfoBarSeverity.Warning, TubaWinUi3.Services.LocalizationService.L("DiskHealthPage_K755", "磁盘健康警告"), TubaWinUi3.Services.LocalizationService.L("DiskHealthPage_K756", "SMART 检测发现风险，请结合通电记录与保修信息核实。")),
+            { HasSmart: false } => (InfoBarSeverity.Informational, TubaWinUi3.Services.LocalizationService.L("DiskHealthPage_K757", "暂未读到 SMART 信息"), TubaWinUi3.Services.LocalizationService.L("DiskHealthPage_K758", "本次检测未获得 SMART 数据，可能与接口、驱动或访问权限有关，可重新检测。")),
+            { HealthStatus: "healthy" } => (InfoBarSeverity.Success, TubaWinUi3.Services.LocalizationService.L("DiskHealthPage_K759", "磁盘健康正常"), TubaWinUi3.Services.LocalizationService.L("DiskHealthPage_K760", "SMART 未报告健康告警，请继续核对通电记录与累计写入量。")),
+            _ => (InfoBarSeverity.Informational, TubaWinUi3.Services.LocalizationService.L("DiskHealthPage_K761", "健康状态未知"), TubaWinUi3.Services.LocalizationService.L("DiskHealthPage_K762", "已读取磁盘信息，但暂时无法判定健康状态。")),
         };
         InspectionStatus.Severity = severity;
         InspectionStatus.Title = title;

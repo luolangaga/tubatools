@@ -25,7 +25,8 @@ public sealed partial class WindowControlInspector : Window
     {
         _target = target;
         InitializeComponent();
-        AppWindow.Title = "控件检查器";
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        AppWindow.Title = TubaWinUi3.Services.LocalizationService.L("WindowControlInspector_K3283", "控件检查器");
         BackdropService.ApplyBackdrop(this);
         ApplyTheme(ThemeService.CurrentElementTheme);
         ThemeService.ThemeChanged += ApplyTheme;
@@ -81,7 +82,7 @@ public sealed partial class WindowControlInspector : Window
         _rescanAt = null;
         RefreshButton.IsEnabled = false;
         _overlay?.Hide();
-        Status.Text = "正在读取控件树…";
+        Status.Text = TubaWinUi3.Services.LocalizationService.L("WindowControlInspector_K3284", "正在读取控件树…");
         try
         {
             var snapshot = await WindowControlTree.ReadAsync(_target, read.Token);
@@ -91,9 +92,9 @@ public sealed partial class WindowControlInspector : Window
             _rescanAt = null;
             _lastLayout = GetLayout(snapshot.Window);
             ReplaceTree(snapshot.Root);
-            _status = snapshot.Partial ? $"已读取 {snapshot.Count} 个节点，部分层级未能读取。" :
-                snapshot.Count == 1 ? "仅发现窗口根节点。目标应用可能没有公开内部控件。" :
-                $"{snapshot.Count} 个节点 · 点击节点查看控件位置和名称。";
+            _status = snapshot.Partial ? TubaWinUi3.Services.LocalizationService.F("WindowControlInspector_K3285", "已读取 {0} 个节点，部分层级未能读取。", snapshot.Count) :
+                snapshot.Count == 1 ? TubaWinUi3.Services.LocalizationService.L("WindowControlInspector_K3286", "仅发现窗口根节点。目标应用可能没有公开内部控件。") :
+                TubaWinUi3.Services.LocalizationService.F("WindowControlInspector_K3287", "{0} 个节点 · 点击节点查看控件位置和名称。", snapshot.Count);
             UpdateOutlines();
         }
         catch (OperationCanceledException) when (read.IsCancellationRequested) { }
@@ -107,7 +108,7 @@ public sealed partial class WindowControlInspector : Window
             if (!read.IsCancellationRequested)
             {
                 _stale = true;
-                _status = ex is COMException ? "无法读取控件树。目标应用可能未响应或限制了访问。" : ex.Message;
+                _status = ex is COMException ? TubaWinUi3.Services.LocalizationService.L("WindowControlInspector_K3288", "无法读取控件树。目标应用可能未响应或限制了访问。") : ex.Message;
                 System.Diagnostics.Debug.WriteLine(ex);
             }
         }
@@ -173,7 +174,7 @@ public sealed partial class WindowControlInspector : Window
         catch (System.ComponentModel.Win32Exception ex)
         {
             System.Diagnostics.Debug.WriteLine(ex);
-            _status = "控件树已读取，无法创建边框覆盖层。";
+            _status = TubaWinUi3.Services.LocalizationService.L("WindowControlInspector_K3289", "控件树已读取，无法创建边框覆盖层。");
         }
         UpdateOverlay();
     }
@@ -188,12 +189,12 @@ public sealed partial class WindowControlInspector : Window
             _timer.Stop();
             _overlay?.Dispose();
             _overlay = null;
-            SetStatus("目标窗口已关闭。");
+            SetStatus(TubaWinUi3.Services.LocalizationService.L("WindowControlInspector_K3290", "目标窗口已关闭。"));
         }
         else if (!current.Visible)
         {
             _overlay?.Hide();
-            SetStatus("目标窗口当前不可见。");
+            SetStatus(TubaWinUi3.Services.LocalizationService.L("WindowControlInspector_K3291", "目标窗口当前不可见。"));
         }
         else
         {
@@ -211,17 +212,17 @@ public sealed partial class WindowControlInspector : Window
             if (_read is null && _rescanAt is long due && Environment.TickCount64 >= due)
                 _ = RefreshAsync();
 
-            SetStatus(_read is not null ? "正在读取控件树…" :
-                _rescanAt is not null ? "窗口布局发生变化，正在等待自动刷新…" : _status);
+            SetStatus(_read is not null ? TubaWinUi3.Services.LocalizationService.L("WindowControlInspector_K3292", "正在读取控件树…") :
+                _rescanAt is not null ? TubaWinUi3.Services.LocalizationService.L("WindowControlInspector_K3293", "窗口布局发生变化，正在等待自动刷新…") : _status);
         }
 
         if (SelectedNode is { } node && _snapshot is { } data && state is { } geometry)
         {
-            string location = node.Offscreen || !geometry.Visible || node.Bounds.Width <= 0 || node.Bounds.Height <= 0 ? "无可见边界" :
-                _stale ? "位置待刷新" :
-                $"位置 {node.Bounds.X + geometry.Bounds.Left - data.Window.Bounds.Left}, " +
+            string location = node.Offscreen || !geometry.Visible || node.Bounds.Width <= 0 || node.Bounds.Height <= 0 ? TubaWinUi3.Services.LocalizationService.L("WindowControlInspector_K3294", "无可见边界") :
+                _stale ? TubaWinUi3.Services.LocalizationService.L("WindowControlInspector_K3295", "位置待刷新") :
+                TubaWinUi3.Services.LocalizationService.F("WindowControlInspector_K3296", "位置 {0}, ", node.Bounds.X + geometry.Bounds.Left - data.Window.Bounds.Left) +
                 $"{node.Bounds.Y + geometry.Bounds.Top - data.Window.Bounds.Top} · {node.Bounds.Width} × {node.Bounds.Height} px";
-            string detail = $"{node.Label}\n{location}\n类名：{node.ClassName}    ID：{node.AutomationId}";
+            string detail = TubaWinUi3.Services.LocalizationService.F("WindowControlInspector_K3297", "{0}\n{1}\n类名：{2}    ID：{3}", node.Label, location, node.ClassName, node.AutomationId);
             if (ControlDetails.Text != detail) ControlDetails.Text = detail;
         }
         else if (ControlDetails.Text.Length > 0) ControlDetails.Text = "";

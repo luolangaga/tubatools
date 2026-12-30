@@ -8,15 +8,15 @@ using TubaWinUi3.Services;
 namespace TubaWinUi3.Controls;
 
 /// <summary>Local 3D keyboard with a lazily-created, original 2D fallback.</summary>
-public sealed class KeyboardTest3DControl : UserControl
+public sealed partial class KeyboardTest3DControl : UserControl
 {
     private readonly Grid _stage = new();
-    private readonly TextBlock _status = new() { Text = "正在准备 3D 键盘…", FontSize = 12, TextWrapping = TextWrapping.Wrap };
-    private readonly ToggleSwitch _legacySwitch = new() { OffContent = "3D 键盘", OnContent = "2D 备用版", IsTabStop = false, MinWidth = 120 };
+    private readonly TextBlock _status = new() { Text = TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K37", "正在准备 3D 键盘…"), FontSize = 12, TextWrapping = TextWrapping.Wrap };
+    private readonly ToggleSwitch _legacySwitch = new() { OffContent = TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K38", "3D 键盘"), OnContent = TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K39", "2D 备用版"), IsTabStop = false, MinWidth = 120 };
     private readonly ComboBox _layout = new() { Width = 140, IsTabStop = false };
-    private readonly TextBlock _coverage = new() { Text = "已检测 0 / 105 键", FontSize = 14 };
-    private readonly TextBlock _lastKey = new() { Text = "最近按键：等待按键", FontSize = 14 };
-    private readonly TextBlock _cameraState = new() { Text = "半俯视 · 全景", FontSize = 14 };
+    private readonly TextBlock _coverage = new() { Text = TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K40", "已检测 0 / 105 键"), FontSize = 14 };
+    private readonly TextBlock _lastKey = new() { Text = TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K41", "最近按键：等待按键"), FontSize = 14 };
+    private readonly TextBlock _cameraState = new() { Text = TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K42", "半俯视 · 全景"), FontSize = 14 };
     private readonly StackPanel _statistics = new() { Orientation = Orientation.Horizontal, Spacing = 24 };
     private WebView2? _web;
     private KeyboardTestControl? _legacy;
@@ -27,17 +27,19 @@ public sealed class KeyboardTest3DControl : UserControl
 
     public KeyboardTest3DControl()
     {
-        _layout.Items.Add("全尺寸键盘");
-        _layout.Items.Add("紧凑键盘 · TKL");
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        
+        _layout.Items.Add(TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K43", "全尺寸键盘"));
+        _layout.Items.Add(TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K44", "紧凑键盘 · TKL"));
         _layout.SelectedIndex = 0;
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_layout, "键盘布局");
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_legacySwitch, "切换 2D 备用版");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_layout, TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K45", "键盘布局"));
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(_legacySwitch, TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K46", "切换 2D 备用版"));
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(_legacySwitch, "KeyboardLegacyMode");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(_layout, "KeyboardLayout");
         _layout.SelectionChanged += (_, _) => Post(new { type = "layout", compact = _layout.SelectedIndex == 1 });
-        var panorama = new Button { Content = "全景视角", IsTabStop = false };
+        var panorama = new Button { Content = TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K47", "全景视角"), IsTabStop = false };
         panorama.Click += (_, _) => Post(new { type = "panorama" });
-        var reset = new Button { Content = "重新检测", IsTabStop = false };
+        var reset = new Button { Content = TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K48", "重新检测"), IsTabStop = false };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(panorama, "KeyboardPanorama");
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(reset, "KeyboardReset");
         reset.Click += (_, _) => Post(new { type = "reset" });
@@ -77,10 +79,10 @@ public sealed class KeyboardTest3DControl : UserControl
         {
             _legacy = new KeyboardTestControl();
             _stage.Children.Add(new ScrollViewer { Content = _legacy, HorizontalScrollBarVisibility = ScrollBarVisibility.Auto, VerticalScrollBarVisibility = ScrollBarVisibility.Auto });
-            _status.Text = "2D 备用版 · 使用原版键盘测试，可随时切回 3D。";
+            _status.Text = TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K49", "2D 备用版 · 使用原版键盘测试，可随时切回 3D。");
             return;
         }
-        _status.Text = "正在准备 3D 键盘…";
+        _status.Text = TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K50", "正在准备 3D 键盘…");
         var web = new WebView2 { DefaultBackgroundColor = Windows.UI.Color.FromArgb(0, 0, 0, 0) };
         var loaded = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         RoutedEventHandler? onLoaded = null;
@@ -95,7 +97,7 @@ public sealed class KeyboardTest3DControl : UserControl
             if (_closed || generation != _generation) return;
             await web.EnsureCoreWebView2Async(await WebView2EnvironmentService.GetAsync());
             if (_closed || generation != _generation) return;
-            var core = web.CoreWebView2 ?? throw new InvalidOperationException("WebView2 未完成初始化");
+            var core = web.CoreWebView2 ?? throw new InvalidOperationException(TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K51", "WebView2 未完成初始化"));
             core.Settings.AreDefaultContextMenusEnabled = false;
             core.Settings.AreDevToolsEnabled = false;
             core.Settings.AreBrowserAcceleratorKeysEnabled = false;
@@ -106,7 +108,7 @@ public sealed class KeyboardTest3DControl : UserControl
             _loadTimeout = DispatcherQueue.CreateTimer();
             _loadTimeout.Interval = TimeSpan.FromSeconds(15);
             _loadTimeout.IsRepeating = false;
-            _loadTimeout.Tick += (_, _) => Fail("3D 场景加载超时");
+            _loadTimeout.Tick += (_, _) => Fail(TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K52", "3D 场景加载超时"));
             _loadTimeout.Start();
             web.Source = new Uri("https://keyboard-test.local/index.html");
         }
@@ -115,8 +117,8 @@ public sealed class KeyboardTest3DControl : UserControl
     }
 
     private void OnNavigationCompleted(CoreWebView2 sender, CoreWebView2NavigationCompletedEventArgs args)
-    { if (!args.IsSuccess) Fail("3D 页面无法加载"); }
-    private void OnProcessFailed(CoreWebView2 sender, CoreWebView2ProcessFailedEventArgs args) => Fail("3D 渲染进程已停止");
+    { if (!args.IsSuccess) Fail(TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K53", "3D 页面无法加载")); }
+    private void OnProcessFailed(CoreWebView2 sender, CoreWebView2ProcessFailedEventArgs args) => Fail(TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K54", "3D 渲染进程已停止"));
 
     private void OnMessage(CoreWebView2 sender, CoreWebView2WebMessageReceivedEventArgs args)
     {
@@ -133,14 +135,14 @@ public sealed class KeyboardTest3DControl : UserControl
                     Post(new { type = "layout", compact = _layout.SelectedIndex == 1 });
                     _input ??= new KeyboardTestInput(DispatcherQueue);
                     _input.KeyChanged += OnKey;
-                    _status.Text = "按实体键盘检测 · 松开后 1 秒回到全景 · 点击模型仅预览 · 检测期间请用鼠标操作界面";
+                    _status.Text = TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K55", "按实体键盘检测 · 松开后 1 秒回到全景 · 点击模型仅预览 · 检测期间请用鼠标操作界面");
                     break;
-                case "error": Fail("当前设备无法创建 3D 场景"); break;
+                case "error": Fail(TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K56", "当前设备无法创建 3D 场景")); break;
                 case "stats":
                     var stats = json.RootElement;
-                    _coverage.Text = $"已检测 {stats.GetProperty("count").GetInt32()} / {stats.GetProperty("total").GetInt32()} 键";
+                    _coverage.Text = TubaWinUi3.Services.LocalizationService.F("KeyboardTest3DControl_K57", "已检测 {0} / {1} 键", stats.GetProperty("count").GetInt32(), stats.GetProperty("total").GetInt32());
                     int held = stats.GetProperty("held").GetInt32();
-                    _lastKey.Text = $"最近按键：{stats.GetProperty("last").GetString()}" + (held > 0 ? $" · 同时按住 {held} 键" : "");
+                    _lastKey.Text = TubaWinUi3.Services.LocalizationService.F("KeyboardTest3DControl_K58", "最近按键：{0}", stats.GetProperty("last").GetString()) + (held > 0 ? TubaWinUi3.Services.LocalizationService.F("KeyboardTest3DControl_K59", " · 同时按住 {0} 键", held) : "");
                     _cameraState.Text = stats.GetProperty("view").GetString();
                     break;
             }
@@ -154,7 +156,7 @@ public sealed class KeyboardTest3DControl : UserControl
     {
         if (!_ready || _closed) return;
         try { _web?.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(message)); }
-        catch (System.Runtime.InteropServices.COMException) { Fail("3D 场景连接已断开"); }
+        catch (System.Runtime.InteropServices.COMException) { Fail(TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K60", "3D 场景连接已断开")); }
     }
 
     private void Fail(string reason)
@@ -162,7 +164,7 @@ public sealed class KeyboardTest3DControl : UserControl
         System.Diagnostics.Debug.WriteLine($"[KeyboardTest3D] {reason}");
         if (_closed || _legacySwitch.IsOn) return;
         _legacySwitch.IsOn = true;
-        _status.Text = "3D 暂不可用，已切换到 2D 备用版。可关闭右上角开关重试。";
+        _status.Text = TubaWinUi3.Services.LocalizationService.L("KeyboardTest3DControl_K61", "3D 暂不可用，已切换到 2D 备用版。可关闭右上角开关重试。");
     }
 
     private void Stop3D()

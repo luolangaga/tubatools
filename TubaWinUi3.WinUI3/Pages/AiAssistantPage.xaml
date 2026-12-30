@@ -86,7 +86,7 @@
                 <Grid ColumnSpacing="4" MinHeight="40" Padding="10,0,0,0">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <StackPanel Spacing="3" VerticalAlignment="Center">
-                        <TextBlock x:Name="WorkspaceNameText" Text="默认工作区" FontSize="14" TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="AgentWorkspaceName"/>
+                        <TextBlock x:Name="WorkspaceNameText" Text="默认工作区" FontSize="14" TextTrimming="CharacterEllipsis" AutomationProperties.AutomationId="AgentWorkspaceName" l:Uids.Uid="AiAssistant_U90" />
                         <TextBlock x:Name="WorkspacePathText" FontSize="12" TextTrimming="CharacterEllipsis" Foreground="{ThemeResource AgentHint}"/>
                     </StackPanel>
                     <Button Grid.Column="1" x:Name="WorkspaceMenuButton" Style="{StaticResource AgentIconButton}" AutomationProperties.Name="工作区菜单" AutomationProperties.AutomationId="AgentWorkspaceMenu">
@@ -121,7 +121,7 @@
                 <Grid Padding="54,0,24,0" ColumnSpacing="10">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                     <Button x:Name="CompactNewButton" Visibility="Collapsed" Style="{StaticResource AgentIconButton}" Click="New_Click" AutomationProperties.Name="新建会话" AutomationProperties.AutomationId="AgentCompactNew"><FontIcon Glyph="&#xE70F;" FontSize="14"/></Button>
-                    <TextBlock Grid.Column="1" x:Name="SessionTitleText" Text="新会话" TextTrimming="CharacterEllipsis" FontSize="14" VerticalAlignment="Center"/>
+                    <TextBlock Grid.Column="1" x:Name="SessionTitleText" Text="新会话" TextTrimming="CharacterEllipsis" FontSize="14" VerticalAlignment="Center" l:Uids.Uid="AiAssistant_U91" />
                     <ProgressRing Grid.Column="2" x:Name="RunSpinner" Width="16" Height="16" IsActive="False" Visibility="Collapsed" Foreground="{ThemeResource AgentHint}"/>
                     <Button Grid.Column="3" x:Name="SessionMenuButton" Style="{StaticResource AgentIconButton}" Click="SessionMenu_Click" AutomationProperties.Name="会话菜单" AutomationProperties.AutomationId="AgentSessionMenu"><FontIcon Glyph="&#xE712;" FontSize="14"/></Button>
                 </Grid>
@@ -187,7 +187,7 @@
                                 <Button.Flyout><MenuFlyout><MenuFlyoutItem Text="引用本地文件…" l:Uids.Uid="Agent_AttachFiles" Click="AttachFiles_Click"/><MenuFlyoutItem Text="打开工作区" l:Uids.Uid="Agent_OpenWorkspace" Click="Workspace_Click"/></MenuFlyout></Button.Flyout>
                             </Button>
                             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                                <Button x:Name="QueueModeButton" Visibility="Collapsed" Click="QueueMode_Click" Style="{StaticResource AgentIconButton}" FontSize="12" Foreground="{ThemeResource AgentHint}" Content="排队" AutomationProperties.AutomationId="AgentQueueMode"/>
+                                <Button x:Name="QueueModeButton" Visibility="Collapsed" Click="QueueMode_Click" Style="{StaticResource AgentIconButton}" FontSize="12" Foreground="{ThemeResource AgentHint}" Content="排队" AutomationProperties.AutomationId="AgentQueueMode" l:Uids.Uid="AiAssistant_U92" />
                                 <Button x:Name="SendButton" Click="Send_Click" Width="32" Height="32" Padding="7" Background="{ThemeResource AgentSend}" Foreground="{ThemeResource AgentSendText}" BorderThickness="0" AutomationProperties.Name="发送" AutomationProperties.AutomationId="AgentSend"><FontIcon Glyph="&#xE74A;" FontSize="14"/></Button>
                                 <Button x:Name="StopButton" Visibility="Collapsed" Click="Stop_Click" Width="32" Height="32" Padding="7" Background="{ThemeResource AgentSend}" Foreground="{ThemeResource AgentSendText}" BorderThickness="0" AutomationProperties.Name="停止" AutomationProperties.AutomationId="AgentStop"><FontIcon Glyph="&#xE71A;" FontSize="12"/></Button>
                             </StackPanel>

@@ -35,6 +35,7 @@ public sealed partial class WifiPasswordView : UserControl
     public WifiPasswordView()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         RegisterPropertyChangedCallback(VisibilityProperty, (_, _) =>
         {
             if (Visibility != Visibility.Visible) InvalidateWifiSelection();
@@ -96,8 +97,8 @@ public sealed partial class WifiPasswordView : UserControl
             if (_closed || !_refreshRequests.IsCurrent(request)) return;
             _all = networks;
             var current = _all.FirstOrDefault(n => n.IsConnected);
-            ConnectionTitle.Text = current is null ? "当前未连接已保存的 WiFi" : current.Ssid;
-            Summary.Text = $"{_all.Count} 个已保存网络  ·  {_all.Count(n => n.IsConnected)} 个已连接  ·  {_all.Count(n => n.IsOpen)} 个开放网络";
+            ConnectionTitle.Text = current is null ? TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3219", "当前未连接已保存的 WiFi") : current.Ssid;
+            Summary.Text = TubaWinUi3.Services.LocalizationService.F("WifiPasswordView_K3220", "{0} 个已保存网络  ·  {1} 个已连接  ·  {2} 个开放网络", _all.Count, _all.Count(n => n.IsConnected), _all.Count(n => n.IsOpen));
             ApplyFilter();
         }
         catch (OperationCanceledException) { }
@@ -105,11 +106,11 @@ public sealed partial class WifiPasswordView : UserControl
         {
             if (!_closed && _refreshRequests.IsCurrent(request))
             {
-                ConnectionTitle.Text = "无法读取 WiFi 网络";
-                Summary.Text = "请检查无线网卡和 WLAN AutoConfig 服务后重试";
+                ConnectionTitle.Text = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3221", "无法读取 WiFi 网络");
+                Summary.Text = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3222", "请检查无线网卡和 WLAN AutoConfig 服务后重试");
                 _all.Clear();
                 ApplyFilter();
-                ShowNotice("读取网络失败，请检查 WLAN 服务或权限。", InfoBarSeverity.Error);
+                ShowNotice(TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3223", "读取网络失败，请检查 WLAN 服务或权限。"), InfoBarSeverity.Error);
             }
         }
         finally
@@ -142,9 +143,9 @@ public sealed partial class WifiPasswordView : UserControl
         var previous = _selected;
         Networks.ItemsSource = visible;
         Networks.SelectedItem = visible.Contains(previous!) ? previous : visible.FirstOrDefault();
-        ResultCount.Text = $"已保存的网络  ·  {visible.Count} / {_all.Count}";
+        ResultCount.Text = TubaWinUi3.Services.LocalizationService.F("WifiPasswordView_K3224", "已保存的网络  ·  {0} / {1}", visible.Count, _all.Count);
         Empty.Visibility = visible.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        EmptyText.Text = _all.Count == 0 ? "未找到已保存的 WiFi 网络" : "没有匹配的网络，试试其他关键词或筛选条件";
+        EmptyText.Text = _all.Count == 0 ? TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3225", "未找到已保存的 WiFi 网络") : TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3226", "没有匹配的网络，试试其他关键词或筛选条件");
         if (visible.Count == 0) SetDetail(null);
     }
     private void Network_Selected(object sender, SelectionChangedEventArgs e) => SetDetail(Networks.SelectedItem as WifiNetwork);
@@ -155,19 +156,19 @@ public sealed partial class WifiPasswordView : UserControl
         Reveal.IsChecked = false;
         DetailsButton.IsEnabled = network is not null;
         DetailContent.Visibility = network is null ? Visibility.Collapsed : Visibility.Visible;
-        DetailName.Text = network?.Ssid ?? "选择一个网络";
+        DetailName.Text = network?.Ssid ?? TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3227", "选择一个网络");
         Password.Text = network?.HasPassword == true ? MaskedPassword : "";
         if (network is null) return;
         DetailStatus.Text = network.Status;
         Auth.Text = network.Authentication;
         Cipher.Text = network.Cipher;
         Adapter.Text = network.Adapter;
-        AutoConnect.Text = network.AutoConnect ? "开启" : "关闭";
-        HiddenNetwork.Text = network.Hidden ? "是" : "否";
-        PasswordHint.Text = network.IsOpen ? "开放网络无需密码，请留意连接安全。" : network.HasPassword ? "点击眼睛、复制或分享时，仅读取此网络密码；可能需要读取权限。" : "此网络没有已知共享密码，可能使用企业认证或受权限限制。";
+        AutoConnect.Text = network.AutoConnect ? TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3228", "开启") : TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3229", "关闭");
+        HiddenNetwork.Text = network.Hidden ? TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3230", "是") : TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3231", "否");
+        PasswordHint.Text = network.IsOpen ? TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3232", "开放网络无需密码，请留意连接安全。") : network.HasPassword ? TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3233", "点击眼睛、复制或分享时，仅读取此网络密码；可能需要读取权限。") : TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3234", "此网络没有已知共享密码，可能使用企业认证或受权限限制。");
         Reveal.IsEnabled = CopyPassword.IsEnabled = network.HasPassword;
         Share.IsEnabled = network.CanShare;
-        ToolTipService.SetToolTip(Share, network.CanShare ? "使用手机扫码连接" : "通用二维码支持开放网络和 WPA/WPA2 共享密码网络");
+        ToolTipService.SetToolTip(Share, network.CanShare ? TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3235", "使用手机扫码连接") : TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3236", "通用二维码支持开放网络和 WPA/WPA2 共享密码网络"));
     }
     private bool CanAccess(WifiNetwork network) => !_closed && !_busy && Visibility == Visibility.Visible
         && Sections.SelectedIndex == 0 && ReferenceEquals(_selected, network);
@@ -183,7 +184,7 @@ public sealed partial class WifiPasswordView : UserControl
         if (Reveal is not null)
         {
             Reveal.IsChecked = false;
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Reveal, "显示密码");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Reveal, TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3237", "显示密码"));
         }
         if (_shareImage is not null) _shareImage.Source = null;
         _shareImage = null;
@@ -219,7 +220,7 @@ public sealed partial class WifiPasswordView : UserControl
 
         var request = BeginSecret();
         Reveal.IsChecked = true;
-        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Reveal, "隐藏密码");
+        Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(Reveal, TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3238", "隐藏密码"));
         try
         {
             var password = await WifiPasswordService.GetPasswordAsync(network, request);
@@ -231,7 +232,7 @@ public sealed partial class WifiPasswordView : UserControl
             if (IsCurrent(network, request))
             {
                 ClearSecret();
-                ShowNotice("无法读取此网络的密码，请检查权限或刷新后重试。", InfoBarSeverity.Warning);
+                ShowNotice(TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3239", "无法读取此网络的密码，请检查权限或刷新后重试。"), InfoBarSeverity.Warning);
             }
         }
     }
@@ -244,24 +245,24 @@ public sealed partial class WifiPasswordView : UserControl
         try
         {
             var password = await WifiPasswordService.GetPasswordAsync(network, request);
-            if (IsCurrent(network, request)) Copy(password, "密码已复制");
+            if (IsCurrent(network, request)) Copy(password, TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3240", "密码已复制"));
         }
         catch (OperationCanceledException) { }
         catch (Exception)
         {
             if (IsCurrent(network, request))
-                ShowNotice("无法读取此网络的密码，请检查权限或刷新后重试。", InfoBarSeverity.Warning);
+                ShowNotice(TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3241", "无法读取此网络的密码，请检查权限或刷新后重试。"), InfoBarSeverity.Warning);
         }
         finally
         {
             if (IsCurrent(network, request)) ClearSecret();
         }
     }
-    private void CopyName_Click(object sender, RoutedEventArgs e) { if (_selected is not null) Copy(_selected.Ssid, "网络名称已复制"); }
+    private void CopyName_Click(object sender, RoutedEventArgs e) { if (_selected is not null) Copy(_selected.Ssid, TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3242", "网络名称已复制")); }
     private void Copy(string text, string message)
     {
         if (CopyText(text)) ShowNotice(message, InfoBarSeverity.Success);
-        else ShowNotice("复制失败：剪贴板当前不可用，请重试。", InfoBarSeverity.Error);
+        else ShowNotice(TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3243", "复制失败：剪贴板当前不可用，请重试。"), InfoBarSeverity.Error);
     }
     private static bool CopyText(string text) => ClipboardService.TrySetText(text).Success;
     private async void Details_Click(object sender, RoutedEventArgs e)
@@ -275,11 +276,11 @@ public sealed partial class WifiPasswordView : UserControl
         ContentDialog? dialog = null;
         try
         {
-            dialog = new ContentDialog { XamlRoot = XamlRoot, Title = "网络详情", Content = content, CloseButtonText = "关闭" };
+            dialog = new ContentDialog { XamlRoot = XamlRoot, Title = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3244", "网络详情"), Content = content, CloseButtonText = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3245", "关闭") };
             _detailsDialog = dialog;
             await dialog.ShowAsync();
         }
-        catch (Exception) { if (!_closed && _viewVersion == view) ShowNotice("无法打开网络详情。", InfoBarSeverity.Error); }
+        catch (Exception) { if (!_closed && _viewVersion == view) ShowNotice(TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3246", "无法打开网络详情。"), InfoBarSeverity.Error); }
         finally
         {
             if (dialog is not null) dialog.Content = null;
@@ -328,14 +329,14 @@ public sealed partial class WifiPasswordView : UserControl
             {
                 new TextBlock { Text = network.Ssid, FontSize = 20, TextWrapping = TextWrapping.Wrap },
                 image,
-                new TextBlock { Text = "用手机相机扫码连接。二维码包含此网络凭据，请仅向信任的人展示。", TextWrapping = TextWrapping.Wrap }
+                new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3247", "用手机相机扫码连接。二维码包含此网络凭据，请仅向信任的人展示。"), TextWrapping = TextWrapping.Wrap }
             }};
-            dialog = new ContentDialog { XamlRoot = XamlRoot, Title = "扫码连接 WiFi", Content = panel, CloseButtonText = "关闭", PrimaryButtonText = "保存二维码" };
+            dialog = new ContentDialog { XamlRoot = XamlRoot, Title = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3248", "扫码连接 WiFi"), Content = panel, CloseButtonText = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3249", "关闭"), PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3250", "保存二维码") };
             _shareDialog = dialog;
             var result = await dialog.ShowAsync();
             if (result == ContentDialogResult.Primary && IsCurrent(network, request))
             {
-                var path = Win32Dialogs.PickSave("PNG 图片\0*.png\0", "png", "WiFi-二维码.png");
+                var path = Win32Dialogs.PickSave("PNG 图片\0*.png\0", "png", TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3251", "WiFi-二维码.png"));
                 if (path is not null && IsCurrent(network, request))
                 {
                     // An explicit save owns a temporary independent buffer while the user-visible one is cleared.
@@ -343,7 +344,7 @@ public sealed partial class WifiPasswordView : UserControl
                     try
                     {
                         await System.IO.File.WriteAllBytesAsync(path, saved, request);
-                        if (IsCurrent(network, request)) ShowNotice("二维码已保存", InfoBarSeverity.Success);
+                        if (IsCurrent(network, request)) ShowNotice(TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3252", "二维码已保存"), InfoBarSeverity.Success);
                     }
                     finally { Array.Clear(saved); }
                 }
@@ -353,7 +354,7 @@ public sealed partial class WifiPasswordView : UserControl
         catch (Exception)
         {
             if (IsCurrent(network, request))
-                ShowNotice("无法生成或保存此网络的二维码，请检查读取权限或重试。", InfoBarSeverity.Warning);
+                ShowNotice(TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3253", "无法生成或保存此网络的二维码，请检查读取权限或重试。"), InfoBarSeverity.Warning);
         }
         finally
         {
@@ -368,7 +369,7 @@ public sealed partial class WifiPasswordView : UserControl
     }
     private async void Settings_Click(object sender, RoutedEventArgs e)
     {
-        try { if (!await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:network-wifi"))) ShowNotice("无法打开 Windows WiFi 设置", InfoBarSeverity.Warning); }
+        try { if (!await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:network-wifi"))) ShowNotice(TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3254", "无法打开 Windows WiFi 设置"), InfoBarSeverity.Warning); }
         catch (Exception ex) { ShowNotice(ex.Message, InfoBarSeverity.Error); }
     }
     private void ShowNotice(string message, InfoBarSeverity severity) { Notice.Message = message; Notice.Severity = severity; Notice.IsOpen = true; }
@@ -394,7 +395,7 @@ public sealed partial class WifiPasswordView : UserControl
         LanNotice.IsOpen = false;
         LanDevices.ItemsSource = null;
         _lanDeviceList = [];
-        LanCount.Text = "正在扫描局域网…";
+        LanCount.Text = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3255", "正在扫描局域网…");
 
         var cts = new CancellationTokenSource();
         _lanCts = cts;
@@ -403,11 +404,11 @@ public sealed partial class WifiPasswordView : UserControl
             var network = LanDeviceService.GetActiveNetwork();
             if (network is null)
             {
-                LanTitle.Text = "未找到局域网连接";
-                LanSummary.Text = "请先连接 WiFi 或网线后重试";
+                LanTitle.Text = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3256", "未找到局域网连接");
+                LanSummary.Text = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3257", "请先连接 WiFi 或网线后重试");
                 RouterButton.IsEnabled = false;
-                LanCount.Text = "局域网设备";
-                LanEmptyText.Text = "没有可扫描的网络";
+                LanCount.Text = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3258", "局域网设备");
+                LanEmptyText.Text = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3259", "没有可扫描的网络");
                 LanEmpty.Visibility = Visibility.Visible;
                 return;
             }
@@ -426,11 +427,11 @@ public sealed partial class WifiPasswordView : UserControl
             _lanDeviceList = result.Devices;
             LanDevices.ItemsSource = _lanDeviceList;
 
-            var gateway = result.Network.Gateway is { } address ? $"网关 {address}" : "未找到网关";
-            LanSummary.Text = $"本机 {result.Network.LocalAddress} · {gateway} · 探测 {result.ProbedHosts} 个地址"
-                + (result.Truncated ? "（网段较大，已限制扫描数量）" : "");
-            LanCount.Text = $"局域网设备  ·  {result.Devices.Count} 台";
-            LanEmptyText.Text = "没有发现局域网设备，对方可能处于休眠，或已开启网络隔离";
+            var gateway = result.Network.Gateway is { } address ? TubaWinUi3.Services.LocalizationService.F("WifiPasswordView_K3260", "网关 {0}", address) : TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3261", "未找到网关");
+            LanSummary.Text = TubaWinUi3.Services.LocalizationService.F("WifiPasswordView_K3262", "本机 {0} · {1} · 探测 {2} 个地址", result.Network.LocalAddress, gateway, result.ProbedHosts)
+                + (result.Truncated ? TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3263", "（网段较大，已限制扫描数量）") : "");
+            LanCount.Text = TubaWinUi3.Services.LocalizationService.F("WifiPasswordView_K3264", "局域网设备  ·  {0} 台", result.Devices.Count);
+            LanEmptyText.Text = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3265", "没有发现局域网设备，对方可能处于休眠，或已开启网络隔离");
             LanEmpty.Visibility = result.Devices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
             // 反查主机名不绑定扫描的 CTS：扫描结束时 CTS 会被释放，而 DNS 查询还在后台跑。
@@ -442,10 +443,10 @@ public sealed partial class WifiPasswordView : UserControl
         {
             if (!_closed)
             {
-                LanCount.Text = "局域网设备";
-                LanTitle.Text = "扫描失败";
-                ShowLanNotice("扫描失败：" + ex.Message, InfoBarSeverity.Error);
-                LanEmptyText.Text = "扫描未完成，请重试";
+                LanCount.Text = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3266", "局域网设备");
+                LanTitle.Text = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3267", "扫描失败");
+                ShowLanNotice(TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3268", "扫描失败：") + ex.Message, InfoBarSeverity.Error);
+                LanEmptyText.Text = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3269", "扫描未完成，请重试");
                 LanEmpty.Visibility = Visibility.Visible;
             }
         }
@@ -472,7 +473,7 @@ public sealed partial class WifiPasswordView : UserControl
         var gateway = _lanNetwork?.Gateway;
         if (gateway is null)
         {
-            ShowLanNotice("未找到默认网关，请手动在浏览器打开路由器地址", InfoBarSeverity.Warning);
+            ShowLanNotice(TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3270", "未找到默认网关，请手动在浏览器打开路由器地址"), InfoBarSeverity.Warning);
             return;
         }
 
@@ -480,9 +481,9 @@ public sealed partial class WifiPasswordView : UserControl
         try
         {
             if (!await Windows.System.Launcher.LaunchUriAsync(new Uri(url)))
-                ShowLanNotice($"无法打开浏览器，请手动访问 {url}", InfoBarSeverity.Warning);
+                ShowLanNotice(TubaWinUi3.Services.LocalizationService.F("WifiPasswordView_K3271", "无法打开浏览器，请手动访问 {0}", url), InfoBarSeverity.Warning);
         }
-        catch (Exception ex) { ShowLanNotice("打开路由器管理页失败：" + ex.Message, InfoBarSeverity.Error); }
+        catch (Exception ex) { ShowLanNotice(TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3272", "打开路由器管理页失败：") + ex.Message, InfoBarSeverity.Error); }
     }
 
     private async void LanDevice_Click(object sender, ItemClickEventArgs e)
@@ -514,8 +515,8 @@ public sealed partial class WifiPasswordView : UserControl
         AddFact("IP 地址", device.Ip);
         AddFact("MAC 地址", device.Mac);
         if (device.Vendor.Length > 0) AddFact("厂商", device.Vendor);
-        if (device.HostName.Length > 0) AddFact("主机名", device.HostName);
-        AddFact("类型", device.IsSelf ? "本机" : device.IsGateway ? "网关 / 路由器" : "局域网设备");
+        if (device.HostName.Length > 0) AddFact(TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3273", "主机名"), device.HostName);
+        AddFact("类型", device.IsSelf ? TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3274", "本机") : device.IsGateway ? TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3275", "网关 / 路由器") : TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3276", "局域网设备"));
 
         var routerHelp = device.CanKick;
         var panel = new StackPanel { Spacing = 14 };
@@ -524,7 +525,7 @@ public sealed partial class WifiPasswordView : UserControl
         {
             panel.Children.Add(new TextBlock
             {
-                Text = "如果要限制这台设备联网，需要在路由器上操作：把上面的 MAC 地址加入「设备管理 / 访问控制 / MAC 过滤」黑名单，路由器就会拒绝它连入，重启路由器后依然有效。\n\n不同品牌的菜单名称略有差异；路由器管理页通常就是同一网段的网关地址。",
+                Text = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3277", "如果要限制这台设备联网，需要在路由器上操作：把上面的 MAC 地址加入「设备管理 / 访问控制 / MAC 过滤」黑名单，路由器就会拒绝它连入，重启路由器后依然有效。\n\n不同品牌的菜单名称略有差异；路由器管理页通常就是同一网段的网关地址。"),
                 TextWrapping = TextWrapping.Wrap
             });
         }
@@ -535,12 +536,12 @@ public sealed partial class WifiPasswordView : UserControl
             RequestedTheme = ThemeService.CurrentElementTheme,
             Title = device.DisplayName,
             Content = panel,
-            CloseButtonText = "关闭"
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3278", "关闭")
         };
         if (routerHelp)
         {
-            dialog.PrimaryButtonText = "复制 MAC";
-            dialog.SecondaryButtonText = "打开路由器";
+            dialog.PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3279", "复制 MAC");
+            dialog.SecondaryButtonText = TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3280", "打开路由器");
         }
 
         _lanDialog = dialog;
@@ -549,8 +550,8 @@ public sealed partial class WifiPasswordView : UserControl
             var result = await dialog.ShowAsync();
             if (result == ContentDialogResult.Primary)
             {
-                if (CopyText(device.Mac)) ShowLanNotice("MAC 地址已复制，在路由器黑名单中粘贴即可", InfoBarSeverity.Success);
-                else ShowLanNotice("复制失败：剪贴板当前不可用", InfoBarSeverity.Error);
+                if (CopyText(device.Mac)) ShowLanNotice(TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3281", "MAC 地址已复制，在路由器黑名单中粘贴即可"), InfoBarSeverity.Success);
+                else ShowLanNotice(TubaWinUi3.Services.LocalizationService.L("WifiPasswordView_K3282", "复制失败：剪贴板当前不可用"), InfoBarSeverity.Error);
             }
             else if (result == ContentDialogResult.Secondary)
             {

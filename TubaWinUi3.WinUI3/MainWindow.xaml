@@ -361,10 +361,10 @@
                 BorderBrush="{ThemeResource ControlStrokeColorDefaultBrush}"
                 Foreground="{ThemeResource TextFillColorPrimaryBrush}"
                 FontSize="12" AutomationProperties.Name="关闭节日特效"
-                ToolTipService.ToolTip="收起全窗节日动画，节日徽章和倒计时保留">
+                ToolTipService.ToolTip="收起全窗节日动画，节日徽章和倒计时保留" l:Uids.Uid="Main_U88">
             <StackPanel Orientation="Horizontal" Spacing="6">
                 <FontIcon Glyph="&#xE711;" FontSize="12"/>
-                <TextBlock Text="关闭特效"/>
+                <TextBlock Text="关闭特效" l:Uids.Uid="Main_U89" />
             </StackPanel>
         </Button>
     </Grid>

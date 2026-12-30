@@ -6,7 +6,7 @@ using TubaWinUi3.Services.AiAgent;
 namespace TubaWinUi3.Controls;
 
 /// <summary>A compact, inspectable tool row; the command/output is revealed on demand.</summary>
-internal sealed class AgentOperationView : UserControl
+internal sealed partial class AgentOperationView : UserControl
 {
     private readonly TextBlock _label = new() { FontSize = 14, VerticalAlignment = VerticalAlignment.Center };
     private readonly TextBlock _target = new() { FontSize = 14, TextTrimming = TextTrimming.CharacterEllipsis, VerticalAlignment = VerticalAlignment.Center };
@@ -29,6 +29,8 @@ internal sealed class AgentOperationView : UserControl
     private static string L(string key, string fallback) => AgentText.L(key, fallback);
     public AgentOperationView()
     {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        
         var grid = new Grid { ColumnSpacing = 8 };
         foreach (var width in new[] { GridLength.Auto, GridLength.Auto, new GridLength(1, GridUnitType.Star), GridLength.Auto, GridLength.Auto, GridLength.Auto }) grid.ColumnDefinitions.Add(new() { Width = width });
         grid.Children.Add(_icon); Grid.SetColumn(_label, 1); grid.Children.Add(_label); Grid.SetColumn(_target, 2); grid.Children.Add(_target);

@@ -6,7 +6,7 @@
     xmlns:fluentIcons="using:TubaWinUi3.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
 
     <Grid RowSpacing="0">
         <Grid.RowDefinitions>
@@ -26,8 +26,8 @@
                 <FontIcon FontSize="20" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" Glyph="&#xE7FC;" />
             </Border>
             <StackPanel Grid.Column="1" Spacing="2">
-                <TextBlock FontSize="20" FontWeight="SemiBold" Text="游戏防晕3D" />
-                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="一键帮你节约13块钱！（Steam某软件此功能居然收费！）" />
+                <TextBlock FontSize="20" FontWeight="SemiBold" Text="游戏防晕3D"  l:Uids.Uid="AntiMotionSickness_U136" />
+                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="一键帮你节约13块钱！（Steam某软件此功能居然收费！）"  l:Uids.Uid="AntiMotionSickness_U137" />
             </StackPanel>
         </Grid>
 
@@ -45,8 +45,8 @@
                         </Grid.ColumnDefinitions>
                         <FontIcon x:Name="StatusIcon" FontSize="24" Glyph="&#xE894;" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                            <TextBlock x:Name="StatusTitle" FontWeight="SemiBold" Text="辅助器已关闭" />
-                            <TextBlock x:Name="StatusDesc" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="点击下方按钮开启屏幕准星辅助" />
+                            <TextBlock x:Name="StatusTitle" FontWeight="SemiBold" Text="辅助器已关闭"  l:Uids.Uid="AntiMotionSickness_U138" />
+                            <TextBlock x:Name="StatusDesc" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="点击下方按钮开启屏幕准星辅助"  l:Uids.Uid="AntiMotionSickness_U139" />
                         </StackPanel>
                         <ToggleSwitch x:Name="OverlayToggle" Grid.Column="2" VerticalAlignment="Center" Toggled="OverlayToggle_Toggled" />
                     </Grid>
@@ -62,13 +62,13 @@
                         </Grid.ColumnDefinitions>
                         <FontIcon FontSize="20" Glyph="&#xE73E;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                            <TextBlock FontWeight="SemiBold" Text="最小化的系统托盘" />
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="开启后隐藏主窗口，只保留准星覆盖层并驻留系统托盘" />
+                            <TextBlock FontWeight="SemiBold" Text="最小化的系统托盘"  l:Uids.Uid="AntiMotionSickness_U140" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="开启后隐藏主窗口，只保留准星覆盖层并驻留系统托盘"  l:Uids.Uid="AntiMotionSickness_U141" />
                         </StackPanel>
                         <Button x:Name="LiteModeButton" Grid.Column="2" VerticalAlignment="Center" Click="LiteModeButton_Click" Style="{ThemeResource AccentButtonStyle}">
                             <StackPanel Orientation="Horizontal" Spacing="4">
                                 <FontIcon FontSize="12" Glyph="&#xE73E;" />
-                                <TextBlock Text="最小化的系统托盘" />
+                                <TextBlock Text="最小化的系统托盘"  l:Uids.Uid="AntiMotionSickness_U142" />
                             </StackPanel>
                         </Button>
                     </Grid>
@@ -84,8 +84,8 @@
                         </Grid.ColumnDefinitions>
                         <FontIcon FontSize="20" Glyph="&#xE9A9;" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                         <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-                            <TextBlock FontWeight="SemiBold" Text="强制置顶模式" />
-                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="开启后持续置顶窗口，适用于部分全屏游戏" />
+                            <TextBlock FontWeight="SemiBold" Text="强制置顶模式"  l:Uids.Uid="AntiMotionSickness_U143" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="开启后持续置顶窗口，适用于部分全屏游戏"  l:Uids.Uid="AntiMotionSickness_U144" />
                         </StackPanel>
                         <ToggleSwitch x:Name="ForceTopmostToggle" Grid.Column="2" VerticalAlignment="Center" Toggled="ForceTopmostToggle_Toggled" />
                     </Grid>
@@ -96,28 +96,28 @@
                     <Expander.Header>
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <fluentIcons:FluentColorIcon FontSize="20" Glyph="&#xE790;" />
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="全局设置" />
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="全局设置"  l:Uids.Uid="AntiMotionSickness_U145" />
                         </StackPanel>
                     </Expander.Header>
                     <StackPanel Spacing="12" Padding="8">
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="100" /><ColumnDefinition Width="*" /><ColumnDefinition Width="50" /></Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="透明度：" />
+                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="透明度："  l:Uids.Uid="AntiMotionSickness_U146" />
                             <Slider x:Name="OpacitySlider" Grid.Column="1" Minimum="10" Maximum="100" Value="80" ValueChanged="Slider_Changed" />
                             <TextBlock x:Name="OpacityText" Grid.Column="2" VerticalAlignment="Center" FontSize="12" Text="80%" />
                         </Grid>
 
-                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="显示开关" />
+                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="显示开关"  l:Uids.Uid="AntiMotionSickness_U147" />
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                            <ToggleSwitch x:Name="ShowCenterToggle" Header="中央准星" IsOn="True" Toggled="Toggle_Changed" />
-                            <ToggleSwitch x:Name="ShowTopToggle" Grid.Column="1" Header="上方标记" IsOn="True" Toggled="Toggle_Changed" />
-                            <ToggleSwitch x:Name="ShowBottomToggle" Grid.Column="2" Header="下方标记" IsOn="True" Toggled="Toggle_Changed" />
+                            <ToggleSwitch x:Name="ShowCenterToggle" Header="中央准星" IsOn="True" Toggled="Toggle_Changed"  l:Uids.Uid="AntiMotionSickness_U148" />
+                            <ToggleSwitch x:Name="ShowTopToggle" Grid.Column="1" Header="上方标记" IsOn="True" Toggled="Toggle_Changed"  l:Uids.Uid="AntiMotionSickness_U149" />
+                            <ToggleSwitch x:Name="ShowBottomToggle" Grid.Column="2" Header="下方标记" IsOn="True" Toggled="Toggle_Changed"  l:Uids.Uid="AntiMotionSickness_U150" />
                         </Grid>
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                            <ToggleSwitch x:Name="ShowLeftToggle" Header="左侧标记" IsOn="True" Toggled="Toggle_Changed" />
-                            <ToggleSwitch x:Name="ShowRightToggle" Grid.Column="1" Header="右侧标记" IsOn="True" Toggled="Toggle_Changed" />
+                            <ToggleSwitch x:Name="ShowLeftToggle" Header="左侧标记" IsOn="True" Toggled="Toggle_Changed"  l:Uids.Uid="AntiMotionSickness_U151" />
+                            <ToggleSwitch x:Name="ShowRightToggle" Grid.Column="1" Header="右侧标记" IsOn="True" Toggled="Toggle_Changed"  l:Uids.Uid="AntiMotionSickness_U152" />
                         </Grid>
                     </StackPanel>
                 </Expander>
@@ -127,43 +127,43 @@
                     <Expander.Header>
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon FontSize="20" Glyph="&#xE7FC;" />
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="准星设置" />
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="准星设置"  l:Uids.Uid="AntiMotionSickness_U153" />
                         </StackPanel>
                     </Expander.Header>
                     <StackPanel Spacing="12" Padding="8">
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="100" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="准星颜色：" />
+                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="准星颜色："  l:Uids.Uid="AntiMotionSickness_U154" />
                             <ColorPicker x:Name="CenterColorPicker" Grid.Column="1" IsAlphaEnabled="False" IsColorSliderVisible="True" IsColorChannelTextInputVisible="False" IsHexInputVisible="False" IsMoreButtonVisible="False" Color="Green" ColorChanged="Color_Changed" />
                         </Grid>
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="100" /><ColumnDefinition Width="*" /><ColumnDefinition Width="50" /></Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="准星大小：" />
+                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="准星大小："  l:Uids.Uid="AntiMotionSickness_U155" />
                             <Slider x:Name="CenterSizeSlider" Grid.Column="1" Minimum="4" Maximum="120" Value="12" ValueChanged="Slider_Changed" />
                             <TextBlock x:Name="CenterSizeText" Grid.Column="2" VerticalAlignment="Center" FontSize="12" Text="12" />
                         </Grid>
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="100" /><ColumnDefinition Width="*" /><ColumnDefinition Width="50" /></Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="准星粗细：" />
+                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="准星粗细："  l:Uids.Uid="AntiMotionSickness_U156" />
                             <Slider x:Name="CenterThicknessSlider" Grid.Column="1" Minimum="1" Maximum="24" Value="2" ValueChanged="Slider_Changed" />
                             <TextBlock x:Name="CenterThicknessText" Grid.Column="2" VerticalAlignment="Center" FontSize="12" Text="2" />
                         </Grid>
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="100" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="准星样式：" />
+                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="准星样式："  l:Uids.Uid="AntiMotionSickness_U157" />
                             <ComboBox x:Name="CenterStyleCombo" Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="Combo_Changed">
-                                <ComboBoxItem Content="十字" />
-                                <ComboBoxItem Content="圆点" />
-                                <ComboBoxItem Content="十字+圆点" />
-                                <ComboBoxItem Content="十字+圆圈" />
-                                <ComboBoxItem Content="T字形" />
-                                <ComboBoxItem Content="X字形" />
-                                <ComboBoxItem Content="空心圆" />
-                                <ComboBoxItem Content="十字+大圆点" />
-                                <ComboBoxItem Content="缺口十字" />
-                                <ComboBoxItem Content="米字" />
-                                <ComboBoxItem Content="双圆圈" />
-                                <ComboBoxItem Content="间隙十字" />
+                                <ComboBoxItem Content="十字"  l:Uids.Uid="AntiMotionSickness_U158" />
+                                <ComboBoxItem Content="圆点"  l:Uids.Uid="AntiMotionSickness_U159" />
+                                <ComboBoxItem Content="十字+圆点"  l:Uids.Uid="AntiMotionSickness_U160" />
+                                <ComboBoxItem Content="十字+圆圈"  l:Uids.Uid="AntiMotionSickness_U161" />
+                                <ComboBoxItem Content="T字形"  l:Uids.Uid="AntiMotionSickness_U162" />
+                                <ComboBoxItem Content="X字形"  l:Uids.Uid="AntiMotionSickness_U163" />
+                                <ComboBoxItem Content="空心圆"  l:Uids.Uid="AntiMotionSickness_U164" />
+                                <ComboBoxItem Content="十字+大圆点"  l:Uids.Uid="AntiMotionSickness_U165" />
+                                <ComboBoxItem Content="缺口十字"  l:Uids.Uid="AntiMotionSickness_U166" />
+                                <ComboBoxItem Content="米字"  l:Uids.Uid="AntiMotionSickness_U167" />
+                                <ComboBoxItem Content="双圆圈"  l:Uids.Uid="AntiMotionSickness_U168" />
+                                <ComboBoxItem Content="间隙十字"  l:Uids.Uid="AntiMotionSickness_U169" />
                             </ComboBox>
                         </Grid>
                     </StackPanel>
@@ -174,34 +174,34 @@
                     <Expander.Header>
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <fluentIcons:FluentColorIcon FontSize="20" Glyph="&#xE945;" />
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="边缘标记设置" />
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="边缘标记设置"  l:Uids.Uid="AntiMotionSickness_U170" />
                         </StackPanel>
                     </Expander.Header>
                     <StackPanel Spacing="12" Padding="8">
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="100" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="标记颜色：" />
+                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="标记颜色："  l:Uids.Uid="AntiMotionSickness_U171" />
                             <ColorPicker x:Name="EdgeColorPicker" Grid.Column="1" IsAlphaEnabled="False" IsColorSliderVisible="True" IsColorChannelTextInputVisible="False" IsHexInputVisible="False" IsMoreButtonVisible="False" Color="Green" ColorChanged="Color_Changed" />
                         </Grid>
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="100" /><ColumnDefinition Width="*" /><ColumnDefinition Width="50" /></Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="标记大小：" />
+                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="标记大小："  l:Uids.Uid="AntiMotionSickness_U172" />
                             <Slider x:Name="EdgeSizeSlider" Grid.Column="1" Minimum="4" Maximum="160" Value="10" ValueChanged="Slider_Changed" />
                             <TextBlock x:Name="EdgeSizeText" Grid.Column="2" VerticalAlignment="Center" FontSize="12" Text="10" />
                         </Grid>
                         <Grid ColumnSpacing="12">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="100" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
-                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="标记形状：" />
+                            <TextBlock VerticalAlignment="Center" FontSize="14" Text="标记形状："  l:Uids.Uid="AntiMotionSickness_U173" />
                             <ComboBox x:Name="EdgeShapeCombo" Grid.Column="1" HorizontalAlignment="Stretch" SelectedIndex="0" SelectionChanged="Combo_Changed">
-                                <ComboBoxItem Content="方块" />
-                                <ComboBoxItem Content="圆点" />
-                                <ComboBoxItem Content="菱形" />
-                                <ComboBoxItem Content="三角形" />
-                                <ComboBoxItem Content="加号" />
-                                <ComboBoxItem Content="短线" />
-                                <ComboBoxItem Content="X形" />
-                                <ComboBoxItem Content="星形" />
-                                <ComboBoxItem Content="空心圆" />
+                                <ComboBoxItem Content="方块"  l:Uids.Uid="AntiMotionSickness_U174" />
+                                <ComboBoxItem Content="圆点"  l:Uids.Uid="AntiMotionSickness_U175" />
+                                <ComboBoxItem Content="菱形"  l:Uids.Uid="AntiMotionSickness_U176" />
+                                <ComboBoxItem Content="三角形"  l:Uids.Uid="AntiMotionSickness_U177" />
+                                <ComboBoxItem Content="加号"  l:Uids.Uid="AntiMotionSickness_U178" />
+                                <ComboBoxItem Content="短线"  l:Uids.Uid="AntiMotionSickness_U179" />
+                                <ComboBoxItem Content="X形"  l:Uids.Uid="AntiMotionSickness_U180" />
+                                <ComboBoxItem Content="星形"  l:Uids.Uid="AntiMotionSickness_U181" />
+                                <ComboBoxItem Content="空心圆"  l:Uids.Uid="AntiMotionSickness_U182" />
                             </ComboBox>
                         </Grid>
                     </StackPanel>
@@ -210,13 +210,13 @@
                 <!-- Hint -->
                 <Border Style="{StaticResource FluentCardStyle}">
                     <StackPanel Spacing="4">
-                        <TextBlock Style="{StaticResource SectionHeaderStyle}" TextWrapping="Wrap" Text="使用说明：" />
-                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="开启辅助器后，屏幕中央会显示准星，四条边的中间会显示标记点。这些标记会帮助你在3D游戏中减少晕眩感。覆盖层不会影响鼠标点击和键盘操作。" />
-                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="关闭此窗口不会关闭覆盖层，如需关闭请关闭开关或再次打开此工具。" />
+                        <TextBlock Style="{StaticResource SectionHeaderStyle}" TextWrapping="Wrap" Text="使用说明："  l:Uids.Uid="AntiMotionSickness_U183" />
+                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="开启辅助器后，屏幕中央会显示准星，四条边的中间会显示标记点。这些标记会帮助你在3D游戏中减少晕眩感。覆盖层不会影响鼠标点击和键盘操作。"  l:Uids.Uid="AntiMotionSickness_U184" />
+                        <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="关闭此窗口不会关闭覆盖层，如需关闭请关闭开关或再次打开此工具。"  l:Uids.Uid="AntiMotionSickness_U185" />
                         <Border Margin="0,8,0,0" Padding="8" Background="{ThemeResource SubtleFillColorSecondaryBrush}" CornerRadius="4">
                             <StackPanel Spacing="4">
-                                <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Text="⚠ 全屏游戏提示" />
-                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="如果在全屏独占游戏中看不到准星，请将游戏设置为「无边框全屏」或「窗口化全屏」模式。大多数游戏都支持此显示模式，该模式下准星可正常显示。" />
+                                <TextBlock FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Text="⚠ 全屏游戏提示"  l:Uids.Uid="AntiMotionSickness_U186" />
+                                <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" Text="如果在全屏独占游戏中看不到准星，请将游戏设置为「无边框全屏」或「窗口化全屏」模式。大多数游戏都支持此显示模式，该模式下准星可正常显示。"  l:Uids.Uid="AntiMotionSickness_U187" />
                             </StackPanel>
                         </Border>
                     </StackPanel>
@@ -233,17 +233,17 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
-                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="一键帮你节约13块钱！Steam某软件此功能居然收费！" />
+                <TextBlock VerticalAlignment="Center" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="一键帮你节约13块钱！Steam某软件此功能居然收费！"  l:Uids.Uid="AntiMotionSickness_U188" />
                 <Button x:Name="ResetButton" Grid.Column="1" Click="ResetButton_Click">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE72C;" />
-                        <TextBlock Text="重置默认" />
+                        <TextBlock Text="重置默认"  l:Uids.Uid="AntiMotionSickness_U189" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="ToggleOverlayButton" Grid.Column="2" Click="ToggleOverlayButton_Click" Style="{ThemeResource AccentButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon x:Name="ToggleOverlayIcon" FontSize="12" Glyph="&#xE73E;" />
-                        <TextBlock x:Name="ToggleOverlayText" Text="开启防晕3D辅助" />
+                        <TextBlock x:Name="ToggleOverlayText" Text="开启防晕3D辅助"  l:Uids.Uid="AntiMotionSickness_U190" />
                     </StackPanel>
                 </Button>
             </Grid>

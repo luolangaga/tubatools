@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:TubaWinUi3.Pages"
     Title="手机任务"
-    CloseButtonText="关闭">
+    CloseButtonText="关闭" x:Name="LocE_1" xmlns:l="using:WinUI3Localizer">
 
     <Grid Width="640" RowSpacing="8">
         <Grid.RowDefinitions>
@@ -39,7 +39,7 @@
             <TextBlock x:Name="EmptyHint" HorizontalAlignment="Center" VerticalAlignment="Center"
                        MaxWidth="320" TextAlignment="Center" TextWrapping="Wrap"
                        Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="14"
-                       Text="暂无任务。手机执行命令或安装软件后会出现在这里。"/>
+                       Text="暂无任务。手机执行命令或安装软件后会出现在这里。" l:Uids.Uid="PhoneLinkJobs_U786" />
         </Grid>
 
         <Grid Grid.Row="1" ColumnSpacing="8">
@@ -48,8 +48,8 @@
                 <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
             <TextBlock x:Name="DetailHeader" Grid.Column="0" Text="选择一项任务查看详情"
-                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center"/>
-            <Button x:Name="CancelButton" Grid.Column="1" Content="终止任务" IsEnabled="False" Click="Cancel_Click"/>
+                       TextTrimming="CharacterEllipsis" VerticalAlignment="Center" l:Uids.Uid="PhoneLinkJobs_U787" />
+            <Button x:Name="CancelButton" Grid.Column="1" Content="终止任务" IsEnabled="False" Click="Cancel_Click" l:Uids.Uid="PhoneLinkJobs_U788" />
         </Grid>
 
         <TextBox x:Name="OutputBox" Grid.Row="2" Height="260" IsReadOnly="True" AcceptsReturn="True"

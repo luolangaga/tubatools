@@ -7,7 +7,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controls="using:TubaWinUi3.Controls"
-    mc:Ignorable="d">
+    mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
 
     <Page.Resources>
         <DataTemplate x:Key="QueueItemTemplate">
@@ -51,7 +51,7 @@
             Title="格式转换"
             Subtitle="图片 · 音视频 · 文档 · 表格 · 演示 · PDF · 文本 · 任意文件打包，拖入即用"
             Glyph="&#xE8B2;"
-            ShowDivider="False" />
+            ShowDivider="False"  l:Uids.Uid="FormatConverter_U426" />
 
         <Grid x:Name="ConverterWorkspace" SizeChanged="ConverterWorkspace_SizeChanged" Grid.Row="1" Padding="24,4,24,24" ColumnSpacing="24" RowSpacing="16">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition x:Name="InspectorColumn" Width="0" /></Grid.ColumnDefinitions>
@@ -66,12 +66,12 @@
                         Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
                     <StackPanel Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
                         <FontIcon Glyph="&#xE8A5;" FontSize="40" Foreground="{ThemeResource AccentFillColorDefaultBrush}" HorizontalAlignment="Center" />
-                        <TextBlock Text="把文件拖到这里（支持多选）" Style="{StaticResource CardTitleStyle}" HorizontalAlignment="Center" />
+                        <TextBlock Text="把文件拖到这里（支持多选）" Style="{StaticResource CardTitleStyle}" HorizontalAlignment="Center"  l:Uids.Uid="FormatConverter_U427" />
                         <TextBlock x:Name="DropHintText" FontSize="12"
                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}" TextWrapping="Wrap" TextAlignment="Center"
-                                   Text="图片 / 视频 / 音频 / Word / Excel / PPT / PDF / Markdown / TXT / HTML / JSON&#x0a;旧版 .doc / .ppt / .wps / .et / .dps 需要本机安装 Office 或 WPS；任意文件均可打包为 ZIP" />
+                                   Text="图片 / 视频 / 音频 / Word / Excel / PPT / PDF / Markdown / TXT / HTML / JSON&#x0a;旧版 .doc / .ppt / .wps / .et / .dps 需要本机安装 Office 或 WPS；任意文件均可打包为 ZIP"  l:Uids.Uid="FormatConverter_U428" />
                         <Button Click="BrowseBtn_Click" Style="{StaticResource AccentButtonStyle}" FontSize="14" Padding="12,8"
-                                HorizontalAlignment="Center" Content="浏览文件" />
+                                HorizontalAlignment="Center" Content="浏览文件"  l:Uids.Uid="FormatConverter_U429" />
                     </StackPanel>
                 </Border><Border Grid.Row="2" x:Name="QueuePanel" Style="{StaticResource FluentCardStyle}" Visibility="Collapsed">
                     <Grid RowSpacing="16">
@@ -85,12 +85,12 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                 <FontIcon Glyph="&#xE8FD;" FontSize="14" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
-                                <TextBlock x:Name="QueueTitleText" Style="{StaticResource SectionHeaderStyle}" Text="文件队列" VerticalAlignment="Center" />
+                                <TextBlock x:Name="QueueTitleText" Style="{StaticResource SectionHeaderStyle}" Text="文件队列" VerticalAlignment="Center"  l:Uids.Uid="FormatConverter_U430" />
                             </StackPanel>
                             <Button x:Name="ConvertBtn" Grid.Column="1" Click="ConvertBtn_Click"
-                                    Style="{StaticResource AccentButtonStyle}" Content="转换为…" MinWidth="110" />
-                            <Button Grid.Column="2" Click="BrowseBtn_Click" Content="添加文件" />
-                            <Button Grid.Column="3" Click="ClearQueueBtn_Click" Content="清空" />
+                                    Style="{StaticResource AccentButtonStyle}" Content="转换为…" MinWidth="110"  l:Uids.Uid="FormatConverter_U431" />
+                            <Button Grid.Column="2" Click="BrowseBtn_Click" Content="添加文件"  l:Uids.Uid="FormatConverter_U432" />
+                            <Button Grid.Column="3" Click="ClearQueueBtn_Click" Content="清空"  l:Uids.Uid="FormatConverter_U433" />
                         </Grid>
                         <ListView x:Name="QueueList" ItemTemplate="{StaticResource QueueItemTemplate}"
                                   Grid.Row="1" SelectionMode="None" MinHeight="120"
@@ -105,8 +105,8 @@
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <TextBlock x:Name="ProgressText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       Text="准备中..." TextWrapping="Wrap" />
-                            <Button Grid.Column="1" x:Name="CancelBtn" Click="CancelBtn_Click" Content="取消" FontSize="14" Padding="8,4" />
+                                       Text="准备中..." TextWrapping="Wrap"  l:Uids.Uid="FormatConverter_U434" />
+                            <Button Grid.Column="1" x:Name="CancelBtn" Click="CancelBtn_Click" Content="取消" FontSize="14" Padding="8,4"  l:Uids.Uid="FormatConverter_U435" />
                         </Grid>
                         <ProgressBar x:Name="DownloadProgress" Visibility="Collapsed" />
                     </StackPanel>
@@ -114,41 +114,41 @@
                     <StackPanel Spacing="8">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon x:Name="ResultIcon" Glyph="&#xE73E;" FontSize="16" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
-                            <TextBlock x:Name="ResultTitleText" Style="{StaticResource SectionHeaderStyle}" Text="转换完成" VerticalAlignment="Center" />
+                            <TextBlock x:Name="ResultTitleText" Style="{StaticResource SectionHeaderStyle}" Text="转换完成" VerticalAlignment="Center"  l:Uids.Uid="FormatConverter_U436" />
                         </StackPanel>
                         <TextBlock x:Name="ResultText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                    TextWrapping="Wrap" MaxLines="8" TextTrimming="CharacterEllipsis" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Click="OpenFolderBtn_Click" Content="打开输出文件夹" />
-                            <Button Click="ResetBtn_Click" Content="继续转换" />
+                            <Button Click="OpenFolderBtn_Click" Content="打开输出文件夹"  l:Uids.Uid="FormatConverter_U437" />
+                            <Button Click="ResetBtn_Click" Content="继续转换"  l:Uids.Uid="FormatConverter_U438" />
                         </StackPanel>
                     </StackPanel>
                 </Border>
             </Grid>
             <ScrollViewer x:Name="EngineInspector" Grid.Row="1" MaxHeight="240" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalContentAlignment="Stretch">
-                <Expander x:Name="EngineExpander" Header="转换引擎" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+                <Expander x:Name="EngineExpander" Header="转换引擎" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" l:Uids.Uid="FormatConverter_U439">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="按需下载，首次转换时会引导安装所需引擎。" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,0,0,8" />
+                        <TextBlock Text="按需下载，首次转换时会引导安装所需引擎。" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Margin="0,0,0,8"  l:Uids.Uid="FormatConverter_U440" />
 <Border Style="{StaticResource FluentCardStyle}">
         <StackPanel Spacing="12">
             <StackPanel Orientation="Horizontal" Spacing="12"><FontIcon Glyph="&#xE8B2;" FontSize="20" /><TextBlock Text="FFmpeg" Style="{StaticResource BodyStrongTextBlockStyle}" /></StackPanel>
-            <TextBlock Text="音频与视频" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            <TextBlock x:Name="FfmpegStatusText" Text="检查中…" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+            <TextBlock Text="音频与视频" Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="FormatConverter_U441" />
+            <TextBlock x:Name="FfmpegStatusText" Text="检查中…" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"  l:Uids.Uid="FormatConverter_U442" />
 <Button x:Name="FfmpegActionBtn" Click="EngineActionBtn_Click" HorizontalAlignment="Left" /></StackPanel></Border><Border Style="{StaticResource FluentCardStyle}">
         <StackPanel Spacing="12">
             <StackPanel Orientation="Horizontal" Spacing="12"><fluentIcons:FluentColorIcon Glyph="&#xE91B;" FontSize="20" /><TextBlock Text="ImageMagick" Style="{StaticResource BodyStrongTextBlockStyle}" /></StackPanel>
-            <TextBlock Text="图片格式" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            <TextBlock x:Name="MagickStatusText" Text="检查中…" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+            <TextBlock Text="图片格式" Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="FormatConverter_U443" />
+            <TextBlock x:Name="MagickStatusText" Text="检查中…" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"  l:Uids.Uid="FormatConverter_U444" />
 <Button x:Name="MagickActionBtn" Click="EngineActionBtn_Click" HorizontalAlignment="Left" /></StackPanel></Border><Border Style="{StaticResource FluentCardStyle}">
         <StackPanel Spacing="12">
             <StackPanel Orientation="Horizontal" Spacing="12"><fluentIcons:FluentColorIcon Glyph="&#xE8A5;" FontSize="20" /><TextBlock Text="OfficeCLI" Style="{StaticResource BodyStrongTextBlockStyle}" /></StackPanel>
-            <TextBlock Text="Office 文档渲染" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            <TextBlock x:Name="OfficeCliStatusText" Text="检查中…" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+            <TextBlock Text="Office 文档渲染" Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="FormatConverter_U445" />
+            <TextBlock x:Name="OfficeCliStatusText" Text="检查中…" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"  l:Uids.Uid="FormatConverter_U446" />
 <Button x:Name="OfficeCliActionBtn" Click="EngineActionBtn_Click" HorizontalAlignment="Left" /></StackPanel></Border><Border Style="{StaticResource FluentCardStyle}">
         <StackPanel Spacing="12">
-            <StackPanel Orientation="Horizontal" Spacing="12"><fluentIcons:FluentColorIcon Glyph="&#xE945;" FontSize="20" /><TextBlock Text="系统组件" Style="{StaticResource BodyStrongTextBlockStyle}" /></StackPanel>
+            <StackPanel Orientation="Horizontal" Spacing="12"><fluentIcons:FluentColorIcon Glyph="&#xE945;" FontSize="20" /><TextBlock Text="系统组件" Style="{StaticResource BodyStrongTextBlockStyle}"  l:Uids.Uid="FormatConverter_U447" /></StackPanel>
             <TextBlock Text="OCR · Office / WPS" Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
-            <TextBlock x:Name="SystemStatusText" Text="检查中…" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
+            <TextBlock x:Name="SystemStatusText" Text="检查中…" Style="{StaticResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"  l:Uids.Uid="FormatConverter_U448" />
 </StackPanel></Border>
                     </StackPanel>
                 </Expander>

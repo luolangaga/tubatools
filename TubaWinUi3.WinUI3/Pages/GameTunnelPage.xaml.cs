@@ -25,6 +25,7 @@ public sealed partial class GameTunnelPage : Page
     public GameTunnelPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
     }
 
     private async void Page_Loaded(object sender, RoutedEventArgs e)
@@ -102,30 +103,30 @@ public sealed partial class GameTunnelPage : Page
             var isHost = _session.IsHost;
             StatusIcon.Glyph = _session.Stage == TunnelStage.Working ? "\uE9F5" : "\uE73E";
             StatusTitle.Text = _session.Stage == TunnelStage.Working
-                ? (isHost ? "正在创建房间…" : "正在加入房间…")
-                : (isHost ? "房间已开启" : "已加入房间");
+                ? (isHost ? TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1443", "正在创建房间…") : TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1444", "正在加入房间…"))
+                : (isHost ? TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1445", "房间已开启") : TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1446", "已加入房间"));
 
             if (isHost)
             {
                 StatusDetail.Text = _session.RoomCode is { Length: > 0 } code
-                    ? $"房间码 {code} · 端口 {_session.GamePort}。把房间码发给朋友，粘贴后直接进同一个虚拟网络。"
-                    : $"端口 {_session.GamePort}。";
+                    ? TubaWinUi3.Services.LocalizationService.F("GameTunnelPage_K1447", "房间码 {0} · 端口 {1}。把房间码发给朋友，粘贴后直接进同一个虚拟网络。", code, _session.GamePort)
+                    : TubaWinUi3.Services.LocalizationService.F("GameTunnelPage_K1448", "端口 {0}。", _session.GamePort);
                 MyAddressText.Text = _session.RoomCode ?? "";
             }
             else
             {
                 StatusDetail.Text = _session.LocalPort > 0
-                    ? $"本机地址 127.0.0.1:{_session.LocalPort} → 房主 {_session.HostAddress}:{_session.GamePort}"
-                    : "正在建立端口转发…";
+                    ? TubaWinUi3.Services.LocalizationService.F("GameTunnelPage_K1449", "本机地址 127.0.0.1:{0} → 房主 {1}:{2}", _session.LocalPort, _session.HostAddress, _session.GamePort)
+                    : TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1450", "正在建立端口转发…");
                 MyAddressText.Text = _session.LocalPort > 0
                     ? $"127.0.0.1:{_session.LocalPort}"
-                    : "正在准备…";
+                    : TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1451", "正在准备…");
             }
 
             AddressRow.Visibility = Visibility.Visible;
             CopyAddressButton.Visibility = Visibility.Visible;
             LiveBadge.Visibility = _session.Stage == TunnelStage.Ready ? Visibility.Visible : Visibility.Collapsed;
-            PrepareButtonText.Text = "环境详情";
+            PrepareButtonText.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1452", "环境详情");
             RenderHint();
             return;
         }
@@ -136,9 +137,9 @@ public sealed partial class GameTunnelPage : Page
         if (_session.Stage == TunnelStage.Failed)
         {
             StatusIcon.Glyph = "\uE783";
-            StatusTitle.Text = "联机没有成功";
-            StatusDetail.Text = _session.Error ?? "请重试，或点「网络检测」查看原因。";
-            PrepareButtonText.Text = ready ? "查看联机组件" : "准备联机组件";
+            StatusTitle.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1453", "联机没有成功");
+            StatusDetail.Text = _session.Error ?? TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1454", "请重试，或点「网络检测」查看原因。");
+            PrepareButtonText.Text = ready ? TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1455", "查看联机组件") : TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1456", "准备联机组件");
             RenderHint();
             return;
         }
@@ -146,17 +147,17 @@ public sealed partial class GameTunnelPage : Page
         if (!ready)
         {
             StatusIcon.Glyph = "\uE896";
-            StatusTitle.Text = "第一次使用：先准备联机组件";
-            StatusDetail.Text = "需要下载 EasyTier 联机组件（约 30MB，仅一次）。不需要注册账号，也不需要登录任何服务。";
-            PrepareButtonText.Text = "准备联机组件";
+            StatusTitle.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1457", "第一次使用：先准备联机组件");
+            StatusDetail.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1458", "需要下载 EasyTier 联机组件（约 30MB，仅一次）。不需要注册账号，也不需要登录任何服务。");
+            PrepareButtonText.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1459", "准备联机组件");
             RenderHint();
             return;
         }
 
         StatusIcon.Glyph = "\uE73E";
-        StatusTitle.Text = "联机环境已就绪";
-        StatusDetail.Text = $"联机组件 {EasyTierPackage.Version} 已就绪。建房或加入时才会启动虚拟网络。";
-        PrepareButtonText.Text = "环境详情";
+        StatusTitle.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1460", "联机环境已就绪");
+        StatusDetail.Text = TubaWinUi3.Services.LocalizationService.F("GameTunnelPage_K1461", "联机组件 {0} 已就绪。建房或加入时才会启动虚拟网络。", EasyTierPackage.Version);
+        PrepareButtonText.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1462", "环境详情");
         RenderHint();
     }
 
@@ -165,7 +166,7 @@ public sealed partial class GameTunnelPage : Page
         if (_session.Warning is { Length: > 0 } warning)
         {
             HealthBar.Severity = InfoBarSeverity.Warning;
-            HealthBar.Title = "需要注意";
+            HealthBar.Title = TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1463", "需要注意");
             HealthBar.Message = warning;
             HealthBar.IsOpen = true;
             return;
@@ -174,7 +175,7 @@ public sealed partial class GameTunnelPage : Page
         if (_session.Stage == TunnelStage.Failed && _session.Error is { Length: > 0 } error)
         {
             HealthBar.Severity = InfoBarSeverity.Error;
-            HealthBar.Title = "联机失败";
+            HealthBar.Title = TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1464", "联机失败");
             HealthBar.Message = error;
             HealthBar.IsOpen = true;
             return;
@@ -196,18 +197,18 @@ public sealed partial class GameTunnelPage : Page
         if (peers.Count == 0)
         {
             PeerLine.Text = _session.IsHost
-                ? "还没有别的设备加入——把房间码发给朋友"
-                : "还没有连上房主——首次打洞通常需要几秒";
+                ? TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1465", "还没有别的设备加入——把房间码发给朋友")
+                : TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1466", "还没有连上房主——首次打洞通常需要几秒");
             PeerLine.Visibility = Visibility.Visible;
             return;
         }
 
         var names = string.Join(" · ", peers.Take(4).Select(p => $"{p.Hostname}（{p.Describe()}）"));
-        var total = peers.Count > 4 ? $"{names} 等 {peers.Count} 台设备" : names;
+        var total = peers.Count > 4 ? TubaWinUi3.Services.LocalizationService.F("GameTunnelPage_K1467", "{0} 等 {1} 台设备", names, peers.Count) : names;
         var extra = _session.IsHost
-            ? $" · 直连 {_session.DirectPeers} / 中转 {_session.RelayedPeers}"
-            : _session.HostPeer?.LatencyMs is { } ms ? $" · 房主延迟 {ms:F0}ms" : "";
-        PeerLine.Text = $"同一虚拟网络：{total}{extra}";
+            ? TubaWinUi3.Services.LocalizationService.F("GameTunnelPage_K1468", " · 直连 {0} / 中转 {1}", _session.DirectPeers, _session.RelayedPeers)
+            : _session.HostPeer?.LatencyMs is { } ms ? TubaWinUi3.Services.LocalizationService.F("GameTunnelPage_K1469", " · 房主延迟 {0:F0}ms", ms) : "";
+        PeerLine.Text = TubaWinUi3.Services.LocalizationService.F("GameTunnelPage_K1470", "同一虚拟网络：{0}{1}", total, extra);
         PeerLine.Visibility = Visibility.Visible;
     }
 
@@ -226,7 +227,7 @@ public sealed partial class GameTunnelPage : Page
         }
         catch (Exception ex)
         {
-            ShowError("准备环境失败", ex);
+            ShowError(TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1471", "准备环境失败"), ex);
             return false;
         }
     }
@@ -246,7 +247,7 @@ public sealed partial class GameTunnelPage : Page
         }
         catch (Exception ex)
         {
-            ShowError("打开主机向导失败", ex);
+            ShowError(TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1472", "打开主机向导失败"), ex);
         }
     }
 
@@ -281,7 +282,7 @@ public sealed partial class GameTunnelPage : Page
         }
         catch (Exception ex)
         {
-            ShowError("加入失败", ex);
+            ShowError(TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1473", "加入失败"), ex);
         }
     }
 
@@ -296,7 +297,7 @@ public sealed partial class GameTunnelPage : Page
     {
         _session.Stop();
         Render();
-        ShowInfo("联机已停止");
+        ShowInfo(TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1474", "联机已停止"));
     }
 
     /// <summary>本次运行已经建过房间时，露出「查看当前房间与邀请」入口。</summary>
@@ -320,7 +321,7 @@ public sealed partial class GameTunnelPage : Page
         }
         catch (Exception ex)
         {
-            ShowError("打不开房间信息", ex);
+            ShowError(TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1475", "打不开房间信息"), ex);
         }
         finally
         {
@@ -334,7 +335,7 @@ public sealed partial class GameTunnelPage : Page
         CurrentInviteRing.IsActive = busy;
         CurrentInviteRing.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         CurrentInviteIcon.Visibility = busy ? Visibility.Collapsed : Visibility.Visible;
-        CurrentInviteText.Text = busy ? "正在准备房间信息…" : "查看当前房间与邀请";
+        CurrentInviteText.Text = busy ? TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1476", "正在准备房间信息…") : TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1477", "查看当前房间与邀请");
     }
 
     private async void Settings_Click(object sender, RoutedEventArgs e)
@@ -347,7 +348,7 @@ public sealed partial class GameTunnelPage : Page
         }
         catch (Exception ex)
         {
-            ShowError("打不开联机设置", ex);
+            ShowError(TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1478", "打不开联机设置"), ex);
         }
     }
 
@@ -361,7 +362,7 @@ public sealed partial class GameTunnelPage : Page
         }
         catch (Exception ex)
         {
-            ShowError("网络检测失败", ex);
+            ShowError(TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1479", "网络检测失败"), ex);
         }
     }
 
@@ -374,7 +375,7 @@ public sealed partial class GameTunnelPage : Page
         }
         catch (Exception ex)
         {
-            ShowError("打不开教程", ex);
+            ShowError(TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1480", "打不开教程"), ex);
         }
     }
 
@@ -386,10 +387,10 @@ public sealed partial class GameTunnelPage : Page
 
         if (string.IsNullOrWhiteSpace(text))
         {
-            ShowError("现在没有可复制的内容", null);
+            ShowError(TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1481", "现在没有可复制的内容"), null);
             return;
         }
-        CopyText(text, _session.IsHost ? "房间码已复制" : "本机地址已复制");
+        CopyText(text, _session.IsHost ? TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1482", "房间码已复制") : TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1483", "本机地址已复制"));
     }
 
     private void CopyText(string text, string message)
@@ -398,7 +399,7 @@ public sealed partial class GameTunnelPage : Page
         if (ClipboardService.TrySetText(text).Success)
             ShowInfo(message);
         else
-            ShowError("复制失败，请手动选中复制", null);
+            ShowError(TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1484", "复制失败，请手动选中复制"), null);
     }
 
     private void ShowInfo(string message)
@@ -414,7 +415,7 @@ public sealed partial class GameTunnelPage : Page
     {
         HealthBar.Severity = InfoBarSeverity.Error;
         HealthBar.Title = title;
-        HealthBar.Message = ex?.Message ?? "操作没有完成，请重试";
+        HealthBar.Message = ex?.Message ?? TubaWinUi3.Services.LocalizationService.L("GameTunnelPage_K1485", "操作没有完成，请重试");
         HealthBar.IsOpen = false;
         HealthBar.IsOpen = true;
     }

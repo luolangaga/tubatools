@@ -62,7 +62,7 @@
             <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
             <ComboBox x:Name="ViewModeBox" AutomationProperties.AutomationId="ToolViewMode"
                       AutomationProperties.Name="工具显示方式" SelectionChanged="ViewModeBox_SelectionChanged" MinWidth="100">
-                <ComboBoxItem Content="卡片" /><ComboBoxItem Content="紧凑" />
+                <ComboBoxItem Content="卡片"  l:Uids.Uid="Home_U675" /><ComboBoxItem Content="紧凑"  l:Uids.Uid="Home_U676" />
             </ComboBox>
             <Button Click="RecoverToolsButton_Click" Content="恢复工具"
                     Style="{StaticResource ToolHeaderActionButtonStyle}"
@@ -247,7 +247,7 @@
                                             Style="{StaticResource ToolCardActionButtonStyle}"
                                             Click="ToolMoreButton_Click"
                                             AutomationProperties.Name="更多工具操作"
-                                            ToolTipService.ToolTip="更多操作">
+                                            ToolTipService.ToolTip="更多操作" l:Uids.Uid="Home_U677">
                                             <FontIcon FontSize="12" Glyph="&#xE712;" />
                                         </Button>
                                         <Button
@@ -383,7 +383,7 @@
             <Grid x:Name="EditModeScroll" Visibility="Collapsed" RowSpacing="12" MaxWidth="720" HorizontalAlignment="Stretch">
                 <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
                 <TextBlock Text="拖动调整顺序；选中后按 Alt + ↑ / ↓ 也可移动，完成后点击右上角“完成”。"
-                           TextWrapping="Wrap" Margin="12,8"/>
+                           TextWrapping="Wrap" Margin="12,8" l:Uids.Uid="Home_U678" />
                 <ListView x:Name="EditRowsList" Grid.Row="1" SelectionMode="Single"
                           CanReorderItems="True" CanDragItems="True" AllowDrop="True"
                           DragItemsCompleted="EditRowsList_DragItemsCompleted" KeyDown="EditRowsList_KeyDown"

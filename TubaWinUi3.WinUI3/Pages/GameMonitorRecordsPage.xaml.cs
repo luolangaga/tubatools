@@ -64,6 +64,7 @@ public sealed partial class GameMonitorRecordsPage : Page
     {
         ChartInitializer.EnsureConfigured();
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         // 代码构建的画刷不会随主题自动刷新，切换主题后按缓存数据重渲染
         ActualThemeChanged += (_, _) =>
         {
@@ -107,16 +108,16 @@ public sealed partial class GameMonitorRecordsPage : Page
         FileList.ItemsSource = null;
         FileList.ItemsSource = _fileItems;
         TxtRecordedCount.Text = _fileItems.Count == 0
-            ? "输出目录下还没有记录文件"
-            : $"共 {_fileItems.Count} 个记录文件";
+            ? TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1125", "输出目录下还没有记录文件")
+            : TubaWinUi3.Services.LocalizationService.F("GameMonitorRecordsPage_K1126", "共 {0} 个记录文件", _fileItems.Count);
 
         if (_fileItems.Count == 0)
         {
             _view = null;
             ClearPanes();
             SetupRange(0);
-            ShowEmpty("\uE7C3", "还没有记录文件。\n先在「游戏监控」页勾选指标并录制一段，保存后回到这里即可查看。");
-            TxtStatus.Text = "未找到记录文件";
+            ShowEmpty("\uE7C3", TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1127", "还没有记录文件。\n先在「游戏监控」页勾选指标并录制一段，保存后回到这里即可查看。"));
+            TxtStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1128", "未找到记录文件");
             // 遮罩在 XAML 里默认可见，只有 LoadFile 的 finally 会收起；
             // 空目录不会走 LoadFile，不在这里关闭就会永远停在「正在解析…」
             LoadingOverlay.Visibility = Visibility.Collapsed;
@@ -151,7 +152,7 @@ public sealed partial class GameMonitorRecordsPage : Page
         }
         catch (Exception ex)
         {
-            TxtStatus.Text = $"打开目录失败：{ex.Message}";
+            TxtStatus.Text = TubaWinUi3.Services.LocalizationService.F("GameMonitorRecordsPage_K1129", "打开目录失败：{0}", ex.Message);
         }
     }
 
@@ -161,8 +162,8 @@ public sealed partial class GameMonitorRecordsPage : Page
     {
         var token = ++_loadToken;
         LoadingOverlay.Visibility = Visibility.Visible;
-        TxtLoading.Text = "正在解析…";
-        TxtStatus.Text = $"正在解析 {Path.GetFileName(path)}";
+        TxtLoading.Text = TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1130", "正在解析…");
+        TxtStatus.Text = TubaWinUi3.Services.LocalizationService.F("GameMonitorRecordsPage_K1131", "正在解析 {0}", Path.GetFileName(path));
 
         try
         {
@@ -176,15 +177,15 @@ public sealed partial class GameMonitorRecordsPage : Page
             BuildGroups();
             SetupRange(view.Times.Count);
             RenderAll();
-            TxtStatus.Text = $"已加载 {view.Data.FileName}";
+            TxtStatus.Text = TubaWinUi3.Services.LocalizationService.F("GameMonitorRecordsPage_K1132", "已加载 {0}", view.Data.FileName);
         }
         catch (Exception ex)
         {
             if (token != _loadToken) return;
             _view = null;
             ClearPanes();
-            ShowEmpty("\uEA39", $"解析失败：{ex.Message}");
-            TxtStatus.Text = "解析失败";
+            ShowEmpty("\uEA39", TubaWinUi3.Services.LocalizationService.F("GameMonitorRecordsPage_K1133", "解析失败：{0}", ex.Message));
+            TxtStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1134", "解析失败");
         }
         finally
         {
@@ -220,7 +221,7 @@ public sealed partial class GameMonitorRecordsPage : Page
 
         if (_shown.Count >= MaxCharts)
         {
-            TxtStatus.Text = $"最多同时显示 {MaxCharts} 个指标，请先取消一个再添加";
+            TxtStatus.Text = TubaWinUi3.Services.LocalizationService.F("GameMonitorRecordsPage_K1135", "最多同时显示 {0} 个指标，请先取消一个再添加", MaxCharts);
             return;
         }
 
@@ -300,25 +301,25 @@ public sealed partial class GameMonitorRecordsPage : Page
         if (_view is null) return;
         var meta = _view.Data.Meta;
 
-        if (meta.StartTime != default) AddChip("\uE823", "开始", meta.StartTime.ToString("yyyy-MM-dd HH:mm:ss"));
-        AddChip("\uE916", "时长", GameMonitorRecorder.FormatDuration(
+        if (meta.StartTime != default) AddChip("\uE823", TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1136", "开始"), meta.StartTime.ToString("yyyy-MM-dd HH:mm:ss"));
+        AddChip("\uE916", TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1137", "时长"), GameMonitorRecorder.FormatDuration(
             meta.DurationSeconds > 0 ? meta.DurationSeconds : _view.Data.Samples.Count > 0 ? _view.Data.Samples[^1].Seconds : 0));
-        AddChip("\uE9D9", "间隔", meta.IntervalMs > 0 ? $"{meta.IntervalMs:0} ms" : "—");
-        AddChip("\uE8EF", "样本", _view.Data.Samples.Count.ToString("N0", CultureInfo.InvariantCulture));
+        AddChip("\uE9D9", TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1138", "间隔"), meta.IntervalMs > 0 ? $"{meta.IntervalMs:0} ms" : "—");
+        AddChip("\uE8EF", TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1139", "样本"), _view.Data.Samples.Count.ToString("N0", CultureInfo.InvariantCulture));
         AddChip("\uE7C1", "指标", _view.Data.Metrics.Count.ToString(CultureInfo.InvariantCulture));
-        AddChip("\uE8B7", "格式", _view.Data.IsCsv ? "CSV" : "JSON");
+        AddChip("\uE8B7", TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1140", "格式"), _view.Data.IsCsv ? "CSV" : "JSON");
         if (!string.IsNullOrWhiteSpace(meta.TargetWindow)) AddChip("\uE7C4", "目标窗口", meta.TargetWindow);
         if (!string.IsNullOrWhiteSpace(meta.FpsProcess)) AddChip("\uE9F5", "FPS 进程", meta.FpsProcess);
         if (!string.IsNullOrWhiteSpace(meta.CpuName)) AddChip("\uE950", "CPU", meta.CpuName);
         if (!string.IsNullOrWhiteSpace(meta.GpuName)) AddChip("\uE7F4", "GPU", meta.GpuName);
-        if (meta.Truncated) AddChip("\uE7BA", "备注", "达到 2 小时上限，已自动截断", warn: true);
+        if (meta.Truncated) AddChip("\uE7BA", "备注", TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1141", "达到 2 小时上限，已自动截断"), warn: true);
 
         // 首尾「FPS 尚未出数」的无效段在绘图前已被剔除，这里说明一下图表为什么不是从 0 秒开始
         var trimmed = new List<string>();
-        if (_view.HeadTrimmedSeconds > 0) trimmed.Add($"开头 {_view.HeadTrimmedSeconds:0.#} s");
-        if (_view.TailTrimmedSeconds > 0) trimmed.Add($"结尾 {_view.TailTrimmedSeconds:0.#} s");
+        if (_view.HeadTrimmedSeconds > 0) trimmed.Add(TubaWinUi3.Services.LocalizationService.F("GameMonitorRecordsPage_K1142", "开头 {0:0.#} s", _view.HeadTrimmedSeconds));
+        if (_view.TailTrimmedSeconds > 0) trimmed.Add(TubaWinUi3.Services.LocalizationService.F("GameMonitorRecordsPage_K1143", "结尾 {0:0.#} s", _view.TailTrimmedSeconds));
         if (trimmed.Count > 0)
-            AddChip("\uE7BA", "已剔除无效数据", string.Join(" · ", trimmed), warn: true);
+            AddChip("\uE7BA", TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1144", "已剔除无效数据"), string.Join(" · ", trimmed), warn: true);
     }
 
     private void RenderCards()
@@ -331,9 +332,9 @@ public sealed partial class GameMonitorRecordsPage : Page
             ? meta.DurationSeconds
             : _view.Data.Samples.Count > 0 ? _view.Data.Samples[^1].Seconds : 0;
 
-        AddCard("记录时长", GameMonitorRecorder.FormatDuration(duration), ThemeColors.Series1);
-        AddCard("采样点", _view.Data.Samples.Count.ToString("N0", CultureInfo.InvariantCulture),
-            ThemeColors.Series2, $"抽稀步长 {_view.Step}");
+        AddCard(TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1145", "记录时长"), GameMonitorRecorder.FormatDuration(duration), ThemeColors.Series1);
+        AddCard(TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1146", "采样点"), _view.Data.Samples.Count.ToString("N0", CultureInfo.InvariantCulture),
+            ThemeColors.Series2, TubaWinUi3.Services.LocalizationService.F("GameMonitorRecordsPage_K1147", "抽稀步长 {0}", _view.Step));
         AddCard("采样间隔", meta.IntervalMs > 0 ? $"{meta.IntervalMs:0} ms" : "—", ThemeColors.Series1);
 
         // 当前分组的关键指标（取第一个有数据的指标作为头条）
@@ -342,11 +343,11 @@ public sealed partial class GameMonitorRecordsPage : Page
         if (headline is not null)
         {
             var unit = string.IsNullOrEmpty(headline.Metric.Unit) ? "" : " " + headline.Metric.Unit;
-            AddCard(headline.Metric.Label, headline.Avg.Trim() + unit, ThemeColors.Series3, $"最大 {headline.Max.Trim()}{unit}");
+            AddCard(headline.Metric.Label, headline.Avg.Trim() + unit, ThemeColors.Series3, TubaWinUi3.Services.LocalizationService.F("GameMonitorRecordsPage_K1148", "最大 {0}{1}", headline.Max.Trim(), unit));
         }
 
         var count = metrics.Count;
-        AddCard("本组指标", count.ToString(CultureInfo.InvariantCulture), ThemeColors.Series2);
+        AddCard(TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1149", "本组指标"), count.ToString(CultureInfo.InvariantCulture), ThemeColors.Series2);
     }
 
     private void RenderCharts()
@@ -354,7 +355,7 @@ public sealed partial class GameMonitorRecordsPage : Page
         if (_view is null || _view.Times.Count == 0)
         {
             ClearCharts();
-            ShowEmpty("\uE9D2", "没有可展示的数据");
+            ShowEmpty("\uE9D2", TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1150", "没有可展示的数据"));
             return;
         }
 
@@ -389,8 +390,8 @@ public sealed partial class GameMonitorRecordsPage : Page
         if (chosen.Count == 0)
         {
             ShowEmpty("\uE9D2", metrics.Count == 0
-                ? "当前分组没有可展示的指标"
-                : "未选择指标。\n点击上方指标标签即可添加对应的图表。");
+                ? TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1151", "当前分组没有可展示的指标")
+                : TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1152", "未选择指标。\n点击上方指标标签即可添加对应的图表。"));
         }
         else
         {
@@ -403,13 +404,13 @@ public sealed partial class GameMonitorRecordsPage : Page
 
     private void BuildHint(int chartCount, int metricCount)
     {
-        TxtChartTitle.Text = _group == AllGroups ? "全部指标" : _group;
+        TxtChartTitle.Text = _group == AllGroups ? TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1153", "全部指标") : _group;
         TxtChartHint.Text = metricCount == 0
-            ? "这份记录里没有可展示的指标"
+            ? TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1154", "这份记录里没有可展示的指标")
             : chartCount == 0
-                ? $"点击下方指标标签添加图表（一个指标一张图，最多同时 {MaxCharts} 个）"
-                : $"{chartCount} 张图表 · 每个指标独立纵轴量程 · {_visibleTimes.Count:N0} 个点 · 点击标签增减"
-                  + (chartCount >= MaxCharts && metricCount > MaxCharts ? $"（已达 {MaxCharts} 张上限）" : "");
+                ? TubaWinUi3.Services.LocalizationService.F("GameMonitorRecordsPage_K1155", "点击下方指标标签添加图表（一个指标一张图，最多同时 {0} 个）", MaxCharts)
+                : TubaWinUi3.Services.LocalizationService.F("GameMonitorRecordsPage_K1156", "{0} 张图表 · 每个指标独立纵轴量程 · {1:N0} 个点 · 点击标签增减", chartCount, _visibleTimes.Count)
+                  + (chartCount >= MaxCharts && metricCount > MaxCharts ? TubaWinUi3.Services.LocalizationService.F("GameMonitorRecordsPage_K1157", "（已达 {0} 张上限）", MaxCharts) : "");
     }
 
     /// <summary>按需增删图表卡片控件（指标增删时才动控件树）。</summary>
@@ -437,8 +438,8 @@ public sealed partial class GameMonitorRecordsPage : Page
 
         slot.Title.Text = mv.Metric.Label + unit;
         slot.Title.Foreground = new SolidColorBrush(color);
-        slot.Stats.Text = $"最大 {mv.Max.Trim()}{unit} · 平均 {mv.Avg.Trim()}{unit} · 最小 {mv.Min.Trim()}{unit}"
-                          + $" · P1 {mv.P1.Trim()} · P99 {mv.P99.Trim()} · {mv.Count:N0} 样本";
+        slot.Stats.Text = TubaWinUi3.Services.LocalizationService.F("GameMonitorRecordsPage_K1158", "最大 {0}{1} · 平均 {2}{3} · 最小 {4}{5}", mv.Max.Trim(), unit, mv.Avg.Trim(), unit, mv.Min.Trim(), unit)
+                          + TubaWinUi3.Services.LocalizationService.F("GameMonitorRecordsPage_K1159", " · P1 {0} · P99 {1} · {2:N0} 样本", mv.P1.Trim(), mv.P99.Trim(), mv.Count);
 
         var fill = ChkFill.IsChecked == true;
         slot.Chart.Series = new List<ISeries>
@@ -574,11 +575,11 @@ public sealed partial class GameMonitorRecordsPage : Page
             var key = item.Key;
             if (!item.Enabled)
             {
-                ToolTipService.SetToolTip(chip, "该指标在这份记录里没有数据");
+                ToolTipService.SetToolTip(chip, TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1160", "该指标在这份记录里没有数据"));
             }
             else
             {
-                ToolTipService.SetToolTip(chip, item.On ? "点击移除这张图表" : "点击添加这张图表");
+                ToolTipService.SetToolTip(chip, item.On ? TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1161", "点击移除这张图表") : TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1162", "点击添加这张图表"));
                 chip.Tapped += (_, _) => ToggleMetric(key);
             }
             _legendChips.Add(chip);
@@ -798,7 +799,7 @@ public sealed partial class GameMonitorRecordsPage : Page
         _legendWidth = -1;
         StatsList.ItemsSource = null;
         ClearCharts();
-        TxtChartTitle.Text = "图表";
+        TxtChartTitle.Text = TubaWinUi3.Services.LocalizationService.L("GameMonitorRecordsPage_K1163", "图表");
         TxtChartHint.Text = "";
         TxtFrom.Text = "—";
         TxtTo.Text = "—";

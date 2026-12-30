@@ -50,6 +50,7 @@ public sealed partial class FileLockPage : Page, ILocalizablePage
     public FileLockPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         HeaderBorder.Background = new SolidColorBrush(ThemeColors.HeaderBg);
         ListBorder.BorderBrush = new SolidColorBrush(ThemeColors.BorderColor);
@@ -101,6 +102,7 @@ public sealed partial class FileLockPage : Page, ILocalizablePage
     /// <summary>语言切换后重算自绘文案（打了 Uid 的控件由 WinUI3Localizer 自动刷新）。</summary>
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         // 行内按钮的文案是自绘的，必须重建整份结果；RenderResult 同时覆盖
         // 失败提示 / 「没有占用」提示 / 摘要三种分支的本地化。
         RefreshActionHeaderMirror();

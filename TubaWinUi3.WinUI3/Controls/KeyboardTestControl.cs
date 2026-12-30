@@ -14,7 +14,7 @@ namespace TubaWinUi3.Controls;
 /// 可嵌入的键盘按键检测组件：按键后键位高亮，已按过的键留有浅色标记。
 /// 挂载时安装全局低级键盘钩子，卸载时移除，便于直接嵌入任意页面。
 /// </summary>
-public sealed class KeyboardTestControl : UserControl
+public sealed partial class KeyboardTestControl : UserControl
 {
     // 按键高亮/已按标记/统计色取自 ThemeColors（跟随系统强调色与明暗主题），不再本地硬编码品牌色
     private static Color KeyPressed => ThemeColors.AccentBlue;
@@ -59,6 +59,8 @@ public sealed class KeyboardTestControl : UserControl
 
     public KeyboardTestControl()
     {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        
         Content = BuildUi();
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
@@ -262,7 +264,7 @@ public sealed class KeyboardTestControl : UserControl
             Children =
             {
                 new FontIcon { Glyph = "\uE92E", FontSize = 14, Foreground = new SolidColorBrush(AccentGreen) },
-                new TextBlock { Text = "已检测按键:", FontSize = 14, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(ThemeColors.DimText) },
+                new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("KeyboardTestControl_K62", "已检测按键:"), FontSize = 14, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(ThemeColors.DimText) },
                 countText
             }
         });
@@ -272,7 +274,7 @@ public sealed class KeyboardTestControl : UserControl
             Spacing = 6,
             Children =
             {
-                new TextBlock { Text = "最后按键:", FontSize = 14, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(ThemeColors.DimText) },
+                new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("KeyboardTestControl_K63", "最后按键:"), FontSize = 14, VerticalAlignment = VerticalAlignment.Center, Foreground = new SolidColorBrush(ThemeColors.DimText) },
                 lastKeyText
             }
         });
@@ -330,9 +332,9 @@ public sealed class KeyboardTestControl : UserControl
 
         var modeSwitch = new ToggleSwitch
         {
-            Header = "布局",
-            OffContent = "大键盘",
-            OnContent = "小键盘",
+            Header = TubaWinUi3.Services.LocalizationService.L("KeyboardTestControl_K64", "布局"),
+            OffContent = TubaWinUi3.Services.LocalizationService.L("KeyboardTestControl_K65", "大键盘"),
+            OnContent = TubaWinUi3.Services.LocalizationService.L("KeyboardTestControl_K66", "小键盘"),
             IsTabStop = false,
             MinWidth = 140
         };

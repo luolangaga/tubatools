@@ -22,6 +22,7 @@ public sealed partial class FavoritesPage : Page, ILocalizablePage
     public FavoritesPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         ToolsGrid.ItemsSource = _tools;
     }
 
@@ -910,6 +911,7 @@ public sealed partial class FavoritesPage : Page, ILocalizablePage
     /// <summary>语言切换后刷新自绘文本（打了 Uid 的控件由 WinUI3Localizer 自动更新）。</summary>
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         foreach (var tool in _tools)
             tool.RefreshLocalizedTexts();
         _ = LoadToolsAsync();

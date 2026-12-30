@@ -19,6 +19,7 @@ public sealed partial class NetworkConnectionsPage : Page
     public NetworkConnectionsPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         ConnectionPanel.ItemsSource = _connections;
         Loaded += (_, _) => StartRefreshing();
         Unloaded += (_, _) => StopRefreshing();
@@ -72,7 +73,7 @@ public sealed partial class NetworkConnectionsPage : Page
             if (!_active || generation != _generation) return;
             ConnectionListUpdater.Apply(_connections, connections);
             EmptyPanel.Visibility = _connections.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-            PageHeader.Subtitle = $"TCP 连接实时监控 · {_connections.Count} 条连接";
+            PageHeader.Subtitle = TubaWinUi3.Services.LocalizationService.F("NetworkConnectionsPage_K1667", "TCP 连接实时监控 · {0} 条连接", _connections.Count);
         }
         catch (Exception ex)
         {

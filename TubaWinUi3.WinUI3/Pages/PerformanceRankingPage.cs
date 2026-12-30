@@ -42,6 +42,7 @@ public sealed partial class PerformanceRankingPage : Page
     public PerformanceRankingPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         var tabs = new SelectorBar
         {

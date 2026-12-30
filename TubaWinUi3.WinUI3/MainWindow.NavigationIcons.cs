@@ -60,10 +60,10 @@ public sealed partial class MainWindow
             if (item.Tag is not string tag || !seen.Add(tag)) continue;
             var defaults = NavigationDefault(item, tag);
             var subtitle = tag.StartsWith("plugin-page:", StringComparison.Ordinal)
-                ? (chinese ? "插件工具" : "Plugin tool")
+                ? (chinese ? TubaWinUi3.Services.LocalizationService.L("MainWindow_K139", "插件工具") : "Plugin tool")
                 : tag is "home" or "computer" or "hardware" or "builtin" or "benchmark" or "community" or "ai-assistant" or "settings"
-                    ? (chinese ? "主导航" : "Main navigation")
-                    : (chinese ? "工具分类" : "Tool category");
+                    ? (chinese ? TubaWinUi3.Services.LocalizationService.L("MainWindow_K140", "主导航") : "Main navigation")
+                    : (chinese ? TubaWinUi3.Services.LocalizationService.L("MainWindow_K141", "工具分类") : "Tool category");
             result.Add(new(tag, defaults.Title, subtitle, defaults.Glyph,
                 IconStudioCatalog.DefaultNavigationImage(tag)));
         }
@@ -71,7 +71,7 @@ public sealed partial class MainWindow
         if (NavView.SettingsItem is NavigationViewItem settings && seen.Add("settings"))
         {
             var defaults = NavigationDefault(settings, "settings");
-            result.Add(new("settings", defaults.Title, chinese ? "页脚" : "Footer", defaults.Glyph,
+            result.Add(new("settings", defaults.Title, chinese ? TubaWinUi3.Services.LocalizationService.L("MainWindow_K142", "页脚") : "Footer", defaults.Glyph,
                 IconStudioCatalog.DefaultNavigationImage("settings")));
         }
         return result;

@@ -6,7 +6,7 @@
     xmlns:fluentIcons="using:TubaWinUi3.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
 
     <StackPanel Width="380" MaxHeight="480" Spacing="0">
         <Grid Padding="16,12,12,8">
@@ -18,7 +18,7 @@
             <TextBlock
                 Style="{StaticResource SectionHeaderStyle}"
                 VerticalAlignment="Center"
-                Text="下载队列" />
+                Text="下载队列"  l:Uids.Uid="DownloadQueueFlyout_U344" />
 
             <HyperlinkButton
                 x:Name="ClearAllButton"
@@ -26,7 +26,7 @@
                 Padding="8,4"
                 FontSize="12"
                 Click="ClearAllButton_Click"
-                Content="全部清除" />
+                Content="全部清除"  l:Uids.Uid="DownloadQueueFlyout_U345" />
         </Grid>
 
         <Border
@@ -126,42 +126,42 @@
                                             Padding="8,4"
                                             FontSize="12"
                                             Visibility="{Binding PauseVisible}"
-                                            Content="暂停" />
+                                            Content="暂停"  l:Uids.Uid="DownloadQueueFlyout_U346" />
                                         <Button
                                             Tag="{Binding Id}"
                                             Click="ResumeButton_Click"
                                             Padding="8,4"
                                             FontSize="12"
                                             Visibility="{Binding ResumeVisible}"
-                                            Content="继续" />
+                                            Content="继续"  l:Uids.Uid="DownloadQueueFlyout_U347" />
                                         <Button
                                             Tag="{Binding Id}"
                                             Click="RetryButton_Click"
                                             Padding="8,4"
                                             FontSize="12"
                                             Visibility="{Binding RetryVisible}"
-                                            Content="重试" />
+                                            Content="重试"  l:Uids.Uid="DownloadQueueFlyout_U348" />
                                         <Button
                                             Tag="{Binding Id}"
                                             Click="CancelButton_Click"
                                             Padding="8,4"
                                             FontSize="12"
                                             Visibility="{Binding CancelVisible}"
-                                            Content="取消" />
+                                            Content="取消"  l:Uids.Uid="DownloadQueueFlyout_U349" />
                                         <Button
                                             Tag="{Binding Id}"
                                             Click="OpenFolderButton_Click"
                                             Padding="8,4"
                                             FontSize="12"
                                             Visibility="{Binding OpenFolderVisible}"
-                                            Content="打开" />
+                                            Content="打开"  l:Uids.Uid="DownloadQueueFlyout_U350" />
                                         <Button
                                             Tag="{Binding Id}"
                                             Click="DeleteFileButton_Click"
                                             Padding="8,4"
                                             FontSize="12"
                                             Visibility="{Binding DeleteFileVisible}"
-                                            ToolTipService.ToolTip="删除文件">
+                                            ToolTipService.ToolTip="删除文件" l:Uids.Uid="DownloadQueueFlyout_U351">
                                             <FontIcon FontSize="12" Glyph="&#xE74D;" />
                                         </Button>
                                         <Button
@@ -194,7 +194,7 @@
             <TextBlock
                 FontSize="12"
                 HorizontalAlignment="Center"
-                Text="暂无下载任务" />
+                Text="暂无下载任务"  l:Uids.Uid="DownloadQueueFlyout_U352" />
         </StackPanel>
     </StackPanel>
 </UserControl>

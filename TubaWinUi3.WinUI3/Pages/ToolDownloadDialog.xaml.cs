@@ -19,6 +19,7 @@ public sealed partial class ToolDownloadDialog : ContentDialog
     public ToolDownloadDialog(string toolName, string toolDesc, string downloadUrl, string? filter, string destinationDir)
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         TubaWinUi3.Services.FluentDialogLayout.Attach(this);
         XamlRoot = App.MainWindow?.Content?.XamlRoot;
 
@@ -27,7 +28,7 @@ public sealed partial class ToolDownloadDialog : ContentDialog
         _filter = filter;
         _destinationDir = destinationDir;
 
-        Title = $"下载 {toolName}";
+        Title = TubaWinUi3.Services.LocalizationService.F("ToolDownloadDialog_K3085", "下载 {0}", toolName);
         ToolNameText.Text = toolName;
         ToolDescText.Text = toolDesc;
     }
@@ -71,7 +72,7 @@ public sealed partial class ToolDownloadDialog : ContentDialog
 
             if (info is null)
             {
-                ErrorBar.Message = "无法获取下载地址，请检查网络连接。";
+                ErrorBar.Message = TubaWinUi3.Services.LocalizationService.L("ToolDownloadDialog_K3086", "无法获取下载地址，请检查网络连接。");
                 ErrorBar.IsOpen = true;
                 IsPrimaryButtonEnabled = true;
                 _isDownloading = false;
@@ -79,7 +80,7 @@ public sealed partial class ToolDownloadDialog : ContentDialog
             }
 
             ProgressSection.Visibility = Visibility.Visible;
-            PrimaryButtonText = "下载中...";
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("ToolDownloadDialog_K3087", "下载中...");
 
             var progress = new Progress<ToolDownloadProgress>(p =>
             {
@@ -93,7 +94,7 @@ public sealed partial class ToolDownloadDialog : ContentDialog
 
             if (info.IsArchive)
             {
-                PercentText.Text = "解压中...";
+                PercentText.Text = TubaWinUi3.Services.LocalizationService.L("ToolDownloadDialog_K3088", "解压中...");
                 DownloadProgressBar.IsIndeterminate = true;
                 await ToolDownloaderService.ExtractArchiveAsync(filePath, _destinationDir, _cts.Token);
             }
@@ -124,7 +125,7 @@ public sealed partial class ToolDownloadDialog : ContentDialog
             ErrorBar.Message = ex.Message;
             ErrorBar.IsOpen = true;
             IsPrimaryButtonEnabled = true;
-            PrimaryButtonText = "重试";
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("ToolDownloadDialog_K3089", "重试");
         }
         finally
         {
@@ -145,9 +146,9 @@ public sealed partial class ToolDownloadDialog : ContentDialog
     {
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "下载完成",
+            Title = TubaWinUi3.Services.LocalizationService.L("ToolDownloadDialog_K3090", "下载完成"),
             XamlRoot = XamlRoot,
-            PrimaryButtonText = info.IsInstaller ? "已启动安装" : "完成",
+            PrimaryButtonText = info.IsInstaller ? TubaWinUi3.Services.LocalizationService.L("ToolDownloadDialog_K3091", "已启动安装") : TubaWinUi3.Services.LocalizationService.L("ToolDownloadDialog_K3092", "完成"),
             DefaultButton = ContentDialogButton.Primary,
             RequestedTheme = ThemeService.CurrentElementTheme
         };
@@ -186,21 +187,21 @@ public sealed partial class ToolDownloadDialog : ContentDialog
         var infoStack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Spacing = 4 };
         infoStack.Children.Add(new TextBlock
         {
-            Text = $"{_toolName} 下载完成！",
+            Text = TubaWinUi3.Services.LocalizationService.F("ToolDownloadDialog_K3093", "{0} 下载完成！", _toolName),
             FontSize = 18,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
         });
         infoStack.Children.Add(new TextBlock
         {
-            Text = info.IsInstaller ? "安装程序已启动，请按提示完成安装。" :
-                   info.IsArchive ? "已解压到工具目录，刷新后可直接打开。" :
-                   "文件已保存到工具目录。",
+            Text = info.IsInstaller ? TubaWinUi3.Services.LocalizationService.L("ToolDownloadDialog_K3094", "安装程序已启动，请按提示完成安装。") :
+                   info.IsArchive ? TubaWinUi3.Services.LocalizationService.L("ToolDownloadDialog_K3095", "已解压到工具目录，刷新后可直接打开。") :
+                   TubaWinUi3.Services.LocalizationService.L("ToolDownloadDialog_K3096", "文件已保存到工具目录。"),
             FontSize = 12,
             Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
         });
         infoStack.Children.Add(new TextBlock
         {
-            Text = $"文件：{info.FileName}",
+            Text = TubaWinUi3.Services.LocalizationService.F("ToolDownloadDialog_K3097", "文件：{0}", info.FileName),
             FontSize = 12,
             Foreground = (Microsoft.UI.Xaml.Media.Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
         });

@@ -16,6 +16,7 @@ public sealed partial class DisplayToolsPage : Page
     public DisplayToolsPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         InitializeColorEditor();
         Loaded+=async (_,_)=> { _loaded=true; await RefreshAsync(); };
         Unloaded+=(_,_)=> { _loaded=false; _colorRevision++; StopColorPreview(); };
@@ -27,7 +28,7 @@ public sealed partial class DisplayToolsPage : Page
         if(!RefreshButton.IsEnabled) return;
         string? old=Selected?.InterfaceId;
         RefreshButton.IsEnabled=false; DisplayPicker.IsEnabled=false;
-        Status.Severity=InfoBarSeverity.Informational; Status.Message="正在读取显示器信息…"; Status.IsOpen=true;
+        Status.Severity=InfoBarSeverity.Informational; Status.Message=TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K31", "正在读取显示器信息…"); Status.IsOpen=true;
         try
         {
             var displays=await Task.Run(DisplayInspectionService.InspectAsync);
@@ -37,9 +38,9 @@ public sealed partial class DisplayToolsPage : Page
             foreach(var d in displays) DisplayPicker.Items.Add(d.Summary);
             Details.Visibility=displays.Count>0?Visibility.Visible:Visibility.Collapsed;
             if(displays.Count>0) { int index=displays.FindIndex(d=>d.InterfaceId==old); DisplayPicker.SelectedIndex=Math.Max(index,0); }
-            else { Status.Message="未发现活动显示器。请连接显示器后刷新。"; Status.Severity=InfoBarSeverity.Warning; }
+            else { Status.Message=TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K32", "未发现活动显示器。请连接显示器后刷新。"); Status.Severity=InfoBarSeverity.Warning; }
         }
-        catch(Exception ex) { Status.Message=$"读取失败：{ex.Message}"; Status.Severity=InfoBarSeverity.Error; }
+        catch(Exception ex) { Status.Message=TubaWinUi3.Services.LocalizationService.F("DisplayToolsPage_K33", "读取失败：{0}", ex.Message); Status.Severity=InfoBarSeverity.Error; }
         finally { RefreshButton.IsEnabled=true; DisplayPicker.IsEnabled=true; }
     }
     private void Display_Changed(object sender,SelectionChangedEventArgs e)
@@ -48,7 +49,7 @@ public sealed partial class DisplayToolsPage : Page
         MonitorName.Text=d.Name;
         MonitorMode.Text=$"{(d.Primary ? "主显示器  ·  " : "")}{d.Mode}";
         MonitorScale.Text=d.Scale;
-        var overviewKeys=new[] { "制造商 / 产品 ID", "连接方式", "屏幕尺寸", "像素密度", "刷新范围" };
+        var overviewKeys=new[] { TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K34", "制造商 / 产品 ID"), TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K35", "连接方式"), TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K36", "屏幕尺寸"), TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K37", "像素密度"), TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K38", "刷新范围") };
         FillRows(InfoRows,d.Info.Where(p=>overviewKeys.Contains(p.Key)));
         FillRows(TechnicalRows,d.Info);
         FillRows(HdrRows,d.Hdr);
@@ -68,13 +69,13 @@ public sealed partial class DisplayToolsPage : Page
             circle.Children.Add(new Microsoft.UI.Xaml.Shapes.Ellipse { Stroke=help.Foreground,StrokeThickness=1 });
             circle.Children.Add(new TextBlock { Text="?",FontSize=11,HorizontalAlignment=HorizontalAlignment.Center,VerticalAlignment=VerticalAlignment.Center });
             help.Content=circle;
-            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(help,$"了解 {g.Name}");
+            Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(help,TubaWinUi3.Services.LocalizationService.F("DisplayToolsPage_K39", "了解 {0}", g.Name));
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(help,"DisplayGamutHelp_"+g.Name.Replace(" ","_").Replace("-","_"));
-            ToolTipService.SetToolTip(help,$"了解 {g.Name}");
+            ToolTipService.SetToolTip(help,TubaWinUi3.Services.LocalizationService.F("DisplayToolsPage_K40", "了解 {0}", g.Name));
             var explanation=new StackPanel { Spacing=12,MaxWidth=320 };
             explanation.Children.Add(new TextBlock { Text=g.Name,Style=(Style)Application.Current.Resources["BodyStrongTextBlockStyle"] });
             explanation.Children.Add(new TextBlock { Text=DisplayGamut.Explain(g.Name),TextWrapping=TextWrapping.Wrap });
-            explanation.Children.Add(new TextBlock { Text="覆盖率：本屏与该色域的交集占该色域的比例，最高 100%。\n\n面积比：本屏色域三角形面积与参考色域面积之比，可以超过 100%，但不表示参考色域内的每一种颜色都能显示。\n\n两项均在 CIE 1931 xy 平面计算，不能代表色准。",TextWrapping=TextWrapping.Wrap,Opacity=.68 });
+            explanation.Children.Add(new TextBlock { Text=TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K41", "覆盖率：本屏与该色域的交集占该色域的比例，最高 100%。\n\n面积比：本屏色域三角形面积与参考色域面积之比，可以超过 100%，但不表示参考色域内的每一种颜色都能显示。\n\n两项均在 CIE 1931 xy 平面计算，不能代表色准。"),TextWrapping=TextWrapping.Wrap,Opacity=.68 });
             help.Flyout=new Flyout { Content=explanation };
             label.Children.Add(help); panel.Children.Add(label);
             var coverage=new TextBlock { Text=$"{g.Coverage:F1}%",HorizontalAlignment=HorizontalAlignment.Right };
@@ -121,12 +122,12 @@ public sealed partial class DisplayToolsPage : Page
     }
     private async void Copy_Click(object sender,RoutedEventArgs e)
     {
-        try { if(Selected is not {} d) return; var result=await ClipboardService.TrySetTextAsync(d.Report()); Notice(result.Success?"检测报告已复制。":$"复制失败：{result.Error?.Message}",result.Success?InfoBarSeverity.Success:InfoBarSeverity.Error); }
-        catch(Exception ex) { Notice($"复制失败：{ex.Message}",InfoBarSeverity.Error); }
+        try { if(Selected is not {} d) return; var result=await ClipboardService.TrySetTextAsync(d.Report()); Notice(result.Success?TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K42", "检测报告已复制。"):TubaWinUi3.Services.LocalizationService.F("DisplayToolsPage_K43", "复制失败：{0}", result.Error?.Message),result.Success?InfoBarSeverity.Success:InfoBarSeverity.Error); }
+        catch(Exception ex) { Notice(TubaWinUi3.Services.LocalizationService.F("DisplayToolsPage_K44", "复制失败：{0}", ex.Message),InfoBarSeverity.Error); }
     }
     private async void Settings_Click(object sender,RoutedEventArgs e)
     {
-        try { if(!await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:display"))) Notice("无法打开显示设置。",InfoBarSeverity.Error); }
+        try { if(!await Windows.System.Launcher.LaunchUriAsync(new Uri("ms-settings:display"))) Notice(TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K45", "无法打开显示设置。"),InfoBarSeverity.Error); }
         catch(Exception ex) { Notice(ex.Message,InfoBarSeverity.Error); }
     }
     private void Test_Click(object sender,RoutedEventArgs e)
@@ -136,13 +137,13 @@ public sealed partial class DisplayToolsPage : Page
         {
             if(Selected is not {} d) return;
             int start=int.Parse((string)((ComboBoxItem)TestPicker.SelectedItem).Tag);
-            window=new Window { Title="屏幕检测 · Esc 退出" };
+            window=new Window { Title=TubaWinUi3.Services.LocalizationService.L("DisplayToolsPage_K46", "屏幕检测 · Esc 退出") };
             window.Content=new ScreenTestPage(window,start) { RequestedTheme=ElementTheme.Dark };
             window.AppWindow.MoveAndResize(d.Bounds);
             window.AppWindow.SetPresenter(AppWindowPresenterKind.FullScreen);
             window.Activate();
         }
-        catch(Exception ex) { window?.Close(); Notice($"无法启动测试：{ex.Message}",InfoBarSeverity.Error); }
+        catch(Exception ex) { window?.Close(); Notice(TubaWinUi3.Services.LocalizationService.F("DisplayToolsPage_K47", "无法启动测试：{0}", ex.Message),InfoBarSeverity.Error); }
     }
     private void Notice(string text,InfoBarSeverity severity) { Status.Message=text; Status.Severity=severity; Status.IsOpen=true; }
 }

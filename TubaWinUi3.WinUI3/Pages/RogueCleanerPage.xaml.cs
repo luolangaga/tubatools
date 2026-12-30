@@ -126,6 +126,7 @@ public sealed partial class RogueCleanerPage : Page
     public RogueCleanerPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         _cleaner = new CleanerEngine(_store);
         _store.Ensure();
         Logger.Initialize(_store);
@@ -303,11 +304,11 @@ public sealed partial class RogueCleanerPage : Page
             ? Visibility.Collapsed
             : Visibility.Visible;
 
-        public string StateText => IsIgnored ? "已停止追踪" : IsDeleted ? "已删除" : IsPending ? "待审核" : Dto.DesiredState switch
+        public string StateText => IsIgnored ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2266", "已停止追踪") : IsDeleted ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2267", "已删除") : IsPending ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2268", "待审核") : Dto.DesiredState switch
         {
-            "blocked" => "已拦截",
-            "allowed" => "已放行",
-            _ => "未审核",
+            "blocked" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2269", "已拦截"),
+            "allowed" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2270", "已放行"),
+            _ => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2271", "未审核"),
         };
 
         public SolidColorBrush StateBrush => IsIgnored ? BrIgnored : IsDeleted ? BrDeleted : IsPending
@@ -319,7 +320,7 @@ public sealed partial class RogueCleanerPage : Page
                 _ => BrNone,
             };
 
-        public string PendingChipText => Dto.PendingChangeKind == "reappeared" ? "重现待审" : "新增待审";
+        public string PendingChipText => Dto.PendingChangeKind == "reappeared" ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2272", "重现待审") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2273", "新增待审");
 
         public Visibility PendingChipVisibility => IsPending ? Visibility.Visible : Visibility.Collapsed;
 
@@ -447,7 +448,7 @@ public sealed partial class RogueCleanerPage : Page
             if (running)
             {
                 AiStatusDot.Fill = new SolidColorBrush(ThemeColors.AccentGreen);
-                AiRunningText.Text = "主动拦截：运行中（随工具箱进程）";
+                AiRunningText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2274", "主动拦截：运行中（随工具箱进程）");
                 CloseAiStatus();
                 // 运行时已在本进程内，工作区没有连接过时补一次初始化
                 InterceptWorkspace.Initialize(DispatcherQueue);
@@ -455,17 +456,17 @@ public sealed partial class RogueCleanerPage : Page
             else
             {
                 AiStatusDot.Fill = new SolidColorBrush(ThemeColors.AccentOrange);
-                AiRunningText.Text = "主动拦截：未运行";
-                ShowAiStatus("拦截引擎未运行（需要管理员权限，或启动失败）。可点击「启用主动拦截」重试。", InfoBarSeverity.Warning);
+                AiRunningText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2275", "主动拦截：未运行");
+                ShowAiStatus(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2276", "拦截引擎未运行（需要管理员权限，或启动失败）。可点击「启用主动拦截」重试。"), InfoBarSeverity.Warning);
             }
         }
         else
         {
             AiStatusDot.Fill = new SolidColorBrush(ThemeColors.Neutral);
-            AiRunningText.Text = "主动拦截：已关闭";
+            AiRunningText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2277", "主动拦截：已关闭");
             AiDisableBackendBtn.Visibility = Visibility.Collapsed;
             AiEnableBackendBtn.Visibility = Visibility.Visible;
-            ShowAiStatus("主动拦截已关闭：新增第三方右键菜单不会被自动拦截。可在上方或设置页开启。", InfoBarSeverity.Warning);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2278", "主动拦截已关闭：新增第三方右键菜单不会被自动拦截。可在上方或设置页开启。"), InfoBarSeverity.Warning);
         }
 
         _ = AiRefreshStartupStateAsync();
@@ -485,14 +486,14 @@ public sealed partial class RogueCleanerPage : Page
             _aiStartupInitializing = false;
             AiStartupHint.Text = status.State switch
             {
-                AutoStartState.On => $"已随工具箱自启（计划任务：{AutoStartService.TaskName}）",
-                AutoStartState.NeedsRepair => $"自启任务待修复：{status.Detail ?? "配置已变化"}",
-                _ => "未配置开机自启（工具箱不运行时主动拦截也会停止）",
+                AutoStartState.On => TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2279", "已随工具箱自启（计划任务：{0}）", AutoStartService.TaskName),
+                AutoStartState.NeedsRepair => TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2280", "自启任务待修复：{0}", status.Detail ?? "配置已变化"),
+                _ => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2281", "未配置开机自启（工具箱不运行时主动拦截也会停止）"),
             };
         }
         catch (Exception ex)
         {
-            AiStartupHint.Text = $"读取开机自启状态失败：{ex.Message}";
+            AiStartupHint.Text = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2282", "读取开机自启状态失败：{0}", ex.Message);
         }
     }
 
@@ -508,9 +509,9 @@ public sealed partial class RogueCleanerPage : Page
             {
                 RefreshActiveIntercept();
                 AiStartupHint.Text = desired
-                    ? $"已随工具箱自启（计划任务：{AutoStartService.TaskName}）"
-                    : "未配置开机自启（工具箱不运行时主动拦截也会停止）";
-                ShowAiStatus(desired ? "已设置工具箱开机自启。" : "已取消工具箱开机自启。", InfoBarSeverity.Success);
+                    ? TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2283", "已随工具箱自启（计划任务：{0}）", AutoStartService.TaskName)
+                    : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2284", "未配置开机自启（工具箱不运行时主动拦截也会停止）");
+                ShowAiStatus(desired ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2285", "已设置工具箱开机自启。") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2286", "已取消工具箱开机自启。"), InfoBarSeverity.Success);
             }
             else
             {
@@ -518,8 +519,8 @@ public sealed partial class RogueCleanerPage : Page
                 AiStartupToggle.IsOn = AppSettings.GetBool(AutoStartService.EnabledSettingKey, false);
                 _aiStartupInitializing = false;
                 var reason = result.Message;
-                AiStartupHint.Text = (desired ? "开机自启设置失败：" : "取消开机自启失败：") + reason;
-                ShowAiStatus((desired ? "开机自启设置失败：" : "取消开机自启失败：") + reason, InfoBarSeverity.Error);
+                AiStartupHint.Text = (desired ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2287", "开机自启设置失败：") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2288", "取消开机自启失败：")) + reason;
+                ShowAiStatus((desired ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2289", "开机自启设置失败：") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2290", "取消开机自启失败：")) + reason, InfoBarSeverity.Error);
             }
         }
         catch (Exception ex)
@@ -527,8 +528,8 @@ public sealed partial class RogueCleanerPage : Page
             _aiStartupInitializing = true;
             AiStartupToggle.IsOn = AppSettings.GetBool(AutoStartService.EnabledSettingKey, false);
             _aiStartupInitializing = false;
-            AiStartupHint.Text = $"操作失败：{ex.Message}";
-            ShowAiStatus("操作开机自启失败。", InfoBarSeverity.Error);
+            AiStartupHint.Text = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2291", "操作失败：{0}", ex.Message);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2292", "操作开机自启失败。"), InfoBarSeverity.Error);
         }
         finally
         {
@@ -556,7 +557,7 @@ public sealed partial class RogueCleanerPage : Page
     private void AiOnPendingDetected(object? sender, InterceptItemDto item)
     {
         if (!_aiPageActive) return;
-        ShowAiStatus($"检测到新的待审核项：{item.Name}，已拦截（先拦截后审核）", InfoBarSeverity.Informational);
+        ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2293", "检测到新的待审核项：{0}，已拦截（先拦截后审核）", item.Name), InfoBarSeverity.Informational);
         AiScheduleRefresh();
     }
 
@@ -572,12 +573,12 @@ public sealed partial class RogueCleanerPage : Page
         {
             CloseAiStatus();
             AiStatusDot.Fill = new SolidColorBrush(ThemeColors.AccentGreen);
-            AiRunningText.Text = "主动拦截：运行中（随工具箱进程）";
+            AiRunningText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2294", "主动拦截：运行中（随工具箱进程）");
         }
         else
         {
             AiStatusDot.Fill = new SolidColorBrush(ThemeColors.AccentOrange);
-            AiRunningText.Text = "主动拦截：连接中断";
+            AiRunningText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2295", "主动拦截：连接中断");
         }
         _ = AiRefreshAllAsync(quiet: true);
     }
@@ -616,7 +617,7 @@ public sealed partial class RogueCleanerPage : Page
             }
             else if (!quiet)
             {
-                ShowAiStatus("无法连接拦截引擎（命名管道未就绪）。请确认主动拦截已开启，且工具箱以管理员权限运行。", InfoBarSeverity.Warning);
+                ShowAiStatus(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2296", "无法连接拦截引擎（命名管道未就绪）。请确认主动拦截已开启，且工具箱以管理员权限运行。"), InfoBarSeverity.Warning);
             }
             ApplyAiView();
         }
@@ -738,13 +739,13 @@ public sealed partial class RogueCleanerPage : Page
         AiItemList.Visibility = _aiView == "items" ? Visibility.Visible : Visibility.Collapsed;
         AiEventList.Visibility = _aiView == "events" ? Visibility.Visible : Visibility.Collapsed;
         AiFilterBar.Visibility = _aiView == "items" ? Visibility.Visible : Visibility.Collapsed;
-        AiStateHeader.Text = _aiView == "items" ? "状态" : "动作";
+        AiStateHeader.Text = _aiView == "items" ? "状态" : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2297", "动作");
 
         int shown = _aiView == "items" ? visibleItems.Count : visibleEvents.Count;
         AiEmptyText.Visibility = shown == 0 ? Visibility.Visible : Visibility.Collapsed;
         AiEmptyText.Text = _aiView == "items"
-            ? (InterceptWorkspace.Items.Count == 0 ? "暂无拦截记录：新增右键项会自动进入这里等待审核" : "没有符合筛选条件的拦截项")
-            : (InterceptWorkspace.Events.Count == 0 ? "暂无操作记录" : "没有符合筛选条件的记录");
+            ? (InterceptWorkspace.Items.Count == 0 ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2298", "暂无拦截记录：新增右键项会自动进入这里等待审核") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2299", "没有符合筛选条件的拦截项"))
+            : (InterceptWorkspace.Events.Count == 0 ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2300", "暂无操作记录") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2301", "没有符合筛选条件的记录"));
 
         // 6) 详情同步 + 图标（仅新条目发起加载）
         if (_aiView == "items")
@@ -1025,12 +1026,12 @@ public sealed partial class RogueCleanerPage : Page
         var rows = new List<object>();
         if (modern.Count > 0)
         {
-            rows.Add(new AiSectionHeaderVm { Key = "header:modern", Text = $"现代菜单（{modern.Count}）· 默认放行" });
+            rows.Add(new AiSectionHeaderVm { Key = "header:modern", Text = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2302", "现代菜单（{0}）· 默认放行", modern.Count) });
             rows.AddRange(modern);
         }
         if (classic.Count > 0)
         {
-            rows.Add(new AiSectionHeaderVm { Key = "header:classic", Text = $"非现代菜单（{classic.Count}）" });
+            rows.Add(new AiSectionHeaderVm { Key = "header:classic", Text = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2303", "非现代菜单（{0}）", classic.Count) });
             rows.AddRange(classic);
         }
         return rows;
@@ -1065,8 +1066,8 @@ public sealed partial class RogueCleanerPage : Page
         int deleted = items.Count(v => v.IsDeleted);
 
         AiCountText.Text = _aiView == "items"
-            ? $"条目 {items.Count} · 现代菜单 {_aiModernVms.Count} · 待审核 {pending} · 已拦截 {blocked} · 已放行 {allowed} · 已停止追踪 {ignored} · 已删除 {deleted}"
-            : $"操作记录 {InterceptWorkspace.Events.Count}";
+            ? TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2304", "条目 {0} · 现代菜单 {1} · 待审核 {2} · 已拦截 {3} · 已放行 {4} · 已停止追踪 {5} · 已删除 {6}", items.Count, _aiModernVms.Count, pending, blocked, allowed, ignored, deleted)
+            : TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2305", "操作记录 {0}", InterceptWorkspace.Events.Count);
 
         int total;
         int selected;
@@ -1084,7 +1085,7 @@ public sealed partial class RogueCleanerPage : Page
         }
 
         AiSelectionPill.Visibility = selected > 0 ? Visibility.Visible : Visibility.Collapsed;
-        AiSelectionText.Text = $"已选 {selected} 项";
+        AiSelectionText.Text = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2306", "已选 {0} 项", selected);
 
         // 批量按钮按视图启用
         var canBatch = selected > 0;
@@ -1093,7 +1094,7 @@ public sealed partial class RogueCleanerPage : Page
         AiBatchTrackBtn.IsEnabled = canBatch && _aiView == "items";
         AiBatchDeleteBtn.IsEnabled = canBatch && _aiView == "events";
         AiClearAllBtn.IsEnabled = _aiView == "events" && InterceptWorkspace.Events.Count > 0;
-        AiShowIgnoredBtn.Content = $"已停止追踪（{InterceptWorkspace.Ignored.Count}）";
+        AiShowIgnoredBtn.Content = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2307", "已停止追踪（{0}）", InterceptWorkspace.Ignored.Count);
 
         // 表头全选（三态）
         AiMasterCheck.IsChecked = total == 0 ? false : selected == 0 ? false : selected == total ? true : (bool?)null;
@@ -1240,25 +1241,25 @@ public sealed partial class RogueCleanerPage : Page
         AiDetailActions.Visibility = Visibility.Collapsed;
         if (vm is null)
         {
-            AiDetailsText.Text = "选中一条拦截项查看详情";
+            AiDetailsText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2308", "选中一条拦截项查看详情");
             return;
         }
 
         var d = vm.Dto;
         var sb = new StringBuilder();
-        sb.AppendLine($"名称：{d.Name}");
-        sb.AppendLine($"状态：{vm.StateText}");
-        sb.AppendLine($"菜单类型：{(d.IsModernMenu ? "现代菜单（AppX 打包应用）" : "非现代菜单（经典注册表项）")}");
-        if (vm.IsPending) sb.AppendLine($"来源：{(d.PendingChangeKind == "reappeared" ? "已删除项重现" : "新增项")}（先拦截后审核）");
-        if (!string.IsNullOrWhiteSpace(d.ExePath)) sb.AppendLine($"程序：{d.ExePath}");
-        if (!string.IsNullOrWhiteSpace(d.Command)) sb.AppendLine($"命令：{d.Command}");
+        sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2309", "名称：{0}", d.Name));
+        sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2310", "状态：{0}", vm.StateText));
+        sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2311", "菜单类型：{0}", (d.IsModernMenu ? "现代菜单（AppX 打包应用）" : "非现代菜单（经典注册表项）")));
+        if (vm.IsPending) sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2312", "来源：{0}（先拦截后审核）", (d.PendingChangeKind == "reappeared" ? "已删除项重现" : "新增项")));
+        if (!string.IsNullOrWhiteSpace(d.ExePath)) sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2313", "程序：{0}", d.ExePath));
+        if (!string.IsNullOrWhiteSpace(d.Command)) sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2314", "命令：{0}", d.Command));
         if (!string.IsNullOrWhiteSpace(d.Clsid)) sb.AppendLine($"CLSID：{d.Clsid}");
-        sb.AppendLine($"注册表：{HiveName(d.Hive)}\\{d.SubKey}");
-        if (!string.IsNullOrWhiteSpace(d.ConsistencyIssue)) sb.AppendLine($"提示：{d.ConsistencyIssue}");
-        if (!string.IsNullOrWhiteSpace(d.Note)) sb.AppendLine($"说明：{d.Note}");
-        sb.AppendLine($"首次出现：{vm.FirstSeenText}");
-        sb.AppendLine($"最近更新：{vm.TimeText}");
-        if (vm.IsDeleted) sb.AppendLine($"已删除（{(d.HasBackup ? "含备份，可撤销" : "无备份")}）");
+        sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2315", "注册表：{0}\\{1}", HiveName(d.Hive), d.SubKey));
+        if (!string.IsNullOrWhiteSpace(d.ConsistencyIssue)) sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2316", "提示：{0}", d.ConsistencyIssue));
+        if (!string.IsNullOrWhiteSpace(d.Note)) sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2317", "说明：{0}", d.Note));
+        sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2318", "首次出现：{0}", vm.FirstSeenText));
+        sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2319", "最近更新：{0}", vm.TimeText));
+        if (vm.IsDeleted) sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2320", "已删除（{0}）", (d.HasBackup ? "含备份，可撤销" : "无备份")));
         var text = sb.ToString().TrimEnd();
         if (AiDetailsText.Text != text) AiDetailsText.Text = text;
 
@@ -1300,18 +1301,18 @@ public sealed partial class RogueCleanerPage : Page
         AiOpenRegistryBtn.Visibility = Visibility.Collapsed;
         if (evt is null)
         {
-            AiDetailsText.Text = "选中一条操作记录查看详情";
+            AiDetailsText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2321", "选中一条操作记录查看详情");
             return;
         }
 
         var sb = new StringBuilder();
-        sb.AppendLine($"动作：{AiEventActionText(evt.Action)}");
-        sb.AppendLine($"名称：{evt.Name}");
-        if (!string.IsNullOrWhiteSpace(evt.ExePath)) sb.AppendLine($"程序：{evt.ExePath}");
-        if (!string.IsNullOrWhiteSpace(evt.Command)) sb.AppendLine($"命令：{evt.Command}");
-        sb.AppendLine($"注册表：{HiveName((int)evt.Hive)}\\{evt.SubKey}");
-        if (!string.IsNullOrWhiteSpace(evt.Note)) sb.AppendLine($"说明：{evt.Note}");
-        sb.AppendLine($"时间：{AiEventTimeText(evt.TimestampUtc)}");
+        sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2322", "动作：{0}", AiEventActionText(evt.Action)));
+        sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2323", "名称：{0}", evt.Name));
+        if (!string.IsNullOrWhiteSpace(evt.ExePath)) sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2324", "程序：{0}", evt.ExePath));
+        if (!string.IsNullOrWhiteSpace(evt.Command)) sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2325", "命令：{0}", evt.Command));
+        sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2326", "注册表：{0}\\{1}", HiveName((int)evt.Hive), evt.SubKey));
+        if (!string.IsNullOrWhiteSpace(evt.Note)) sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2327", "说明：{0}", evt.Note));
+        sb.AppendLine(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2328", "时间：{0}", AiEventTimeText(evt.TimestampUtc)));
         var text = sb.ToString().TrimEnd();
         if (AiDetailsText.Text != text) AiDetailsText.Text = text;
 
@@ -1321,19 +1322,19 @@ public sealed partial class RogueCleanerPage : Page
 
     private static string AiEventActionText(string action) => action switch
     {
-        "Blocked" => "已拦截",
-        "Reblocked" => "自动纠偏/重新拦截",
-        "Allowed" => "已放行",
-        "Unblocked" => "已解除",
-        "BlockedFailed" => "拦截失败",
-        "Removed" => "已移除",
-        "Restored" => "已撤销恢复",
-        "Reappeared" => "已拦截（重现）",
-        "Ignored" => "已停止追踪",
-        "Tracking" => "已恢复追踪",
-        "Pending" => "待审核（新增）",
-        "Purged" => "已永久清除",
-        "Modified" => "外部修改",
+        "Blocked" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2329", "已拦截"),
+        "Reblocked" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2330", "自动纠偏/重新拦截"),
+        "Allowed" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2331", "已放行"),
+        "Unblocked" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2332", "已解除"),
+        "BlockedFailed" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2333", "拦截失败"),
+        "Removed" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2334", "已移除"),
+        "Restored" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2335", "已撤销恢复"),
+        "Reappeared" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2336", "已拦截（重现）"),
+        "Ignored" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2337", "已停止追踪"),
+        "Tracking" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2338", "已恢复追踪"),
+        "Pending" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2339", "待审核（新增）"),
+        "Purged" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2340", "已永久清除"),
+        "Modified" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2341", "外部修改"),
         _ => action,
     };
 
@@ -1364,7 +1365,7 @@ public sealed partial class RogueCleanerPage : Page
     {
         if (!AppSettings.GetBool("ActiveInterceptEnabled", false) || !ActiveInterceptService.IsRunning)
         {
-            ShowAiStatus("主动拦截未在运行，请先点击「启用主动拦截」。", InfoBarSeverity.Warning);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2342", "主动拦截未在运行，请先点击「启用主动拦截」。"), InfoBarSeverity.Warning);
             return false;
         }
         return true;
@@ -1378,19 +1379,19 @@ public sealed partial class RogueCleanerPage : Page
             if (trust)
             {
                 var name = string.IsNullOrWhiteSpace(vm.Name) ? vm.ExeFileName : vm.Name;
-                if (!await AiConfirmAsync("放行并信任此程序",
-                        $"将放行「{name}」，并把该程序（{vm.ExePath}）加入信任名单：以后该程序新增的右键项都会自动放行。\n确定？",
-                        "放行并信任"))
+                if (!await AiConfirmAsync(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2343", "放行并信任此程序"),
+                        TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2344", "将放行「{0}」，并把该程序（{1}）加入信任名单：以后该程序新增的右键项都会自动放行。\n确定？", name, vm.ExePath),
+                        TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2345", "放行并信任")))
                 {
                     return;
                 }
             }
             await InterceptWorkspace.ApplyDecisionAsync(vm.Id, InterceptDecision.Allow, trust);
-            ShowAiStatus(trust ? "已放行并信任此程序" : "已放行", InfoBarSeverity.Success);
+            ShowAiStatus(trust ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2346", "已放行并信任此程序") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2347", "已放行"), InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            ShowAiStatus($"操作失败:{ex.Message}", InfoBarSeverity.Error);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2348", "操作失败:{0}", ex.Message), InfoBarSeverity.Error);
         }
     }
 
@@ -1400,11 +1401,11 @@ public sealed partial class RogueCleanerPage : Page
         try
         {
             await InterceptWorkspace.ApplyDecisionAsync(vm.Id, InterceptDecision.Deny, false);
-            ShowAiStatus("已保持拦截（该软件若再改回启用，将自动重新拦截且不打扰您）", InfoBarSeverity.Success);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2349", "已保持拦截（该软件若再改回启用，将自动重新拦截且不打扰您）"), InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            ShowAiStatus($"操作失败:{ex.Message}", InfoBarSeverity.Error);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2350", "操作失败:{0}", ex.Message), InfoBarSeverity.Error);
         }
     }
 
@@ -1412,20 +1413,20 @@ public sealed partial class RogueCleanerPage : Page
     {
         if (!await AiEnsureBackendReadyAsync()) return;
         var name = string.IsNullOrWhiteSpace(vm.Name) ? vm.ExeFileName : vm.Name;
-        if (!await AiConfirmAsync("删除条目",
-                $"将删除「{name}」的注册表项（删除前自动导出 .reg 备份，可随时撤销）。\n确定删除？",
-                "删除"))
+        if (!await AiConfirmAsync(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2351", "删除条目"),
+                TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2352", "将删除「{0}」的注册表项（删除前自动导出 .reg 备份，可随时撤销）。\n确定删除？", name),
+                TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2353", "删除")))
         {
             return;
         }
         try
         {
             await InterceptWorkspace.DeleteItemAsync(vm.Id);
-            ShowAiStatus("条目已删除（已备份，可在「撤销删除」中恢复）", InfoBarSeverity.Success);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2354", "条目已删除（已备份，可在「撤销删除」中恢复）"), InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            ShowAiStatus($"删除失败:{ex.Message}", InfoBarSeverity.Error);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2355", "删除失败:{0}", ex.Message), InfoBarSeverity.Error);
         }
     }
 
@@ -1435,51 +1436,51 @@ public sealed partial class RogueCleanerPage : Page
         try
         {
             await InterceptWorkspace.UndoDeleteAsync(vm.Id);
-            ShowAiStatus("已从备份恢复注册表项，并重新进入待审核", InfoBarSeverity.Success);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2356", "已从备份恢复注册表项，并重新进入待审核"), InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            ShowAiStatus($"撤销失败:{ex.Message}", InfoBarSeverity.Error);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2357", "撤销失败:{0}", ex.Message), InfoBarSeverity.Error);
         }
     }
 
     private async Task AiPurgeCoreAsync(AiItemVm vm)
     {
         if (!await AiEnsureBackendReadyAsync()) return;
-        if (!await AiConfirmAsync("永久清除",
-                $"将永久删除「{vm.Name}」的备份文件与状态记录，删除后【不可恢复】。\n确定永久清除？",
-                "永久清除"))
+        if (!await AiConfirmAsync(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2358", "永久清除"),
+                TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2359", "将永久删除「{0}」的备份文件与状态记录，删除后【不可恢复】。\n确定永久清除？", vm.Name),
+                TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2360", "永久清除")))
         {
             return;
         }
         try
         {
             await InterceptWorkspace.PurgeDeletedItemAsync(vm.Id);
-            ShowAiStatus("已永久清除", InfoBarSeverity.Success);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2361", "已永久清除"), InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            ShowAiStatus($"操作失败:{ex.Message}", InfoBarSeverity.Error);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2362", "操作失败:{0}", ex.Message), InfoBarSeverity.Error);
         }
     }
 
     private async Task AiIgnoreCoreAsync(AiItemVm vm)
     {
         if (!await AiEnsureBackendReadyAsync()) return;
-        if (!await AiConfirmAsync("停止追踪",
-                $"将停止追踪「{vm.Name}」：保留注册表现状，不再拦截、不再提醒。\n可在「已停止追踪」管理中恢复。\n确定？",
-                "停止追踪"))
+        if (!await AiConfirmAsync(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2363", "停止追踪"),
+                TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2364", "将停止追踪「{0}」：保留注册表现状，不再拦截、不再提醒。\n可在「已停止追踪」管理中恢复。\n确定？", vm.Name),
+                TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2365", "停止追踪")))
         {
             return;
         }
         try
         {
             await InterceptWorkspace.StopTrackingAsync(vm.Id);
-            ShowAiStatus("已停止追踪（可在「已停止追踪」中恢复）", InfoBarSeverity.Success);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2366", "已停止追踪（可在「已停止追踪」中恢复）"), InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            ShowAiStatus($"操作失败:{ex.Message}", InfoBarSeverity.Error);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2367", "操作失败:{0}", ex.Message), InfoBarSeverity.Error);
         }
     }
 
@@ -1489,11 +1490,11 @@ public sealed partial class RogueCleanerPage : Page
         try
         {
             await InterceptWorkspace.ResumeTrackingAsync(vm.Id);
-            ShowAiStatus($"已恢复追踪：{vm.Name}（后续出现将重新进入拦截流程）", InfoBarSeverity.Success);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2368", "已恢复追踪：{0}（后续出现将重新进入拦截流程）", vm.Name), InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            ShowAiStatus($"操作失败:{ex.Message}", InfoBarSeverity.Error);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2369", "操作失败:{0}", ex.Message), InfoBarSeverity.Error);
         }
     }
 
@@ -1584,15 +1585,15 @@ public sealed partial class RogueCleanerPage : Page
     private async void AiFlyDelete_Click(object sender, RoutedEventArgs e)
     {
         if (_aiContextEvent is null) return;
-        if (!await AiConfirmAsync("删除记录", $"将删除这条操作记录（不影响拦截状态）。\n确定？", "删除")) return;
+        if (!await AiConfirmAsync(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2370", "删除记录"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2371", "将删除这条操作记录（不影响拦截状态）。\n确定？"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2372", "删除"))) return;
         try
         {
             await InterceptWorkspace.RemoveEventRowsAsync(new[] { _aiContextEvent.RowId });
-            ShowAiStatus("记录已删除", InfoBarSeverity.Success);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2373", "记录已删除"), InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            ShowAiStatus($"删除失败:{ex.Message}", InfoBarSeverity.Error);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2374", "删除失败:{0}", ex.Message), InfoBarSeverity.Error);
         }
     }
 
@@ -1627,7 +1628,7 @@ public sealed partial class RogueCleanerPage : Page
             }
             catch { }
         }
-        ShowAiStatus(ok > 0 ? $"已放行 {ok} 项" : "没有条目被放行", ok > 0 ? InfoBarSeverity.Success : InfoBarSeverity.Error);
+        ShowAiStatus(ok > 0 ? TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2375", "已放行 {0} 项", ok) : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2376", "没有条目被放行"), ok > 0 ? InfoBarSeverity.Success : InfoBarSeverity.Error);
     }
 
     private async void AiBatchReblock_Click(object sender, RoutedEventArgs e)
@@ -1645,7 +1646,7 @@ public sealed partial class RogueCleanerPage : Page
             }
             catch { }
         }
-        ShowAiStatus(ok > 0 ? $"已保持拦截 {ok} 项" : "没有条目被拦截", ok > 0 ? InfoBarSeverity.Success : InfoBarSeverity.Error);
+        ShowAiStatus(ok > 0 ? TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2377", "已保持拦截 {0} 项", ok) : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2378", "没有条目被拦截"), ok > 0 ? InfoBarSeverity.Success : InfoBarSeverity.Error);
     }
 
     private async void AiBatchTrack_Click(object sender, RoutedEventArgs e)
@@ -1653,9 +1654,9 @@ public sealed partial class RogueCleanerPage : Page
         var vms = AiSelectedItemVms();
         if (vms.Count == 0) return;
         if (!await AiEnsureBackendReadyAsync()) return;
-        if (!await AiConfirmAsync("停止追踪",
-                $"将停止追踪选中的 {vms.Count} 项：保留注册表现状，不再拦截、不再提醒。\n确定？",
-                "停止追踪"))
+        if (!await AiConfirmAsync(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2379", "停止追踪"),
+                TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2380", "将停止追踪选中的 {0} 项：保留注册表现状，不再拦截、不再提醒。\n确定？", vms.Count),
+                TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2381", "停止追踪")))
         {
             return;
         }
@@ -1669,7 +1670,7 @@ public sealed partial class RogueCleanerPage : Page
             }
             catch { }
         }
-        ShowAiStatus(ok > 0 ? $"已停止追踪 {ok} 项" : "没有条目被停止追踪", ok > 0 ? InfoBarSeverity.Success : InfoBarSeverity.Error);
+        ShowAiStatus(ok > 0 ? TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2382", "已停止追踪 {0} 项", ok) : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2383", "没有条目被停止追踪"), ok > 0 ? InfoBarSeverity.Success : InfoBarSeverity.Error);
     }
 
     private async void AiBatchDelete_Click(object sender, RoutedEventArgs e)
@@ -1677,32 +1678,32 @@ public sealed partial class RogueCleanerPage : Page
         var events = AiSelectedEvents();
         if (events.Count == 0) return;
         if (!await AiEnsureBackendReadyAsync()) return;
-        if (!await AiConfirmAsync("删除记录", $"将删除选中的 {events.Count} 条操作记录（不影响拦截状态）。\n确定？", "删除")) return;
+        if (!await AiConfirmAsync(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2384", "删除记录"), TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2385", "将删除选中的 {0} 条操作记录（不影响拦截状态）。\n确定？", events.Count), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2386", "删除"))) return;
         try
         {
             await InterceptWorkspace.RemoveEventRowsAsync(events.Select(ev => ev.RowId));
-            ShowAiStatus($"已删除 {events.Count} 条操作记录", InfoBarSeverity.Success);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2387", "已删除 {0} 条操作记录", events.Count), InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            ShowAiStatus($"删除失败:{ex.Message}", InfoBarSeverity.Error);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2388", "删除失败:{0}", ex.Message), InfoBarSeverity.Error);
         }
     }
 
     private async void AiClearAll_Click(object sender, RoutedEventArgs e)
     {
         if (!await AiEnsureBackendReadyAsync()) return;
-        if (!await AiConfirmAsync("清空记录",
-                "将清空全部操作记录（不影响拦截列表与信任策略）。\n确定？",
-                "清空")) return;
+        if (!await AiConfirmAsync(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2389", "清空记录"),
+                TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2390", "将清空全部操作记录（不影响拦截列表与信任策略）。\n确定？"),
+                TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2391", "清空"))) return;
         try
         {
             await InterceptWorkspace.ClearEventsAsync();
-            ShowAiStatus("操作记录已清空", InfoBarSeverity.Success);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2392", "操作记录已清空"), InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            ShowAiStatus($"清空失败:{ex.Message}", InfoBarSeverity.Error);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2393", "清空失败:{0}", ex.Message), InfoBarSeverity.Error);
         }
     }
 
@@ -1744,12 +1745,12 @@ public sealed partial class RogueCleanerPage : Page
             }
             else
             {
-                ShowAiStatus($"无法打开位置：路径无效（{raw}）", InfoBarSeverity.Warning);
+                ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2394", "无法打开位置：路径无效（{0}）", raw), InfoBarSeverity.Warning);
             }
         }
         catch (Exception ex)
         {
-            ShowAiStatus($"打开位置失败:{ex.Message}", InfoBarSeverity.Error);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2395", "打开位置失败:{0}", ex.Message), InfoBarSeverity.Error);
         }
     }
 
@@ -1772,7 +1773,7 @@ public sealed partial class RogueCleanerPage : Page
         }
         catch (Exception ex)
         {
-            ShowAiStatus($"打开注册表失败:{ex.Message}", InfoBarSeverity.Error);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2396", "打开注册表失败:{0}", ex.Message), InfoBarSeverity.Error);
         }
     }
 
@@ -1782,9 +1783,9 @@ public sealed partial class RogueCleanerPage : Page
         if (string.IsNullOrWhiteSpace(text)) return;
         // 失败重试与诊断由 ClipboardService 统一负责（剪贴板被占用时不得崩溃）
         if (ClipboardService.TrySetText(text).Success)
-            ShowAiStatus("详情已复制到剪贴板", InfoBarSeverity.Success);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2397", "详情已复制到剪贴板"), InfoBarSeverity.Success);
         else
-            ShowAiStatus("复制失败：剪贴板被其他程序占用，请稍后重试", InfoBarSeverity.Error);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2398", "复制失败：剪贴板被其他程序占用，请稍后重试"), InfoBarSeverity.Error);
     }
 
     // ================= 信任策略 =================
@@ -1806,9 +1807,9 @@ public sealed partial class RogueCleanerPage : Page
         _aiPolicyCurrent = current;
 
         AiPolicyComboBox.Items.Clear();
-        AiPolicyComboBox.Items.Add(new ComboBoxItem { Content = "每次询问（默认）", Tag = "ask" });
-        AiPolicyComboBox.Items.Add(new ComboBoxItem { Content = "总是放行", Tag = "allow" });
-        AiPolicyComboBox.Items.Add(new ComboBoxItem { Content = "总是拦截", Tag = "block" });
+        AiPolicyComboBox.Items.Add(new ComboBoxItem { Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2399", "每次询问（默认）"), Tag = "ask" });
+        AiPolicyComboBox.Items.Add(new ComboBoxItem { Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2400", "总是放行"), Tag = "allow" });
+        AiPolicyComboBox.Items.Add(new ComboBoxItem { Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2401", "总是拦截"), Tag = "block" });
         for (int i = 0; i < AiPolicyComboBox.Items.Count; i++)
         {
             if (string.Equals((AiPolicyComboBox.Items[i] as ComboBoxItem)?.Tag as string, current, StringComparison.OrdinalIgnoreCase))
@@ -1824,15 +1825,15 @@ public sealed partial class RogueCleanerPage : Page
         if (!AiTryGetSelectedItem(out var vm) || string.IsNullOrWhiteSpace(vm.ExePath)) return;
         if (!await AiEnsureBackendReadyAsync()) return;
         var policy = (AiPolicyComboBox.SelectedItem as ComboBoxItem)?.Tag as string ?? "ask";
-        var policyText = policy switch { "allow" => "总是放行", "block" => "总是拦截", _ => "每次询问" };
+        var policyText = policy switch { "allow" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2402", "总是放行"), "block" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2403", "总是拦截"), _ => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2404", "每次询问") };
         try
         {
             await InterceptWorkspace.SetTrustPolicyAsync(vm.ExePath, policy);
-            ShowAiStatus($"信任策略已设为「{policyText}」，对该程序所有待审核条目立即生效", InfoBarSeverity.Success);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2405", "信任策略已设为「{0}」，对该程序所有待审核条目立即生效", policyText), InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            ShowAiStatus($"保存失败:{ex.Message}", InfoBarSeverity.Error);
+            ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2406", "保存失败:{0}", ex.Message), InfoBarSeverity.Error);
         }
     }
 
@@ -1842,17 +1843,17 @@ public sealed partial class RogueCleanerPage : Page
         if (!await AiEnsureBackendReadyAsync()) return;
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "设置信任策略",
-            Content = $"选择「{_aiContextItem.Name}」（{_aiContextItem.ExePath}）的信任策略：",
-            PrimaryButtonText = "保存",
-            CloseButtonText = "取消",
+            Title = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2407", "设置信任策略"),
+            Content = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2408", "选择「{0}」（{1}）的信任策略：", _aiContextItem.Name, _aiContextItem.ExePath),
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2409", "保存"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2410", "取消"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
         };
-        var combo = new ComboBox { Width = 260, Header = "信任策略" };
-        combo.Items.Add(new ComboBoxItem { Content = "每次询问（默认）", Tag = "ask" });
-        combo.Items.Add(new ComboBoxItem { Content = "总是放行", Tag = "allow" });
-        combo.Items.Add(new ComboBoxItem { Content = "总是拦截", Tag = "block" });
+        var combo = new ComboBox { Width = 260, Header = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2411", "信任策略") };
+        combo.Items.Add(new ComboBoxItem { Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2412", "每次询问（默认）"), Tag = "ask" });
+        combo.Items.Add(new ComboBoxItem { Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2413", "总是放行"), Tag = "allow" });
+        combo.Items.Add(new ComboBoxItem { Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2414", "总是拦截"), Tag = "block" });
         var current = InterceptWorkspace.Policies.TryGetValue(_aiContextItem.ExePath, out var policy) ? policy : "ask";
         for (int i = 0; i < combo.Items.Count; i++)
         {
@@ -1862,19 +1863,19 @@ public sealed partial class RogueCleanerPage : Page
                 break;
             }
         }
-        dialog.Content = new StackPanel { Spacing = 8, Children = { new TextBlock { Text = $"选择「{_aiContextItem.Name}」的信任策略：", TextWrapping = TextWrapping.Wrap }, combo } };
+        dialog.Content = new StackPanel { Spacing = 8, Children = { new TextBlock { Text = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2415", "选择「{0}」的信任策略：", _aiContextItem.Name), TextWrapping = TextWrapping.Wrap }, combo } };
         if (await dialog.ShowAsync() == ContentDialogResult.Primary)
         {
             var value = (combo.SelectedItem as ComboBoxItem)?.Tag as string ?? "ask";
-            var policyText = value switch { "allow" => "总是放行", "block" => "总是拦截", _ => "每次询问" };
+            var policyText = value switch { "allow" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2416", "总是放行"), "block" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2417", "总是拦截"), _ => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2418", "每次询问") };
             try
             {
                 await InterceptWorkspace.SetTrustPolicyAsync(_aiContextItem.ExePath, value);
-                ShowAiStatus($"信任策略已设为「{policyText}」", InfoBarSeverity.Success);
+                ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2419", "信任策略已设为「{0}」", policyText), InfoBarSeverity.Success);
             }
             catch (Exception ex)
             {
-                ShowAiStatus($"保存失败:{ex.Message}", InfoBarSeverity.Error);
+                ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2420", "保存失败:{0}", ex.Message), InfoBarSeverity.Error);
             }
         }
     }
@@ -1888,7 +1889,7 @@ public sealed partial class RogueCleanerPage : Page
 
         if (items.Count == 0)
         {
-            stack.Children.Add(new TextBlock { Text = "暂无已停止追踪的条目", Foreground = new SolidColorBrush(ThemeColors.DimText) });
+            stack.Children.Add(new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2421", "暂无已停止追踪的条目"), Foreground = new SolidColorBrush(ThemeColors.DimText) });
         }
         else
         {
@@ -1909,17 +1910,17 @@ public sealed partial class RogueCleanerPage : Page
                 info.Children.Add(new TextBlock { Text = item.SubKey, FontSize = 12, Foreground = new SolidColorBrush(ThemeColors.DimText), TextTrimming = TextTrimming.CharacterEllipsis });
                 grid.Children.Add(info);
                 var captured = item;
-                var btn = new Button { Content = "恢复追踪", VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(8, 4, 8, 4) };
+                var btn = new Button { Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2422", "恢复追踪"), VerticalAlignment = VerticalAlignment.Center, Padding = new Thickness(8, 4, 8, 4) };
                 btn.Click += async (_, _) =>
                 {
                     try
                     {
                         await InterceptWorkspace.ResumeTrackingAsync(captured.Id);
-                        ShowAiStatus($"已恢复追踪：{captured.Name}", InfoBarSeverity.Success);
+                        ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2423", "已恢复追踪：{0}", captured.Name), InfoBarSeverity.Success);
                     }
                     catch (Exception ex)
                     {
-                        ShowAiStatus($"恢复失败:{ex.Message}", InfoBarSeverity.Error);
+                        ShowAiStatus(TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2424", "恢复失败:{0}", ex.Message), InfoBarSeverity.Error);
                     }
                 };
                 grid.Children.Add(btn);
@@ -1929,10 +1930,10 @@ public sealed partial class RogueCleanerPage : Page
 
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "已停止追踪",
+            Title = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2425", "已停止追踪"),
             Content = new ScrollViewer { Content = stack, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled },
-            PrimaryButtonText = "全部恢复追踪",
-            CloseButtonText = "关闭",
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2426", "全部恢复追踪"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2427", "关闭"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
         };
@@ -1949,7 +1950,7 @@ public sealed partial class RogueCleanerPage : Page
                 }
                 catch { }
             }
-            ShowAiStatus(ok > 0 ? $"已恢复 {ok} 项的追踪" : "没有条目被恢复", ok > 0 ? InfoBarSeverity.Success : InfoBarSeverity.Error);
+            ShowAiStatus(ok > 0 ? TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2428", "已恢复 {0} 项的追踪", ok) : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2429", "没有条目被恢复"), ok > 0 ? InfoBarSeverity.Success : InfoBarSeverity.Error);
         }
     }
 
@@ -1977,7 +1978,7 @@ public sealed partial class RogueCleanerPage : Page
         try
         {
             var ok = ActiveInterceptService.SetEnabled(enabled);
-            if (!ok && enabled) ShowAiStatus("拦截引擎启动失败，详见日志。", InfoBarSeverity.Error);
+            if (!ok && enabled) ShowAiStatus(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2430", "拦截引擎启动失败，详见日志。"), InfoBarSeverity.Error);
             await AiRefreshStartupStateAsync();
         }
         catch (Exception ex) { ShowAiStatus(ex.Message, InfoBarSeverity.Error); }
@@ -2004,7 +2005,7 @@ public sealed partial class RogueCleanerPage : Page
             Title = title,
             Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap },
             PrimaryButtonText = confirmText,
-            CloseButtonText = "取消",
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2431", "取消"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
         };
@@ -2034,11 +2035,11 @@ public sealed partial class RogueCleanerPage : Page
         UpdateStatCards();
         ResultsList.ItemsSource = null;
         EmptyPanel.Visibility = Visibility.Visible;
-        EmptyText.Text = "正在扫描…";
+        EmptyText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2432", "正在扫描…");
         ScanRing.IsActive = true;
         ProgressPanel.Visibility = Visibility.Visible;
-        StageText.Text = "准备扫描…";
-        ScanBtn.Content = "取消扫描";
+        StageText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2433", "准备扫描…");
+        ScanBtn.Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2434", "取消扫描");
         _scanning = true;
         SetActionButtons(false);
 
@@ -2053,7 +2054,7 @@ public sealed partial class RogueCleanerPage : Page
             catch (Exception ex)
             {
                 Logger.Error("扫描失败", ex);
-                sink.Stage("扫描出错：" + ex.Message);
+                sink.Stage(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2435", "扫描出错：") + ex.Message);
             }
             return findings;
         }).ContinueWith(t =>
@@ -2062,15 +2063,15 @@ public sealed partial class RogueCleanerPage : Page
             {
                 _scanning = false;
                 _hasScanned = true;
-                ScanBtn.Content = "刷新";
+                ScanBtn.Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2436", "刷新");
                 ScanRing.IsActive = false;
                 if (t.IsFaulted || t.Result is null && t.Exception != null)
                 {
                     var ex = t.Exception?.GetBaseException();
                     ProgressPanel.Visibility = Visibility.Visible;
-                    StageText.Text = "扫描失败：" + (ex?.Message ?? "未知错误") + "。可点击「刷新」重试。";
+                    StageText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2437", "扫描失败：") + (ex?.Message ?? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2438", "未知错误")) + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2439", "。可点击「刷新」重试。");
                     EmptyPanel.Visibility = Visibility.Visible;
-                    EmptyText.Text = "扫描失败，未能读取本机信息。";
+                    EmptyText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2440", "扫描失败，未能读取本机信息。");
                 }
                 else
                 {
@@ -2079,7 +2080,7 @@ public sealed partial class RogueCleanerPage : Page
                     _allFindings = findings;
                     ProgressPanel.Visibility = Visibility.Collapsed;
                     var warnings = _scanner.Warnings.Count;
-                    StageText.Text = $"扫描完成，发现 {findings.Count} 项" + (warnings > 0 ? $"，另有 {warnings} 个受保护位置无法读取" : "") + "。";
+                    StageText.Text = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2441", "扫描完成，发现 {0} 项", findings.Count) + (warnings > 0 ? TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2442", "，另有 {0} 个受保护位置无法读取", warnings) : "") + "。";
                     ReportBtn.IsEnabled = findings.Count > 0;
                     RenderFindings();
                     HydrateFindingIcons();
@@ -2121,15 +2122,15 @@ public sealed partial class RogueCleanerPage : Page
         if ((sender as FrameworkElement)?.DataContext is not Finding finding || !finding.CanClean) return;
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "处理：" + finding.CompactTitle,
+            Title = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2443", "处理：") + finding.CompactTitle,
             Content = new TextBlock
             {
-                Text = $"将执行：{finding.ActionText}\n\n位置：{finding.TechnicalLocation}\n\n处理前会自动备份，可在「恢复中心」还原。",
+                Text = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2444", "将执行：{0}\n\n位置：{1}\n\n处理前会自动备份，可在「恢复中心」还原。", finding.ActionText, finding.TechnicalLocation),
                 IsTextSelectionEnabled = true,
                 TextWrapping = TextWrapping.Wrap
             },
-            PrimaryButtonText = "开始处理",
-            CloseButtonText = "取消",
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2445", "开始处理"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2446", "取消"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -2138,7 +2139,7 @@ public sealed partial class RogueCleanerPage : Page
 
         finding.Selected = true;
         CleanBtn.IsEnabled = false;
-        StageText.Text = "正在处理：" + finding.CompactTitle + "…";
+        StageText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2447", "正在处理：") + finding.CompactTitle + "…";
         ProgressPanel.Visibility = Visibility.Visible;
         CleanupBatch? batch = null;
         try
@@ -2148,7 +2149,7 @@ public sealed partial class RogueCleanerPage : Page
         catch (Exception ex)
         {
             Logger.Error("单条清理失败", ex);
-            await ShowInfo("处理失败", ex.Message);
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2448", "处理失败"), ex.Message);
         }
         finally
         {
@@ -2162,11 +2163,11 @@ public sealed partial class RogueCleanerPage : Page
             if (result != null)
             {
                 finding.Status = ChineseDisplayText.CleanupStatus(result.Status);
-                await ShowInfo("处理完成", result.Status == "Done"
-                    ? $"「{finding.CompactTitle}」已处理（{result.Message}）。可在「恢复中心」还原。"
+                await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2449", "处理完成"), result.Status == "Done"
+                    ? TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2450", "「{0}」已处理（{1}）。可在「恢复中心」还原。", finding.CompactTitle, result.Message)
                     : result.Status == "Launched"
-                        ? "已打开该产品自己的卸载窗口，请按窗口提示操作。"
-                        : $"处理结果：{result.Message}");
+                        ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2451", "已打开该产品自己的卸载窗口，请按窗口提示操作。")
+                        : TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2452", "处理结果：{0}", result.Message));
             }
             RenderFindings();
             RefreshRecovery();
@@ -2178,14 +2179,14 @@ public sealed partial class RogueCleanerPage : Page
         _startupAllMode = true;
         ShowAllStartupBtn.Visibility = Visibility.Collapsed;
         BackToFindingsBtn.Visibility = Visibility.Visible;
-        FilterTitle.Text = "全部启动项（只读，仅核对）";
+        FilterTitle.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2453", "全部启动项（只读，仅核对）");
         CountText.Text = "";
         EmptyPanel.Visibility = Visibility.Visible;
-        EmptyText.Text = "正在读取全部启动项…";
+        EmptyText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2454", "正在读取全部启动项…");
         var items = await Task.Run(() => StartupItemEnumerator.List());
         StartupAllList.ItemsSource = items;
         EmptyPanel.Visibility = items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        if (items.Count == 0) EmptyText.Text = "没有找到任何启动项。";
+        if (items.Count == 0) EmptyText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2455", "没有找到任何启动项。");
     }
 
     private void BackToFindings_Click(object sender, RoutedEventArgs e)
@@ -2206,32 +2207,32 @@ public sealed partial class RogueCleanerPage : Page
         var selected = FilteredFindings().Where(f => f.Selected && f.CanClean).ToList();
         if (selected.Count == 0)
         {
-            await ShowInfo("没有可清理的勾选项", "请先勾选要处理的项目（风险「高/中/低」且不是「仅提示」的项目可以清理）。");
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2456", "没有可清理的勾选项"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2457", "请先勾选要处理的项目（风险「高/中/低」且不是「仅提示」的项目可以清理）。"));
             return;
         }
 
         var preview = new StringBuilder();
         foreach (var f in selected.Take(15)) preview.AppendLine("· " + f.CompactTitle + " → " + f.ActionText);
-        if (selected.Count > 15) preview.AppendLine("… 还有 " + (selected.Count - 15) + " 项");
+        if (selected.Count > 15) preview.AppendLine(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2458", "… 还有 ") + (selected.Count - 15) + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2459", " 项"));
         var adminNote = selected.Any(f => f.RequiresAdmin) && !AdminUtil.IsAdministrator()
-            ? "\n\n部分项目属于系统范围，需要管理员权限；当前可能失败。"
+            ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2460", "\n\n部分项目属于系统范围，需要管理员权限；当前可能失败。")
             : "";
 
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "确认清理 " + selected.Count + " 项？",
+            Title = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2461", "确认清理 ") + selected.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2462", " 项？"),
             Content = new ScrollViewer
             {
                 MaxHeight = 360,
                 Content = new TextBlock
                 {
-                    Text = "所有操作会先备份到恢复中心，处理后可随时还原。\n\n" + preview + adminNote,
+                    Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2463", "所有操作会先备份到恢复中心，处理后可随时还原。\n\n") + preview + adminNote,
                     IsTextSelectionEnabled = true,
                     TextWrapping = TextWrapping.Wrap
                 }
             },
-            PrimaryButtonText = "开始清理",
-            CloseButtonText = "取消",
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2464", "开始清理"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2465", "取消"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -2240,7 +2241,7 @@ public sealed partial class RogueCleanerPage : Page
 
         CleanBtn.IsEnabled = false;
         ScanBtn.IsEnabled = false;
-        StageText.Text = "正在清理 " + selected.Count + " 项…";
+        StageText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2466", "正在清理 ") + selected.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2467", " 项…");
         ProgressPanel.Visibility = Visibility.Visible;
 
         var batches = new List<CleanupBatch>();
@@ -2251,7 +2252,7 @@ public sealed partial class RogueCleanerPage : Page
         catch (Exception ex)
         {
             Logger.Error("清理失败", ex);
-            await ShowInfo("清理失败", ex.Message);
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2468", "清理失败"), ex.Message);
         }
         finally
         {
@@ -2272,8 +2273,8 @@ public sealed partial class RogueCleanerPage : Page
             var done = results.Count(r => r.Status == "Done");
             var launched = results.Count(r => r.Status == "Launched");
             var failed = results.Count(r => r.Status == "Failed" || r.Status == "Skipped");
-            await ShowInfo("清理完成",
-                $"成功 {done} 项，打开卸载窗口 {launched} 项，失败/跳过 {failed} 项。\n\n如需还原，请到「恢复中心」选择本次批次。");
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2469", "清理完成"),
+                TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2470", "成功 {0} 项，打开卸载窗口 {1} 项，失败/跳过 {2} 项。\n\n如需还原，请到「恢复中心」选择本次批次。", done, launched, failed));
             RefreshRecovery();
         }
     }
@@ -2294,15 +2295,15 @@ public sealed partial class RogueCleanerPage : Page
             });
             var dialog = new TubaWinUi3.Controls.FluentContentDialog
             {
-                Title = "证据报告已导出",
+                Title = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2471", "证据报告已导出"),
                 Content = new TextBlock
                 {
-                    Text = "报告文件：\n" + path + "\n\n包含全部扫描发现与证据，可用于人工复核或交给管理员处理。",
+                    Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2472", "报告文件：\n") + path + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2473", "\n\n包含全部扫描发现与证据，可用于人工复核或交给管理员处理。"),
                     IsTextSelectionEnabled = true,
                     TextWrapping = TextWrapping.Wrap
                 },
-                PrimaryButtonText = "打开所在文件夹",
-                CloseButtonText = "关闭",
+                PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2474", "打开所在文件夹"),
+                CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2475", "关闭"),
                 XamlRoot = XamlRoot,
                 RequestedTheme = ThemeService.CurrentElementTheme
             };
@@ -2313,7 +2314,7 @@ public sealed partial class RogueCleanerPage : Page
         }
         catch (Exception ex)
         {
-            await ShowInfo("导出失败", ex.Message);
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2476", "导出失败"), ex.Message);
         }
     }
 
@@ -2335,10 +2336,10 @@ public sealed partial class RogueCleanerPage : Page
 
             ResultsList.ItemsSource = null;
             ResultsList.ItemsSource = list;
-            FilterTitle.Text = _findingsAllMode ? "全部发现" : _filter switch
+            FilterTitle.Text = _findingsAllMode ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2477", "全部发现") : _filter switch
             {
-                "popup" => "弹窗与守护进程诊断",
-                _ => "全部发现"
+                "popup" => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2478", "弹窗与守护进程诊断"),
+                _ => TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2479", "全部发现")
             };
             RefreshCountText();
             UpdateStatCards();
@@ -2349,19 +2350,19 @@ public sealed partial class RogueCleanerPage : Page
                 EmptyPanel.Visibility = Visibility.Visible;
                 if (!_hasScanned)
                 {
-                    EmptyText.Text = "正在扫描…";
+                    EmptyText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2480", "正在扫描…");
                 }
                 else if (_findingsAllMode)
                 {
-                    EmptyText.Text = "扫描完成，未发现可疑项。";
+                    EmptyText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2481", "扫描完成，未发现可疑项。");
                 }
                 else if (_filter == "popup")
                 {
-                    EmptyText.Text = "扫描完成，未发现可疑的弹窗与守护进程。";
+                    EmptyText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2482", "扫描完成，未发现可疑的弹窗与守护进程。");
                 }
                 else
                 {
-                    EmptyText.Text = "扫描完成，未发现可疑项。";
+                    EmptyText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2483", "扫描完成，未发现可疑项。");
                 }
             }
             else
@@ -2397,14 +2398,14 @@ public sealed partial class RogueCleanerPage : Page
         int hidden = _allFindings.Count - filtered;
         if (_findingsAllMode)
         {
-            FindingsHiddenHint.Text = "已显示全部 " + _allFindings.Count + " 项";
-            FindingsToggleBtn.Content = "仅显示筛选结果";
+            FindingsHiddenHint.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2484", "已显示全部 ") + _allFindings.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2485", " 项");
+            FindingsToggleBtn.Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2486", "仅显示筛选结果");
             FindingsFooter.Visibility = Visibility.Visible;
         }
         else
         {
-            FindingsHiddenHint.Text = "另有 " + hidden + " 项被当前筛选器隐藏";
-            FindingsToggleBtn.Content = "展示全部 " + _allFindings.Count + " 项";
+            FindingsHiddenHint.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2487", "另有 ") + hidden + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2488", " 项被当前筛选器隐藏");
+            FindingsToggleBtn.Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2489", "展示全部 ") + _allFindings.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2490", " 项");
             FindingsFooter.Visibility = hidden > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
     }
@@ -2413,7 +2414,7 @@ public sealed partial class RogueCleanerPage : Page
     {
         var list = FilteredFindings();
         int selected = list.Count(f => f.Selected && f.CanClean);
-        CountText.Text = $"共 {list.Count} 项 · 已勾选 {selected} 项";
+        CountText.Text = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2491", "共 {0} 项 · 已勾选 {1} 项", list.Count, selected);
         CleanBtn.IsEnabled = !_scanning && selected > 0;
     }
 
@@ -2430,29 +2431,29 @@ public sealed partial class RogueCleanerPage : Page
         {
             DetailPanel.Children.Add(new TextBlock
             {
-                Text = "在左侧选择一项查看详情。",
+                Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2492", "在左侧选择一项查看详情。"),
                 FontSize = 14,
                 Foreground = new SolidColorBrush(ThemeColors.DimText),
                 TextWrapping = TextWrapping.Wrap
             });
             return;
         }
-        AddDetailRow("项目", f.UserVisibleName, true);
-        AddDetailRow("风险", f.RiskDisplay + (string.IsNullOrWhiteSpace(f.Status) ? "" : " · " + f.Status));
-        AddDetailRow("软件", string.IsNullOrWhiteSpace(f.SoftwareName) ? f.Vendor ?? "来源未确认" : f.SoftwareName + (string.IsNullOrWhiteSpace(f.Vendor) ? "" : "（" + f.Vendor + "）"));
-        if (!string.IsNullOrWhiteSpace(f.IdentityExplanation)) AddDetailRow("身份依据", f.IdentityExplanation);
-        AddDetailRow("位置", f.TechnicalLocation);
-        AddDetailRow("影响", f.UserImpact);
-        AddDetailRow("处理方式", f.ActionText);
+        AddDetailRow(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2493", "项目"), f.UserVisibleName, true);
+        AddDetailRow(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2494", "风险"), f.RiskDisplay + (string.IsNullOrWhiteSpace(f.Status) ? "" : " · " + f.Status));
+        AddDetailRow(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2495", "软件"), string.IsNullOrWhiteSpace(f.SoftwareName) ? f.Vendor ?? "来源未确认" : f.SoftwareName + (string.IsNullOrWhiteSpace(f.Vendor) ? "" : "（" + f.Vendor + "）"));
+        if (!string.IsNullOrWhiteSpace(f.IdentityExplanation)) AddDetailRow(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2496", "身份依据"), f.IdentityExplanation);
+        AddDetailRow(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2497", "位置"), f.TechnicalLocation);
+        AddDetailRow(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2498", "影响"), f.UserImpact);
+        AddDetailRow(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2499", "处理方式"), f.ActionText);
 
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 8, 0, 0) };
-        var copy = new Button { Content = "复制详情" };
+        var copy = new Button { Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2500", "复制详情") };
         copy.Click += (_, _) => CopyFindingDetail(f);
         buttons.Children.Add(copy);
-        var wl = new Button { Content = "加入白名单" };
+        var wl = new Button { Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2501", "加入白名单") };
         wl.Click += async (_, _) => { UserWhitelistStore.Add(_store, f); await ReloadWhitelistState(); };
         buttons.Children.Add(wl);
-        var fb = new Button { Content = "反馈" };
+        var fb = new Button { Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2502", "反馈") };
         fb.Click += async (_, _) => await ShowFeedbackDialog(f);
         buttons.Children.Add(fb);
         DetailPanel.Children.Add(buttons);
@@ -2485,7 +2486,7 @@ public sealed partial class RogueCleanerPage : Page
 
     private void CopyFindingDetail(Finding f)
     {
-        var text = $"项目：{f.UserVisibleName}\n风险：{f.RiskDisplay}\n软件：{f.SoftwareName}\n位置：{f.TechnicalLocation}\n影响：{f.UserImpact}\n处理方式：{f.ActionText}\n证据：{f.Evidence}";
+        var text = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2503", "项目：{0}\n风险：{1}\n软件：{2}\n位置：{3}\n影响：{4}\n处理方式：{5}\n证据：{6}", f.UserVisibleName, f.RiskDisplay, f.SoftwareName, f.TechnicalLocation, f.UserImpact, f.ActionText, f.Evidence);
         ClipboardService.TrySetText(text, flush: true);
     }
 
@@ -2598,7 +2599,7 @@ public sealed partial class RogueCleanerPage : Page
     private static void ApplyCmRowToggleVisual(Button btn, ContextMenuEntry entry)
     {
         var color = entry.Enabled ? ThemeColors.AccentGreen : ThemeColors.Neutral;
-        btn.Content = entry.Enabled ? "开" : "关";
+        btn.Content = entry.Enabled ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2504", "开") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2505", "关");
         btn.Background = new SolidColorBrush(Color.FromArgb(30, color.R, color.G, color.B));
         btn.Foreground = new SolidColorBrush(color);
         btn.IsEnabled = !entry.ReadOnly;
@@ -2623,7 +2624,7 @@ public sealed partial class RogueCleanerPage : Page
         if (_flyoutFinding is null) return;
         bool added = UserWhitelistStore.Add(_store, _flyoutFinding);
         await ReloadWhitelistState();
-        if (!added) await ShowInfo("白名单", "该项已在本地白名单中。");
+        if (!added) await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2506", "白名单"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2507", "该项已在本地白名单中。"));
     }
 
     private async void WhitelistRemove_Click(object sender, RoutedEventArgs e)
@@ -2653,10 +2654,10 @@ public sealed partial class RogueCleanerPage : Page
         _statValueTexts.Clear();
         var cards = new (string label, string glyph, Color color)[]
         {
-            ("发现项目", "\uE9D9", ThemeColors.AccentBlue),
-            ("建议处理", "\uE783", ThemeColors.AccentOrange),
-            ("可管理", "\uE74D", ThemeColors.AccentGreen),
-            ("仅提示·未知", "\uE9CE", ThemeColors.Neutral)
+            (TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2508", "发现项目"), "\uE9D9", ThemeColors.AccentBlue),
+            (TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2509", "建议处理"), "\uE783", ThemeColors.AccentOrange),
+            (TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2510", "可管理"), "\uE74D", ThemeColors.AccentGreen),
+            (TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2511", "仅提示·未知"), "\uE9CE", ThemeColors.Neutral)
         };
         for (int i = 0; i < cards.Length; i++)
         {
@@ -2700,23 +2701,23 @@ public sealed partial class RogueCleanerPage : Page
     {
         if (finding is null)
         {
-            await ShowInfo("反馈", "请先扫描并选择要反馈的项目。");
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2512", "反馈"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2513", "请先扫描并选择要反馈的项目。"));
             return;
         }
         var types = new ComboBox
         {
-            Header = "反馈类型",
-            ItemsSource = new[] { "误报", "漏报", "身份错误", "关联错误" },
+            Header = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2514", "反馈类型"),
+            ItemsSource = new[] { TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2515", "误报"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2516", "漏报"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2517", "身份错误"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2518", "关联错误") },
             SelectedIndex = 0,
             Width = 280
         };
-        var expected = new TextBox { Header = "期望结果（选填）", PlaceholderText = "例如：这是正版软件，不应提示", AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60 };
+        var expected = new TextBox { Header = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2519", "期望结果（选填）"), PlaceholderText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2520", "例如：这是正版软件，不应提示"), AcceptsReturn = true, TextWrapping = TextWrapping.Wrap, MinHeight = 60 };
         var preview = new TextBlock { IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap, FontSize = 12, Foreground = new SolidColorBrush(ThemeColors.DimText), MaxHeight = 200 };
         void UpdatePreview()
         {
             try
             {
-                var report = FeedbackService.CreateReport(finding, types.SelectedItem as string ?? "误报", expected.Text, false);
+                var report = FeedbackService.CreateReport(finding, types.SelectedItem as string ?? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2521", "误报"), expected.Text, false);
                 preview.Text = FeedbackService.BuildMarkdown(report);
             }
             catch { }
@@ -2724,14 +2725,14 @@ public sealed partial class RogueCleanerPage : Page
         types.SelectionChanged += (_, _) => UpdatePreview();
         expected.TextChanged += (_, _) => UpdatePreview();
 
-        var panel = new StackPanel { Spacing = 8, Width = 440, Children = { types, expected, new TextBlock { Text = "预览（会自动脱敏用户名、路径、邮箱、URL、令牌）：", FontSize = 12, Foreground = new SolidColorBrush(ThemeColors.DimText) }, preview } };
+        var panel = new StackPanel { Spacing = 8, Width = 440, Children = { types, expected, new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2522", "预览（会自动脱敏用户名、路径、邮箱、URL、令牌）："), FontSize = 12, Foreground = new SolidColorBrush(ThemeColors.DimText) }, preview } };
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "反馈：" + finding.CompactTitle,
+            Title = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2523", "反馈：") + finding.CompactTitle,
             Content = panel,
-            PrimaryButtonText = "保存到本地",
-            SecondaryButtonText = "打开 GitHub Issue",
-            CloseButtonText = "取消",
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2524", "保存到本地"),
+            SecondaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2525", "打开 GitHub Issue"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2526", "取消"),
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
         };
@@ -2740,11 +2741,11 @@ public sealed partial class RogueCleanerPage : Page
         if (result == ContentDialogResult.None) return;
         try
         {
-            var report = FeedbackService.CreateReport(finding, types.SelectedItem as string ?? "误报", expected.Text, false);
+            var report = FeedbackService.CreateReport(finding, types.SelectedItem as string ?? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2527", "误报"), expected.Text, false);
             if (result == ContentDialogResult.Primary)
             {
                 var saved = FeedbackService.Save(_store, report);
-                await ShowInfo("已保存到本地", "反馈已脱敏并保存：\n" + saved.MarkdownPath + "\n" + saved.JsonPath + "\n\n如需上报，可在反馈报告中打开 GitHub Issue。");
+                await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2528", "已保存到本地"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2529", "反馈已脱敏并保存：\n") + saved.MarkdownPath + "\n" + saved.JsonPath + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2530", "\n\n如需上报，可在反馈报告中打开 GitHub Issue。"));
             }
             else
             {
@@ -2755,25 +2756,25 @@ public sealed partial class RogueCleanerPage : Page
         }
         catch (Exception ex)
         {
-            await ShowInfo("反馈失败", ex.Message);
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2531", "反馈失败"), ex.Message);
         }
     }
 
     private async void About_Click(object sender, RoutedEventArgs e)
     {
-        var text = $"流氓软件的克星 v{AppMeta.Version}\n\n" +
-            "扫描和清理 Windows 流氓右键菜单、自启动、计划任务、服务、浏览器插件和文件关联残留；" +
-            "全部处理先备份，恢复中心可还原。\n\n" +
-            "本工具移植自开源项目 RogueCleaner（作者 aakk007，52pojie），MIT License。\n" +
+        var text = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2532", "流氓软件的克星 v{0}\n\n", AppMeta.Version) +
+            TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2533", "扫描和清理 Windows 流氓右键菜单、自启动、计划任务、服务、浏览器插件和文件关联残留；") +
+            TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2534", "全部处理先备份，恢复中心可还原。\n\n") +
+            TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2535", "本工具移植自开源项目 RogueCleaner（作者 aakk007，52pojie），MIT License。\n") +
             "项目主页：https://github.com/aakk007/RogueCleaner\n" +
             "原版社区：https://www.52pojie.cn/home.php?mod=space&uid=286924\n\n" +
-            "厂商识别依据本地规则库与数字签名；白名单为本地文件，不会上传任何数据。";
+            TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2536", "厂商识别依据本地规则库与数字签名；白名单为本地文件，不会上传任何数据。");
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "关于",
+            Title = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2537", "关于"),
             Content = new TextBlock { Text = text, IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap },
-            CloseButtonText = "关闭",
-            PrimaryButtonText = "打开项目主页",
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2538", "关闭"),
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2539", "打开项目主页"),
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
         };
@@ -2789,7 +2790,7 @@ public sealed partial class RogueCleanerPage : Page
         {
             Title = title,
             Content = new TextBlock { Text = message, IsTextSelectionEnabled = true, TextWrapping = TextWrapping.Wrap },
-            CloseButtonText = "确定",
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2540", "确定"),
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
         };
@@ -2901,13 +2902,13 @@ public sealed partial class RogueCleanerPage : Page
         int mainCount = _cmInventory == null ? 0 : _cmInventory.Entries.Count(e => RogueCleanerViewFilters.MatchesKeyword(e, _cmSearchKeyword));
         int specialCount = _specialEntries.Count(e => RogueCleanerViewFilters.MatchesKeyword(e, _cmSearchKeyword));
         int advancedCount = _advancedEntries.Count(e => RogueCleanerViewFilters.MatchesKeyword(e, _cmSearchKeyword));
-        CmSearchHintText.Text = "搜索“" + _cmSearchKeyword + "” · 主列表 " + mainCount + " 项 · 更多位置 " + specialCount + " 项 · 系统高级 " + advancedCount + " 项";
+        CmSearchHintText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2541", "搜索“") + _cmSearchKeyword + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2542", "” · 主列表 ") + mainCount + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2543", " 项 · 更多位置 ") + specialCount + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2544", " 项 · 系统高级 ") + advancedCount + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2545", " 项");
         bool inSpecial = CmSpecialView.Visibility == Visibility.Visible;
         bool inAdvanced = CmAdvancedView.Visibility == Visibility.Visible;
         CmJumpSpecialBtn.Visibility = !inSpecial && specialCount > 0 ? Visibility.Visible : Visibility.Collapsed;
         CmJumpAdvancedBtn.Visibility = !inAdvanced && advancedCount > 0 ? Visibility.Visible : Visibility.Collapsed;
-        CmJumpSpecialBtn.Content = "去更多位置查看（" + specialCount + "）";
-        CmJumpAdvancedBtn.Content = "去系统高级查看（" + advancedCount + "）";
+        CmJumpSpecialBtn.Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2546", "去更多位置查看（") + specialCount + "）";
+        CmJumpAdvancedBtn.Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2547", "去系统高级查看（") + advancedCount + "）";
     }
 
     // ---------- 主管理视图（对应原版 ContextMenuManagerForm） ----------
@@ -2919,27 +2920,27 @@ public sealed partial class RogueCleanerPage : Page
     {
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "重启资源管理器？",
-            Content = new TextBlock { Text = "将关闭所有已打开的文件资源管理器窗口，任务栏与桌面会短暂消失后自动恢复。\n\n正在运行的程序不受影响。", TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = "立即重启",
-            CloseButtonText = "取消",
+            Title = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2548", "重启资源管理器？"),
+            Content = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2549", "将关闭所有已打开的文件资源管理器窗口，任务栏与桌面会短暂消失后自动恢复。\n\n正在运行的程序不受影响。"), TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2550", "立即重启"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2551", "取消"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         CmRestartExplorerBtn.IsEnabled = false;
-        CmStatusText.Text = "正在重启资源管理器……";
+        CmStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2552", "正在重启资源管理器……");
         try
         {
             await Task.Run(ExplorerShellService.Restart);
-            CmStatusText.Text = "资源管理器已重启，右键菜单改动已生效。";
+            CmStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2553", "资源管理器已重启，右键菜单改动已生效。");
         }
         catch (Exception ex)
         {
             Logger.Error("重启资源管理器失败", ex);
-            CmStatusText.Text = "重启资源管理器失败：" + ex.Message;
-            await ShowInfo("重启失败", ex.Message);
+            CmStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2554", "重启资源管理器失败：") + ex.Message;
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2555", "重启失败"), ex.Message);
         }
         finally
         {
@@ -2952,9 +2953,9 @@ public sealed partial class RogueCleanerPage : Page
         if (!CmRefreshBtn.IsEnabled) return;
         CmRefreshBtn.IsEnabled = false;
         int generation = ++_cmRefreshGeneration;
-        CmStatusText.Text = "正在枚举当前用户、所有用户以及 32/64 位右键入口……";
+        CmStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2556", "正在枚举当前用户、所有用户以及 32/64 位右键入口……");
         CmEmptyText.Visibility = Visibility.Visible;
-        CmEmptyText.Text = "正在加载右键菜单清单…";
+        CmEmptyText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2557", "正在加载右键菜单清单…");
         Task.Run(() => new ContextMenuDiscoveryService(_store).Enumerate(true))
             .ContinueWith(t =>
             {
@@ -2965,7 +2966,7 @@ public sealed partial class RogueCleanerPage : Page
                     if (t.IsFaulted)
                     {
                         Logger.Error("枚举右键菜单失败", t.Exception);
-                        CmStatusText.Text = "枚举失败：" + (t.Exception?.GetBaseException().Message ?? "未知错误");
+                        CmStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2558", "枚举失败：") + (t.Exception?.GetBaseException().Message ?? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2559", "未知错误"));
                         return;
                     }
                     _cmInventory = t.Result;
@@ -3031,10 +3032,10 @@ public sealed partial class RogueCleanerPage : Page
         CmEmptyText.Visibility = _visibleCmEntries.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         if (_visibleCmEntries.Count == 0)
             CmEmptyText.Text = searching
-                ? "没有找到匹配“" + _cmSearchKeyword + "”的右键菜单项目。"
+                ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2560", "没有找到匹配“") + _cmSearchKeyword + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2561", "”的右键菜单项目。")
                 : string.IsNullOrEmpty(_cmSceneFilter)
-                    ? "没有找到已识别的第三方右键菜单。"
-                    : "该场景下没有已识别的第三方右键菜单。";
+                    ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2562", "没有找到已识别的第三方右键菜单。")
+                    : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2563", "该场景下没有已识别的第三方右键菜单。");
         UpdateCmActions();
         // 列表源重建后选择已清空，表头全选框也要跟着复位。
         SyncCmMasterCheck();
@@ -3050,8 +3051,8 @@ public sealed partial class RogueCleanerPage : Page
         if (_cmInventory == null) return;
         if (searching)
         {
-            CmSummaryText.Text = "搜索“" + _cmSearchKeyword + "”：主列表匹配 " + _visibleCmEntries.Count + " 项（含系统内置与未识别项）";
-            CmStatusText.Text = "当前为搜索模式，按名称、软件、命令、位置或组件编号过滤；清空搜索框返回常规列表。";
+            CmSummaryText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2564", "搜索“") + _cmSearchKeyword + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2565", "”：主列表匹配 ") + _visibleCmEntries.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2566", " 项（含系统内置与未识别项）");
+            CmStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2567", "当前为搜索模式，按名称、软件、命令、位置或组件编号过滤；清空搜索框返回常规列表。");
             return;
         }
         int resolved = _cmInventory.Entries.Count(e => !e.AdvancedOnly && e.PresentationResolved);
@@ -3060,19 +3061,19 @@ public sealed partial class RogueCleanerPage : Page
         {
             int hiddenInScene = _cmInventory.Entries.Count(e =>
                 e.Scene == _cmSceneFilter && !_cmAllMode && !RogueCleanerViewFilters.MatchesMainMenuList(e));
-            CmSummaryText.Text = "场景「" + _cmSceneFilter + "」：第三方 " + _visibleCmEntries.Count + " 项  ·  已显示 " + enabled
-                + "  ·  已隐藏 " + (_visibleCmEntries.Count - enabled) + "  ·  同场景另有 " + hiddenInScene + " 项系统/未识别";
-            CmStatusText.Text = "正在按场景分类浏览，点击左侧“全部场景”可查看完整列表。";
+            CmSummaryText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2568", "场景「") + _cmSceneFilter + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2569", "」：第三方 ") + _visibleCmEntries.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2570", " 项  ·  已显示 ") + enabled
+                + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2571", "  ·  已隐藏 ") + (_visibleCmEntries.Count - enabled) + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2572", "  ·  同场景另有 ") + hiddenInScene + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2573", " 项系统/未识别");
+            CmStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2574", "正在按场景分类浏览，点击左侧“全部场景”可查看完整列表。");
         }
         else
         {
             int hiddenSystem = _cmInventory.Entries.Count(e => !e.AdvancedOnly && e.PresentationResolved && !e.IsThirdParty);
             int hiddenInternal = _cmInventory.Entries.Count - _cmPresentationCandidates;
-            CmSummaryText.Text = "第三方菜单 " + _visibleCmEntries.Count + " 项  ·  已显示 " + enabled + "  ·  已隐藏 "
-                + (_visibleCmEntries.Count - enabled) + "  ·  系统内置不显示";
+            CmSummaryText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2575", "第三方菜单 ") + _visibleCmEntries.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2576", " 项  ·  已显示 ") + enabled + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2577", "  ·  已隐藏 ")
+                + (_visibleCmEntries.Count - enabled) + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2578", "  ·  系统内置不显示");
             CmStatusText.Text = resolved < _cmPresentationCandidates
-                ? "正在识别软件来源 " + resolved + " / " + _cmPresentationCandidates + "……"
-                : "已隐藏 " + hiddenSystem + " 项系统菜单、" + hiddenInternal + " 项内部技术记录；" + _cmInventory.Warnings.Count + " 个受保护位置未读取。";
+                ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2579", "正在识别软件来源 ") + resolved + " / " + _cmPresentationCandidates + "……"
+                : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2580", "已隐藏 ") + hiddenSystem + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2581", " 项系统菜单、") + hiddenInternal + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2582", " 项内部技术记录；") + _cmInventory.Warnings.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2583", " 个受保护位置未读取。");
         }
     }
 
@@ -3125,14 +3126,14 @@ public sealed partial class RogueCleanerPage : Page
         int hidden = _cmInventory.Entries.Count - filtered;
         if (_cmAllMode)
         {
-            CmHiddenHint.Text = "已显示全部 " + _cmInventory.Entries.Count + " 项（含系统内置与未识别项）";
-            CmToggleBtn.Content = "仅显示第三方菜单";
+            CmHiddenHint.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2584", "已显示全部 ") + _cmInventory.Entries.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2585", " 项（含系统内置与未识别项）");
+            CmToggleBtn.Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2586", "仅显示第三方菜单");
             CmFooter.Visibility = Visibility.Visible;
         }
         else
         {
-            CmHiddenHint.Text = "另有 " + hidden + " 项被隐藏（系统内置 / 未识别 / 技术记录）";
-            CmToggleBtn.Content = "展示全部 " + _cmInventory.Entries.Count + " 项";
+            CmHiddenHint.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2587", "另有 ") + hidden + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2588", " 项被隐藏（系统内置 / 未识别 / 技术记录）");
+            CmToggleBtn.Content = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2589", "展示全部 ") + _cmInventory.Entries.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2590", " 项");
             CmFooter.Visibility = hidden > 0 ? Visibility.Visible : Visibility.Collapsed;
         }
     }
@@ -3203,26 +3204,26 @@ public sealed partial class RogueCleanerPage : Page
         {
             int enabledCount = selected.Count(e => e.Enabled);
             int readonlyCount = selected.Count(e => e.ReadOnly);
-            CmDetailsText.Text = "已选择 " + selected.Count + " 项\r\n\r\n已显示 " + enabledCount
-                + " 项，已隐藏 " + (selected.Count - enabledCount) + " 项"
-                + (readonlyCount > 0 ? "\r\n其中 " + readonlyCount + " 项只读，批量操作会自动跳过。" : "")
-                + "\r\n\r\n点「显示选中」或「隐藏选中」可一次处理全部选中项；修改名称、删除等操作请只选中一项。";
+            CmDetailsText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2591", "已选择 ") + selected.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2592", " 项\r\n\r\n已显示 ") + enabledCount
+                + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2593", " 项，已隐藏 ") + (selected.Count - enabledCount) + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2594", " 项")
+                + (readonlyCount > 0 ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2595", "\r\n其中 ") + readonlyCount + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2596", " 项只读，批量操作会自动跳过。") : "")
+                + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2597", "\r\n\r\n点「显示选中」或「隐藏选中」可一次处理全部选中项；修改名称、删除等操作请只选中一项。");
             UpdateCmActions();
             return;
         }
 
         ContextMenuEntry? entry = selected.Count == 1 ? selected[0] : null;
         CmDetailsText.Text = entry == null
-            ? "请选择一个项目。"
-            : "这是什么\r\n" + entry.Name + (string.IsNullOrWhiteSpace(entry.NameReadStatus) ? string.Empty : "\r\n" + entry.NameReadStatus)
-            + "\r\n\r\n属于哪个软件\r\n" + (string.IsNullOrEmpty(entry.SoftwareName) ? "来源未确认" : entry.SoftwareName) + "\r\n" + (string.IsNullOrEmpty(entry.IdentityExplanation) ? "正在识别软件来源…" : entry.IdentityExplanation)
-            + "\r\n\r\n在哪里出现\r\n" + entry.Scene + "（" + entry.Scope + "）"
-            + "\r\n\r\n显示或隐藏的影响\r\n" + (entry.Enabled ? "当前会显示；隐藏后只移除右键入口，不卸载对应软件。" : "当前已隐藏；显示后会恢复右键入口。")
-            + "\r\n\r\n技术详情\r\n原始名称：" + (string.IsNullOrWhiteSpace(entry.RawName) ? "无" : entry.RawName)
-            + "\r\n类型：" + ChineseDisplayText.ContextMenuType(entry.Type)
-            + "\r\n执行命令：" + (string.IsNullOrWhiteSpace(entry.Command) ? "无" : entry.Command)
-            + "\r\n组件编号：" + (string.IsNullOrWhiteSpace(entry.Clsid) ? "无" : entry.Clsid)
-            + "\r\n注册表位置：" + entry.TechnicalLocation + (entry.ReadOnly ? "\r\n只读原因：" + entry.ReadOnlyReason : string.Empty);
+            ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2598", "请选择一个项目。")
+            : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2599", "这是什么\r\n") + entry.Name + (string.IsNullOrWhiteSpace(entry.NameReadStatus) ? string.Empty : "\r\n" + entry.NameReadStatus)
+            + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2600", "\r\n\r\n属于哪个软件\r\n") + (string.IsNullOrEmpty(entry.SoftwareName) ? "来源未确认" : entry.SoftwareName) + "\r\n" + (string.IsNullOrEmpty(entry.IdentityExplanation) ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2601", "正在识别软件来源…") : entry.IdentityExplanation)
+            + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2602", "\r\n\r\n在哪里出现\r\n") + entry.Scene + "（" + entry.Scope + "）"
+            + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2603", "\r\n\r\n显示或隐藏的影响\r\n") + (entry.Enabled ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2604", "当前会显示；隐藏后只移除右键入口，不卸载对应软件。") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2605", "当前已隐藏；显示后会恢复右键入口。"))
+            + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2606", "\r\n\r\n技术详情\r\n原始名称：") + (string.IsNullOrWhiteSpace(entry.RawName) ? "无" : entry.RawName)
+            + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2607", "\r\n类型：") + ChineseDisplayText.ContextMenuType(entry.Type)
+            + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2608", "\r\n执行命令：") + (string.IsNullOrWhiteSpace(entry.Command) ? "无" : entry.Command)
+            + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2609", "\r\n组件编号：") + (string.IsNullOrWhiteSpace(entry.Clsid) ? "无" : entry.Clsid)
+            + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2610", "\r\n注册表位置：") + entry.TechnicalLocation + (entry.ReadOnly ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2611", "\r\n只读原因：") + entry.ReadOnlyReason : string.Empty);
         UpdateCmActions();
     }
 
@@ -3277,34 +3278,34 @@ public sealed partial class RogueCleanerPage : Page
         {
             if (adminSkipped > 0)
             {
-                await ShowInfo("需要管理员权限", "选中的项目属于所有用户范围，需要管理员权限。");
+                await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2612", "需要管理员权限"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2613", "选中的项目属于所有用户范围，需要管理员权限。"));
                 return;
             }
             CmStatusText.Text = readonlySkipped > 0
-                ? "选中的项目为只读，不能显示或隐藏。"
-                : "选中的项目已经是" + (enabled ? "显示" : "隐藏") + "状态。";
+                ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2614", "选中的项目为只读，不能显示或隐藏。")
+                : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2615", "选中的项目已经是") + (enabled ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2616", "显示") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2617", "隐藏")) + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2618", "状态。");
             return;
         }
 
-        string action = enabled ? "启用" : "禁用";
+        string action = enabled ? "启用" : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2619", "禁用");
         var skipNotes = new List<string>();
-        if (readonlySkipped > 0) skipNotes.Add(readonlySkipped + " 项只读");
-        if (adminSkipped > 0) skipNotes.Add(adminSkipped + " 项需要管理员权限");
-        string skipText = skipNotes.Count > 0 ? "\n\n将跳过：" + string.Join("、", skipNotes) + "。" : string.Empty;
+        if (readonlySkipped > 0) skipNotes.Add(readonlySkipped + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2620", " 项只读"));
+        if (adminSkipped > 0) skipNotes.Add(adminSkipped + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2621", " 项需要管理员权限"));
+        string skipText = skipNotes.Count > 0 ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2622", "\n\n将跳过：") + string.Join("、", skipNotes) + "。" : string.Empty;
 
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = single ? "确认右键菜单操作" : "批量" + action + "右键菜单",
+            Title = single ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2623", "确认右键菜单操作") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2624", "批量") + action + "右键菜单",
             Content = new TextBlock
             {
                 Text = single
-                    ? "将“" + targets[0].Name + "”" + action + "？\n\n工具会先保存原值，操作后可在恢复中心还原。"
-                    : "将批量" + action + " " + targets.Count + " 项右键菜单？" + skipText
-                        + "\n\n工具会为每一项单独保存原值，操作后可在恢复中心逐项还原。",
+                    ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2625", "将“") + targets[0].Name + "”" + action + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2626", "？\n\n工具会先保存原值，操作后可在恢复中心还原。")
+                    : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2627", "将批量") + action + " " + targets.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2628", " 项右键菜单？") + skipText
+                        + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2629", "\n\n工具会为每一项单独保存原值，操作后可在恢复中心逐项还原。"),
                 TextWrapping = TextWrapping.Wrap
             },
-            PrimaryButtonText = single ? "确定" : "全部" + action,
-            CloseButtonText = "取消",
+            PrimaryButtonText = single ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2630", "确定") : "全部" + action,
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2631", "取消"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -3321,12 +3322,12 @@ public sealed partial class RogueCleanerPage : Page
             {
                 ContextMenuEntry entry = targets[i];
                 if (targets.Count > 1)
-                    CmStatusText.Text = "正在" + action + " " + (i + 1) + " / " + targets.Count + "：" + entry.Name + "…";
+                    CmStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2632", "正在") + action + " " + (i + 1) + " / " + targets.Count + "：" + entry.Name + "…";
                 try
                 {
                     await Task.Run(() => service.SetEnabled(entry, enabled));
                     entry.Enabled = enabled;
-                    entry.Status = enabled ? "已启用" : "已禁用";
+                    entry.Status = enabled ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2633", "已启用") : "已禁用";
                     RefreshCmRowToggle(entry);
                     done++;
                 }
@@ -3342,10 +3343,10 @@ public sealed partial class RogueCleanerPage : Page
             UpdateCmSummary(!string.IsNullOrWhiteSpace(_cmSearchKeyword));
             SyncCmMasterCheck();
             ShowCmDetails();
-            CmStatusText.Text = "已" + action + " " + done + " 项"
-                + (failures.Count > 0 ? "，" + failures.Count + " 项失败：" + string.Join("；", failures) : "")
-                + "，恢复记录已生成。右键菜单未立即变化时，请点上方「重启资源管理器」。";
-            if (failures.Count > 0 && single) await ShowInfo("修改失败", failures[0]);
+            CmStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2634", "已") + action + " " + done + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2635", " 项")
+                + (failures.Count > 0 ? "，" + failures.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2636", " 项失败：") + string.Join("；", failures) : "")
+                + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2637", "，恢复记录已生成。右键菜单未立即变化时，请点上方「重启资源管理器」。");
+            if (failures.Count > 0 && single) await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2638", "修改失败"), failures[0]);
         }
         finally
         {
@@ -3370,15 +3371,15 @@ public sealed partial class RogueCleanerPage : Page
 
     private async Task ShowCmEditorDialog(ContextMenuEntry? existing)
     {
-        var locationCombo = new ComboBox { Header = "作用位置", Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
-        var keyNameBox = new TextBox { Header = "内部项名称", Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
-        var displayNameBox = new TextBox { Header = "显示名称", Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
-        var iconBox = new TextBox { Header = "图标", Width = 320, HorizontalAlignment = HorizontalAlignment.Left, PlaceholderText = "例如 notepad.exe,0（可留空）" };
-        var commandBox = new TextBox { Header = "执行命令", Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
-        var subCommandsBox = new TextBox { Header = "子菜单引用", Width = 320, HorizontalAlignment = HorizontalAlignment.Left, PlaceholderText = "CommandStore 项名称，多个用分号分隔（可留空）" };
+        var locationCombo = new ComboBox { Header = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2639", "作用位置"), Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
+        var keyNameBox = new TextBox { Header = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2640", "内部项名称"), Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
+        var displayNameBox = new TextBox { Header = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2641", "显示名称"), Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
+        var iconBox = new TextBox { Header = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2642", "图标"), Width = 320, HorizontalAlignment = HorizontalAlignment.Left, PlaceholderText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2643", "例如 notepad.exe,0（可留空）") };
+        var commandBox = new TextBox { Header = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2644", "执行命令"), Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
+        var subCommandsBox = new TextBox { Header = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2645", "子菜单引用"), Width = 320, HorizontalAlignment = HorizontalAlignment.Left, PlaceholderText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2646", "CommandStore 项名称，多个用分号分隔（可留空）") };
         var helpText = new TextBlock
         {
-            Text = "普通菜单填写执行命令；级联子菜单填写 CommandStore 项名称，多个名称用分号分隔。\n图标和子菜单均可留空。添加操作默认写入当前用户，不影响其他账户。",
+            Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2647", "普通菜单填写执行命令；级联子菜单填写 CommandStore 项名称，多个名称用分号分隔。\n图标和子菜单均可留空。添加操作默认写入当前用户，不影响其他账户。"),
             FontSize = 12,
             Foreground = new SolidColorBrush(ThemeColors.DimText),
             TextWrapping = TextWrapping.Wrap
@@ -3406,18 +3407,18 @@ public sealed partial class RogueCleanerPage : Page
         var panel = new StackPanel { Spacing = 8, Width = 340, Children = { locationCombo, keyNameBox, displayNameBox, iconBox, commandBox, subCommandsBox, helpText } };
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = existing == null ? "添加右键菜单" : "编辑右键菜单",
+            Title = existing == null ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2648", "添加右键菜单") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2649", "编辑右键菜单"),
             Content = new ScrollViewer { MaxHeight = 560, Content = panel },
-            PrimaryButtonText = existing == null ? "添加" : "保存",
-            CloseButtonText = "取消",
+            PrimaryButtonText = existing == null ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2650", "添加") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2651", "保存"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2652", "取消"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
         };
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
-        if (locationCombo.SelectedItem is not LocationOption option) { await ShowInfo("请选择作用位置", "请选择作用位置。"); return; }
-        if (string.IsNullOrWhiteSpace(displayNameBox.Text)) { await ShowInfo("请输入显示名称", "请输入显示名称。"); return; }
-        if (string.IsNullOrWhiteSpace(commandBox.Text) && string.IsNullOrWhiteSpace(subCommandsBox.Text)) { await ShowInfo("请填写命令或子菜单", "执行命令和子菜单引用至少填写一项。"); return; }
+        if (locationCombo.SelectedItem is not LocationOption option) { await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2653", "请选择作用位置"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2654", "请选择作用位置。")); return; }
+        if (string.IsNullOrWhiteSpace(displayNameBox.Text)) { await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2655", "请输入显示名称"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2656", "请输入显示名称。")); return; }
+        if (string.IsNullOrWhiteSpace(commandBox.Text) && string.IsNullOrWhiteSpace(subCommandsBox.Text)) { await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2657", "请填写命令或子菜单"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2658", "执行命令和子菜单引用至少填写一项。")); return; }
         try
         {
             var mutation = new ContextMenuMutationService(_store);
@@ -3426,12 +3427,12 @@ public sealed partial class RogueCleanerPage : Page
             else
                 mutation.Edit(existing, displayNameBox.Text, iconBox.Text, commandBox.Text, subCommandsBox.Text);
             RefreshContextMenus();
-            CmStatusText.Text = "已" + (existing == null ? "添加：" : "编辑：") + displayNameBox.Text + "，恢复记录已生成。";
+            CmStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2659", "已") + (existing == null ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2660", "添加：") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2661", "编辑：")) + displayNameBox.Text + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2662", "，恢复记录已生成。");
         }
         catch (Exception ex)
         {
             Logger.Error("保存右键菜单失败", ex);
-            await ShowInfo(existing == null ? "添加失败" : "编辑失败", ex.Message);
+            await ShowInfo(existing == null ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2663", "添加失败") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2664", "编辑失败"), ex.Message);
         }
     }
 
@@ -3470,13 +3471,13 @@ public sealed partial class RogueCleanerPage : Page
     {
         var entry = CmList.SelectedItem as ContextMenuEntry;
         if (entry == null) return;
-        if (entry.RequiresAdmin && !AdminUtil.IsAdministrator()) { await ShowInfo("需要管理员权限", "该项目属于所有用户范围，需要管理员权限。"); return; }
+        if (entry.RequiresAdmin && !AdminUtil.IsAdministrator()) { await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2665", "需要管理员权限"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2666", "该项目属于所有用户范围，需要管理员权限。")); return; }
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "删除右键菜单",
-            Content = new TextBlock { Text = "确定删除“" + entry.Name + "”？\n\n完整注册表结构会先进入恢复中心。", TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = "删除",
-            CloseButtonText = "取消",
+            Title = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2667", "删除右键菜单"),
+            Content = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2668", "确定删除“") + entry.Name + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2669", "”？\n\n完整注册表结构会先进入恢复中心。"), TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2670", "删除"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2671", "取消"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -3486,12 +3487,12 @@ public sealed partial class RogueCleanerPage : Page
         {
             new ContextMenuMutationService(_store).Delete(entry);
             RefreshContextMenus();
-            CmStatusText.Text = "已删除：" + entry.Name + "，可在恢复中心还原。";
+            CmStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2672", "已删除：") + entry.Name + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2673", "，可在恢复中心还原。");
         }
         catch (Exception ex)
         {
             Logger.Error("删除右键菜单失败", ex);
-            await ShowInfo("删除失败", ex.Message);
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2674", "删除失败"), ex.Message);
         }
     }
 
@@ -3500,8 +3501,8 @@ public sealed partial class RogueCleanerPage : Page
         if (string.IsNullOrEmpty(CmDetailsText.Text)) return;
         // 失败重试与诊断由 ClipboardService 统一负责（剪贴板被占用时不得崩溃）
         CmStatusText.Text = ClipboardService.TrySetText(CmDetailsText.Text, flush: true).Success
-            ? "详情已复制到剪贴板。"
-            : "复制失败：剪贴板被其他程序占用，请稍后重试。";
+            ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2675", "详情已复制到剪贴板。")
+            : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2676", "复制失败：剪贴板被其他程序占用，请稍后重试。");
     }
 
     private void CmLocation_Click(object sender, RoutedEventArgs e)
@@ -3512,7 +3513,7 @@ public sealed partial class RogueCleanerPage : Page
         {
             var copied = ClipboardService.TrySetText(entry.TechnicalLocation, flush: true).Success;
             Process.Start(new ProcessStartInfo { FileName = "regedit.exe", UseShellExecute = true });
-            CmStatusText.Text = copied ? "注册表位置已复制，并已打开注册表编辑器。" : "位置复制失败，已打开注册表编辑器。";
+            CmStatusText.Text = copied ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2677", "注册表位置已复制，并已打开注册表编辑器。") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2678", "位置复制失败，已打开注册表编辑器。");
         }
         catch { }
     }
@@ -3539,7 +3540,7 @@ public sealed partial class RogueCleanerPage : Page
         if (!SpecialRefreshBtn.IsEnabled) return;
         SpecialRefreshBtn.IsEnabled = false;
         int generation = ++_specialRefreshGeneration;
-        SpecialStatusText.Text = "正在枚举专用模块……";
+        SpecialStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2679", "正在枚举专用模块……");
         Task.Run(() => new SpecialMenuInventoryService(_store).Enumerate())
             .ContinueWith(t =>
             {
@@ -3550,7 +3551,7 @@ public sealed partial class RogueCleanerPage : Page
                     if (t.IsFaulted)
                     {
                         Logger.Error("专用模块枚举失败", t.Exception);
-                        SpecialStatusText.Text = "枚举失败：" + (t.Exception?.GetBaseException().Message ?? "未知错误");
+                        SpecialStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2680", "枚举失败：") + (t.Exception?.GetBaseException().Message ?? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2681", "未知错误"));
                         return;
                     }
                     _specialEntries = t.Result?.Entries ?? [];
@@ -3560,7 +3561,7 @@ public sealed partial class RogueCleanerPage : Page
                     {
                         if (generation == _specialRefreshGeneration) _ = ConvertMenuIconsAsync();
                     });
-                    SpecialStatusText.Text = "共发现 " + _specialEntries.Count + " 项；" + (t.Result?.Warnings?.Count ?? 0) + " 个位置未读取。";
+                    SpecialStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2682", "共发现 ") + _specialEntries.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2683", " 项；") + (t.Result?.Warnings?.Count ?? 0) + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2684", " 个位置未读取。");
                 });
             }, TaskScheduler.Default);
     }
@@ -3631,31 +3632,31 @@ public sealed partial class RogueCleanerPage : Page
         }
         if (targets.Count == 0)
         {
-            if (adminSkipped > 0) { await ShowInfo("需要管理员权限", "选中的项目属于所有用户范围，需要管理员权限。"); return; }
+            if (adminSkipped > 0) { await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2685", "需要管理员权限"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2686", "选中的项目属于所有用户范围，需要管理员权限。")); return; }
             SpecialStatusText.Text = readonlySkipped > 0
-                ? "选中的项目为只读，不能显示或隐藏。"
-                : "选中的项目已经是" + (enabled ? "显示" : "隐藏") + "状态。";
+                ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2687", "选中的项目为只读，不能显示或隐藏。")
+                : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2688", "选中的项目已经是") + (enabled ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2689", "显示") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2690", "隐藏")) + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2691", "状态。");
             return;
         }
 
-        string action = enabled ? "启用" : "禁用";
+        string action = enabled ? "启用" : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2692", "禁用");
         var skipNotes = new List<string>();
-        if (readonlySkipped > 0) skipNotes.Add(readonlySkipped + " 项只读");
-        if (adminSkipped > 0) skipNotes.Add(adminSkipped + " 项需要管理员权限");
-        string skipText = skipNotes.Count > 0 ? "\n\n将跳过：" + string.Join("、", skipNotes) + "。" : string.Empty;
+        if (readonlySkipped > 0) skipNotes.Add(readonlySkipped + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2693", " 项只读"));
+        if (adminSkipped > 0) skipNotes.Add(adminSkipped + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2694", " 项需要管理员权限"));
+        string skipText = skipNotes.Count > 0 ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2695", "\n\n将跳过：") + string.Join("、", skipNotes) + "。" : string.Empty;
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = single ? "确认右键菜单操作" : "批量" + action + "项目",
+            Title = single ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2696", "确认右键菜单操作") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2697", "批量") + action + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2698", "项目"),
             Content = new TextBlock
             {
                 Text = single
-                    ? "将“" + targets[0].Name + "”" + action + "？\n\n工具会先保存原值，操作后可在恢复中心还原。"
-                    : "将批量" + action + " " + targets.Count + " 个项目？" + skipText
-                        + "\n\n工具会为每一项单独保存原值，操作后可在恢复中心逐项还原。",
+                    ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2699", "将“") + targets[0].Name + "”" + action + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2700", "？\n\n工具会先保存原值，操作后可在恢复中心还原。")
+                    : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2701", "将批量") + action + " " + targets.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2702", " 个项目？") + skipText
+                        + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2703", "\n\n工具会为每一项单独保存原值，操作后可在恢复中心逐项还原。"),
                 TextWrapping = TextWrapping.Wrap
             },
-            PrimaryButtonText = single ? "确定" : "全部" + action,
-            CloseButtonText = "取消",
+            PrimaryButtonText = single ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2704", "确定") : "全部" + action,
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2705", "取消"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -3672,12 +3673,12 @@ public sealed partial class RogueCleanerPage : Page
             {
                 SpecialMenuEntry entry = targets[i];
                 if (targets.Count > 1)
-                    SpecialStatusText.Text = "正在" + action + " " + (i + 1) + " / " + targets.Count + "：" + entry.Name + "…";
+                    SpecialStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2706", "正在") + action + " " + (i + 1) + " / " + targets.Count + "：" + entry.Name + "…";
                 try
                 {
                     await Task.Run(() => service.SetEnabled(entry, enabled));
                     entry.Enabled = enabled;
-                    entry.Status = enabled ? "已启用" : "已禁用";
+                    entry.Status = enabled ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2707", "已启用") : "已禁用";
                     done++;
                 }
                 catch (Exception ex)
@@ -3689,10 +3690,10 @@ public sealed partial class RogueCleanerPage : Page
 
             // 就地更新：重建当前模块的列表源刷出新状态，不重新枚举（滚动位置会回到顶部）。
             ApplySpecialFilter();
-            SpecialStatusText.Text = "已" + action + " " + done + " 项"
-                + (failures.Count > 0 ? "，" + failures.Count + " 项失败：" + string.Join("；", failures) : "")
-                + "，恢复记录已生成。右键菜单未立即变化时，请点主视图上方「重启资源管理器」。";
-            if (failures.Count > 0 && single) await ShowInfo("操作失败", failures[0]);
+            SpecialStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2708", "已") + action + " " + done + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2709", " 项")
+                + (failures.Count > 0 ? "，" + failures.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2710", " 项失败：") + string.Join("；", failures) : "")
+                + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2711", "，恢复记录已生成。右键菜单未立即变化时，请点主视图上方「重启资源管理器」。");
+            if (failures.Count > 0 && single) await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2712", "操作失败"), failures[0]);
         }
         finally
         {
@@ -3704,13 +3705,13 @@ public sealed partial class RogueCleanerPage : Page
     {
         var entry = SpecialList.SelectedItem as SpecialMenuEntry;
         if (entry == null) return;
-        if (entry.RequiresAdmin && !AdminUtil.IsAdministrator()) { await ShowInfo("需要管理员权限", "该项目属于所有用户范围，需要管理员权限。"); return; }
+        if (entry.RequiresAdmin && !AdminUtil.IsAdministrator()) { await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2713", "需要管理员权限"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2714", "该项目属于所有用户范围，需要管理员权限。")); return; }
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "删除专用菜单项",
-            Content = new TextBlock { Text = "删除“" + entry.Name + "”？操作前会备份。", TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = "删除",
-            CloseButtonText = "取消",
+            Title = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2715", "删除专用菜单项"),
+            Content = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2716", "删除“") + entry.Name + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2717", "”？操作前会备份。"), TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2718", "删除"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2719", "取消"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -3721,7 +3722,7 @@ public sealed partial class RogueCleanerPage : Page
             new SpecialContextMenuMutationService(_store).Delete(entry);
             RefreshSpecial();
         }
-        catch (Exception ex) { await ShowInfo("删除失败", ex.Message); }
+        catch (Exception ex) { await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2720", "删除失败"), ex.Message); }
     }
 
     private async void SpecialAdd_Click(object sender, RoutedEventArgs e)
@@ -3729,19 +3730,19 @@ public sealed partial class RogueCleanerPage : Page
         string selected = SpecialMenuDisplay.Key(Convert.ToString(SpecialModuleCombo.SelectedItem));
         if (selected == "全部模块" || selected == "OpenWith 应用程序")
         {
-            await ShowInfo("请先选择模块", "请先选择新建菜单、发送到菜单、打开方式或组件屏蔽。");
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2721", "请先选择模块"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2722", "请先选择新建菜单、发送到菜单、打开方式或组件屏蔽。"));
             return;
         }
-        string firstLabel = selected.StartsWith("ShellNew") || selected.StartsWith("OpenWith") ? "文件扩展名" : selected.StartsWith("SendTo") ? "显示名称" : "组件编号";
-        string secondLabel = selected.StartsWith("ShellNew") ? "模板文件（可空）" : selected.StartsWith("OpenWith") ? "程序关联标识" : selected.StartsWith("SendTo") ? "目标路径" : "说明（可空）";
+        string firstLabel = selected.StartsWith("ShellNew") || selected.StartsWith("OpenWith") ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2723", "文件扩展名") : selected.StartsWith("SendTo") ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2724", "显示名称") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2725", "组件编号");
+        string secondLabel = selected.StartsWith("ShellNew") ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2726", "模板文件（可空）") : selected.StartsWith("OpenWith") ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2727", "程序关联标识") : selected.StartsWith("SendTo") ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2728", "目标路径") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2729", "说明（可空）");
         var firstBox = new TextBox { Header = firstLabel, Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
         var secondBox = new TextBox { Header = secondLabel, Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "添加 " + SpecialMenuDisplay.Name(selected),
+            Title = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2730", "添加 ") + SpecialMenuDisplay.Name(selected),
             Content = new StackPanel { Spacing = 8, Children = { firstBox, secondBox } },
-            PrimaryButtonText = "添加",
-            CloseButtonText = "取消",
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2731", "添加"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2732", "取消"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -3749,7 +3750,7 @@ public sealed partial class RogueCleanerPage : Page
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         if (string.IsNullOrWhiteSpace(firstBox.Text) || (!selected.StartsWith("ShellNew") && !selected.StartsWith("GUID") && string.IsNullOrWhiteSpace(secondBox.Text)))
         {
-            await ShowInfo("请填写必填项", "请填写必填项。");
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2733", "请填写必填项"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2734", "请填写必填项。"));
             return;
         }
         try
@@ -3761,7 +3762,7 @@ public sealed partial class RogueCleanerPage : Page
             else service.AddBlockedGuid(firstBox.Text, secondBox.Text);
             RefreshSpecial();
         }
-        catch (Exception ex) { await ShowInfo("添加失败", ex.Message); }
+        catch (Exception ex) { await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2735", "添加失败"), ex.Message); }
     }
 
     // ---------- 高级兼容视图（对应原版 AdvancedContextMenuForm） ----------
@@ -3786,7 +3787,7 @@ public sealed partial class RogueCleanerPage : Page
         if (!AdvRefreshBtn.IsEnabled) return;
         AdvRefreshBtn.IsEnabled = false;
         int generation = ++_advancedRefreshGeneration;
-        AdvancedStatusText.Text = "正在后台枚举高级菜单，不阻塞鼠标……";
+        AdvancedStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2736", "正在后台枚举高级菜单，不阻塞鼠标……");
         Task.Run(() => new AdvancedMenuInventoryService(_store).Enumerate())
             .ContinueWith(t =>
             {
@@ -3797,7 +3798,7 @@ public sealed partial class RogueCleanerPage : Page
                     if (t.IsFaulted)
                     {
                         Logger.Error("高级菜单枚举失败", t.Exception);
-                        AdvancedStatusText.Text = "枚举失败：" + (t.Exception?.GetBaseException().Message ?? "未知错误");
+                        AdvancedStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2737", "枚举失败：") + (t.Exception?.GetBaseException().Message ?? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2738", "未知错误"));
                         return;
                     }
                     _advancedEntries = t.Result?.Entries ?? [];
@@ -3807,7 +3808,7 @@ public sealed partial class RogueCleanerPage : Page
                     {
                         if (generation == _advancedRefreshGeneration) _ = ConvertMenuIconsAsync();
                     });
-                    AdvancedStatusText.Text = "共发现 " + _advancedEntries.Count + " 项；" + (t.Result?.Warnings?.Count ?? 0) + " 个位置已安全跳过。现代菜单仅列出应用包清单明确声明的文件资源管理器命令。";
+                    AdvancedStatusText.Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2739", "共发现 ") + _advancedEntries.Count + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2740", " 项；") + (t.Result?.Warnings?.Count ?? 0) + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2741", " 个位置已安全跳过。现代菜单仅列出应用包清单明确声明的文件资源管理器命令。");
                 });
             }, TaskScheduler.Default);
     }
@@ -3853,26 +3854,26 @@ public sealed partial class RogueCleanerPage : Page
     {
         var entry = AdvancedList.SelectedItem as AdvancedMenuEntry;
         if (entry == null) return;
-        if (entry.RequiresAdmin && !AdminUtil.IsAdministrator()) { await ShowInfo("需要管理员权限", "该项目属于所有用户范围，需要管理员权限。"); return; }
+        if (entry.RequiresAdmin && !AdminUtil.IsAdministrator()) { await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2742", "需要管理员权限"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2743", "该项目属于所有用户范围，需要管理员权限。")); return; }
         try
         {
             new AdvancedContextMenuMutationService(_store).SetEnabled(entry, value);
             RefreshAdvanced();
         }
-        catch (Exception ex) { await ShowInfo("操作失败", ex.Message); }
+        catch (Exception ex) { await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2744", "操作失败"), ex.Message); }
     }
 
     private async void AdvDelete_Click(object sender, RoutedEventArgs e)
     {
         var entry = AdvancedList.SelectedItem as AdvancedMenuEntry;
         if (entry == null) return;
-        if (entry.RequiresAdmin && !AdminUtil.IsAdministrator()) { await ShowInfo("需要管理员权限", "该项目属于所有用户范围，需要管理员权限。"); return; }
+        if (entry.RequiresAdmin && !AdminUtil.IsAdministrator()) { await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2745", "需要管理员权限"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2746", "该项目属于所有用户范围，需要管理员权限。")); return; }
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "高级右键兼容",
-            Content = new TextBlock { Text = "删除“" + entry.Name + "”？操作前会完整备份。", TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = "删除",
-            CloseButtonText = "取消",
+            Title = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2747", "高级右键兼容"),
+            Content = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2748", "删除“") + entry.Name + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2749", "”？操作前会完整备份。"), TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2750", "删除"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2751", "取消"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -3883,7 +3884,7 @@ public sealed partial class RogueCleanerPage : Page
             new AdvancedContextMenuMutationService(_store).Delete(entry);
             RefreshAdvanced();
         }
-        catch (Exception ex) { await ShowInfo("删除失败", ex.Message); }
+        catch (Exception ex) { await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2752", "删除失败"), ex.Message); }
     }
 
     private async void AdvEdit_Click(object sender, RoutedEventArgs e)
@@ -3896,15 +3897,15 @@ public sealed partial class RogueCleanerPage : Page
 
     private async Task ShowIeEditorDialog(AdvancedMenuEntry? existing)
     {
-        var nameBox = new TextBox { Header = "菜单名称", Text = existing?.Name ?? "", Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
-        var urlBox = new TextBox { Header = "脚本或页面地址", Text = existing?.Detail ?? "", Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
-        var contextsBox = new NumberBox { Header = "适用位置代码", Minimum = 0, Maximum = int.MaxValue, Value = existing?.Contexts ?? 0, Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
+        var nameBox = new TextBox { Header = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2753", "菜单名称"), Text = existing?.Name ?? "", Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
+        var urlBox = new TextBox { Header = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2754", "脚本或页面地址"), Text = existing?.Detail ?? "", Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
+        var contextsBox = new NumberBox { Header = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2755", "适用位置代码"), Minimum = 0, Maximum = int.MaxValue, Value = existing?.Contexts ?? 0, Width = 320, HorizontalAlignment = HorizontalAlignment.Left };
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = existing == null ? "添加 IE 旧式菜单" : "编辑 IE 旧式菜单",
+            Title = existing == null ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2756", "添加 IE 旧式菜单") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2757", "编辑 IE 旧式菜单"),
             Content = new StackPanel { Spacing = 8, Children = { nameBox, urlBox, contextsBox } },
-            PrimaryButtonText = "保存",
-            CloseButtonText = "取消",
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2758", "保存"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2759", "取消"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -3912,7 +3913,7 @@ public sealed partial class RogueCleanerPage : Page
         if (await dialog.ShowAsync() != ContentDialogResult.Primary) return;
         if (string.IsNullOrWhiteSpace(nameBox.Text) || string.IsNullOrWhiteSpace(urlBox.Text))
         {
-            await ShowInfo("名称和地址不能为空", "名称和地址不能为空。");
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2760", "名称和地址不能为空"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2761", "名称和地址不能为空。"));
             return;
         }
         try
@@ -3920,7 +3921,7 @@ public sealed partial class RogueCleanerPage : Page
             new AdvancedContextMenuMutationService(_store).AddOrEditIe(existing, nameBox.Text, urlBox.Text, (int)contextsBox.Value);
             RefreshAdvanced();
         }
-        catch (Exception ex) { await ShowInfo("保存失败", ex.Message); }
+        catch (Exception ex) { await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2762", "保存失败"), ex.Message); }
     }
 
     private async void AdvUp_Click(object sender, RoutedEventArgs e) => await MoveWinX(-1);
@@ -3931,13 +3932,13 @@ public sealed partial class RogueCleanerPage : Page
     {
         var entry = AdvancedList.SelectedItem as AdvancedMenuEntry;
         if (entry == null) return;
-        if (entry.RequiresAdmin && !AdminUtil.IsAdministrator()) { await ShowInfo("需要管理员权限", "该项目属于所有用户范围，需要管理员权限。"); return; }
+        if (entry.RequiresAdmin && !AdminUtil.IsAdministrator()) { await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2763", "需要管理员权限"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2764", "该项目属于所有用户范围，需要管理员权限。")); return; }
         try
         {
             new AdvancedContextMenuMutationService(_store).MoveWinX(entry, direction);
             RefreshAdvanced();
         }
-        catch (Exception ex) { await ShowInfo("调整失败", ex.Message); }
+        catch (Exception ex) { await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2765", "调整失败"), ex.Message); }
     }
     #endregion
 
@@ -3964,7 +3965,7 @@ public sealed partial class RogueCleanerPage : Page
     {
         var batch = BatchList.SelectedItem as CleanupBatch;
         BatchItemsList.ItemsSource = batch?.Results ?? [];
-        BatchItemsTitle.Text = batch is null ? "恢复对象" : "恢复对象 · " + batch.CreatedAt + " · " + (batch.Results?.Count ?? 0) + " 项";
+        BatchItemsTitle.Text = batch is null ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2766", "恢复对象") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2767", "恢复对象 · ") + batch.CreatedAt + " · " + (batch.Results?.Count ?? 0) + TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2768", " 项");
         RecoveryRestoreBtn.IsEnabled = batch != null;
         RecoveryDeleteBtn.IsEnabled = batch != null;
     }
@@ -3975,10 +3976,10 @@ public sealed partial class RogueCleanerPage : Page
         if (batch is null) return;
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "确认恢复该批次？",
-            Content = new TextBlock { Text = $"批次 {batch.CreatedAt}，共 {(batch.Results?.Count ?? 0)} 项。\n\n将还原注册表项/值、文件、服务与计划任务到处理前的状态。", TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = "恢复",
-            CloseButtonText = "取消",
+            Title = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2769", "确认恢复该批次？"),
+            Content = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2770", "批次 {0}，共 {1} 项。\n\n将还原注册表项/值、文件、服务与计划任务到处理前的状态。", batch.CreatedAt, (batch.Results?.Count ?? 0)), TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2771", "恢复"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2772", "取消"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -3987,14 +3988,14 @@ public sealed partial class RogueCleanerPage : Page
         try
         {
             var summary = await Task.Run(() => _cleaner.RestoreBatch(batch));
-            var message = $"成功恢复 {summary.Succeeded} 项，失败 {summary.Failed} 项。\n\n" + string.Join("\n", summary.Messages.Take(10).ToArray());
-            if (summary.Failed > 0) message += "\n\n失败的条目会保留在批次中，可稍后重试。";
-            await ShowInfo(summary.AllSucceeded ? "恢复完成" : "部分恢复失败", message);
+            var message = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2773", "成功恢复 {0} 项，失败 {1} 项。\n\n", summary.Succeeded, summary.Failed) + string.Join("\n", summary.Messages.Take(10).ToArray());
+            if (summary.Failed > 0) message += TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2774", "\n\n失败的条目会保留在批次中，可稍后重试。");
+            await ShowInfo(summary.AllSucceeded ? TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2775", "恢复完成") : TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2776", "部分恢复失败"), message);
             RefreshRecovery();
         }
         catch (Exception ex)
         {
-            await ShowInfo("恢复失败", ex.Message);
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2777", "恢复失败"), ex.Message);
         }
     }
 
@@ -4006,10 +4007,10 @@ public sealed partial class RogueCleanerPage : Page
         try { size = _cleaner.GetBatchStorageBytes(batch); } catch { }
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "确认删除该批次？",
-            Content = new TextBlock { Text = $"将永久删除批次 {batch.CreatedAt} 的备份数据（{(size > 0 ? FormatSize(size) : "无法计算大小")}），删除后无法恢复。\n\n建议先确认其中项目已不需要还原。", TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = "永久删除",
-            CloseButtonText = "取消",
+            Title = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2778", "确认删除该批次？"),
+            Content = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2779", "将永久删除批次 {0} 的备份数据（{1}），删除后无法恢复。\n\n建议先确认其中项目已不需要还原。", batch.CreatedAt, (size > 0 ? FormatSize(size) : "无法计算大小")), TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2780", "永久删除"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2781", "取消"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -4018,12 +4019,12 @@ public sealed partial class RogueCleanerPage : Page
         try
         {
             _cleaner.DeleteBatchRecord(batch);
-            await ShowInfo("已删除", "批次备份已删除。");
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2782", "已删除"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2783", "批次备份已删除。"));
             RefreshRecovery();
         }
         catch (Exception ex)
         {
-            await ShowInfo("删除失败", ex.Message);
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2784", "删除失败"), ex.Message);
         }
     }
 
@@ -4032,15 +4033,15 @@ public sealed partial class RogueCleanerPage : Page
         var old = _cleaner.FindOldBatchRecords(_batches, DateTime.Now, 20, 30);
         if (old.Count == 0)
         {
-            await ShowInfo("清理旧记录", "没有超过 30 天且不在最近 20 批内的旧记录。");
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2785", "清理旧记录"), TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2786", "没有超过 30 天且不在最近 20 批内的旧记录。"));
             return;
         }
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "清理旧记录",
-            Content = new TextBlock { Text = $"将删除 {old.Count} 个旧批次（超过 30 天且不在最近 20 批内）。删除后无法恢复。", TextWrapping = TextWrapping.Wrap },
-            PrimaryButtonText = "清理",
-            CloseButtonText = "取消",
+            Title = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2787", "清理旧记录"),
+            Content = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2788", "将删除 {0} 个旧批次（超过 30 天且不在最近 20 批内）。删除后无法恢复。", old.Count), TextWrapping = TextWrapping.Wrap },
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2789", "清理"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2790", "取消"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -4049,12 +4050,12 @@ public sealed partial class RogueCleanerPage : Page
         try
         {
             foreach (var batch in old) _cleaner.DeleteBatchRecord(batch);
-            await ShowInfo("已清理", $"已删除 {old.Count} 个旧批次。");
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2791", "已清理"), TubaWinUi3.Services.LocalizationService.F("RogueCleanerPage_K2792", "已删除 {0} 个旧批次。", old.Count));
             RefreshRecovery();
         }
         catch (Exception ex)
         {
-            await ShowInfo("清理失败", ex.Message);
+            await ShowInfo(TubaWinUi3.Services.LocalizationService.L("RogueCleanerPage_K2793", "清理失败"), ex.Message);
         }
     }
 

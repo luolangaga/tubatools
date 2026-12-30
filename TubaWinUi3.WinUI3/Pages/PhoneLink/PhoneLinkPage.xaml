@@ -4,7 +4,7 @@
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:fluentIcons="using:TubaWinUi3.Controls"
-    xmlns:controls="using:TubaWinUi3.Controls">
+    xmlns:controls="using:TubaWinUi3.Controls" xmlns:l="using:WinUI3Localizer">
 
     <Page.Resources>
         <!-- 整行可点的卡片行按钮：静息透明，悬停走官方 SubtleFill 反馈 -->
@@ -27,7 +27,7 @@
             Grid.Row="0"
             Title="连接手机"
             Subtitle="手机端经局域网连接本机：查看配置与屏幕、执行命令、安装软件、互传文件"
-            Glyph="&#xE8EA;" />
+            Glyph="&#xE8EA;"  l:Uids.Uid="PhoneLink_U789" />
 
         <ScrollViewer Grid.Row="1" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto" Padding="24,4,24,32" HorizontalContentAlignment="Stretch" controls:ToolViewport.ConstrainContent="True">
             <StackPanel Spacing="24" MaxWidth="1120">
@@ -49,7 +49,7 @@
                             <FontIcon FontSize="16" Glyph="&#xE8EA;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" />
                         </Border>
                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="手机连接服务" />
+                            <TextBlock Style="{StaticResource CardTitleStyle}" Text="手机连接服务"  l:Uids.Uid="PhoneLink_U790" />
                             <TextBlock
                                 x:Name="ServiceStatusText"
                                 Style="{StaticResource CaptionTextStyle}"
@@ -73,18 +73,18 @@
                     IsClosable="False"
                     Severity="Warning"
                     Title="仅限可信的局域网"
-                    Message="配对后的手机拥有执行 PowerShell 命令与安装软件的权限，不用时请关闭服务；首次开启时 Windows 防火墙可能需要放行 HTTP 与 UDP 18764（局域网发现）。" />
+                    Message="配对后的手机拥有执行 PowerShell 命令与安装软件的权限，不用时请关闭服务；首次开启时 Windows 防火墙可能需要放行 HTTP 与 UDP 18764（局域网发现）。"  l:Uids.Uid="PhoneLink_U791" />
 
                 <!-- 配对 -->
                 <Border Style="{StaticResource FluentCardStyle}">
                     <StackPanel Spacing="16">
                         <StackPanel Spacing="2">
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="配对设备" />
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="配对设备"  l:Uids.Uid="PhoneLink_U792" />
                             <TextBlock
                                 Style="{StaticResource CaptionTextStyle}"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 TextWrapping="Wrap"
-                                Text="手机扫码或输入配对码即可连接；配对码重启后保持不变，手机可保存后自动重连；首次连接仍需电脑授权。" />
+                                Text="手机扫码或输入配对码即可连接；配对码重启后保持不变，手机可保存后自动重连；首次连接仍需电脑授权。"  l:Uids.Uid="PhoneLink_U793" />
                         </StackPanel>
 
                         <StackPanel Spacing="4">
@@ -92,21 +92,21 @@
                                 Style="{StaticResource CaptionTextStyle}"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 TextWrapping="Wrap"
-                                Text="请用「图吧工具箱手机助手」App 扫描下方二维码；系统相机、微信等扫码工具无法识别连接信息。" />
+                                Text="请用「图吧工具箱手机助手」App 扫描下方二维码；系统相机、微信等扫码工具无法识别连接信息。"  l:Uids.Uid="PhoneLink_U794" />
                             <TextBlock
                                 Style="{StaticResource CaptionTextStyle}"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 TextWrapping="Wrap"
-                                Text="还没有手机 App？下载安装 TubaWinUi3_Remote_*.apk 后再扫码：" />
+                                Text="还没有手机 App？下载安装 TubaWinUi3_Remote_*.apk 后再扫码："  l:Uids.Uid="PhoneLink_U795" />
                             <StackPanel Orientation="Horizontal" Spacing="16">
                                 <HyperlinkButton
                                     Content="GitHub 下载"
                                     NavigateUri="https://github.com/luolangaga/tubatools/releases"
-                                    ToolTipService.ToolTip="打开 GitHub Releases 下载手机助手 APK" />
+                                    ToolTipService.ToolTip="打开 GitHub Releases 下载手机助手 APK"  x:Name="LocE_1"  l:Uids.Uid="PhoneLink_U796" />
                                 <HyperlinkButton
                                     Content="GitCode 下载"
                                     NavigateUri="https://gitcode.com/luolangaga/tubatool/releases"
-                                    ToolTipService.ToolTip="打开 GitCode Releases 下载手机助手 APK" />
+                                    ToolTipService.ToolTip="打开 GitCode Releases 下载手机助手 APK"  x:Name="LocE_2"  l:Uids.Uid="PhoneLink_U797" />
                             </StackPanel>
                         </StackPanel>
 
@@ -127,7 +127,7 @@
                                 <TextBlock
                                     Style="{StaticResource CaptionTextStyle}"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                    Text="配对码" />
+                                    Text="配对码"  l:Uids.Uid="PhoneLink_U798" />
                                 <TextBlock
                                     x:Name="PairCodeText"
                                     FontSize="28"
@@ -151,7 +151,7 @@
                                             Style="{StaticResource CaptionTextStyle}"
                                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                             TextWrapping="Wrap"
-                                            Text="暂无已连接的手机" />
+                                            Text="暂无已连接的手机"  l:Uids.Uid="PhoneLink_U799" />
                                         <StackPanel x:Name="DeviceListPanel" Spacing="6" />
                                     </StackPanel>
                                 </Grid>
@@ -159,13 +159,13 @@
                                     <Button x:Name="RefreshCodeBtn" Click="RefreshCodeBtn_Click">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE72C;" />
-                                            <TextBlock Text="刷新配对码" />
+                                            <TextBlock Text="刷新配对码"  l:Uids.Uid="PhoneLink_U800" />
                                         </StackPanel>
                                     </Button>
                                     <Button x:Name="RevokeBtn" Click="RevokeBtn_Click">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <FontIcon FontSize="12" Glyph="&#xE711;" />
-                                            <TextBlock Text="撤销全部授权" />
+                                            <TextBlock Text="撤销全部授权"  l:Uids.Uid="PhoneLink_U801" />
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
@@ -177,7 +177,7 @@
                             Style="{StaticResource PageSubtitleStyle}"
                             TextWrapping="Wrap"
                             Visibility="Collapsed"
-                            Text="开启服务后，这里会显示配对二维码、配对码与连接地址。" />
+                            Text="开启服务后，这里会显示配对二维码、配对码与连接地址。"  l:Uids.Uid="PhoneLink_U802" />
                     </StackPanel>
                 </Border>
 
@@ -199,11 +199,11 @@
                                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="16" Glyph="&#xE8BD;" />
                                 </Border>
                                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="聊天与文件" />
+                                    <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="聊天与文件"  l:Uids.Uid="PhoneLink_U803" />
                                     <TextBlock
                                         Style="{StaticResource CaptionTextStyle}"
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Text="气泡会话：互发文字、图片与文件，可另存为" />
+                                        Text="气泡会话：互发文字、图片与文件，可另存为"  l:Uids.Uid="PhoneLink_U804" />
                                 </StackPanel>
                                 <FontIcon
                                     Grid.Column="2"
@@ -229,11 +229,11 @@
                                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="16" Glyph="&#xE823;" />
                                 </Border>
                                 <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                    <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="手机任务" />
+                                    <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="手机任务"  l:Uids.Uid="PhoneLink_U805" />
                                     <TextBlock
                                         Style="{StaticResource CaptionTextStyle}"
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                        Text="查看命令与安装任务的实时输出，运行中可终止" />
+                                        Text="查看命令与安装任务的实时输出，运行中可终止"  l:Uids.Uid="PhoneLink_U806" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                     <TextBlock
@@ -263,13 +263,13 @@
                                 <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="16" Glyph="&#xE722;" />
                             </Border>
                             <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="摄像头直播" />
+                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="摄像头直播"  l:Uids.Uid="PhoneLink_U807" />
                                 <TextBlock
                                     x:Name="CameraStatusText"
                                     Style="{StaticResource CaptionTextStyle}"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     TextWrapping="Wrap"
-                                    Text="未开启" />
+                                    Text="未开启"  l:Uids.Uid="PhoneLink_U808" />
                             </StackPanel>
                             <ToggleSwitch
                                 x:Name="CameraToggle"
@@ -278,7 +278,7 @@
                                 VerticalAlignment="Center"
                                 OnContent="已开启"
                                 OffContent="未开启"
-                                Toggled="CameraToggle_Toggled" />
+                                Toggled="CameraToggle_Toggled"  l:Uids.Uid="PhoneLink_U809" />
                         </Grid>
                         <Grid x:Name="CameraOptionsPanel" ColumnSpacing="12" Visibility="Collapsed">
                             <Grid.ColumnDefinitions>
@@ -290,13 +290,13 @@
                                 x:Name="CameraPicker"
                                 Header="摄像头"
                                 HorizontalAlignment="Stretch"
-                                SelectionChanged="CameraPicker_SelectionChanged" />
+                                SelectionChanged="CameraPicker_SelectionChanged"  l:Uids.Uid="PhoneLink_U810" />
                             <ComboBox
                                 x:Name="CameraQualityPicker"
                                 Grid.Column="1"
                                 Header="默认画质"
                                 MinWidth="120"
-                                SelectionChanged="CameraQualityPicker_SelectionChanged">
+                                SelectionChanged="CameraQualityPicker_SelectionChanged" l:Uids.Uid="PhoneLink_U811">
                                 <ComboBoxItem Content="480p" Tag="854" />
                                 <ComboBoxItem Content="720p" Tag="1280" />
                                 <ComboBoxItem Content="1080p" Tag="1920" />
@@ -306,13 +306,13 @@
                                 Grid.Column="2"
                                 Content="刷新"
                                 VerticalAlignment="Bottom"
-                                Click="CameraRefreshBtn_Click" />
+                                Click="CameraRefreshBtn_Click"  l:Uids.Uid="PhoneLink_U812" />
                         </Grid>
                         <TextBlock
                             Style="{StaticResource CaptionTextStyle}"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             TextWrapping="Wrap"
-                            Text="开启后，手机可在「摄像头直播」里查看电脑摄像头画面。推流期间 Windows 摄像头指示灯会亮起，电脑端也会弹出一次提醒。" />
+                            Text="开启后，手机可在「摄像头直播」里查看电脑摄像头画面。推流期间 Windows 摄像头指示灯会亮起，电脑端也会弹出一次提醒。"  l:Uids.Uid="PhoneLink_U813" />
                     </StackPanel>
                 </Border>
 
@@ -330,7 +330,7 @@
                             <fluentIcons:FluentColorIcon FontSize="16" Glyph="&#xE896;" />
                         </Border>
                         <StackPanel Grid.Column="1" Spacing="2" VerticalAlignment="Center">
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="文件接收" />
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="文件接收"  l:Uids.Uid="PhoneLink_U814" />
                             <TextBlock
                                 x:Name="ReceivePathText"
                                 Style="{StaticResource CaptionTextStyle}"
@@ -342,14 +342,14 @@
                             Grid.Column="2"
                             Content="更改…"
                             VerticalAlignment="Center"
-                            Click="ChangeReceiveBtn_Click" />
+                            Click="ChangeReceiveBtn_Click"  l:Uids.Uid="PhoneLink_U815" />
                         <Button
                             x:Name="ResetReceiveBtn"
                             Grid.Column="3"
                             Content="恢复默认"
                             VerticalAlignment="Center"
                             Visibility="Collapsed"
-                            Click="ResetReceiveBtn_Click" />
+                            Click="ResetReceiveBtn_Click"  l:Uids.Uid="PhoneLink_U816" />
                         <Button
                             x:Name="OpenReceiveBtn"
                             Grid.Column="4"
@@ -357,7 +357,7 @@
                             Click="OpenReceiveBtn_Click">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8B7;" />
-                                <TextBlock Text="打开文件夹" />
+                                <TextBlock Text="打开文件夹"  l:Uids.Uid="PhoneLink_U817" />
                             </StackPanel>
                         </Button>
                     </Grid>
@@ -367,7 +367,7 @@
                     Style="{StaticResource CaptionTextStyle}"
                     Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                     TextWrapping="Wrap"
-                    Text="提示：关闭本页或把窗口收进托盘都不会断开连接，服务会继续运行；关闭服务则会断开所有已配对手机。" />
+                    Text="提示：关闭本页或把窗口收进托盘都不会断开连接，服务会继续运行；关闭服务则会断开所有已配对手机。"  l:Uids.Uid="PhoneLink_U818" />
             </StackPanel>
         </ScrollViewer>
     </Grid>

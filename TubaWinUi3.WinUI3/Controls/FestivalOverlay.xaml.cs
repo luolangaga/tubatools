@@ -38,6 +38,7 @@ public sealed partial class FestivalOverlay : UserControl
     public FestivalOverlay()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         SizeChanged += OnOverlaySizeChanged;
         Unloaded += OnOverlayUnloaded;
         FestivalService.FireworksRequested += OnFireworksRequested;

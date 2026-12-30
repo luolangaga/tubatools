@@ -8,10 +8,12 @@ using TubaWinUi3.Services;
 namespace TubaWinUi3.Controls;
 
 /// <summary>原生、可选择的 Markdown 视图。只渲染内容，不解析任何旧助手执行指令。</summary>
-public sealed class MarkdownView : UserControl
+public sealed partial class MarkdownView : UserControl
 {
     private readonly StackPanel _body = new() { Spacing = 12 };
-    public MarkdownView() { Content = _body; }
+    public MarkdownView() {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+         Content = _body; }
     public string Markdown
     {
         set

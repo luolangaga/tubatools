@@ -121,6 +121,7 @@ public sealed partial class BenchmarkCloudPage : Page
 	public BenchmarkCloudPage()
 	{
 		InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 		ChartInitializer.EnsureConfigured();
 		Content = BuildUI();
 		Loaded += OnLoaded;
@@ -150,7 +151,7 @@ public sealed partial class BenchmarkCloudPage : Page
 		{
             ToolId = "performance-ranking",
 			HeaderPadding = new Thickness(0.0, 0.0, 0.0, 12.0),
-			Title = "跑分排行",
+			Title = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K268", "跑分排行"),
 			Glyph = "\uE9D5"
 		};
 
@@ -163,7 +164,7 @@ public sealed partial class BenchmarkCloudPage : Page
 				Children =
 				{
 					(UIElement)new FontIcon { Glyph = "\ue72c", FontSize = 14.0 },
-					(UIElement)new TextBlock { Text = "刷新" }
+					(UIElement)new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K269", "刷新") }
 				}
 			},
 			Style = (Style)Application.Current.Resources["ToolHeaderActionButtonStyle"]
@@ -219,7 +220,7 @@ public sealed partial class BenchmarkCloudPage : Page
 		};
 		SortByCombo = new ComboBox
 		{
-			ItemsSource = new List<string> { "游戏性能", "办公性能", "CPU", "GPU", "硬盘", "浏览器" },
+			ItemsSource = new List<string> { TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K270", "游戏性能"), TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K271", "办公性能"), "CPU", "GPU", "硬盘", "浏览器" },
 			SelectedIndex = 0,
 			MinWidth = 120.0
 		};
@@ -228,7 +229,7 @@ public sealed partial class BenchmarkCloudPage : Page
 
 		CpuFilterBox = new AutoSuggestBox
 		{
-			PlaceholderText = "筛选 CPU...",
+			PlaceholderText = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K272", "筛选 CPU..."),
 			Width = 200.0
 		};
 		CpuFilterBox.QuerySubmitted += Filter_QuerySubmitted;
@@ -294,7 +295,7 @@ public sealed partial class BenchmarkCloudPage : Page
 		});
 		LeaderboardEmptyText = new TextBlock
 		{
-			Text = "暂无排行数据",
+			Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K273", "暂无排行数据"),
 			FontSize = 14.0,
 			Foreground = dimText,
 			HorizontalAlignment = HorizontalAlignment.Center
@@ -305,7 +306,7 @@ public sealed partial class BenchmarkCloudPage : Page
 
 		return new PivotItem
 		{
-			Header = "排行榜",
+			Header = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K274", "排行榜"),
 			Content = grid
 		};
 	}
@@ -425,7 +426,7 @@ public sealed partial class BenchmarkCloudPage : Page
 		});
 		SameHwEmpty.Children.Add(new TextBlock
 		{
-			Text = "未找到同配置用户",
+			Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K275", "未找到同配置用户"),
 			FontSize = 14.0,
 			Foreground = dimText,
 			HorizontalAlignment = HorizontalAlignment.Center
@@ -435,7 +436,7 @@ public sealed partial class BenchmarkCloudPage : Page
 
 		return new PivotItem
 		{
-			Header = "同配置",
+			Header = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K276", "同配置"),
 			Content = grid
 		};
 	}
@@ -463,7 +464,7 @@ public sealed partial class BenchmarkCloudPage : Page
 				Children =
 				{
 					new FontIcon { Glyph = "\uE710", FontSize = 12.0 },
-					new TextBlock { Text = "添加报告", FontSize = 12.0 }
+					new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K277", "添加报告"), FontSize = 12.0 }
 				}
 			},
 			CornerRadius = new CornerRadius(8.0),
@@ -478,7 +479,7 @@ public sealed partial class BenchmarkCloudPage : Page
 
 		CompareButton = new Button
 		{
-			Content = "对比",
+			Content = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K278", "对比"),
 			CornerRadius = new CornerRadius(8.0),
 			Padding = new Thickness(16.0, 8.0, 16.0, 8.0)
 		};
@@ -493,9 +494,9 @@ public sealed partial class BenchmarkCloudPage : Page
 			Visibility = Visibility.Collapsed,
 			Margin = new Thickness(0, 8, 0, 0)
 		};
-		var radarRadio = new RadioButton { Content = "雷达图", IsChecked = true, Tag = "radar" };
-		var barRadio = new RadioButton { Content = "柱状图", Tag = "bar" };
-		var tableRadio = new RadioButton { Content = "数据表", Tag = "table" };
+		var radarRadio = new RadioButton { Content = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K279", "雷达图"), IsChecked = true, Tag = "radar" };
+		var barRadio = new RadioButton { Content = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K280", "柱状图"), Tag = "bar" };
+		var tableRadio = new RadioButton { Content = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K281", "数据表"), Tag = "table" };
 		radarRadio.Checked += CompareViewRadio_Checked;
 		barRadio.Checked += CompareViewRadio_Checked;
 		tableRadio.Checked += CompareViewRadio_Checked;
@@ -545,7 +546,7 @@ public sealed partial class BenchmarkCloudPage : Page
 		});
 		CompareEmpty.Children.Add(new TextBlock
 		{
-			Text = "选择报告进行对比（最多6个）",
+			Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K282", "选择报告进行对比（最多6个）"),
 			FontSize = 14.0,
 			Foreground = dimText,
 			HorizontalAlignment = HorizontalAlignment.Center
@@ -554,7 +555,7 @@ public sealed partial class BenchmarkCloudPage : Page
 
 		return new PivotItem
 		{
-			Header = "跑分对比",
+			Header = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K283", "跑分对比"),
 			Content = stack
 		};
 	}
@@ -571,7 +572,7 @@ public sealed partial class BenchmarkCloudPage : Page
 		var combo = new ComboBox
 		{
 			MinWidth = 260.0,
-			PlaceholderText = $"选择报告{idx}",
+			PlaceholderText = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K284", "选择报告{0}", idx),
 			HorizontalAlignment = HorizontalAlignment.Stretch,
 			ItemsSource = _allReports
 		};
@@ -663,7 +664,7 @@ public sealed partial class BenchmarkCloudPage : Page
 				Children =
 				{
 					(UIElement)new FontIcon { Glyph = "\ue74d", FontSize = 14.0 },
-					(UIElement)new TextBlock { Text = "删除选中报告", FontSize = 14.0 }
+					(UIElement)new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K285", "删除选中报告"), FontSize = 14.0 }
 				}
 			},
 			CornerRadius = new CornerRadius(8.0),
@@ -703,7 +704,7 @@ public sealed partial class BenchmarkCloudPage : Page
 		});
 		MyHistoryEmpty.Children.Add(new TextBlock
 		{
-			Text = "暂无上传记录",
+			Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K286", "暂无上传记录"),
 			FontSize = 14.0,
 			Foreground = dimText,
 			HorizontalAlignment = HorizontalAlignment.Center
@@ -713,7 +714,7 @@ public sealed partial class BenchmarkCloudPage : Page
 
 		return new PivotItem
 		{
-			Header = "我的记录",
+			Header = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K287", "我的记录"),
 			Content = grid
 		};
 	}
@@ -784,7 +785,7 @@ public sealed partial class BenchmarkCloudPage : Page
 		try
 		{
 			_allReports = await BenchmarkCloudService.GetAllReportsAsync(CancellationToken.None);
-			ReportCountText.Text = $"{_allReports.Count} 份报告 · {BenchmarkCloudService.CurrentSourceName}";
+			ReportCountText.Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K288", "{0} 份报告 · {1}", _allReports.Count, BenchmarkCloudService.CurrentSourceName);
 			await RefreshLeaderboardAsync();
 			await LoadCompareCombos();
 			await LoadSameHardware();
@@ -905,12 +906,12 @@ public sealed partial class BenchmarkCloudPage : Page
 		int loaded = _leaderboard.Count;
 		if (_hasMorePages)
 		{
-			LoadMoreText.Text = $"已加载 {loaded} / {totalEntries} 条，继续滚动加载更多";
+			LoadMoreText.Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K289", "已加载 {0} / {1} 条，继续滚动加载更多", loaded, totalEntries);
 			LoadMoreText.Visibility = Visibility.Visible;
 		}
 		else if (loaded > 0)
 		{
-			LoadMoreText.Text = $"已全部加载，共 {totalEntries} 条";
+			LoadMoreText.Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K290", "已全部加载，共 {0} 条", totalEntries);
 			LoadMoreText.Visibility = Visibility.Visible;
 		}
 		else
@@ -1017,9 +1018,9 @@ public sealed partial class BenchmarkCloudPage : Page
 		{
 			await new TubaWinUi3.Controls.FluentContentDialog
 			{
-				Title = "提示",
-				Content = "请至少选择两个报告进行对比",
-				CloseButtonText = "确定",
+				Title = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K291", "提示"),
+				Content = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K292", "请至少选择两个报告进行对比"),
+				CloseButtonText = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K293", "确定"),
 				XamlRoot = XamlRoot,
 				RequestedTheme = ThemeService.CurrentElementTheme
 			}.ShowAsync();
@@ -1055,7 +1056,7 @@ public sealed partial class BenchmarkCloudPage : Page
 
 	private Task RenderRadarChart(List<BenchmarkReportEntry> reports)
 	{
-		string[] axes = ["CPU单核", "CPU多核", "GPU渲染", "内存", "硬盘读", "硬盘写", "4K读", "4K写", "浏览器"];
+		string[] axes = ["CPU单核", TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K294", "CPU多核"), TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K295", "GPU渲染"), "内存", TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K296", "硬盘读"), TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K297", "硬盘写"), TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K298", "4K读"), TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K299", "4K写"), "浏览器"];
 		Func<BenchmarkReportEntry, int>[] getters =
 		[
 			r => r.CpuSingleCoreScore, r => r.CpuMultiCoreScore, r => r.GpuRenderScore,
@@ -1122,7 +1123,7 @@ public sealed partial class BenchmarkCloudPage : Page
 
 	private Task RenderBarChart(List<BenchmarkReportEntry> reports)
 	{
-		string[] labels = ["CPU单核", "CPU多核", "GPU渲染", "内存", "硬盘读", "硬盘写", "4K读", "4K写", "浏览器"];
+		string[] labels = ["CPU单核", TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K300", "CPU多核"), TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K301", "GPU渲染"), "内存", TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K302", "硬盘读"), TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K303", "硬盘写"), TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K304", "4K读"), TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K305", "4K写"), "浏览器"];
 		Func<BenchmarkReportEntry, int>[] getters =
 		[
 			r => r.CpuSingleCoreScore, r => r.CpuMultiCoreScore, r => r.GpuRenderScore,
@@ -1180,7 +1181,7 @@ public sealed partial class BenchmarkCloudPage : Page
 		CompareTableGrid.ColumnDefinitions.Clear();
 		CompareTableGrid.RowDefinitions.Clear();
 
-		string[] labels = ["CPU单核", "CPU多核", "GPU渲染", "内存", "硬盘读", "硬盘写", "4K读", "4K写", "浏览器", "游戏总分", "办公总分"];
+		string[] labels = ["CPU单核", TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K306", "CPU多核"), TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K307", "GPU渲染"), "内存", TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K308", "硬盘读"), TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K309", "硬盘写"), TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K310", "4K读"), TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K311", "4K写"), "浏览器", TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K312", "游戏总分"), TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K313", "办公总分")];
 		Func<BenchmarkReportEntry, int>[] getters = [
 			r => r.CpuSingleCoreScore, r => r.CpuMultiCoreScore, r => r.GpuRenderScore,
 			r => r.MemoryCapacityScore, r => r.DiskSeqReadScore, r => r.DiskSeqWriteScore,
@@ -1202,7 +1203,7 @@ public sealed partial class BenchmarkCloudPage : Page
 		var altBg = new SolidColorBrush(ThemeColors.SubtleBg);
 
 		var headerRow = new Border { Background = headerBg, Padding = new Thickness(8, 6, 8, 6) };
-		headerRow.Child = new TextBlock { Text = "项目", FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+		headerRow.Child = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K314", "项目"), FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
 		CompareTableGrid.Children.Add(headerRow);
 		Grid.SetRow(headerRow, 0);
 		Grid.SetColumn(headerRow, 0);
@@ -1297,7 +1298,7 @@ public sealed partial class BenchmarkCloudPage : Page
 	{
 		if (!GitHubAuthService.IsLoggedIn)
 		{
-			MyHistoryLoginHint.Text = "请先登录 GitHub 查看你的上传记录";
+			MyHistoryLoginHint.Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K315", "请先登录 GitHub 查看你的上传记录");
 			MyHistoryArea.Visibility = Visibility.Collapsed;
 			MyHistoryEmpty.Visibility = Visibility.Visible;
 			return;
@@ -1306,7 +1307,7 @@ public sealed partial class BenchmarkCloudPage : Page
 		try
 		{
 			_myReports = await BenchmarkCloudService.GetMyReportsAsync(CancellationToken.None);
-			MyHistoryLoginHint.Text = $"已登录，共 {_myReports.Count} 条上传记录";
+			MyHistoryLoginHint.Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K316", "已登录，共 {0} 条上传记录", _myReports.Count);
 			if (_myReports.Count == 0)
 			{
 				MyHistoryArea.Visibility = Visibility.Collapsed;
@@ -1434,29 +1435,29 @@ public sealed partial class BenchmarkCloudPage : Page
 		{
 			stackPanel.Children.Add(new TextBlock
 			{
-				Text = "显卡清单: " + report.GpuInfo,
+				Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K317", "显卡清单: ") + report.GpuInfo,
 				TextWrapping = TextWrapping.Wrap,
 				Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
 			});
 		}
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = "主板: " + report.MotherboardName,
+			Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K318", "主板: ") + report.MotherboardName,
 			Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
 		});
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = "内存: " + report.MemoryInfo,
+			Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K319", "内存: ") + report.MemoryInfo,
 			Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
 		});
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = "硬盘: " + report.DiskInfo,
+			Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K320", "硬盘: ") + report.DiskInfo,
 			Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
 		});
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = "显示器: " + report.DisplayInfo,
+			Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K321", "显示器: ") + report.DisplayInfo,
 			Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
 		});
 		stackPanel.Children.Add(new TextBlock
@@ -1472,12 +1473,12 @@ public sealed partial class BenchmarkCloudPage : Page
 		});
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = $"游戏性能: {report.GamingScore} ({report.GamingGrade})",
+			Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K322", "游戏性能: {0} ({1})", report.GamingScore, report.GamingGrade),
 			FontWeight = FontWeights.SemiBold
 		});
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = $"办公性能: {report.OfficeScore} ({report.OfficeGrade})",
+			Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K323", "办公性能: {0} ({1})", report.OfficeScore, report.OfficeGrade),
 			FontWeight = FontWeights.SemiBold
 		});
 		stackPanel.Children.Add(new Border
@@ -1488,65 +1489,65 @@ public sealed partial class BenchmarkCloudPage : Page
 		});
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = $"CPU单核: {report.CpuSingleCoreScore}",
+			Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K324", "CPU单核: {0}", report.CpuSingleCoreScore),
 			Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
 		});
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = $"CPU多核: {report.CpuMultiCoreScore}",
+			Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K325", "CPU多核: {0}", report.CpuMultiCoreScore),
 			Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
 		});
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = $"GPU渲染: {report.GpuRenderScore}",
+			Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K326", "GPU渲染: {0}", report.GpuRenderScore),
 			Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
 		});
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = $"内存: {report.MemoryCapacityScore}",
+			Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K327", "内存: {0}", report.MemoryCapacityScore),
 			Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
 		});
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = $"硬盘顺序读: {report.DiskSeqReadScore}",
+			Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K328", "硬盘顺序读: {0}", report.DiskSeqReadScore),
 			Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
 		});
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = $"硬盘顺序写: {report.DiskSeqWriteScore}",
+			Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K329", "硬盘顺序写: {0}", report.DiskSeqWriteScore),
 			Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
 		});
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = $"硬盘4K读: {report.Disk4KReadScore}",
+			Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K330", "硬盘4K读: {0}", report.Disk4KReadScore),
 			Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
 		});
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = $"硬盘4K写: {report.Disk4KWriteScore}",
+			Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K331", "硬盘4K写: {0}", report.Disk4KWriteScore),
 			Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
 		});
 		stackPanel.Children.Add(new TextBlock
 		{
-			Text = $"浏览器: {report.BrowserTotalScore}",
+			Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K332", "浏览器: {0}", report.BrowserTotalScore),
 			Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
 		});
 		bool num = GitHubAuthService.IsLoggedIn && GitHubAuthService.GetToken() != null && _myReports.Any((BenchmarkReportEntry r) => r.Id == report.Id);
 		ContentDialog contentDialog = new TubaWinUi3.Controls.FluentContentDialog
 		{
-			Title = "@" + report.Author + " 的测试报告",
+			Title = "@" + report.Author + TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K333", " 的测试报告"),
 			Content = new ScrollViewer
 			{
 				Content = stackPanel,
 				MaxHeight = 500.0
 			},
-			CloseButtonText = "关闭",
+			CloseButtonText = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K334", "关闭"),
 			XamlRoot = XamlRoot,
 			RequestedTheme = ThemeService.CurrentElementTheme
 		};
 		if (num)
 		{
-			contentDialog.SecondaryButtonText = "删除此报告";
+			contentDialog.SecondaryButtonText = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K335", "删除此报告");
 			if (await contentDialog.ShowAsync() == ContentDialogResult.Secondary)
 			{
 				await DeleteReportAsync(report);
@@ -1562,10 +1563,10 @@ public sealed partial class BenchmarkCloudPage : Page
 	{
 		if (await new TubaWinUi3.Controls.FluentContentDialog
 		{
-			Title = "确认删除",
-			Content = $"确定要删除这份报告吗？\n\nCPU: {report.CpuName}\nGPU: {report.GpuName}\n游戏: {report.GamingScore} 办公: {report.OfficeScore}\n\n将通过 PR 删除，合并后生效。",
-			PrimaryButtonText = "删除",
-			CloseButtonText = "取消",
+			Title = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K336", "确认删除"),
+			Content = TubaWinUi3.Services.LocalizationService.F("BenchmarkCloudPage_K337", "确定要删除这份报告吗？\n\nCPU: {0}\nGPU: {1}\n游戏: {2} 办公: {3}\n\n将通过 PR 删除，合并后生效。", report.CpuName, report.GpuName, report.GamingScore, report.OfficeScore),
+			PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K338", "删除"),
+			CloseButtonText = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K339", "取消"),
 			XamlRoot = XamlRoot,
 			RequestedTheme = ThemeService.CurrentElementTheme
 		}.ShowAsync() != ContentDialogResult.Primary)
@@ -1574,7 +1575,7 @@ public sealed partial class BenchmarkCloudPage : Page
 		}
 		ContentDialog progressDlg = new TubaWinUi3.Controls.FluentContentDialog
 		{
-			Title = "正在删除",
+			Title = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K340", "正在删除"),
 			Content = new ProgressBar
 			{
 				IsIndeterminate = true
@@ -1610,10 +1611,10 @@ public sealed partial class BenchmarkCloudPage : Page
 			progressDlg.Hide();
 			if (await new TubaWinUi3.Controls.FluentContentDialog
 			{
-				Title = "删除请求已提交",
-				Content = "报告删除 PR 已创建，合并后将从排行榜移除。\n\nPR 链接：" + prUrl,
-				PrimaryButtonText = "打开 PR",
-				CloseButtonText = "关闭",
+				Title = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K341", "删除请求已提交"),
+				Content = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K342", "报告删除 PR 已创建，合并后将从排行榜移除。\n\nPR 链接：") + prUrl,
+				PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K343", "打开 PR"),
+				CloseButtonText = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K344", "关闭"),
 				XamlRoot = XamlRoot,
 				RequestedTheme = ThemeService.CurrentElementTheme
 			}.ShowAsync() == ContentDialogResult.Primary)
@@ -1628,9 +1629,9 @@ public sealed partial class BenchmarkCloudPage : Page
 			progressDlg.Hide();
 			await new TubaWinUi3.Controls.FluentContentDialog
 			{
-				Title = "删除失败",
+				Title = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K345", "删除失败"),
 				Content = ex.Message,
-				CloseButtonText = "确定",
+				CloseButtonText = TubaWinUi3.Services.LocalizationService.L("BenchmarkCloudPage_K346", "确定"),
 				XamlRoot = XamlRoot,
 				RequestedTheme = ThemeService.CurrentElementTheme
 			}.ShowAsync();

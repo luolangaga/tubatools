@@ -20,7 +20,7 @@ namespace TubaWinUi3.Pages;
 /// 左侧为历史时间线列表，点击任意记录切换右侧详情，并支持与上一次成绩的对比、
 /// 载回主页、单条删除与清空全部。
 /// </summary>
-public sealed class BenchmarkHistoryWindow : Window
+public sealed partial class BenchmarkHistoryWindow : Window
 {
 	private readonly List<PerformanceBenchmarkResult> _entries; // 时间正序（旧→新），与 BenchmarkHistory.json 的顺序一致
 	private readonly Action<PerformanceBenchmarkResult> _loadToMainPage;
@@ -51,10 +51,12 @@ public sealed class BenchmarkHistoryWindow : Window
 
 	public BenchmarkHistoryWindow(List<PerformanceBenchmarkResult> entriesChronological, Action<PerformanceBenchmarkResult> loadToMainPage)
 	{
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        
 		_entries = entriesChronological;
 		_loadToMainPage = loadToMainPage;
 
-		Title = "历史对比 - 性能测试记录";
+		Title = TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K347", "历史对比 - 性能测试记录");
 		AppWindow.Title = Title;
 		try { AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico")); } catch { }
 
@@ -100,12 +102,12 @@ public sealed class BenchmarkHistoryWindow : Window
 		StackPanel header = new() { Spacing = 4.0 };
 		header.Children.Add(new TextBlock
 		{
-			Text = "历史对比",
+			Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K348", "历史对比"),
 			Style = (Style)Application.Current.Resources["PageTitleStyle"]
 		});
 		header.Children.Add(new TextBlock
 		{
-			Text = "打开即显示最近一次测试结果，点击左侧记录查看任意一次的完整成绩，并可载回主页导出报告。",
+			Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K349", "打开即显示最近一次测试结果，点击左侧记录查看任意一次的完整成绩，并可载回主页导出报告。"),
 			FontSize = 12.0,
 			TextWrapping = TextWrapping.Wrap,
 			Foreground = (Brush)Application.Current.Resources["TextFillColorTertiaryBrush"]
@@ -116,7 +118,7 @@ public sealed class BenchmarkHistoryWindow : Window
 		// 左：历史时间线
 		_listHeader = new TextBlock
 		{
-			Text = $"测试记录 · {_entries.Count} 条",
+			Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkHistoryWindow_K350", "测试记录 · {0} 条", _entries.Count),
 			FontSize = 14.0,
 			FontWeight = FontWeights.SemiBold,
 			Margin = new Thickness(0.0, 0.0, 0.0, 8.0)
@@ -158,15 +160,15 @@ public sealed class BenchmarkHistoryWindow : Window
 		Grid.SetRow(columns, 1);
 
 		// 底部操作栏
-		_loadBtn = MakeActionButton("\ue8f6", "载入到主页");
+		_loadBtn = MakeActionButton("\ue8f6", TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K351", "载入到主页"));
 		_loadBtn.Style = (Style)Application.Current.Resources["AccentButtonStyle"];
 		_loadBtn.Click += (_, _) => LoadSelectedToMainPage();
-		_deleteBtn = MakeActionButton("\ue74d", "删除此记录");
+		_deleteBtn = MakeActionButton("\ue74d", TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K352", "删除此记录"));
 		_deleteBtn.Click += (_, _) => DeleteSelected();
-		_clearBtn = MakeActionButton("\ued60", "清空全部");
+		_clearBtn = MakeActionButton("\ued60", TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K353", "清空全部"));
 		_clearBtn.Click += (_, _) => OnClearAllClick();
 
-		Button closeBtn = MakeActionButton("\ue711", "关闭");
+		Button closeBtn = MakeActionButton("\ue711", TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K354", "关闭"));
 		closeBtn.Click += (_, _) => Close();
 
 		Grid btnBar = new()
@@ -253,7 +255,7 @@ public sealed class BenchmarkHistoryWindow : Window
 						},
 						(UIElement)new TextBlock
 						{
-							Text = $"游戏 {r.GamingScore} · 办公 {r.OfficeScore}" + (r.Win.FinalScore > 0 ? $" · Win {r.Win.FinalScore}" : ""),
+							Text = TubaWinUi3.Services.LocalizationService.F("BenchmarkHistoryWindow_K355", "游戏 {0} · 办公 {1}", r.GamingScore, r.OfficeScore) + (r.Win.FinalScore > 0 ? $" · Win {r.Win.FinalScore}" : ""),
 							FontSize = 12.0,
 							Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"]
 						}
@@ -261,7 +263,7 @@ public sealed class BenchmarkHistoryWindow : Window
 				}
 			});
 		}
-		_listHeader.Text = _entries.Count == 0 ? "测试记录" : $"测试记录 · {_entries.Count} 条";
+		_listHeader.Text = _entries.Count == 0 ? TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K356", "测试记录") : TubaWinUi3.Services.LocalizationService.F("BenchmarkHistoryWindow_K357", "测试记录 · {0} 条", _entries.Count);
 		if (selectChronologicalIdx >= 0 && _entries.Count > 0)
 		{
 			int clamped = Math.Min(selectChronologicalIdx, _entries.Count - 1);
@@ -295,7 +297,7 @@ public sealed class BenchmarkHistoryWindow : Window
 	{
 		if (chronologicalIdx < 0 || chronologicalIdx >= _entries.Count)
 		{
-			ShowEmptyDetail("该记录不存在");
+			ShowEmptyDetail(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K358", "该记录不存在"));
 			return;
 		}
 		_selectedIndex = chronologicalIdx;
@@ -307,9 +309,9 @@ public sealed class BenchmarkHistoryWindow : Window
 		_detailPanel.Children.Clear();
 
 		// 标题行：时间 + 模式 + 总耗时
-		string subtitle = $"记录 {chronologicalIdx + 1} / {_entries.Count}";
-		if (!string.IsNullOrEmpty(r.DurationMode)) subtitle += $" · {r.DurationMode} 模式";
-		if (r.TotalDuration > TimeSpan.Zero) subtitle += $" · 总耗时 {r.TotalDuration:mm\\mss\\s}";
+		string subtitle = TubaWinUi3.Services.LocalizationService.F("BenchmarkHistoryWindow_K359", "记录 {0} / {1}", chronologicalIdx + 1, _entries.Count);
+		if (!string.IsNullOrEmpty(r.DurationMode)) subtitle += TubaWinUi3.Services.LocalizationService.F("BenchmarkHistoryWindow_K360", " · {0} 模式", r.DurationMode);
+		if (r.TotalDuration > TimeSpan.Zero) subtitle += TubaWinUi3.Services.LocalizationService.F("BenchmarkHistoryWindow_K361", " · 总耗时 {0:mm\\\\mss\\\\s}", r.TotalDuration);
 		_detailPanel.Children.Add(new StackPanel
 		{
 			Spacing = 4.0,
@@ -359,15 +361,15 @@ public sealed class BenchmarkHistoryWindow : Window
 			}
 		};
 		var prev = chronologicalIdx > 0 ? _entries[chronologicalIdx - 1] : null;
-		Border gamingCard = BuildScoreCard("游戏性能", r.GamingScore, r.GamingGrade, prev?.GamingScore);
+		Border gamingCard = BuildScoreCard(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K362", "游戏性能"), r.GamingScore, r.GamingGrade, prev?.GamingScore);
 		scores.Children.Add(gamingCard);
 		Grid.SetColumn(gamingCard, 0);
-		Border officeCard = BuildScoreCard("办公性能", r.OfficeScore, r.OfficeGrade, prev?.OfficeScore);
+		Border officeCard = BuildScoreCard(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K363", "办公性能"), r.OfficeScore, r.OfficeGrade, prev?.OfficeScore);
 		scores.Children.Add(officeCard);
 		Grid.SetColumn(officeCard, 1);
 		Border winCard = r.Win.FinalScore > 0
-			? BuildScoreCard("Win性能", r.Win.FinalScore, r.Win.Grade, prev?.Win.FinalScore)
-			: BuildNotTestedCard("Win性能");
+			? BuildScoreCard(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K364", "Win性能"), r.Win.FinalScore, r.Win.Grade, prev?.Win.FinalScore)
+			: BuildNotTestedCard(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K365", "Win性能"));
 		scores.Children.Add(winCard);
 		Grid.SetColumn(winCard, 2);
 		_detailPanel.Children.Add(scores);
@@ -378,74 +380,74 @@ public sealed class BenchmarkHistoryWindow : Window
 		if (r.Cpu.SingleCoreScore > 0 || r.Cpu.MultiCoreScore > 0 || r.Cpu.LatencyScore > 0)
 		{
 			var rows = new List<(string, string, int)>();
-			if (r.Cpu.SingleCoreScore > 0) rows.Add(("单核", "", r.Cpu.SingleCoreScore));
-			if (r.Cpu.MultiCoreScore > 0) rows.Add(("多核", "", r.Cpu.MultiCoreScore));
+			if (r.Cpu.SingleCoreScore > 0) rows.Add((TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K366", "单核"), "", r.Cpu.SingleCoreScore));
+			if (r.Cpu.MultiCoreScore > 0) rows.Add((TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K367", "多核"), "", r.Cpu.MultiCoreScore));
 			if (r.Cpu.LatencyScore > 0)
 			{
 				string detail = r.Cpu.LatencyMatrix != null && r.Cpu.LatencyMatrix.AverageNs > 0
-					? $"平均 {r.Cpu.LatencyMatrix.AverageNs:F0} ns"
+					? TubaWinUi3.Services.LocalizationService.F("BenchmarkHistoryWindow_K368", "平均 {0:F0} ns", r.Cpu.LatencyMatrix.AverageNs)
 					: "";
-				rows.Add(("核间延迟", detail, r.Cpu.LatencyScore));
+				rows.Add((TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K369", "核间延迟"), detail, r.Cpu.LatencyScore));
 			}
-			sections.Children.Add(BuildSectionCard("\ueea1", "CPU 性能", rows));
+			sections.Children.Add(BuildSectionCard("\ueea1", TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K370", "CPU 性能"), rows));
 		}
 
 		if (r.Gpu.RenderScore > 0)
 		{
 			var rows = new List<(string, string, int)>
 			{
-				("渲染性能", "", r.Gpu.RenderScore),
-				("FurMark分数", $"平均 {r.Gpu.AvgFps:F0} FPS", r.Gpu.FurMarkScore),
-				("FPS范围", $"最低 {r.Gpu.MinFps:F0} / 最高 {r.Gpu.MaxFps:F0}", (int)r.Gpu.MinFps)
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K371", "渲染性能"), "", r.Gpu.RenderScore),
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K372", "FurMark分数"), TubaWinUi3.Services.LocalizationService.F("BenchmarkHistoryWindow_K373", "平均 {0:F0} FPS", r.Gpu.AvgFps), r.Gpu.FurMarkScore),
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K374", "FPS范围"), TubaWinUi3.Services.LocalizationService.F("BenchmarkHistoryWindow_K375", "最低 {0:F0} / 最高 {1:F0}", r.Gpu.MinFps, r.Gpu.MaxFps), (int)r.Gpu.MinFps)
 			};
-			sections.Children.Add(BuildSectionCard("\ue950", "GPU 性能", rows));
+			sections.Children.Add(BuildSectionCard("\ue950", TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K376", "GPU 性能"), rows));
 		}
 
 		if (r.Memory.TotalCapacityGB > 0)
 		{
-			sections.Children.Add(BuildSectionCard("\ue90f", "内存性能",
+			sections.Children.Add(BuildSectionCard("\ue90f", TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K377", "内存性能"),
 				[("容量", $"{r.Memory.TotalCapacityGB:F0} GB", r.Memory.TotalScore)]));
 		}
 
 		if (r.Disk.SeqReadMBs > 0 || r.Disk.SeqWriteMBs > 0)
 		{
 			var rows = new List<(string, string, int)>();
-			if (r.Disk.SeqReadMBs > 0) rows.Add(("顺序读取", $"{r.Disk.SeqReadMBs:F0} MB/s", r.Disk.SeqReadScore));
-			if (r.Disk.SeqWriteMBs > 0) rows.Add(("顺序写入", $"{r.Disk.SeqWriteMBs:F0} MB/s", r.Disk.SeqWriteScore));
-			if (r.Disk.Random4KReadIops > 0) rows.Add(("4K随机读", $"{r.Disk.Random4KReadIops / 1000.0:F0}K IOPS", r.Disk.Random4KReadScore));
-			if (r.Disk.Random4KWriteIops > 0) rows.Add(("4K随机写", $"{r.Disk.Random4KWriteIops / 1000.0:F0}K IOPS", r.Disk.Random4KWriteScore));
+			if (r.Disk.SeqReadMBs > 0) rows.Add((TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K378", "顺序读取"), $"{r.Disk.SeqReadMBs:F0} MB/s", r.Disk.SeqReadScore));
+			if (r.Disk.SeqWriteMBs > 0) rows.Add((TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K379", "顺序写入"), $"{r.Disk.SeqWriteMBs:F0} MB/s", r.Disk.SeqWriteScore));
+			if (r.Disk.Random4KReadIops > 0) rows.Add((TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K380", "4K随机读"), $"{r.Disk.Random4KReadIops / 1000.0:F0}K IOPS", r.Disk.Random4KReadScore));
+			if (r.Disk.Random4KWriteIops > 0) rows.Add((TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K381", "4K随机写"), $"{r.Disk.Random4KWriteIops / 1000.0:F0}K IOPS", r.Disk.Random4KWriteScore));
 			if (r.Disk.Temperature > 0f) rows.Add(("温度", $"{r.Disk.Temperature:F0}℃", 0));
-			sections.Children.Add(BuildSectionCard("\ueda2", "硬盘性能", rows));
+			sections.Children.Add(BuildSectionCard("\ueda2", TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K382", "硬盘性能"), rows));
 		}
 
 		if (r.Browser.TotalScore > 0)
 		{
 			var rows = new List<(string, string, int)>
 			{
-				("JS 引擎", r.Browser.JsDetail, r.Browser.JsScore),
-				("DOM 表格", r.Browser.DomDetail, r.Browser.DomScore),
-				("DOM 卡片", r.Browser.CardDetail, r.Browser.CardScore),
-				("CSS 动画", r.Browser.CssDetail, r.Browser.CssScore),
-				("布局重排", r.Browser.LayoutDetail, r.Browser.LayoutScore),
-				("事件处理", r.Browser.EventDetail, r.Browser.EventScore)
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K383", "JS 引擎"), r.Browser.JsDetail, r.Browser.JsScore),
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K384", "DOM 表格"), r.Browser.DomDetail, r.Browser.DomScore),
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K385", "DOM 卡片"), r.Browser.CardDetail, r.Browser.CardScore),
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K386", "CSS 动画"), r.Browser.CssDetail, r.Browser.CssScore),
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K387", "布局重排"), r.Browser.LayoutDetail, r.Browser.LayoutScore),
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K388", "事件处理"), r.Browser.EventDetail, r.Browser.EventScore)
 			};
-			sections.Children.Add(BuildSectionCard("\ue774", "浏览器流畅度", rows));
+			sections.Children.Add(BuildSectionCard("\ue774", TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K389", "浏览器流畅度"), rows));
 		}
 
 		if (r.Win.BestAvgMs > 0)
 		{
 			var rows = new List<(string, string, int)>
 			{
-				("列表加载", $"{r.Win.AvgListLoadMs:F0} ms", 0),
-				("图片列表", $"{r.Win.AvgImageListMs:F0} ms", 0),
-				("标签切换", $"{r.Win.AvgTabSwitchMs:F0} ms", 0),
-				("滚动", $"{r.Win.AvgScrollMs:F0} ms", 0),
-				("树形展开", $"{r.Win.AvgTreeExpandMs:F0} ms", 0),
-				("排序过滤", $"{r.Win.AvgSortFilterMs:F0} ms", 0),
-				("长文本", $"{r.Win.AvgTextRenderMs:F0} ms", 0),
-				("平均总耗时", $"{r.Win.BestAvgMs:F0} ms", r.Win.FinalScore)
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K390", "列表加载"), $"{r.Win.AvgListLoadMs:F0} ms", 0),
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K391", "图片列表"), $"{r.Win.AvgImageListMs:F0} ms", 0),
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K392", "标签切换"), $"{r.Win.AvgTabSwitchMs:F0} ms", 0),
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K393", "滚动"), $"{r.Win.AvgScrollMs:F0} ms", 0),
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K394", "树形展开"), $"{r.Win.AvgTreeExpandMs:F0} ms", 0),
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K395", "排序过滤"), $"{r.Win.AvgSortFilterMs:F0} ms", 0),
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K396", "长文本"), $"{r.Win.AvgTextRenderMs:F0} ms", 0),
+				(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K397", "平均总耗时"), $"{r.Win.BestAvgMs:F0} ms", r.Win.FinalScore)
 			};
-			sections.Children.Add(BuildSectionCard("\ue80f", "WinUI 性能", rows));
+			sections.Children.Add(BuildSectionCard("\ue80f", TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K398", "WinUI 性能"), rows));
 		}
 
 		if (sections.Children.Count > 0)
@@ -476,7 +478,7 @@ public sealed class BenchmarkHistoryWindow : Window
 				{
 					(UIElement)new TextBlock
 					{
-						Text = "核间延迟热力图",
+						Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K399", "核间延迟热力图"),
 						FontSize = 14.0,
 						FontWeight = FontWeights.SemiBold
 					},
@@ -516,7 +518,7 @@ public sealed class BenchmarkHistoryWindow : Window
 		}
 		else if (prevScore is not > 0)
 		{
-			deltaText.Text = "首次记录";
+			deltaText.Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K400", "首次记录");
 			deltaText.Foreground = new SolidColorBrush(ColorsGray);
 		}
 		else
@@ -524,7 +526,7 @@ public sealed class BenchmarkHistoryWindow : Window
 			int d = score - prevScore.Value;
 			if (d == 0)
 			{
-				deltaText.Text = "与上次持平";
+				deltaText.Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K401", "与上次持平");
 				deltaText.Foreground = new SolidColorBrush(ColorsGray);
 			}
 			else if (d > 0)
@@ -622,7 +624,7 @@ public sealed class BenchmarkHistoryWindow : Window
 							},
 							(UIElement)new TextBlock
 							{
-								Text = "未测试",
+								Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K402", "未测试"),
 								FontSize = 12.0,
 								VerticalAlignment = VerticalAlignment.Center,
 								Foreground = (Brush)Application.Current.Resources["TextFillColorTertiaryBrush"]
@@ -735,8 +737,8 @@ public sealed class BenchmarkHistoryWindow : Window
 		{
 			_list.Items.Clear();
 			_list.SelectedIndex = -1;
-			_listHeader.Text = "测试记录";
-			ShowEmptyDetail("暂无历史测试记录");
+			_listHeader.Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K403", "测试记录");
+			ShowEmptyDetail(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K404", "暂无历史测试记录"));
 			return;
 		}
 		// 优先选中紧随其后的记录（没有则选最后一条）
@@ -760,7 +762,7 @@ public sealed class BenchmarkHistoryWindow : Window
 				Children =
 				{
 					(UIElement)new FontIcon { Glyph = "\ued60", FontSize = 14.0 },
-					(UIElement)new TextBlock { Text = "再点一次确认清空", FontSize = 14.0 }
+					(UIElement)new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K405", "再点一次确认清空"), FontSize = 14.0 }
 				}
 			};
 			var timer = DispatcherQueue.CreateTimer();
@@ -776,7 +778,7 @@ public sealed class BenchmarkHistoryWindow : Window
 		_selectedIndex = -1;
 		_heatmapCache.Clear();
 		RebuildList(-1);
-		ShowEmptyDetail("已清空全部历史测试记录");
+		ShowEmptyDetail(TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K406", "已清空全部历史测试记录"));
 	}
 
 	private void DisarmClear()
@@ -790,7 +792,7 @@ public sealed class BenchmarkHistoryWindow : Window
 			Children =
 			{
 				(UIElement)new FontIcon { Glyph = "\ued60", FontSize = 14.0 },
-				(UIElement)new TextBlock { Text = "清空全部", FontSize = 14.0 }
+				(UIElement)new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("BenchmarkHistoryWindow_K407", "清空全部"), FontSize = 14.0 }
 			}
 		};
 	}

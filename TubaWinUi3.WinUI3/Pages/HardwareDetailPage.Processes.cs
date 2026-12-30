@@ -172,10 +172,10 @@ public partial class HardwareDetailPage
         new("Pid", "ColPid", "PID", 70),
         new("Cpu", "ColCpu", "CPU", 78),
         new("Memory", "ColMemory", "内存", 100),
-        new("DiskRead", "ColDiskRead", "磁盘读取", 96),
-        new("DiskWrite", "ColDiskWrite", "磁盘写入", 96),
+        new("DiskRead", "ColDiskRead", TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1557", "磁盘读取"), 96),
+        new("DiskWrite", "ColDiskWrite", TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1558", "磁盘写入"), 96),
         new("Network", "ColNetwork", "网络", 132),
-        new("Threads", "ColThreads", "线程", 66),
+        new("Threads", "ColThreads", TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1559", "线程"), 66),
     ];
 
     private const string ColumnLayoutKey = "HwDetail_ProcColumnsV2";

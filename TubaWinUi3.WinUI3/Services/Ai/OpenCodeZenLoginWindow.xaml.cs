@@ -28,7 +28,8 @@ public sealed partial class OpenCodeZenLoginWindow : Window
     public OpenCodeZenLoginWindow()
     {
         InitializeComponent();
-        Title = "登录 OpenCode Zen 获取 API Key";
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        Title = TubaWinUi3.Services.LocalizationService.L("OpenCodeZenLoginWindow_K3383", "登录 OpenCode Zen 获取 API Key");
         try
         {
             if (AppWindow.Presenter is OverlappedPresenter presenter)
@@ -75,7 +76,7 @@ public sealed partial class OpenCodeZenLoginWindow : Window
                     var url = core.Source;
                     if (!args.IsSuccess)
                     {
-                        StatusText.Text = $"页面加载失败：{DescribeError(args.WebErrorStatus)}（如无法访问，请开启代理/加速器后重试）";
+                        StatusText.Text = TubaWinUi3.Services.LocalizationService.F("OpenCodeZenLoginWindow_K3384", "页面加载失败：{0}（如无法访问，请开启代理/加速器后重试）", DescribeError(args.WebErrorStatus));
                         return;
                     }
 
@@ -87,7 +88,7 @@ public sealed partial class OpenCodeZenLoginWindow : Window
 
                     if (url.Contains("/workspace/"))
                     {
-                        StatusText.Text = "已登录，正在打开 API Keys 页面…";
+                        StatusText.Text = TubaWinUi3.Services.LocalizationService.L("OpenCodeZenLoginWindow_K3385", "已登录，正在打开 API Keys 页面…");
                         var m = Regex.Match(url, "/workspace/([^/?#]+)");
                         var baseUrl = m.Success ? $"https://opencode.ai/workspace/{m.Groups[1].Value}" : "https://opencode.ai/workspace-picker";
                         core.Navigate(baseUrl + "/keys");
@@ -106,12 +107,12 @@ public sealed partial class OpenCodeZenLoginWindow : Window
                             """);
                         if (clickResult == "\"clicked\"")
                         {
-                            StatusText.Text = "正在进入工作区…";
+                            StatusText.Text = TubaWinUi3.Services.LocalizationService.L("OpenCodeZenLoginWindow_K3386", "正在进入工作区…");
                             return;
                         }
                     }
 
-                    StatusText.Text = "请在页面中登录（GitHub / Google）。登录后会自动创建 API Key。";
+                    StatusText.Text = TubaWinUi3.Services.LocalizationService.L("OpenCodeZenLoginWindow_K3387", "请在页面中登录（GitHub / Google）。登录后会自动创建 API Key。");
                 }
                 finally
                 {
@@ -123,14 +124,14 @@ public sealed partial class OpenCodeZenLoginWindow : Window
         }
         catch (Exception ex)
         {
-            StatusText.Text = $"初始化失败：{ex.Message}";
+            StatusText.Text = TubaWinUi3.Services.LocalizationService.F("OpenCodeZenLoginWindow_K3388", "初始化失败：{0}", ex.Message);
         }
     }
 
     /// <summary>自动创建 Key：打开创建表单 → 填名字 → 提交 → 轮询新行并点击复制，捕获完整 Key。</summary>
     private async Task TryAutoCreateKeyAsync(CoreWebView2 core)
     {
-        StatusText.Text = "正在自动创建 API Key…";
+        StatusText.Text = TubaWinUi3.Services.LocalizationService.L("OpenCodeZenLoginWindow_K3389", "正在自动创建 API Key…");
 
         // 1. 打开创建表单
         await EvalAsync(core, """
@@ -189,7 +190,7 @@ public sealed partial class OpenCodeZenLoginWindow : Window
             var key = DecodeJsString(captured);
             if (!string.IsNullOrWhiteSpace(key) && key.StartsWith("sk-", StringComparison.Ordinal))
             {
-                StatusText.Text = $"已获取 API Key：{MaskKey(key)}，即将关闭…";
+                StatusText.Text = TubaWinUi3.Services.LocalizationService.F("OpenCodeZenLoginWindow_K3390", "已获取 API Key：{0}，即将关闭…", MaskKey(key));
                 _result.TrySetResult(key);
                 await Task.Delay(900);
                 try { Close(); } catch { }
@@ -197,7 +198,7 @@ public sealed partial class OpenCodeZenLoginWindow : Window
             }
         }
 
-        StatusText.Text = "自动创建未成功：请点击页面上方「Create API Key」按钮手动创建一个，然后点复制按钮（应用会自动捕获）。";
+        StatusText.Text = TubaWinUi3.Services.LocalizationService.L("OpenCodeZenLoginWindow_K3391", "自动创建未成功：请点击页面上方「Create API Key」按钮手动创建一个，然后点复制按钮（应用会自动捕获）。");
     }
 
     private static async Task<string> EvalAsync(CoreWebView2 core, string js)
@@ -234,12 +235,12 @@ public sealed partial class OpenCodeZenLoginWindow : Window
 
     private static string DescribeError(CoreWebView2WebErrorStatus status) => status switch
     {
-        CoreWebView2WebErrorStatus.HostNameNotResolved => "无法解析域名",
-        CoreWebView2WebErrorStatus.Disconnected => "网络未连接",
-        CoreWebView2WebErrorStatus.Timeout => "连接超时",
-        CoreWebView2WebErrorStatus.ConnectionAborted => "连接中断",
-        CoreWebView2WebErrorStatus.ConnectionReset => "连接被重置",
-        CoreWebView2WebErrorStatus.CertificateCommonNameIsIncorrect => "证书错误",
+        CoreWebView2WebErrorStatus.HostNameNotResolved => TubaWinUi3.Services.LocalizationService.L("OpenCodeZenLoginWindow_K3392", "无法解析域名"),
+        CoreWebView2WebErrorStatus.Disconnected => TubaWinUi3.Services.LocalizationService.L("OpenCodeZenLoginWindow_K3393", "网络未连接"),
+        CoreWebView2WebErrorStatus.Timeout => TubaWinUi3.Services.LocalizationService.L("OpenCodeZenLoginWindow_K3394", "连接超时"),
+        CoreWebView2WebErrorStatus.ConnectionAborted => TubaWinUi3.Services.LocalizationService.L("OpenCodeZenLoginWindow_K3395", "连接中断"),
+        CoreWebView2WebErrorStatus.ConnectionReset => TubaWinUi3.Services.LocalizationService.L("OpenCodeZenLoginWindow_K3396", "连接被重置"),
+        CoreWebView2WebErrorStatus.CertificateCommonNameIsIncorrect => TubaWinUi3.Services.LocalizationService.L("OpenCodeZenLoginWindow_K3397", "证书错误"),
         _ => status.ToString(),
     };
 }

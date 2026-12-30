@@ -10,7 +10,7 @@ namespace TubaWinUi3.Pages;
 
 public sealed partial class ErrorWindow : Window
 {
-    private string _errorType = "应用异常";
+    private string _errorType = TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K936", "应用异常");
     private string _errorDetail = "";
     private string _systemInfo = "";
     private string? _packagedZipPath;
@@ -20,8 +20,9 @@ public sealed partial class ErrorWindow : Window
     public ErrorWindow()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
-        AppWindow.Title = "图吧工具箱CE - 错误报告";
+        AppWindow.Title = TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K937", "图吧工具箱CE - 错误报告");
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
 
         var hwnd = WinRT.Interop.WindowNative.GetWindowHandle(this);
@@ -52,7 +53,7 @@ public sealed partial class ErrorWindow : Window
             SetError(ex);
             if (failureHint.Length > 0)
             {
-                _errorDetail += "\n\n建议\n----\n" + failureHint;
+                _errorDetail += TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K938", "\n\n建议\n----\n") + failureHint;
                 ErrorText.Text = _errorDetail;
             }
         }
@@ -60,9 +61,9 @@ public sealed partial class ErrorWindow : Window
         {
             // 异常对象可能已被另一处消费，或来自 XAML 原生层的 fail-fast。
             // 以前这里会让 ErrorText 保持空白，用户只看到一个「没有任何信息」的错误窗口。
-            _errorDetail = "未能获取异常对象（异常可能已被别处处理，或发生在 XAML 原生层）。\n" +
-                           $"请查看崩溃日志：{LogService.PathFor(LogService.Crash)}\n" +
-                           "也可以点击下方「打包日志」，把压缩包附到 Issue 里。";
+            _errorDetail = TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K939", "未能获取异常对象（异常可能已被别处处理，或发生在 XAML 原生层）。\n") +
+                           TubaWinUi3.Services.LocalizationService.F("ErrorWindow_K940", "请查看崩溃日志：{0}\n", LogService.PathFor(LogService.Crash)) +
+                           TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K941", "也可以点击下方「打包日志」，把压缩包附到 Issue 里。");
             ErrorText.Text = _errorDetail;
         }
 
@@ -72,15 +73,15 @@ public sealed partial class ErrorWindow : Window
     private void SetError(Exception ex)
     {
         _errorType = ex.GetType().Name;
-        _errorDetail = $"异常类型：{ex.GetType().FullName}\n" +
-                       $"消息：{ex.Message}\n" +
-                       $"堆栈：\n{ex.StackTrace}";
+        _errorDetail = TubaWinUi3.Services.LocalizationService.F("ErrorWindow_K942", "异常类型：{0}\n", ex.GetType().FullName) +
+                       TubaWinUi3.Services.LocalizationService.F("ErrorWindow_K943", "消息：{0}\n", ex.Message) +
+                       TubaWinUi3.Services.LocalizationService.F("ErrorWindow_K944", "堆栈：\n{0}", ex.StackTrace);
 
         if (ex.InnerException is not null)
         {
-            _errorDetail += $"\n\n内部异常：{ex.InnerException.GetType().FullName}\n" +
-                            $"消息：{ex.InnerException.Message}\n" +
-                            $"堆栈：\n{ex.InnerException.StackTrace}";
+            _errorDetail += TubaWinUi3.Services.LocalizationService.F("ErrorWindow_K945", "\n\n内部异常：{0}\n", ex.InnerException.GetType().FullName) +
+                            TubaWinUi3.Services.LocalizationService.F("ErrorWindow_K946", "消息：{0}\n", ex.InnerException.Message) +
+                            TubaWinUi3.Services.LocalizationService.F("ErrorWindow_K947", "堆栈：\n{0}", ex.InnerException.StackTrace);
         }
 
         ErrorText.Text = _errorDetail;
@@ -99,7 +100,7 @@ public sealed partial class ErrorWindow : Window
         }
         catch
         {
-            _systemInfo = "无法收集系统信息";
+            _systemInfo = TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K948", "无法收集系统信息");
             SysInfoText.Text = _systemInfo;
             SysInfoSummary.Text = _systemInfo;
         }
@@ -117,13 +118,13 @@ public sealed partial class ErrorWindow : Window
     {
         // 剪贴板写入失败不得让错误上报窗口本身崩溃（详见 ClipboardService）
         var result = ClipboardService.TrySetText(_errorDetail);
-        CopyButtonText.Text = result.Success ? "已复制" : "复制失败，请重试";
+        CopyButtonText.Text = result.Success ? TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K949", "已复制") : TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K950", "复制失败，请重试");
     }
 
     private void CopySysInfoButton_Click(object sender, RoutedEventArgs e)
     {
         var result = ClipboardService.TrySetText(_systemInfo);
-        CopySysInfoButtonText.Text = result.Success ? "已复制" : "复制失败，请重试";
+        CopySysInfoButtonText.Text = result.Success ? TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K951", "已复制") : TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K952", "复制失败，请重试");
     }
 
     private async void ReportButton_Click(object sender, RoutedEventArgs e)
@@ -132,12 +133,12 @@ public sealed partial class ErrorWindow : Window
 
         if (string.IsNullOrEmpty(reproSteps))
         {
-            ReproStepsBox.Header = "⚠️ 复现步骤为必填项";
+            ReproStepsBox.Header = TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K953", "⚠️ 复现步骤为必填项");
             var dialog = new TubaWinUi3.Controls.FluentContentDialog
             {
-                Title = "请填写复现步骤",
-                Content = "提交 Issue 前请描述你遇到此错误时的操作步骤，这能帮助我们快速定位和修复问题。",
-                CloseButtonText = "知道了",
+                Title = TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K954", "请填写复现步骤"),
+                Content = TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K955", "提交 Issue 前请描述你遇到此错误时的操作步骤，这能帮助我们快速定位和修复问题。"),
+                CloseButtonText = TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K956", "知道了"),
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ThemeService.CurrentElementTheme,
             };
@@ -150,12 +151,12 @@ public sealed partial class ErrorWindow : Window
 
         var logSection = _packagedZipPath is null
             ? ""
-            : $"> 错误日志压缩包已生成：{Path.GetFileName(_packagedZipPath)}（请在提交前拖入下方附件区上传）\n\n";
+            : TubaWinUi3.Services.LocalizationService.F("ErrorWindow_K957", "> 错误日志压缩包已生成：{0}（请在提交前拖入下方附件区上传）\n\n", Path.GetFileName(_packagedZipPath));
         var body = Uri.EscapeDataString(
-            "## 复现步骤\n\n" + reproSteps + "\n\n" +
+            TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K958", "## 复现步骤\n\n") + reproSteps + "\n\n" +
             logSection +
-            "## 异常信息\n\n```\n" + _errorDetail + "\n```\n\n" +
-            "## 系统信息\n\n```\n" + _systemInfo + "\n```\n");
+            TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K959", "## 异常信息\n\n```\n") + _errorDetail + "\n```\n\n" +
+            TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K960", "## 系统信息\n\n```\n") + _systemInfo + "\n```\n");
         var url = IssueFeedback.Url("Bug", $"[{_errorType}] {reproSteps}", body);
         await Launcher.LaunchUriAsync(new Uri(url));
     }
@@ -163,26 +164,26 @@ public sealed partial class ErrorWindow : Window
     private async void PackageLogsButton_Click(object sender, RoutedEventArgs e)
     {
         PackageLogsButton.IsEnabled = false;
-        PackageLogsButtonText.Text = "正在打包…";
+        PackageLogsButtonText.Text = TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K961", "正在打包…");
         try
         {
             var result = await ErrorReportService.CreateReportAsync(_errorDetail, _systemInfo);
             _packagedZipPath = result.ZipPath;
 
-            var content = $"压缩包位置：\n{result.ZipPath}\n\n" +
-                          $"大小：{TempCleanupService.FormatBytes(result.SizeBytes)}\n" +
-                          $"Windows 事件日志：{result.EventCount} 条\n" +
-                          $"应用日志文件：{result.LogFileCount} 个\n\n" +
-                          "请把该压缩包拖入 GitHub Issue 的附件区上传。";
+            var content = TubaWinUi3.Services.LocalizationService.F("ErrorWindow_K962", "压缩包位置：\n{0}\n\n", result.ZipPath) +
+                          TubaWinUi3.Services.LocalizationService.F("ErrorWindow_K963", "大小：{0}\n", TempCleanupService.FormatBytes(result.SizeBytes)) +
+                          TubaWinUi3.Services.LocalizationService.F("ErrorWindow_K964", "Windows 事件日志：{0} 条\n", result.EventCount) +
+                          TubaWinUi3.Services.LocalizationService.F("ErrorWindow_K965", "应用日志文件：{0} 个\n\n", result.LogFileCount) +
+                          TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K966", "请把该压缩包拖入 GitHub Issue 的附件区上传。");
             if (!string.IsNullOrEmpty(result.Warning))
                 content += $"\n\n⚠ {result.Warning}";
 
             var dialog = new TubaWinUi3.Controls.FluentContentDialog
             {
-                Title = "错误日志打包完成",
+                Title = TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K967", "错误日志打包完成"),
                 Content = new TextBlock { Text = content, TextWrapping = TextWrapping.Wrap },
-                PrimaryButtonText = "打开文件夹",
-                CloseButtonText = "关闭",
+                PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K968", "打开文件夹"),
+                CloseButtonText = TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K969", "关闭"),
                 DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ThemeService.CurrentElementTheme,
@@ -195,9 +196,9 @@ public sealed partial class ErrorWindow : Window
         {
             var dialog = new TubaWinUi3.Controls.FluentContentDialog
             {
-                Title = "打包失败",
+                Title = TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K970", "打包失败"),
                 Content = ex.Message,
-                CloseButtonText = "关闭",
+                CloseButtonText = TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K971", "关闭"),
                 XamlRoot = Content.XamlRoot,
                 RequestedTheme = ThemeService.CurrentElementTheme,
             };
@@ -206,7 +207,7 @@ public sealed partial class ErrorWindow : Window
         finally
         {
             PackageLogsButton.IsEnabled = true;
-            PackageLogsButtonText.Text = "打包日志";
+            PackageLogsButtonText.Text = TubaWinUi3.Services.LocalizationService.L("ErrorWindow_K972", "打包日志");
         }
     }
 

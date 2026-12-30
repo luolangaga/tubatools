@@ -21,6 +21,7 @@ public sealed partial class PhoneLinkPage : Page
     public PhoneLinkPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         Loaded += OnPageLoaded;
         Unloaded += OnPageUnloaded;
     }
@@ -66,7 +67,7 @@ public sealed partial class PhoneLinkPage : Page
     {
         var running = PhoneLinkService.IsRunning;
         if (ServiceToggle.IsOn != running) ServiceToggle.IsOn = running;
-        ServiceStatusText.Text = running ? $"运行中 · 0.0.0.0:{PhoneLinkService.Port}（所有网卡）" : "已关闭";
+        ServiceStatusText.Text = running ? TubaWinUi3.Services.LocalizationService.F("PhoneLinkPage_K2120", "运行中 · 0.0.0.0:{0}（所有网卡）", PhoneLinkService.Port) : "已关闭";
         PairRunningPanel.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
         PairOffHint.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
         if (!running)
@@ -78,10 +79,10 @@ public sealed partial class PhoneLinkPage : Page
         var ips = PhoneLinkService.GetLocalIps();
         var ip = ips[0];
         PairCodeText.Text = PhoneLinkService.PairCode;
-        AddressText.Text = "加密连接地址（请用「图吧工具箱手机助手」App 扫码，二维码已包含全部网卡地址）：\n" +
+        AddressText.Text = TubaWinUi3.Services.LocalizationService.L("PhoneLinkPage_K2121", "加密连接地址（请用「图吧工具箱手机助手」App 扫码，二维码已包含全部网卡地址）：\n") +
             string.Join("\n", ips.Select(address => $"{address}:{PhoneLinkService.Port}")) +
-            (ip == "127.0.0.1" ? "\n未检测到局域网 IPv4 地址，请检查网络连接。" : "") +
-            "\n手动连接时请复制完整信息：\n" + PhoneLinkService.BuildQrPayload(ips);
+            (ip == "127.0.0.1" ? TubaWinUi3.Services.LocalizationService.L("PhoneLinkPage_K2122", "\n未检测到局域网 IPv4 地址，请检查网络连接。") : "") +
+            TubaWinUi3.Services.LocalizationService.L("PhoneLinkPage_K2123", "\n手动连接时请复制完整信息：\n") + PhoneLinkService.BuildQrPayload(ips);
         RefreshDeviceList();
         _ = UpdateQrAsync(PhoneLinkService.BuildQrPayload(ips));
     }
@@ -90,7 +91,7 @@ public sealed partial class PhoneLinkPage : Page
     private void RefreshDeviceList()
     {
         var devices = PhoneLinkService.PairedDevices;
-        DevicesText.Text = devices.Count == 0 ? "暂无已连接的手机" : $"已连接 {devices.Count} 台手机";
+        DevicesText.Text = devices.Count == 0 ? TubaWinUi3.Services.LocalizationService.L("PhoneLinkPage_K2124", "暂无已连接的手机") : TubaWinUi3.Services.LocalizationService.F("PhoneLinkPage_K2125", "已连接 {0} 台手机", devices.Count);
         DeviceListPanel.Children.Clear();
         foreach (var device in devices)
         {
@@ -106,7 +107,7 @@ public sealed partial class PhoneLinkPage : Page
             });
             info.Children.Add(new TextBlock
             {
-                Text = $"连接于 {device.Since:yyyy-MM-dd HH:mm}",
+                Text = TubaWinUi3.Services.LocalizationService.F("PhoneLinkPage_K2126", "连接于 {0:yyyy-MM-dd HH:mm}", device.Since),
                 FontSize = 12,
                 Opacity = 0.7
             });
@@ -114,7 +115,7 @@ public sealed partial class PhoneLinkPage : Page
 
             var revoke = new Button
             {
-                Content = "断开",
+                Content = TubaWinUi3.Services.LocalizationService.L("PhoneLinkPage_K2127", "断开"),
                 Tag = device.Id,
                 VerticalAlignment = VerticalAlignment.Center
             };
@@ -142,7 +143,7 @@ public sealed partial class PhoneLinkPage : Page
         }
         catch (Exception ex)
         {
-            startupError = "启动失败：" + ex.Message;
+            startupError = TubaWinUi3.Services.LocalizationService.L("PhoneLinkPage_K2128", "启动失败：") + ex.Message;
         }
         RefreshService();
         if (startupError is not null) ServiceStatusText.Text = startupError;
@@ -178,7 +179,7 @@ public sealed partial class PhoneLinkPage : Page
     private void RefreshJobs()
     {
         var running = PhoneLinkService.GetJobs().Count(j => j.IsRunning);
-        JobsBadgeText.Text = $"{running} 个进行中";
+        JobsBadgeText.Text = TubaWinUi3.Services.LocalizationService.F("PhoneLinkPage_K2129", "{0} 个进行中", running);
         JobsBadgeText.Visibility = running > 0 ? Visibility.Visible : Visibility.Collapsed;
     }
 
@@ -213,13 +214,13 @@ public sealed partial class PhoneLinkPage : Page
     {
         if (!PhoneCameraService.Enabled)
         {
-            CameraStatusText.Text = "未开启";
+            CameraStatusText.Text = TubaWinUi3.Services.LocalizationService.L("PhoneLinkPage_K2130", "未开启");
             return;
         }
         var active = PhoneCameraService.ActiveCameraName;
         CameraStatusText.Text = active is null
-            ? "已开启，等待手机观看"
-            : $"手机正在观看：{active}";
+            ? TubaWinUi3.Services.LocalizationService.L("PhoneLinkPage_K2131", "已开启，等待手机观看")
+            : TubaWinUi3.Services.LocalizationService.F("PhoneLinkPage_K2132", "手机正在观看：{0}", active);
     }
 
     private async Task LoadCamerasAsync(bool force = false)
@@ -233,8 +234,8 @@ public sealed partial class PhoneLinkPage : Page
             CameraPicker.Items.Clear();
             if (cameras.Count == 0)
             {
-                CameraPicker.Items.Add(new ComboBoxItem { Content = "未检测到摄像头", IsEnabled = false });
-                CameraStatusText.Text = "未检测到摄像头";
+                CameraPicker.Items.Add(new ComboBoxItem { Content = TubaWinUi3.Services.LocalizationService.L("PhoneLinkPage_K2133", "未检测到摄像头"), IsEnabled = false });
+                CameraStatusText.Text = TubaWinUi3.Services.LocalizationService.L("PhoneLinkPage_K2134", "未检测到摄像头");
                 return;
             }
 
@@ -258,7 +259,7 @@ public sealed partial class PhoneLinkPage : Page
         }
         catch (Exception ex)
         {
-            CameraStatusText.Text = "摄像头枚举失败：" + ex.Message;
+            CameraStatusText.Text = TubaWinUi3.Services.LocalizationService.L("PhoneLinkPage_K2135", "摄像头枚举失败：") + ex.Message;
         }
         finally
         {
@@ -382,10 +383,10 @@ public sealed partial class PhoneLinkPage : Page
                 TextWrapping = TextWrapping.Wrap,
                 Text = LocalizationService.L("Settings_CloseToTray_Desc",
                            "点关闭按钮不再退出程序，而是留在系统托盘继续运行，避免误关闭后重启时重新检测硬件信息；单击托盘图标恢复窗口，右键可退出")
-                       + "\n\n开启后关闭窗口时，手机连接会继续在系统托盘后台运行，手机随时可以再连上。"
+                       + TubaWinUi3.Services.LocalizationService.L("PhoneLinkPage_K2136", "\n\n开启后关闭窗口时，手机连接会继续在系统托盘后台运行，手机随时可以再连上。")
             },
-            PrimaryButtonText = "开启",
-            CloseButtonText = "暂不开启",
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("PhoneLinkPage_K2137", "开启"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("PhoneLinkPage_K2138", "暂不开启"),
             DefaultButton = ContentDialogButton.Primary
         };
         var confirmed = false;

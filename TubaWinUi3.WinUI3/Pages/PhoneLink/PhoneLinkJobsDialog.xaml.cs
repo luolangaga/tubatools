@@ -19,6 +19,7 @@ public sealed partial class PhoneLinkJobsDialog : ContentDialog
     public PhoneLinkJobsDialog(XamlRoot xamlRoot, string? initialJobId = null)
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         TubaWinUi3.Services.FluentDialogLayout.Attach(this);
         XamlRoot = xamlRoot;
         RequestedTheme = ThemeService.CurrentElementTheme;
@@ -99,7 +100,7 @@ public sealed partial class PhoneLinkJobsDialog : ContentDialog
         var job = row is null ? null : PhoneLinkService.GetJob(row.Id);
         if (job is null)
         {
-            DetailHeader.Text = "选择一项任务查看详情";
+            DetailHeader.Text = TubaWinUi3.Services.LocalizationService.L("PhoneLinkJobsDialog_K2110", "选择一项任务查看详情");
             CancelButton.IsEnabled = false;
             if (_outputJobId is not null)
             {
@@ -124,10 +125,10 @@ public sealed partial class PhoneLinkJobsDialog : ContentDialog
 
     private static string StatusText(PhoneJob job) => job.Status switch
     {
-        PhoneJobStatus.Running => "进行中",
-        PhoneJobStatus.Done => "已完成",
-        PhoneJobStatus.Cancelled => "已终止",
-        _ => $"失败（退出码 {job.ExitCode}）"
+        PhoneJobStatus.Running => TubaWinUi3.Services.LocalizationService.L("PhoneLinkJobsDialog_K2111", "进行中"),
+        PhoneJobStatus.Done => TubaWinUi3.Services.LocalizationService.L("PhoneLinkJobsDialog_K2112", "已完成"),
+        PhoneJobStatus.Cancelled => TubaWinUi3.Services.LocalizationService.L("PhoneLinkJobsDialog_K2113", "已终止"),
+        _ => TubaWinUi3.Services.LocalizationService.F("PhoneLinkJobsDialog_K2114", "失败（退出码 {0}）", job.ExitCode)
     };
 
     private static Brush StatusBrush(PhoneJob job) => ThemeBrush(job.Status switch
@@ -152,7 +153,7 @@ public sealed partial class PhoneLinkJobsDialog : ContentDialog
 
     private static string BuildSubtitle(PhoneJob job)
     {
-        var kind = job.Kind == PhoneJobKind.Exec ? "命令" : "安装";
+        var kind = job.Kind == PhoneJobKind.Exec ? TubaWinUi3.Services.LocalizationService.L("PhoneLinkJobsDialog_K2115", "命令") : TubaWinUi3.Services.LocalizationService.L("PhoneLinkJobsDialog_K2116", "安装");
         var elapsed = (job.FinishedAt ?? DateTime.Now) - job.StartedAt;
         var duration = FormatDuration(elapsed);
         return $"{kind} · {job.StartedAt:HH:mm:ss} · {(job.IsRunning ? "已运行 " : "用时 ")}{duration}";
@@ -160,9 +161,9 @@ public sealed partial class PhoneLinkJobsDialog : ContentDialog
 
     private static string FormatDuration(TimeSpan span)
     {
-        if (span.TotalHours >= 1) return $"{(int)span.TotalHours} 小时 {span.Minutes} 分";
-        if (span.TotalMinutes >= 1) return $"{span.Minutes} 分 {span.Seconds} 秒";
-        return $"{Math.Max(0, span.Seconds)} 秒";
+        if (span.TotalHours >= 1) return TubaWinUi3.Services.LocalizationService.F("PhoneLinkJobsDialog_K2117", "{0} 小时 {1} 分", (int)span.TotalHours, span.Minutes);
+        if (span.TotalMinutes >= 1) return TubaWinUi3.Services.LocalizationService.F("PhoneLinkJobsDialog_K2118", "{0} 分 {1} 秒", span.Minutes, span.Seconds);
+        return TubaWinUi3.Services.LocalizationService.F("PhoneLinkJobsDialog_K2119", "{0} 秒", Math.Max(0, span.Seconds));
     }
 }
 

@@ -145,6 +145,7 @@ public sealed partial class GameOverlayPage : Page
     public GameOverlayPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         Loaded += OnPageLoaded;
         Unloaded += OnPageUnloaded;
         InitBackendMonitorToggle();
@@ -257,12 +258,12 @@ public sealed partial class GameOverlayPage : Page
 
         if (GameMonitorAutoService.IsRunning)
         {
-            TxtBackendStatus.Text = "运行中";
+            TxtBackendStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1164", "运行中");
             TxtBackendStatus.Foreground = new SolidColorBrush(ThemeColors.AccentGreen);
         }
         else
         {
-            TxtBackendStatus.Text = "启动失败，详见日志";
+            TxtBackendStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1165", "启动失败，详见日志");
             TxtBackendStatus.Foreground = new SolidColorBrush(ThemeColors.AccentRed);
         }
     }
@@ -280,12 +281,12 @@ public sealed partial class GameOverlayPage : Page
             var dialog = new TubaWinUi3.Controls.FluentContentDialog
             {
                 XamlRoot = XamlRoot,
-                Title = "开启游戏自动监控？",
-                Content = "开启后，图吧工具箱运行期间检测到全屏/无边框游戏时，"
-                        + "会自动在游戏窗口上显示 FPS、1% Low、帧生成时间等读数。\n\n"
-                        + "功能随工具箱主程序运行，不需要额外的后台进程，也不要求管理员权限；随时可以在本页面开关。",
-                PrimaryButtonText = "开启",
-                CloseButtonText = "暂不",
+                Title = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1166", "开启游戏自动监控？"),
+                Content = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1167", "开启后，图吧工具箱运行期间检测到全屏/无边框游戏时，")
+                        + TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1168", "会自动在游戏窗口上显示 FPS、1% Low、帧生成时间等读数。\n\n")
+                        + TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1169", "功能随工具箱主程序运行，不需要额外的后台进程，也不要求管理员权限；随时可以在本页面开关。"),
+                PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1170", "开启"),
+                CloseButtonText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1171", "暂不"),
                 DefaultButton = ContentDialogButton.Primary,
             };
 
@@ -349,36 +350,36 @@ public sealed partial class GameOverlayPage : Page
     private static readonly (OverlayWidgetType Type, string Label, string Icon, bool IsChart)[] PaletteItems =
     [
         (OverlayWidgetType.FpsText, "FPS", "\uE9F5", false),
-        (OverlayWidgetType.CpuTempText, "CPU 温度", "\uE9B0", false),
-        (OverlayWidgetType.CpuLoadText, "CPU 负载", "\uE9B0", false),
-        (OverlayWidgetType.CpuClockText, "CPU 频率", "\uE9B0", false),
-        (OverlayWidgetType.CpuPowerText, "CPU 功耗", "\uE9B0", false),
-        (OverlayWidgetType.CpuNameText, "CPU 名称", "\uE9B0", false),
-        (OverlayWidgetType.GpuTempText, "GPU 温度", "\uE9B0", false),
-        (OverlayWidgetType.GpuLoadText, "GPU 负载", "\uE9B0", false),
-        (OverlayWidgetType.GpuClockText, "GPU 频率", "\uE9B0", false),
-        (OverlayWidgetType.GpuPowerText, "GPU 功耗", "\uE9B0", false),
-        (OverlayWidgetType.GpuVramText, "显存使用", "\uE9B0", false),
-        (OverlayWidgetType.GpuNameText, "GPU 名称", "\uE9B0", false),
-        (OverlayWidgetType.MemLoadText, "内存负载", "\uE9B0", false),
-        (OverlayWidgetType.MemUsedText, "内存使用", "\uE9B0", false),
-        (OverlayWidgetType.DiskReadText, "磁盘读取", "\uE9B0", false),
-        (OverlayWidgetType.DiskWriteText, "磁盘写入", "\uE9B0", false),
-        (OverlayWidgetType.NetUpText, "网络上传", "\uE9B0", false),
-        (OverlayWidgetType.NetDownText, "网络下载", "\uE9B0", false),
-        (OverlayWidgetType.FpsChart, "FPS 图表", "\uE9F5", true),
-        (OverlayWidgetType.FpsTimeText, "帧时间", "\uE823", false),
-        (OverlayWidgetType.FpsTimeChart, "帧时间 图表", "\uE823", true),
-        (OverlayWidgetType.FpsRenderLatencyText, "渲染延迟", "\uE823", false),
-        (OverlayWidgetType.FpsRenderLatencyChart, "渲染延迟 图表", "\uE823", true),
+        (OverlayWidgetType.CpuTempText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1172", "CPU 温度"), "\uE9B0", false),
+        (OverlayWidgetType.CpuLoadText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1173", "CPU 负载"), "\uE9B0", false),
+        (OverlayWidgetType.CpuClockText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1174", "CPU 频率"), "\uE9B0", false),
+        (OverlayWidgetType.CpuPowerText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1175", "CPU 功耗"), "\uE9B0", false),
+        (OverlayWidgetType.CpuNameText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1176", "CPU 名称"), "\uE9B0", false),
+        (OverlayWidgetType.GpuTempText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1177", "GPU 温度"), "\uE9B0", false),
+        (OverlayWidgetType.GpuLoadText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1178", "GPU 负载"), "\uE9B0", false),
+        (OverlayWidgetType.GpuClockText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1179", "GPU 频率"), "\uE9B0", false),
+        (OverlayWidgetType.GpuPowerText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1180", "GPU 功耗"), "\uE9B0", false),
+        (OverlayWidgetType.GpuVramText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1181", "显存使用"), "\uE9B0", false),
+        (OverlayWidgetType.GpuNameText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1182", "GPU 名称"), "\uE9B0", false),
+        (OverlayWidgetType.MemLoadText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1183", "内存负载"), "\uE9B0", false),
+        (OverlayWidgetType.MemUsedText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1184", "内存使用"), "\uE9B0", false),
+        (OverlayWidgetType.DiskReadText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1185", "磁盘读取"), "\uE9B0", false),
+        (OverlayWidgetType.DiskWriteText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1186", "磁盘写入"), "\uE9B0", false),
+        (OverlayWidgetType.NetUpText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1187", "网络上传"), "\uE9B0", false),
+        (OverlayWidgetType.NetDownText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1188", "网络下载"), "\uE9B0", false),
+        (OverlayWidgetType.FpsChart, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1189", "FPS 图表"), "\uE9F5", true),
+        (OverlayWidgetType.FpsTimeText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1190", "帧时间"), "\uE823", false),
+        (OverlayWidgetType.FpsTimeChart, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1191", "帧时间 图表"), "\uE823", true),
+        (OverlayWidgetType.FpsRenderLatencyText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1192", "渲染延迟"), "\uE823", false),
+        (OverlayWidgetType.FpsRenderLatencyChart, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1193", "渲染延迟 图表"), "\uE823", true),
         (OverlayWidgetType.FpsLow1Text, "1% Low", "\uE9F5", false),
-        (OverlayWidgetType.FpsLow1Chart, "1% Low 图表", "\uE9F5", true),
+        (OverlayWidgetType.FpsLow1Chart, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1194", "1% Low 图表"), "\uE9F5", true),
         (OverlayWidgetType.FpsLow01Text, "0.1% Low", "\uE9F5", false),
-        (OverlayWidgetType.FpsLow01Chart, "0.1% Low 图表", "\uE9F5", true),
-        (OverlayWidgetType.CpuTempChart, "CPU温度 图表", "\uE9B0", true),
-        (OverlayWidgetType.CustomText, "自定义文字", "\uE8E5", false),
-        (OverlayWidgetType.CustomImage, "自定义图片", "\uEB9F", false),
-        (OverlayWidgetType.ColorBlock, "自定义色块", "\uE790", false),
+        (OverlayWidgetType.FpsLow01Chart, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1195", "0.1% Low 图表"), "\uE9F5", true),
+        (OverlayWidgetType.CpuTempChart, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1196", "CPU温度 图表"), "\uE9B0", true),
+        (OverlayWidgetType.CustomText, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1197", "自定义文字"), "\uE8E5", false),
+        (OverlayWidgetType.CustomImage, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1198", "自定义图片"), "\uEB9F", false),
+        (OverlayWidgetType.ColorBlock, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1199", "自定义色块"), "\uE790", false),
     ];
 
     private void InitPalette()
@@ -477,7 +478,7 @@ public sealed partial class GameOverlayPage : Page
     private void Canvas_DragOver(object sender, DragEventArgs e)
     {
         e.AcceptedOperation = DataPackageOperation.Copy;
-        e.DragUIOverride.Caption = "放置组件";
+        e.DragUIOverride.Caption = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1200", "放置组件");
         e.DragUIOverride.IsCaptionVisible = true;
         e.DragUIOverride.IsContentVisible = true;
     }
@@ -535,7 +536,7 @@ public sealed partial class GameOverlayPage : Page
                 _ => 32
             },
             FontSize = type == OverlayWidgetType.CpuNameText || type == OverlayWidgetType.GpuNameText ? 12 : 14,
-            CustomText = type == OverlayWidgetType.CustomText ? "自定义文字" : "",
+            CustomText = type == OverlayWidgetType.CustomText ? TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1201", "自定义文字") : "",
             ImagePath = type == OverlayWidgetType.CustomImage ? "" : "",
             ColorArgb = 0xFF00A0FF,
             ShowPrefix = !info.IsChart && type != OverlayWidgetType.CustomText,
@@ -610,7 +611,7 @@ public sealed partial class GameOverlayPage : Page
         else
         {
             string preview = widget.Type == OverlayWidgetType.CustomText
-                ? (string.IsNullOrEmpty(widget.CustomText) ? "自定义文字" : widget.CustomText)
+                ? (string.IsNullOrEmpty(widget.CustomText) ? TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1202", "自定义文字") : widget.CustomText)
                 : widget.ShowPrefix
                     ? $"{widget.Prefix}--"
                     : "--";
@@ -800,7 +801,7 @@ public sealed partial class GameOverlayPage : Page
             PropPrefix.IsEnabled = !widget.IsChart;
             PropShowPrefix.IsEnabled = !widget.IsChart && widget.Type != OverlayWidgetType.CustomText;
             PropShowPrefix.IsOn = widget.ShowPrefix;
-            TxtLayer.Text = $"图层 {widget.Layer}";
+            TxtLayer.Text = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1203", "图层 {0}", widget.Layer);
             BtnLayerUp.IsEnabled = true;
             BtnLayerDown.IsEnabled = true;
 
@@ -815,7 +816,7 @@ public sealed partial class GameOverlayPage : Page
             CardTextColor.Visibility = isTextWidget ? Visibility.Visible : Visibility.Collapsed;
 
             if (isCustomText) PropCustomText.Text = widget.CustomText;
-            if (isCustomImage) PropImagePath.Text = string.IsNullOrEmpty(widget.ImagePath) ? "未选择图片" : Path.GetFileName(widget.ImagePath);
+            if (isCustomImage) PropImagePath.Text = string.IsNullOrEmpty(widget.ImagePath) ? TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1204", "未选择图片") : Path.GetFileName(widget.ImagePath);
             if (isColorBlock) ColorPreview.Background = new SolidColorBrush(FromArgb(widget.ColorArgb));
             if (isTextWidget) TextColorPreview.Background = new SolidColorBrush(FromArgb(widget.TextColorArgb));
             _suppressEvents = false;
@@ -911,7 +912,7 @@ public sealed partial class GameOverlayPage : Page
     private void ApplySelectedLayer()
     {
         if (_selectedWidget == null) return;
-        TxtLayer.Text = $"图层 {_selectedWidget.Layer}";
+        TxtLayer.Text = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1205", "图层 {0}", _selectedWidget.Layer);
         if (_selectedWidget.Container != null)
             Canvas.SetZIndex(_selectedWidget.Container, _selectedWidget.Layer);
         SaveConfig();
@@ -923,7 +924,7 @@ public sealed partial class GameOverlayPage : Page
         if (_selectedWidget.Type == OverlayWidgetType.CustomText)
         {
             _selectedWidget.TextElement.Text = string.IsNullOrEmpty(_selectedWidget.CustomText)
-                ? "自定义文字" : _selectedWidget.CustomText;
+                ? TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1206", "自定义文字") : _selectedWidget.CustomText;
         }
         else
         {
@@ -939,7 +940,7 @@ public sealed partial class GameOverlayPage : Page
         _selectedWidget.CustomText = PropCustomText.Text ?? "";
         if (_selectedWidget.TextElement != null)
             _selectedWidget.TextElement.Text = string.IsNullOrEmpty(_selectedWidget.CustomText)
-                ? "自定义文字" : _selectedWidget.CustomText;
+                ? TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1207", "自定义文字") : _selectedWidget.CustomText;
         SaveConfig();
     }
 
@@ -980,7 +981,7 @@ public sealed partial class GameOverlayPage : Page
     {
         if (_selectedWidget == null) return;
 
-        var (ok, picked) = await ShowColorPickerDialogAsync(_selectedWidget.ColorArgb, "选择色块颜色");
+        var (ok, picked) = await ShowColorPickerDialogAsync(_selectedWidget.ColorArgb, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1208", "选择色块颜色"));
         if (ok)
         {
             _selectedWidget.ColorArgb = picked;
@@ -995,7 +996,7 @@ public sealed partial class GameOverlayPage : Page
     {
         if (_selectedWidget == null) return;
 
-        var (ok, picked) = await ShowColorPickerDialogAsync(_selectedWidget.TextColorArgb, "选择文字颜色");
+        var (ok, picked) = await ShowColorPickerDialogAsync(_selectedWidget.TextColorArgb, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1209", "选择文字颜色"));
         if (ok)
         {
             _selectedWidget.TextColorArgb = picked;
@@ -1013,10 +1014,10 @@ public sealed partial class GameOverlayPage : Page
     {
         var presetColors = new (string Name, uint Argb)[]
         {
-            ("蓝色", 0xFF0080FF), ("青色", 0xFF00C8C8), ("绿色", 0xFF00C050),
-            ("橙色", 0xFFFF8000), ("红色", 0xFFFF4040), ("黄色", 0xFFFFD700),
-            ("紫色", 0xFF9040FF), ("粉色", 0xFFFF69B4), ("白色", 0xFFFFFFFF),
-            ("灰色", 0xFF808080), ("黑色", 0xFF202020), ("透明黑", 0xEE000000),
+            (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1210", "蓝色"), 0xFF0080FF), (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1211", "青色"), 0xFF00C8C8), (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1212", "绿色"), 0xFF00C050),
+            (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1213", "橙色"), 0xFFFF8000), (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1214", "红色"), 0xFFFF4040), (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1215", "黄色"), 0xFFFFD700),
+            (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1216", "紫色"), 0xFF9040FF), (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1217", "粉色"), 0xFFFF69B4), ("白色", 0xFFFFFFFF),
+            (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1218", "灰色"), 0xFF808080), (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1219", "黑色"), 0xFF202020), (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1220", "透明黑"), 0xEE000000),
         };
 
         var grid = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
@@ -1057,7 +1058,7 @@ public sealed partial class GameOverlayPage : Page
         {
             Title = title,
             Content = new StackPanel { Spacing = 8, Children = { grid } },
-            CloseButtonText = "取消",
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1221", "取消"),
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
         };
@@ -1212,9 +1213,9 @@ public sealed partial class GameOverlayPage : Page
         SaveConfig();
 
         if (_overlayRunning)
-            TxtStatus.Text = $"已整体缩放到 {newPercent:F0}%，重新启动覆盖层即可生效";
+            TxtStatus.Text = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1222", "已整体缩放到 {0:F0}%，重新启动覆盖层即可生效", newPercent);
         else
-            TxtStatus.Text = $"已整体缩放到 {newPercent:F0}%";
+            TxtStatus.Text = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1223", "已整体缩放到 {0:F0}%", newPercent);
     }
 
     #endregion
@@ -1303,11 +1304,11 @@ public sealed partial class GameOverlayPage : Page
         CmbGameWindow.Items.Clear();
         CmbGameWindow.Items.Add(new ComboBoxItem
         {
-            Content = "🖥️ Windows 桌面（FPS 跟随活动窗口）",
+            Content = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1224", "🖥️ Windows 桌面（FPS 跟随活动窗口）"),
             Tag = new GameWindowInfo
             {
                 Hwnd = IntPtr.Zero,
-                Title = "(桌面)",
+                Title = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1225", "(桌面)"),
                 ProcessName = "Windows 桌面",
                 IsDesktop = true
             }
@@ -1348,7 +1349,7 @@ public sealed partial class GameOverlayPage : Page
             RestoreSavedTarget();
         }
 
-        TxtWindowStatus.Text = $"已扫描到 {_gameWindows.Count} 个窗口，以及桌面目标";
+        TxtWindowStatus.Text = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1226", "已扫描到 {0} 个窗口，以及桌面目标", _gameWindows.Count);
     }
 
     private void RestoreSavedTarget()
@@ -1392,8 +1393,8 @@ public sealed partial class GameOverlayPage : Page
         _targetHwnd = info.Hwnd;
         _isDesktopTarget = info.IsDesktop;
         TxtWindowStatus.Text = _isDesktopTarget
-            ? "已选择: Windows 桌面 — 覆盖层固定于屏幕设置位置，FPS 显示当前活动窗口"
-            : $"已选择: {info.ProcessName}";
+            ? TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1227", "已选择: Windows 桌面 — 覆盖层固定于屏幕设置位置，FPS 显示当前活动窗口")
+            : TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1228", "已选择: {0}", info.ProcessName);
         BtnRemoveCustom.Visibility = info.IsCustom ? Visibility.Visible : Visibility.Collapsed;
 
         if (_overlayRunning && GameOverlayWindow.Instance != null)
@@ -1411,21 +1412,21 @@ public sealed partial class GameOverlayPage : Page
 
     private async void ShowAddCustomWindowDialog()
     {
-        var inputBox = new TextBox { PlaceholderText = "输入窗口标题关键字...", Width = 300 };
+        var inputBox = new TextBox { PlaceholderText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1229", "输入窗口标题关键字..."), Width = 300 };
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "添加自定义游戏窗口",
+            Title = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1230", "添加自定义游戏窗口"),
             Content = new StackPanel
             {
                 Spacing = 8,
                 Children =
                 {
-                    new TextBlock { Text = "输入游戏窗口标题（支持部分匹配）:", FontSize = 14 },
+                    new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1231", "输入游戏窗口标题（支持部分匹配）:"), FontSize = 14 },
                     inputBox
                 }
             },
-            PrimaryButtonText = "添加",
-            CloseButtonText = "取消",
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1232", "添加"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1233", "取消"),
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
         };
@@ -1469,7 +1470,7 @@ public sealed partial class GameOverlayPage : Page
     {
         if (_widgets.Count == 0)
         {
-            TxtStatus.Text = "请先拖入至少一个组件";
+            TxtStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1234", "请先拖入至少一个组件");
             return;
         }
 
@@ -1520,8 +1521,8 @@ public sealed partial class GameOverlayPage : Page
         _overlayRunning = true;
         OnPollTick(this, EventArgs.Empty);
         ToggleOverlayIcon.Glyph = "\uE71A"; // Stop icon
-        ToggleOverlayText.Text = "停止覆盖层";
-        TxtStatus.Text = "覆盖层运行中";
+        ToggleOverlayText.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1235", "停止覆盖层");
+        TxtStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1236", "覆盖层运行中");
     }
 
     private void StopOverlay()
@@ -1533,8 +1534,8 @@ public sealed partial class GameOverlayPage : Page
         if (wasRunning && _recording) StartRecordTimer();
         _overlayRunning = false;
         ToggleOverlayIcon.Glyph = "\uE768"; // Play icon
-        ToggleOverlayText.Text = "启动覆盖层";
-        TxtStatus.Text = "已停止";
+        ToggleOverlayText.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1237", "启动覆盖层");
+        TxtStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1238", "已停止");
     }
 
     #endregion
@@ -1701,7 +1702,7 @@ public sealed partial class GameOverlayPage : Page
                 cb.IsChecked = true;
                 _suppressRecordMetricEvents = false;
             }
-            TxtRecordStatus.Text = "至少要选择一种导出格式";
+            TxtRecordStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1239", "至少要选择一种导出格式");
             return;
         }
         _recordOutputs = outputs;
@@ -1741,7 +1742,7 @@ public sealed partial class GameOverlayPage : Page
         ChkOutCsv.IsEnabled = enabled;
     }
 
-    private void UpdateRecordMetricCount() => TxtRecordMetricCount.Text = $"已选 {GetSelectedRecordKeys().Count} 项";
+    private void UpdateRecordMetricCount() => TxtRecordMetricCount.Text = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1240", "已选 {0} 项", GetSelectedRecordKeys().Count);
 
     private void RecordSelectAll_Click(object sender, RoutedEventArgs e) => SetAllRecordMetrics(true);
 
@@ -1775,7 +1776,7 @@ public sealed partial class GameOverlayPage : Page
     private void UpdateRecordDirText()
     {
         var dir = GetRecordDir();
-        TxtRecordDir.Text = "输出目录：" + dir;
+        TxtRecordDir.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1241", "输出目录：") + dir;
         BtnOpenRecordDir.IsEnabled = Directory.Exists(dir);
     }
 
@@ -1783,7 +1784,7 @@ public sealed partial class GameOverlayPage : Page
     {
         if (_recording)
         {
-            TxtRecordStatus.Text = "记录进行中，无法修改输出目录";
+            TxtRecordStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1242", "记录进行中，无法修改输出目录");
             return;
         }
         try
@@ -1805,7 +1806,7 @@ public sealed partial class GameOverlayPage : Page
         }
         catch (Exception ex)
         {
-            TxtRecordStatus.Text = $"选择输出目录失败: {ex.Message}";
+            TxtRecordStatus.Text = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1243", "选择输出目录失败: {0}", ex.Message);
         }
     }
 
@@ -1817,11 +1818,11 @@ public sealed partial class GameOverlayPage : Page
             if (Directory.Exists(dir))
                 Process.Start(new ProcessStartInfo(dir) { UseShellExecute = true });
             else
-                TxtRecordStatus.Text = "输出目录还不存在，先完成一次记录";
+                TxtRecordStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1244", "输出目录还不存在，先完成一次记录");
         }
         catch (Exception ex)
         {
-            TxtRecordStatus.Text = $"打开目录失败: {ex.Message}";
+            TxtRecordStatus.Text = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1245", "打开目录失败: {0}", ex.Message);
         }
     }
 
@@ -1840,9 +1841,9 @@ public sealed partial class GameOverlayPage : Page
         {
             var dialog = new TubaWinUi3.Controls.FluentContentDialog
             {
-                Title = "记录设置",
+                Title = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1246", "记录设置"),
                 Content = new ScrollViewer { Content = RecordSettingsPanel, MaxHeight = 480, VerticalScrollBarVisibility = ScrollBarVisibility.Auto },
-                CloseButtonText = "完成",
+                CloseButtonText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1247", "完成"),
                 DefaultButton = ContentDialogButton.Close,
                 XamlRoot = XamlRoot,
                 RequestedTheme = ThemeService.CurrentElementTheme
@@ -1867,7 +1868,7 @@ public sealed partial class GameOverlayPage : Page
     {
         try
         {
-            BuiltinToolWindow.Show(typeof(GameMonitorRecordsPage), file, "游戏监控 · 记录查看");
+            BuiltinToolWindow.Show(typeof(GameMonitorRecordsPage), file, TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1248", "游戏监控 · 记录查看"));
         }
         catch (Exception ex)
         {
@@ -1886,13 +1887,13 @@ public sealed partial class GameOverlayPage : Page
         var metrics = GetSelectedRecordMetrics();
         if (metrics.Count == 0)
         {
-            TxtRecordStatus.Text = "请至少勾选一项要记录的指标";
+            TxtRecordStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1249", "请至少勾选一项要记录的指标");
             return;
         }
         var outputs = GetSelectedOutputs();
         if (outputs == MonitorRecordOutput.None)
         {
-            TxtRecordStatus.Text = "请至少选择一种导出格式";
+            TxtRecordStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1250", "请至少选择一种导出格式");
             return;
         }
 
@@ -1921,7 +1922,7 @@ public sealed partial class GameOverlayPage : Page
         SetRecordMetricsEnabled(true);
         UpdateRecordButton();
 
-        TxtRecordStatus.Text = "正在写入文件…";
+        TxtRecordStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1251", "正在写入文件…");
         RecordResult? result;
         try
         {
@@ -1930,13 +1931,13 @@ public sealed partial class GameOverlayPage : Page
         }
         catch (Exception ex)
         {
-            TxtRecordStatus.Text = $"写入失败: {ex.Message}";
+            TxtRecordStatus.Text = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1252", "写入失败: {0}", ex.Message);
             return;
         }
 
         if (result is null)
         {
-            TxtRecordStatus.Text = "没有采集到数据，未生成文件";
+            TxtRecordStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1253", "没有采集到数据，未生成文件");
             BtnOpenRecordDir.IsEnabled = Directory.Exists(GetRecordDir());
             return;
         }
@@ -1944,7 +1945,7 @@ public sealed partial class GameOverlayPage : Page
         _lastRecordDir = GetRecordDir();
         UpdateRecordDirText();
         var names = string.Join("、", result.Paths.Select(Path.GetFileName));
-        var prefix = autoStop ? $"已达 {GameMonitorRecorder.MaxDurationMinutes} 分钟上限，已自动停止并保存：" : "已保存：";
+        var prefix = autoStop ? TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1254", "已达 {0} 分钟上限，已自动停止并保存：", GameMonitorRecorder.MaxDurationMinutes) : TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1255", "已保存：");
         TxtRecordStatus.Text = prefix + names + TrimNote(result.HeadTrim, result.TailTrim);
         await ShowRecordSavedDialogAsync(result, autoStop);
     }
@@ -1962,8 +1963,8 @@ public sealed partial class GameOverlayPage : Page
             body.Children.Add(new TextBlock
             {
                 Text = autoStop
-                    ? $"记录已达 {GameMonitorRecorder.MaxDurationMinutes} 分钟上限，已自动停止并保存："
-                    : "记录已保存：",
+                    ? TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1256", "记录已达 {0} 分钟上限，已自动停止并保存：", GameMonitorRecorder.MaxDurationMinutes)
+                    : TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1257", "记录已保存："),
                 TextWrapping = TextWrapping.Wrap,
                 FontSize = 14
             });
@@ -1979,8 +1980,8 @@ public sealed partial class GameOverlayPage : Page
             }
 
             var stats = new StringBuilder();
-            stats.AppendLine($"记录时长：{GameMonitorRecorder.FormatDuration(meta.DurationSeconds)}");
-            stats.AppendLine($"采样点数：{samples.Count}");
+            stats.AppendLine(TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1258", "记录时长：{0}", GameMonitorRecorder.FormatDuration(meta.DurationSeconds)));
+            stats.AppendLine(TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1259", "采样点数：{0}", samples.Count));
             var trimNote = TrimNote(headTrim, tailTrim);
             if (trimNote.Length > 0) stats.AppendLine(trimNote.Trim('（', '）'));
             var fpsIndex = metrics.FindIndex(m => m.Key == "fps");
@@ -1990,8 +1991,8 @@ public sealed partial class GameOverlayPage : Page
                 if (fps.Count > 0)
                 {
                     stats.AppendLine(
-                        $"FPS：平均 {GameMonitorRecorder.FormatValue(GameMonitorRecorder.Average(fps), "")}" +
-                        $" / 最低 {GameMonitorRecorder.FormatValue(fps[0], "")}" +
+                        TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1260", "FPS：平均 {0}", GameMonitorRecorder.FormatValue(GameMonitorRecorder.Average(fps), "")) +
+                        TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1261", " / 最低 {0}", GameMonitorRecorder.FormatValue(fps[0], "")) +
                         $" / P1 {GameMonitorRecorder.FormatValue(GameMonitorRecorder.Percentile(fps, 1), "")}");
                 }
             }
@@ -2013,10 +2014,10 @@ public sealed partial class GameOverlayPage : Page
 
             var dialog = new TubaWinUi3.Controls.FluentContentDialog
             {
-                Title = "数据记录完成",
+                Title = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1262", "数据记录完成"),
                 Content = new ScrollViewer { Content = body, MaxHeight = 320 },
-                PrimaryButtonText = "打开文件夹",
-                CloseButtonText = "确定",
+                PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1263", "打开文件夹"),
+                CloseButtonText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1264", "确定"),
                 DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = XamlRoot,
                 RequestedTheme = ThemeService.CurrentElementTheme
@@ -2055,9 +2056,9 @@ public sealed partial class GameOverlayPage : Page
     private static string TrimNote(double headTrim, double tailTrim)
     {
         var parts = new List<string>();
-        if (headTrim > 0.05) parts.Add($"开头 {headTrim:0.#} 秒");
-        if (tailTrim > 0.05) parts.Add($"结尾 {tailTrim:0.#} 秒");
-        return parts.Count == 0 ? "" : $"（已剔除{string.Join("、", parts)}的无效数据）";
+        if (headTrim > 0.05) parts.Add(TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1265", "开头 {0:0.#} 秒", headTrim));
+        if (tailTrim > 0.05) parts.Add(TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1266", "结尾 {0:0.#} 秒", tailTrim));
+        return parts.Count == 0 ? "" : TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1267", "（已剔除{0}的无效数据）", string.Join("、", parts));
     }
 
     private void StartRecordTimer()
@@ -2118,7 +2119,7 @@ public sealed partial class GameOverlayPage : Page
     private void UpdateRecordButton()
     {
         RecordIcon.Glyph = _recording ? "\uE71A" : "\uE768";
-        RecordText.Text = _recording ? "停止记录并保存" : "开始记录";
+        RecordText.Text = _recording ? TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1268", "停止记录并保存") : TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1269", "开始记录");
     }
 
     private void UpdateRecordStatus()
@@ -2126,7 +2127,7 @@ public sealed partial class GameOverlayPage : Page
         if (!_recording)
         {
             if (string.IsNullOrEmpty(_lastRecordDir))
-                TxtRecordStatus.Text = "未开始";
+                TxtRecordStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1270", "未开始");
             return;
         }
         var elapsed = _session.Elapsed;
@@ -2134,7 +2135,7 @@ public sealed partial class GameOverlayPage : Page
         var remaining = limit - elapsed;
         if (remaining < TimeSpan.Zero) remaining = TimeSpan.Zero;
         TxtRecordStatus.Text =
-            $"记录中… 已采样 {_session.SampleCount} 条 ｜ 已用 {FormatClock(elapsed)} ｜ 剩余 {FormatClock(remaining)}";
+            TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1271", "记录中… 已采样 {0} 条 ｜ 已用 {1} ｜ 剩余 {2}", _session.SampleCount, FormatClock(elapsed), FormatClock(remaining));
     }
 
     private static string FormatClock(TimeSpan t) =>
@@ -2164,12 +2165,12 @@ public sealed partial class GameOverlayPage : Page
 
     private static readonly (string Name, double W, double H, PresetWidget[] Widgets)[] BuiltinPresets =
     [
-        ("极简 FPS", 240, 116,
+        (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1272", "极简 FPS"), 240, 116,
         [
             new PresetWidget(OverlayWidgetType.FpsText, 12, 12, 216, 44, 22, false),
             new PresetWidget(OverlayWidgetType.FpsChart, 12, 64, 216, 40, 14, true),
         ]),
-        ("标准监控", 320, 180,
+        (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1273", "标准监控"), 320, 180,
         [
             new PresetWidget(OverlayWidgetType.FpsText, 12, 12, 140, 30, 14, true),
             new PresetWidget(OverlayWidgetType.MemLoadText, 160, 12, 148, 30, 14, true),
@@ -2179,7 +2180,7 @@ public sealed partial class GameOverlayPage : Page
             new PresetWidget(OverlayWidgetType.GpuLoadText, 160, 84, 148, 30, 14, true),
             new PresetWidget(OverlayWidgetType.FpsChart, 12, 122, 296, 46, 14, true),
         ]),
-        ("性能全景", 340, 272,
+        (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1274", "性能全景"), 340, 272,
         [
             new PresetWidget(OverlayWidgetType.FpsText, 12, 12, 150, 32, 15, true),
             new PresetWidget(OverlayWidgetType.MemUsedText, 170, 12, 158, 32, 14, true),
@@ -2194,7 +2195,7 @@ public sealed partial class GameOverlayPage : Page
             new PresetWidget(OverlayWidgetType.GpuPowerText, 170, 192, 158, 30, 13, true),
             new PresetWidget(OverlayWidgetType.GpuVramText, 12, 228, 150, 30, 13, true),
         ]),
-        ("CPU 专项", 300, 190,
+        (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1275", "CPU 专项"), 300, 190,
         [
             new PresetWidget(OverlayWidgetType.CpuNameText, 12, 12, 276, 26, 12, true),
             new PresetWidget(OverlayWidgetType.CpuTempText, 12, 44, 132, 30, 13, true),
@@ -2203,7 +2204,7 @@ public sealed partial class GameOverlayPage : Page
             new PresetWidget(OverlayWidgetType.CpuPowerText, 156, 80, 132, 30, 13, true),
             new PresetWidget(OverlayWidgetType.CpuTempChart, 12, 118, 276, 60, 14, true),
         ]),
-        ("GPU 专项", 300, 226,
+        (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1276", "GPU 专项"), 300, 226,
         [
             new PresetWidget(OverlayWidgetType.GpuNameText, 12, 12, 276, 26, 12, true),
             new PresetWidget(OverlayWidgetType.GpuTempText, 12, 44, 132, 30, 13, true),
@@ -2213,14 +2214,14 @@ public sealed partial class GameOverlayPage : Page
             new PresetWidget(OverlayWidgetType.GpuVramText, 12, 116, 276, 30, 13, true),
             new PresetWidget(OverlayWidgetType.FpsChart, 12, 154, 276, 60, 14, true),
         ]),
-        ("网络与磁盘", 280, 130,
+        (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1277", "网络与磁盘"), 280, 130,
         [
             new PresetWidget(OverlayWidgetType.NetUpText, 12, 12, 256, 30, 13, true),
             new PresetWidget(OverlayWidgetType.NetDownText, 12, 48, 256, 30, 13, true),
             new PresetWidget(OverlayWidgetType.DiskReadText, 12, 84, 124, 30, 13, true),
             new PresetWidget(OverlayWidgetType.DiskWriteText, 144, 84, 124, 30, 13, true),
         ]),
-        ("全功能", 360, 414,
+        (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1278", "全功能"), 360, 414,
         [
             new PresetWidget(OverlayWidgetType.FpsText, 12, 12, 150, 32, 15, true),
             new PresetWidget(OverlayWidgetType.MemUsedText, 170, 12, 178, 32, 14, true),
@@ -2239,7 +2240,7 @@ public sealed partial class GameOverlayPage : Page
             new PresetWidget(OverlayWidgetType.FpsChart, 12, 300, 336, 48, 14, true),
             new PresetWidget(OverlayWidgetType.CpuTempChart, 12, 354, 336, 48, 14, true),
         ]),
-        ("电竞对战", 300, 196,
+        (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1279", "电竞对战"), 300, 196,
         [
             new PresetWidget(OverlayWidgetType.FpsText, 12, 12, 276, 34, 20, false),
             new PresetWidget(OverlayWidgetType.FpsChart, 12, 54, 276, 56, 14, true),
@@ -2248,14 +2249,14 @@ public sealed partial class GameOverlayPage : Page
             new PresetWidget(OverlayWidgetType.GpuClockText, 12, 154, 132, 30, 13, true),
             new PresetWidget(OverlayWidgetType.GpuVramText, 156, 154, 132, 30, 13, true),
         ]),
-        ("双图表", 300, 190,
+        (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1280", "双图表"), 300, 190,
         [
             new PresetWidget(OverlayWidgetType.FpsText, 12, 12, 132, 30, 14, true),
             new PresetWidget(OverlayWidgetType.CpuTempText, 156, 12, 132, 30, 14, true),
             new PresetWidget(OverlayWidgetType.FpsChart, 12, 48, 276, 60, 14, true),
             new PresetWidget(OverlayWidgetType.CpuTempChart, 12, 116, 276, 60, 14, true),
         ]),
-        ("内存专项", 280, 130,
+        (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1281", "内存专项"), 280, 130,
         [
             new PresetWidget(OverlayWidgetType.FpsText, 12, 12, 124, 30, 14, true),
             new PresetWidget(OverlayWidgetType.MemLoadText, 144, 12, 124, 30, 14, true),
@@ -2263,7 +2264,7 @@ public sealed partial class GameOverlayPage : Page
             new PresetWidget(OverlayWidgetType.CpuLoadText, 12, 84, 124, 30, 13, true),
             new PresetWidget(OverlayWidgetType.GpuLoadText, 144, 84, 124, 30, 13, true),
         ]),
-        ("FPS 直播监控", 240, 170,
+        (TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1282", "FPS 直播监控"), 240, 170,
         [
             new PresetWidget(OverlayWidgetType.FpsText, 12, 12, 216, 36, 20, false),
             new PresetWidget(OverlayWidgetType.FpsChart, 12, 56, 216, 56, 14, true),
@@ -2345,7 +2346,7 @@ public sealed partial class GameOverlayPage : Page
         CmbPreset.Items.Clear();
         foreach (var p in GetAllPresets())
         {
-            var item = new ComboBoxItem { Content = (p.IsBuiltin ? "内置 · " : "") + p.Name, Tag = p };
+            var item = new ComboBoxItem { Content = (p.IsBuiltin ? TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1283", "内置 · ") : "") + p.Name, Tag = p };
             CmbPreset.Items.Add(item);
             if (selectedName != null && !selectedName.IsBuiltin && p.Name == selectedName.Name && !p.IsBuiltin)
                 CmbPreset.SelectedItem = item;
@@ -2376,10 +2377,10 @@ public sealed partial class GameOverlayPage : Page
         {
             var confirm = new TubaWinUi3.Controls.FluentContentDialog
             {
-                Title = "应用预设",
-                Content = $"应用预设「{preset.Name}」将替换当前画布上的 {_widgets.Count} 个组件，确定继续吗？",
-                PrimaryButtonText = "应用",
-                CloseButtonText = "取消",
+                Title = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1284", "应用预设"),
+                Content = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1285", "应用预设「{0}」将替换当前画布上的 {1} 个组件，确定继续吗？", preset.Name, _widgets.Count),
+                PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1286", "应用"),
+                CloseButtonText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1287", "取消"),
                 DefaultButton = ContentDialogButton.Primary,
                 XamlRoot = XamlRoot,
                 RequestedTheme = ThemeService.CurrentElementTheme
@@ -2407,11 +2408,11 @@ public sealed partial class GameOverlayPage : Page
         UpdateCanvasDecorations();
 
         try { LoadWidgetsFromJson(preset.LayoutJson); }
-        catch (Exception ex) { TxtStatus.Text = $"预设加载失败: {ex.Message}"; }
+        catch (Exception ex) { TxtStatus.Text = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1288", "预设加载失败: {0}", ex.Message); }
 
         UpdateStatus();
         SaveConfig();
-        TxtStatus.Text = $"已应用预设「{preset.Name}」，重新启动覆盖层即可生效";
+        TxtStatus.Text = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1289", "已应用预设「{0}」，重新启动覆盖层即可生效", preset.Name);
     }
 
     private void ClearAllWidgets()
@@ -2429,7 +2430,7 @@ public sealed partial class GameOverlayPage : Page
     {
         for (int i = 1; ; i++)
         {
-            var n = $"自定义预设 {i}";
+            var n = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1290", "自定义预设 {0}", i);
             if (!existing.Contains(n)) return n;
         }
     }
@@ -2438,27 +2439,27 @@ public sealed partial class GameOverlayPage : Page
     {
         if (_widgets.Count == 0)
         {
-            TxtStatus.Text = "画布为空，无法保存预设";
+            TxtStatus.Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1291", "画布为空，无法保存预设");
             return;
         }
 
         var existingNames = GetAllPresets().Where(p => !p.IsBuiltin).Select(p => p.Name).ToList();
-        var input = new TextBox { PlaceholderText = "输入预设名称...", Text = SuggestPresetName(existingNames) };
+        var input = new TextBox { PlaceholderText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1292", "输入预设名称..."), Text = SuggestPresetName(existingNames) };
 
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "保存当前布局为预设",
+            Title = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1293", "保存当前布局为预设"),
             Content = new StackPanel
             {
                 Spacing = 8,
                 Children =
                 {
-                    new TextBlock { Text = "将保存画布尺寸与全部组件布局，同名预设会被覆盖：", FontSize = 14, TextWrapping = TextWrapping.Wrap },
+                    new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1294", "将保存画布尺寸与全部组件布局，同名预设会被覆盖："), FontSize = 14, TextWrapping = TextWrapping.Wrap },
                     input
                 }
             },
-            PrimaryButtonText = "保存",
-            CloseButtonText = "取消",
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1295", "保存"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1296", "取消"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -2491,11 +2492,11 @@ public sealed partial class GameOverlayPage : Page
                     break;
                 }
             }
-            TxtStatus.Text = $"已保存预设「{name}」";
+            TxtStatus.Text = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1297", "已保存预设「{0}」", name);
         }
         catch (Exception ex)
         {
-            TxtStatus.Text = $"保存预设失败: {ex.Message}";
+            TxtStatus.Text = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1298", "保存预设失败: {0}", ex.Message);
         }
     }
 
@@ -2505,10 +2506,10 @@ public sealed partial class GameOverlayPage : Page
 
         var confirm = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "删除预设",
-            Content = $"确定删除预设「{preset.Name}」吗？此操作不可恢复。",
-            PrimaryButtonText = "删除",
-            CloseButtonText = "取消",
+            Title = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1299", "删除预设"),
+            Content = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1300", "确定删除预设「{0}」吗？此操作不可恢复。", preset.Name),
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1301", "删除"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("GameOverlayPage_K1302", "取消"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -2520,7 +2521,7 @@ public sealed partial class GameOverlayPage : Page
         {
             AppSettings.Set(SettingsPrefix + "Presets", JsonSerializer.Serialize(dict));
             RefreshPresetCombo();
-            TxtStatus.Text = $"已删除预设「{preset.Name}」";
+            TxtStatus.Text = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1303", "已删除预设「{0}」", preset.Name);
         }
     }
 
@@ -2705,7 +2706,7 @@ public sealed partial class GameOverlayPage : Page
 
     private void UpdateStatus()
     {
-        TxtCompCount.Text = $"组件: {_widgets.Count}";
+        TxtCompCount.Text = TubaWinUi3.Services.LocalizationService.F("GameOverlayPage_K1304", "组件: {0}", _widgets.Count);
     }
 
     private static Windows.UI.Color FromArgb(uint argb)

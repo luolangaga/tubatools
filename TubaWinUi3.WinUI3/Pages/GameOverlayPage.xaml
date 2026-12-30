@@ -7,15 +7,15 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controls="using:TubaWinUi3.Controls"
-    mc:Ignorable="d">
+    mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
 
     <Grid>
         <StackPanel Canvas.ZIndex="2000" Margin="24,80,24,0" VerticalAlignment="Top"
                     HorizontalAlignment="Stretch" MaxWidth="640" Spacing="8">
             <InfoBar x:Name="SensorStatus" IsOpen="False" IsClosable="True" Severity="Warning"
-                     Title="硬件监控状态">
+                     Title="硬件监控状态" l:Uids.Uid="GameOverlay_U467">
                 <InfoBar.ActionButton>
-                    <Button Content="重试" Click="RetrySensors_Click" AutomationProperties.AutomationId="RetryMonitorSensors"/>
+                    <Button Content="重试" Click="RetrySensors_Click" AutomationProperties.AutomationId="RetryMonitorSensors" l:Uids.Uid="GameOverlay_U468" />
                 </InfoBar.ActionButton>
             </InfoBar>
             <!-- 开启自动监控后推荐开机自启的结果（成功/失败） -->
@@ -32,18 +32,18 @@
                 <TextBlock Text="请在管理员模式下运行"
                            Style="{StaticResource PageTitleStyle}"
                            HorizontalAlignment="Center"
-                           Foreground="{ThemeResource TextFillColorPrimaryBrush}" />
+                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"  l:Uids.Uid="GameOverlay_U469" />
                 <TextBlock Text="游戏监控的 FPS 检测和硬件数据采集需要管理员权限才能正常工作。&#x0a;请右键以管理员身份运行本程序。"
                            FontSize="14" TextAlignment="Center"
                            TextWrapping="Wrap" MaxWidth="480"
                            HorizontalAlignment="Center"
-                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="GameOverlay_U470" />
                 <Button x:Name="BtnRestartAsAdmin" Click="RestartAsAdmin_Click"
                         Style="{ThemeResource AccentButtonStyle}" Padding="16,8"
                         HorizontalAlignment="Center">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE7EF;" FontSize="16" />
-                        <TextBlock Text="以管理员身份重新启动" FontSize="14" />
+                        <TextBlock Text="以管理员身份重新启动" FontSize="14"  l:Uids.Uid="GameOverlay_U471" />
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -62,7 +62,7 @@
                 HeaderPadding="0"
                 Title="游戏监控"
                 Subtitle="拖拽组件设计覆盖层布局，叠加到游戏窗口实时显示硬件参数（Beta 测试中，部分数据可能有偏差）"
-                Glyph="&#xE9F5;">
+                Glyph="&#xE9F5;" l:Uids.Uid="GameOverlay_U472">
                 <controls:ToolPageHeader.Actions>
                     <Border Style="{StaticResource StatusPillStyle}"
                             Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}"
@@ -78,7 +78,7 @@
                         <ToggleSwitch.Header>
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <fluentIcons:FluentColorIcon Glyph="&#xE7F4;" FontSize="12" />
-                                <TextBlock Text="游戏自动监控" FontSize="12" />
+                                <TextBlock Text="游戏自动监控" FontSize="12"  l:Uids.Uid="GameOverlay_U473" />
                                 <TextBlock x:Name="TxtBackendStatus" FontSize="12" VerticalAlignment="Center"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                             </StackPanel>
@@ -87,13 +87,13 @@
                     <Button Click="ScanWindows_Click" Style="{StaticResource ToolHeaderActionButtonStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE72C;" FontSize="12" />
-                            <TextBlock Text="扫描窗口" />
+                            <TextBlock Text="扫描窗口"  l:Uids.Uid="GameOverlay_U474" />
                         </StackPanel>
                     </Button>
                     <Button x:Name="ToggleOverlayBtn" Click="ToggleOverlay_Click" Style="{ThemeResource AccentButtonStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon x:Name="ToggleOverlayIcon" Glyph="&#xE768;" FontSize="12" />
-                            <TextBlock x:Name="ToggleOverlayText" Text="启动覆盖层" />
+                            <TextBlock x:Name="ToggleOverlayText" Text="启动覆盖层"  l:Uids.Uid="GameOverlay_U475" />
                         </StackPanel>
                     </Button>
                 </controls:ToolPageHeader.Actions>
@@ -117,7 +117,7 @@
                     <!-- Presets -->
                     <Border Grid.Row="0" Style="{StaticResource FluentCardStyle}" Padding="12" Margin="0,0,0,8">
                         <StackPanel Spacing="8">
-                            <TextBlock Text="布局预设" Style="{StaticResource SectionHeaderStyle}" />
+                            <TextBlock Text="布局预设" Style="{StaticResource SectionHeaderStyle}"  l:Uids.Uid="GameOverlay_U476" />
                             <ComboBox x:Name="CmbPreset" FontSize="14" HorizontalAlignment="Stretch"
                                       SelectionChanged="Preset_SelectionChanged" />
                             <Grid ColumnSpacing="8">
@@ -128,27 +128,27 @@
                                 </Grid.ColumnDefinitions>
                                 <Button Grid.Column="0" Click="ApplyPreset_Click" Padding="4" FontSize="14"
                                         HorizontalAlignment="Stretch"
-                                        ToolTipService.ToolTip="用所选预设替换当前画布布局">
+                                        ToolTipService.ToolTip="用所选预设替换当前画布布局" l:Uids.Uid="GameOverlay_U477">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
                                         <FontIcon Glyph="&#xE768;" FontSize="12" />
-                                        <TextBlock Text="应用" />
+                                        <TextBlock Text="应用"  l:Uids.Uid="GameOverlay_U478" />
                                     </StackPanel>
                                 </Button>
                                 <Button Grid.Column="1" Click="SavePreset_Click" Padding="4" FontSize="14"
                                         HorizontalAlignment="Stretch"
-                                        ToolTipService.ToolTip="将当前画布布局保存为自定义预设">
+                                        ToolTipService.ToolTip="将当前画布布局保存为自定义预设" l:Uids.Uid="GameOverlay_U479">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
                                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE74E;" FontSize="12" />
-                                        <TextBlock Text="保存" />
+                                        <TextBlock Text="保存"  l:Uids.Uid="GameOverlay_U480" />
                                     </StackPanel>
                                 </Button>
                                 <Button x:Name="BtnDeletePreset" Grid.Column="2" Click="DeletePreset_Click"
                                         Padding="4" FontSize="14" IsEnabled="False"
                                         HorizontalAlignment="Stretch"
-                                        ToolTipService.ToolTip="删除所选自定义预设">
+                                        ToolTipService.ToolTip="删除所选自定义预设" l:Uids.Uid="GameOverlay_U481">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
                                         <FontIcon Glyph="&#xE74D;" FontSize="12" />
-                                        <TextBlock Text="删除" />
+                                        <TextBlock Text="删除"  l:Uids.Uid="GameOverlay_U482" />
                                     </StackPanel>
                                 </Button>
                             </Grid>
@@ -162,7 +162,7 @@
                                 <RowDefinition Height="Auto" />
                                 <RowDefinition Height="*" />
                             </Grid.RowDefinitions>
-                            <TextBlock Grid.Row="0" Text="组件列表" Style="{StaticResource SectionHeaderStyle}" Margin="8,4,8,8" />
+                            <TextBlock Grid.Row="0" Text="组件列表" Style="{StaticResource SectionHeaderStyle}" Margin="8,4,8,8"  l:Uids.Uid="GameOverlay_U483" />
                             <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch">
                                 <StackPanel x:Name="PalettePanel">
 <StackPanel.ChildrenTransitions>
@@ -188,7 +188,7 @@
                                   HorizontalScrollMode="Enabled" ZoomMode="Disabled"
                                   Margin="0,0,0,8">
                     <StackPanel Orientation="Horizontal" Spacing="8">
-                        <TextBlock Text="画布:" VerticalAlignment="Center" FontSize="12" />
+                        <TextBlock Text="画布:" VerticalAlignment="Center" FontSize="12"  l:Uids.Uid="GameOverlay_U484" />
                         <NumberBox x:Name="NbCanvasW" Minimum="200" Maximum="2000"
                                    SpinButtonPlacementMode="Compact" Width="85" FontSize="14"
                                    ValueChanged="CanvasSize_Changed" />
@@ -208,18 +208,18 @@
                             <ComboBoxItem>中下</ComboBoxItem>
                             <ComboBoxItem>右下</ComboBoxItem>
                         </ComboBox>
-                        <TextBlock Text="刷新:" VerticalAlignment="Center" FontSize="12" />
+                        <TextBlock Text="刷新:" VerticalAlignment="Center" FontSize="12"  l:Uids.Uid="GameOverlay_U485" />
                         <NumberBox x:Name="NbRefresh" Minimum="200" Maximum="5000"
                                    SpinButtonPlacementMode="Compact" Width="85" FontSize="14"
                                    ValueChanged="RefreshInterval_Changed" />
                         <TextBlock Text="ms" VerticalAlignment="Center" FontSize="12" />
-                        <TextBlock Text="缩放:" VerticalAlignment="Center" FontSize="12" />
+                        <TextBlock Text="缩放:" VerticalAlignment="Center" FontSize="12"  l:Uids.Uid="GameOverlay_U486" />
                         <NumberBox x:Name="NbScale" Minimum="50" Maximum="200" SmallChange="5"
                                    SpinButtonPlacementMode="Compact" Width="85" FontSize="14"
                                    ValueChanged="Scale_Changed"
                                    ToolTipService.ToolTip="整体缩放画布与全部组件（50%–200%）" />
                         <TextBlock Text="%" VerticalAlignment="Center" FontSize="12" />
-                        <TextBlock Text="字体:" VerticalAlignment="Center" FontSize="12" />
+                        <TextBlock Text="字体:" VerticalAlignment="Center" FontSize="12"  l:Uids.Uid="GameOverlay_U487" />
                         <ComboBox x:Name="CmbFont" Width="140" FontSize="14"
                                   SelectionChanged="Font_Changed" />
                     </StackPanel>
@@ -260,33 +260,33 @@
                         <!-- Game Window -->
                         <Border Style="{StaticResource FluentCardStyle}">
                             <StackPanel Spacing="8">
-                                <TextBlock Text="游戏窗口" Style="{StaticResource SectionHeaderStyle}" />
+                                <TextBlock Text="游戏窗口" Style="{StaticResource SectionHeaderStyle}"  l:Uids.Uid="GameOverlay_U488" />
                                 <ComboBox x:Name="CmbGameWindow" PlaceholderText="选择或自动检测"
-                                          FontSize="14" SelectionChanged="GameWindow_Changed" />
+                                          FontSize="14" SelectionChanged="GameWindow_Changed"  l:Uids.Uid="GameOverlay_U489" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <Button Click="AddCustomWindow_Click" Padding="8,4" FontSize="14">
                                         <StackPanel Orientation="Horizontal" Spacing="4">
                                             <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE710;" FontSize="12" />
-                                            <TextBlock Text="添加自定义" />
+                                            <TextBlock Text="添加自定义"  l:Uids.Uid="GameOverlay_U490" />
                                         </StackPanel>
                                     </Button>
                                     <Button x:Name="BtnRemoveCustom" Click="RemoveCustomWindow_Click"
                                             Padding="8,4" FontSize="14" Visibility="Collapsed">
                                         <StackPanel Orientation="Horizontal" Spacing="4">
                                             <FontIcon Glyph="&#xE74D;" FontSize="12" />
-                                            <TextBlock Text="移除" />
+                                            <TextBlock Text="移除"  l:Uids.Uid="GameOverlay_U491" />
                                         </StackPanel>
                                     </Button>
                                 </StackPanel>
                                 <TextBlock x:Name="TxtWindowStatus" FontSize="12"
-                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="未扫描" />
+                                           Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="未扫描"  l:Uids.Uid="GameOverlay_U492" />
                             </StackPanel>
                         </Border>
 
                         <!-- Data Recording（主界面只留核心操作；指标/格式/目录在「记录设置」弹窗） -->
                         <Border Style="{StaticResource FluentCardStyle}">
                             <StackPanel Spacing="8">
-                                <TextBlock Text="数据记录" Style="{StaticResource SectionHeaderStyle}" />
+                                <TextBlock Text="数据记录" Style="{StaticResource SectionHeaderStyle}"  l:Uids.Uid="GameOverlay_U493" />
                                 <!-- 两行网格：窄卡片下三个按钮放一行会溢出 -->
                                 <Grid ColumnSpacing="8" RowSpacing="8">
                                     <Grid.RowDefinitions>
@@ -302,44 +302,44 @@
                                             Style="{ThemeResource AccentButtonStyle}">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <FontIcon x:Name="RecordIcon" Glyph="&#xE768;" FontSize="12" />
-                                            <TextBlock x:Name="RecordText" Text="开始记录" />
+                                            <TextBlock x:Name="RecordText" Text="开始记录"  l:Uids.Uid="GameOverlay_U494" />
                                         </StackPanel>
                                     </Button>
                                     <Button Grid.Row="1" Click="RecordSettings_Click" FontSize="14"
                                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                            ToolTipService.ToolTip="记录指标、导出格式、输出目录">
+                                            ToolTipService.ToolTip="记录指标、导出格式、输出目录" l:Uids.Uid="GameOverlay_U495">
                                         <StackPanel Orientation="Horizontal" Spacing="4">
                                             <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE713;" FontSize="12" />
-                                            <TextBlock Text="记录设置" />
+                                            <TextBlock Text="记录设置"  l:Uids.Uid="GameOverlay_U496" />
                                         </StackPanel>
                                     </Button>
                                     <Button Grid.Row="1" Grid.Column="1" Click="ViewRecords_Click" FontSize="14"
                                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Center"
-                                            ToolTipService.ToolTip="打开「记录查看」：解析 JSON / CSV，图表化回放历史数据">
+                                            ToolTipService.ToolTip="打开「记录查看」：解析 JSON / CSV，图表化回放历史数据" l:Uids.Uid="GameOverlay_U497">
                                         <StackPanel Orientation="Horizontal" Spacing="4">
                                             <FontIcon Glyph="&#xE9F5;" FontSize="12" />
-                                            <TextBlock Text="查看记录" />
+                                            <TextBlock Text="查看记录"  l:Uids.Uid="GameOverlay_U498" />
                                         </StackPanel>
                                     </Button>
                                 </Grid>
                                 <TextBlock x:Name="TxtRecordStatus" FontSize="12" TextWrapping="Wrap"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Text="未开始" />
+                                           Text="未开始"  l:Uids.Uid="GameOverlay_U499" />
                                 <!-- 记录设置的完整控件宿主：默认隐藏，打开设置弹窗时整块搬进 ContentDialog -->
                                 <Grid x:Name="RecordSettingsHost" Visibility="Collapsed">
                                     <StackPanel x:Name="RecordSettingsPanel" Spacing="8">
                                         <TextBlock FontSize="12" TextWrapping="Wrap"
                                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                                   Text="记录期间数据只缓存在内存，结束（或停止）后一次性写入文件，不会边采边写拖慢游戏。单次最长 2 小时，到点自动停止并保存。" />
+                                                   Text="记录期间数据只缓存在内存，结束（或停止）后一次性写入文件，不会边采边写拖慢游戏。单次最长 2 小时，到点自动停止并保存。"  l:Uids.Uid="GameOverlay_U500" />
                                         <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <Button Click="RecordSelectAll_Click" Padding="8,4" FontSize="14" Content="全选" />
-                                            <Button Click="RecordClearAll_Click" Padding="8,4" FontSize="14" Content="清空" />
+                                            <Button Click="RecordSelectAll_Click" Padding="8,4" FontSize="14" Content="全选"  l:Uids.Uid="GameOverlay_U501" />
+                                            <Button Click="RecordClearAll_Click" Padding="8,4" FontSize="14" Content="清空"  l:Uids.Uid="GameOverlay_U502" />
                                             <TextBlock x:Name="TxtRecordMetricCount" FontSize="12" VerticalAlignment="Center"
-                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="已选 0 项" />
+                                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="已选 0 项"  l:Uids.Uid="GameOverlay_U503" />
                                         </StackPanel>
                                         <Grid x:Name="RecordMetricPanel" ColumnSpacing="4" />
                                         <StackPanel Spacing="2">
-                                            <TextBlock Text="导出格式（可多选）" FontSize="12" />
+                                            <TextBlock Text="导出格式（可多选）" FontSize="12"  l:Uids.Uid="GameOverlay_U504" />
                                             <StackPanel Orientation="Horizontal" Spacing="8">
                                                 <CheckBox x:Name="ChkOutJson" Content="JSON" FontSize="12" MinWidth="0"
                                                           IsChecked="True" Tag="json"
@@ -357,20 +357,20 @@
                                         </StackPanel>
                                         <TextBlock x:Name="TxtRecordDir" FontSize="12" TextWrapping="Wrap"
                                                    Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                                   Text="输出目录：--" />
+                                                   Text="输出目录：--"  l:Uids.Uid="GameOverlay_U505" />
                                         <StackPanel Orientation="Horizontal" Spacing="8">
                                             <Button x:Name="BtnOpenRecordDir" Click="OpenRecordDir_Click" Padding="8,4"
                                                     FontSize="14" IsEnabled="False">
                                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                                     <FontIcon Glyph="&#xE838;" FontSize="12" />
-                                                    <TextBlock Text="打开输出文件夹" />
+                                                    <TextBlock Text="打开输出文件夹"  l:Uids.Uid="GameOverlay_U506" />
                                                 </StackPanel>
                                             </Button>
                                             <Button Click="PickRecordDir_Click" Padding="8,4" FontSize="14"
-                                                    ToolTipService.ToolTip="选择记录文件的输出目录">
+                                                    ToolTipService.ToolTip="选择记录文件的输出目录" l:Uids.Uid="GameOverlay_U507">
                                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE8B7;" FontSize="12" />
-                                                    <TextBlock Text="选择输出目录" />
+                                                    <TextBlock Text="选择输出目录"  l:Uids.Uid="GameOverlay_U508" />
                                                 </StackPanel>
                                             </Button>
                                         </StackPanel>
@@ -382,9 +382,9 @@
                         <!-- Background -->
                         <Border Style="{StaticResource FluentCardStyle}">
                             <StackPanel Spacing="8">
-                                <TextBlock Text="背景" Style="{StaticResource SectionHeaderStyle}" />
+                                <TextBlock Text="背景" Style="{StaticResource SectionHeaderStyle}"  l:Uids.Uid="GameOverlay_U509" />
                                 <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="透明度" VerticalAlignment="Center" FontSize="12" />
+                                    <TextBlock Text="透明度" VerticalAlignment="Center" FontSize="12"  l:Uids.Uid="GameOverlay_U510" />
                                     <Slider x:Name="SliderBgOpacity" Minimum="0" Maximum="100"
                                             Width="110" ValueChanged="BgOpacity_Changed" />
                                     <TextBlock x:Name="TxtBgOpacity" VerticalAlignment="Center" FontSize="12"
@@ -392,14 +392,14 @@
                                 </StackPanel>
                                 <ToggleSwitch x:Name="TglOled" Header="OLED 防烧屏" FontSize="12" Margin="0,-8,0,0"
                                               Toggled="OledProtection_Toggled"
-                                              ToolTipService.ToolTip="开启后悬浮窗每 45 秒沿小圆轨迹缓慢漂移几像素，避免监控内容长时间静止灼烧 OLED 屏幕；关闭后立即回到原位" />
+                                              ToolTipService.ToolTip="开启后悬浮窗每 45 秒沿小圆轨迹缓慢漂移几像素，避免监控内容长时间静止灼烧 OLED 屏幕；关闭后立即回到原位"  l:Uids.Uid="GameOverlay_U511" />
                             </StackPanel>
                         </Border>
 
                         <!-- Component Props -->
                         <Border x:Name="CardProps" Style="{StaticResource FluentCardStyle}" Visibility="Collapsed">
                             <StackPanel Spacing="8">
-                                <TextBlock Text="组件属性" Style="{StaticResource SectionHeaderStyle}" />
+                                <TextBlock Text="组件属性" Style="{StaticResource SectionHeaderStyle}"  l:Uids.Uid="GameOverlay_U512" />
                                 <TextBlock x:Name="TxtCompLabel" FontSize="12"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
                                 <StackPanel Spacing="4">
@@ -413,49 +413,49 @@
                                                FontSize="14" ValueChanged="PropPos_Changed" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="宽度" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    <TextBlock Text="宽度" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}"  l:Uids.Uid="GameOverlay_U513" />
                                     <NumberBox x:Name="PropW" Minimum="30" Maximum="2000"
                                                SpinButtonPlacementMode="Compact" FontSize="14"
                                                ValueChanged="PropSize_Changed" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="高度" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    <TextBlock Text="高度" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}"  l:Uids.Uid="GameOverlay_U514" />
                                     <NumberBox x:Name="PropH" Minimum="16" Maximum="500"
                                                SpinButtonPlacementMode="Compact" FontSize="14"
                                                ValueChanged="PropSize_Changed" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="字号" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    <TextBlock Text="字号" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}"  l:Uids.Uid="GameOverlay_U515" />
                                     <NumberBox x:Name="PropFS" Minimum="8" Maximum="72"
                                                SpinButtonPlacementMode="Compact" FontSize="14"
                                                ValueChanged="PropFS_Changed" />
                                 </StackPanel>
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="前缀" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    <TextBlock Text="前缀" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}"  l:Uids.Uid="GameOverlay_U516" />
                                     <TextBox x:Name="PropPrefix" FontSize="14"
                                              TextChanged="PropPrefix_Changed" />
                                 </StackPanel>
                                 <ToggleSwitch x:Name="PropShowPrefix" Header="显示前缀" OnContent="开" OffContent="关"
-                                              IsOn="True" Toggled="PropShowPrefix_Toggled" FontSize="12" />
+                                              IsOn="True" Toggled="PropShowPrefix_Toggled" FontSize="12"  l:Uids.Uid="GameOverlay_U517" />
 
                                 <!-- Custom text content (only for 自定义文字 widget) -->
                                 <StackPanel x:Name="CardCustomText" Spacing="4" Visibility="Collapsed">
-                                    <TextBlock Text="文字内容" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    <TextBlock Text="文字内容" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}"  l:Uids.Uid="GameOverlay_U518" />
                                     <TextBox x:Name="PropCustomText" FontSize="14"
                                              TextChanged="PropCustomText_Changed" />
                                 </StackPanel>
 
                                 <!-- Custom image picker (only for 自定义图片 widget) -->
                                 <StackPanel x:Name="CardCustomImage" Spacing="4" Visibility="Collapsed">
-                                    <TextBlock Text="图片文件" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    <TextBlock Text="图片文件" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}"  l:Uids.Uid="GameOverlay_U519" />
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <TextBox x:Name="PropImagePath" FontSize="14" Width="150"
-                                                 IsReadOnly="True" PlaceholderText="未选择" />
+                                                 IsReadOnly="True" PlaceholderText="未选择"  l:Uids.Uid="GameOverlay_U520" />
                                         <Button x:Name="BtnPickImage" Click="PickImage_Click"
                                                 Padding="8,4" FontSize="14">
                                             <StackPanel Orientation="Horizontal" Spacing="4">
                                                 <FontIcon Glyph="&#xE838;" FontSize="12" />
-                                                <TextBlock Text="选择" />
+                                                <TextBlock Text="选择"  l:Uids.Uid="GameOverlay_U521" />
                                             </StackPanel>
                                         </Button>
                                     </StackPanel>
@@ -463,7 +463,7 @@
 
                                 <!-- Color picker (only for 自定义色块 widget) -->
                                 <StackPanel x:Name="CardCustomColor" Spacing="4" Visibility="Collapsed">
-                                    <TextBlock Text="颜色" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    <TextBlock Text="颜色" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}"  l:Uids.Uid="GameOverlay_U522" />
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Border x:Name="ColorPreview" Width="28" Height="24" CornerRadius="4"
                                                 Background="{ThemeResource AccentFillColorDefaultBrush}"
@@ -473,7 +473,7 @@
                                                 Padding="8,4" FontSize="14">
                                             <StackPanel Orientation="Horizontal" Spacing="4">
                                                 <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE790;" FontSize="12" />
-                                                <TextBlock Text="选择颜色" />
+                                                <TextBlock Text="选择颜色"  l:Uids.Uid="GameOverlay_U523" />
                                             </StackPanel>
                                         </Button>
                                     </StackPanel>
@@ -481,7 +481,7 @@
 
                                 <!-- Text color (for text widgets & 自定义文字) -->
                                 <StackPanel x:Name="CardTextColor" Spacing="4" Visibility="Collapsed">
-                                    <TextBlock Text="文字颜色" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    <TextBlock Text="文字颜色" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}"  l:Uids.Uid="GameOverlay_U524" />
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Border x:Name="TextColorPreview" Width="28" Height="24" CornerRadius="4"
                                                 Background="{ThemeResource TextFillColorPrimaryBrush}"
@@ -491,7 +491,7 @@
                                                 Padding="8,4" FontSize="14">
                                             <StackPanel Orientation="Horizontal" Spacing="4">
                                                 <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE790;" FontSize="12" />
-                                                <TextBlock Text="选择颜色" />
+                                                <TextBlock Text="选择颜色"  l:Uids.Uid="GameOverlay_U525" />
                                             </StackPanel>
                                         </Button>
                                     </StackPanel>
@@ -499,25 +499,25 @@
 
                                 <!-- Layer (z-order) -->
                                 <StackPanel Spacing="4">
-                                    <TextBlock Text="图层 (大在上)" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                    <TextBlock Text="图层 (大在上)" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}"  l:Uids.Uid="GameOverlay_U526" />
                                     <StackPanel Orientation="Horizontal" Spacing="8">
                                         <Button x:Name="BtnLayerDown" Click="LayerDown_Click"
                                                 Padding="8,4" FontSize="14">
                                             <StackPanel Orientation="Horizontal" Spacing="4">
                                                 <FontIcon Glyph="&#xE74B;" FontSize="12" />
-                                                <TextBlock Text="下移" />
+                                                <TextBlock Text="下移"  l:Uids.Uid="GameOverlay_U527" />
                                             </StackPanel>
                                         </Button>
                                         <Button x:Name="BtnLayerUp" Click="LayerUp_Click"
                                                 Padding="8,4" FontSize="14">
                                             <StackPanel Orientation="Horizontal" Spacing="4">
                                                 <FontIcon Glyph="&#xE74A;" FontSize="12" />
-                                                <TextBlock Text="上移" />
+                                                <TextBlock Text="上移"  l:Uids.Uid="GameOverlay_U528" />
                                             </StackPanel>
                                         </Button>
                                         <TextBlock x:Name="TxtLayer" Text="图层 0" FontSize="12"
                                                    VerticalAlignment="Center"
-                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="GameOverlay_U529" />
                                     </StackPanel>
                                 </StackPanel>
 
@@ -525,7 +525,7 @@
                                         Foreground="{ThemeResource SystemFillColorCriticalBrush}">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
                                         <FontIcon Glyph="&#xE74D;" FontSize="12" />
-                                        <TextBlock Text="删除组件" />
+                                        <TextBlock Text="删除组件"  l:Uids.Uid="GameOverlay_U530" />
                                     </StackPanel>
                                 </Button>
                             </StackPanel>
@@ -536,8 +536,8 @@
 
             <!-- Status -->
             <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="16" Margin="0,8,0,0">
-                <TextBlock x:Name="TxtStatus" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="就绪" />
-                <TextBlock x:Name="TxtCompCount" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="组件: 0" />
+                <TextBlock x:Name="TxtStatus" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="就绪"  l:Uids.Uid="GameOverlay_U531" />
+                <TextBlock x:Name="TxtCompCount" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="组件: 0"  l:Uids.Uid="GameOverlay_U532" />
             </StackPanel>
         </Grid>
     </Grid>

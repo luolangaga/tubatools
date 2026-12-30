@@ -23,6 +23,7 @@ public sealed partial class DashboardGalleryTile : UserControl
     public DashboardGalleryTile()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         SizeChanged += (_, _) => UpdateCompactLayout();
     }
     private void OpenButton_Click(object sender, RoutedEventArgs e) => Click?.Invoke(this, e);

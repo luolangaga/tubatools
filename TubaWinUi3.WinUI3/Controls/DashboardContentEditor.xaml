@@ -2,12 +2,12 @@
     x:Class="TubaWinUi3.Controls.DashboardContentEditor"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-    xmlns:local="using:TubaWinUi3.Controls">
+    xmlns:local="using:TubaWinUi3.Controls" xmlns:l="using:WinUI3Localizer">
     <Grid RowSpacing="12">
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
       <SelectorBar x:Name="PaneSelector" Visibility="Collapsed" SelectionChanged="PaneSelector_SelectionChanged">
-          <SelectorBarItem x:Name="LibraryTab" Text="添加工具" IsSelected="True" AutomationProperties.AutomationId="DashboardLibraryTab"/>
-          <SelectorBarItem x:Name="SelectedTab" Text="首页内容" AutomationProperties.AutomationId="DashboardSelectedTab"/>
+          <SelectorBarItem x:Name="LibraryTab" Text="添加工具" IsSelected="True" AutomationProperties.AutomationId="DashboardLibraryTab" l:Uids.Uid="DashboardContentEditor_U1" />
+          <SelectorBarItem x:Name="SelectedTab" Text="首页内容" AutomationProperties.AutomationId="DashboardSelectedTab" l:Uids.Uid="DashboardContentEditor_U2" />
       </SelectorBar>
       <Grid x:Name="EditorGrid" Grid.Row="1" ColumnSpacing="24" RowSpacing="16">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -17,9 +17,9 @@
                 <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                 <RowDefinition Height="*"/>
             </Grid.RowDefinitions>
-            <TextBlock x:Name="LibraryHeading" Text="添加工具" Style="{ThemeResource SubtitleTextBlockStyle}"/>
+            <TextBlock x:Name="LibraryHeading" Text="添加工具" Style="{ThemeResource SubtitleTextBlockStyle}" l:Uids.Uid="DashboardContentEditor_U3" />
             <TextBox Grid.Row="1" x:Name="SearchBox" AutomationProperties.AutomationId="DashboardToolSearch"
-                     PlaceholderText="搜索名称、介绍或分类" TextChanged="SearchBox_TextChanged"/>
+                     PlaceholderText="搜索名称、介绍或分类" TextChanged="SearchBox_TextChanged" l:Uids.Uid="DashboardContentEditor_U4" />
             <Grid x:Name="FilterRow" Grid.Row="2" ColumnSpacing="12">
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                 <ComboBox x:Name="CategoryBox" AutomationProperties.AutomationId="DashboardToolScope"
@@ -54,7 +54,7 @@
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
-                    <TextBlock x:Name="NoResultsText" Text="没有找到匹配的工具" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="NoResultsText" Text="没有找到匹配的工具" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center" l:Uids.Uid="DashboardContentEditor_U5" />
                 </Grid>
             </Border>
         </Grid>
@@ -63,11 +63,11 @@
             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
             <Grid>
                 <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                <TextBlock x:Name="SelectedHeading" Text="首页内容" Style="{ThemeResource SubtitleTextBlockStyle}"/>
-                <Button x:Name="RestoreButton" Grid.Column="1" Content="恢复默认" Click="RestoreButton_Click" AutomationProperties.AutomationId="DashboardRestoreContent"/>
+                <TextBlock x:Name="SelectedHeading" Text="首页内容" Style="{ThemeResource SubtitleTextBlockStyle}" l:Uids.Uid="DashboardContentEditor_U6" />
+                <Button x:Name="RestoreButton" Grid.Column="1" Content="恢复默认" Click="RestoreButton_Click" AutomationProperties.AutomationId="DashboardRestoreContent" l:Uids.Uid="DashboardContentEditor_U7" />
             </Grid>
             <TextBlock x:Name="OrderHint" Grid.Row="1" Text="勾选添加工具，选中后可设置展示样式。" TextWrapping="Wrap"
-                       Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                       Style="{ThemeResource CaptionTextBlockStyle}" Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="DashboardContentEditor_U8" />
             <Border Grid.Row="2" BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" MinHeight="96">
                 <Grid>
                     <ListView x:Name="SelectedList" AutomationProperties.AutomationId="DashboardSelectedTools" SelectionMode="Single"
@@ -89,27 +89,27 @@
                                         <TextBlock Text="{x:Bind Title, Mode=OneWay}" TextTrimming="CharacterEllipsis"/>
                                     </StackPanel>
                                     <Button Grid.Column="3" Tag="{x:Bind}" Click="RemoveButton_Click" Background="Transparent" BorderThickness="0"
-                                            AutomationProperties.Name="移除此卡片" ToolTipService.ToolTip="移除此卡片" Padding="6" MinWidth="28" MinHeight="28">
+                                            AutomationProperties.Name="移除此卡片" ToolTipService.ToolTip="移除此卡片" Padding="6" MinWidth="28" MinHeight="28" l:Uids.Uid="DashboardContentEditor_U9">
                                         <FontIcon Glyph="&#xE711;" FontSize="12"/>
                                     </Button>
                                 </Grid>
                             </DataTemplate>
                         </ListView.ItemTemplate>
                     </ListView>
-                    <TextBlock x:Name="EmptySelectionText" Text="尚未添加工具" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+                    <TextBlock x:Name="EmptySelectionText" Text="尚未添加工具" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" l:Uids.Uid="DashboardContentEditor_U10" />
                 </Grid>
             </Border>
             <ScrollViewer AutomationProperties.AutomationId="DashboardCardDetailsScroll" x:Name="DetailsScroll" Grid.Row="3" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <StackPanel Spacing="10">
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <TextBlock x:Name="DetailsHeading" Text="编辑选中的卡片" Style="{ThemeResource BodyStrongTextBlockStyle}" VerticalAlignment="Center"/>
-                    <Button x:Name="MoveUpButton" Grid.Column="1" Click="MoveUpButton_Click" AutomationProperties.AutomationId="DashboardMoveUp" AutomationProperties.Name="上移" ToolTipService.ToolTip="上移" Padding="8"><FontIcon Glyph="&#xE70E;" FontSize="12"/></Button>
-                    <Button x:Name="MoveDownButton" Grid.Column="2" Click="MoveDownButton_Click" AutomationProperties.AutomationId="DashboardMoveDown" AutomationProperties.Name="下移" ToolTipService.ToolTip="下移" Padding="8"><FontIcon Glyph="&#xE70D;" FontSize="12"/></Button>
+                    <TextBlock x:Name="DetailsHeading" Text="编辑选中的卡片" Style="{ThemeResource BodyStrongTextBlockStyle}" VerticalAlignment="Center" l:Uids.Uid="DashboardContentEditor_U11" />
+                    <Button x:Name="MoveUpButton" Grid.Column="1" Click="MoveUpButton_Click" AutomationProperties.AutomationId="DashboardMoveUp" AutomationProperties.Name="上移" ToolTipService.ToolTip="上移" Padding="8" l:Uids.Uid="DashboardContentEditor_U12"><FontIcon Glyph="&#xE70E;" FontSize="12"/></Button>
+                    <Button x:Name="MoveDownButton" Grid.Column="2" Click="MoveDownButton_Click" AutomationProperties.AutomationId="DashboardMoveDown" AutomationProperties.Name="下移" ToolTipService.ToolTip="下移" Padding="8" l:Uids.Uid="DashboardContentEditor_U13"><FontIcon Glyph="&#xE70D;" FontSize="12"/></Button>
                 </Grid>
                 <TextBox x:Name="CardTitleBox" Header="名称" MaxLength="60" TextChanged="CardText_TextChanged" AutomationProperties.AutomationId="DashboardCardTitle"/>
                 <TextBox x:Name="CardDescriptionBox" Header="介绍" MaxLength="240" AcceptsReturn="True" TextWrapping="Wrap" Height="76"
-                         TextChanged="CardText_TextChanged" AutomationProperties.AutomationId="DashboardCardDescription"/>
+                         TextChanged="CardText_TextChanged" AutomationProperties.AutomationId="DashboardCardDescription" l:Uids.Uid="DashboardContentEditor_U14" />
             </StackPanel>
             </ScrollViewer>
         </Grid>

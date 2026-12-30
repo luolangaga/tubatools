@@ -76,6 +76,7 @@ public sealed partial class GpuRankingPage : Page
     public GpuRankingPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         GpuRankingService.Load();
         LoadBrandLogos();
 
@@ -137,8 +138,8 @@ public sealed partial class GpuRankingPage : Page
     };
 
     private static string HeaderSubtitle() =>
-        $"数据来源 TopCPU.net · 更新于 {GpuRankingService.LastUpdated ?? "内置数据"} · " +
-        "3DMark Time Spy · 条形长度 = 相对榜首性能";
+        TubaWinUi3.Services.LocalizationService.F("GpuRankingPage_K1502", "数据来源 TopCPU.net · 更新于 {0} · ", GpuRankingService.LastUpdated ?? "内置数据") +
+        TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1503", "3DMark Time Spy · 条形长度 = 相对榜首性能");
 
     private Grid BuildUI()
     {
@@ -177,7 +178,7 @@ public sealed partial class GpuRankingPage : Page
         {
             ToolId = "performance-ranking",
             HeaderPadding = new Thickness(0, 16, 0, 0),
-            Title = "GPU 天梯图",
+            Title = TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1504", "GPU 天梯图"),
             Subtitle = HeaderSubtitle(),
             Glyph = "\uE9D5"
         };
@@ -191,7 +192,7 @@ public sealed partial class GpuRankingPage : Page
                 Children =
                 {
                     new FontIcon { Glyph = "\uE72C", FontSize = 12 },
-                    new TextBlock { Text = "刷新数据" }
+                    new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1505", "刷新数据") }
                 }
             },
             Style = (Style)Application.Current.Resources["ToolHeaderActionButtonStyle"]
@@ -232,8 +233,8 @@ public sealed partial class GpuRankingPage : Page
         if (!GpuRankingService.CanRefresh)
         {
             var remaining = GpuRankingService.CooldownTime - (DateTime.Now - GpuRankingService.LastRefreshTime);
-            _infoBar.Title = "提示";
-            _infoBar.Message = $"数据已是最新，{remaining.Minutes} 分钟后可再次刷新";
+            _infoBar.Title = TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1506", "提示");
+            _infoBar.Message = TubaWinUi3.Services.LocalizationService.F("GpuRankingPage_K1507", "数据已是最新，{0} 分钟后可再次刷新", remaining.Minutes);
             _infoBar.Severity = InfoBarSeverity.Warning;
             _infoBar.IsOpen = true;
             return;
@@ -250,7 +251,7 @@ public sealed partial class GpuRankingPage : Page
 
         if (refreshResult.Success)
         {
-            _infoBar.Title = "刷新成功";
+            _infoBar.Title = TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1508", "刷新成功");
             _infoBar.Message = refreshResult.Message;
             _infoBar.Severity = InfoBarSeverity.Success;
             _infoBar.IsOpen = true;
@@ -260,7 +261,7 @@ public sealed partial class GpuRankingPage : Page
         }
         else
         {
-            _infoBar.Title = "刷新失败";
+            _infoBar.Title = TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1509", "刷新失败");
             _infoBar.Message = refreshResult.Message;
             _infoBar.Severity = InfoBarSeverity.Error;
             _infoBar.IsOpen = true;
@@ -285,7 +286,7 @@ public sealed partial class GpuRankingPage : Page
 
         _searchBox = new AutoSuggestBox
         {
-            PlaceholderText = "搜索 GPU 名称、显存...",
+            PlaceholderText = TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1510", "搜索 GPU 名称、显存..."),
             QueryIcon = new SymbolIcon(Symbol.Find),
             MinWidth = 200
         };
@@ -304,8 +305,8 @@ public sealed partial class GpuRankingPage : Page
             SelectedIndex = 0,
             Header = null
         };
-        _sortCombo.Items.Add("Time Spy 分数");
-        _sortCombo.Items.Add("排名顺序");
+        _sortCombo.Items.Add(TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1511", "Time Spy 分数"));
+        _sortCombo.Items.Add(TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1512", "排名顺序"));
         _sortCombo.SelectionChanged += (s, e) =>
         {
             if (_suppressFilterEvents) return;
@@ -327,14 +328,14 @@ public sealed partial class GpuRankingPage : Page
     {
         var ladderBtn = new Button
         {
-            Content = "天梯",
+            Content = TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1513", "天梯"),
             Padding = new Thickness(14, 8, 14, 8),
             CornerRadius = new CornerRadius(8, 0, 0, 8),
             Tag = "ladder"
         };
         var listBtn = new Button
         {
-            Content = "列表",
+            Content = TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1514", "列表"),
             Padding = new Thickness(14, 8, 14, 8),
             CornerRadius = new CornerRadius(0, 8, 8, 0),
             Tag = "list"
@@ -391,8 +392,8 @@ public sealed partial class GpuRankingPage : Page
         foreach (var (category, label, glyph) in new[]
                  {
                      ("all", "全部", ""),
-                     ("desktop", "桌面", "\uE964"),
-                     ("laptop", "笔记本", "\uE7F7")
+                     ("desktop", TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1515", "桌面"), "\uE964"),
+                     ("laptop", TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1516", "笔记本"), "\uE7F7")
                  })
         {
             FrameworkElement content;
@@ -612,9 +613,9 @@ public sealed partial class GpuRankingPage : Page
 
         _listHeaderHost.Children.Clear();
 
-        var rank = new RankingHeaderLabel("排名", null, _palette);
+        var rank = new RankingHeaderLabel(TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1517", "排名"), null, _palette);
         var model = new RankingHeaderLabel("显卡", null, _palette);
-        _metricHeader = new RankingHeaderLabel("Time Spy 分数", "条形 = 相对榜首", _palette);
+        _metricHeader = new RankingHeaderLabel(TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1518", "Time Spy 分数"), TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1519", "条形 = 相对榜首"), _palette);
 
         _listHeaderHost.Children.Add(rank); Grid.SetColumn(rank, 0);
         _listHeaderHost.Children.Add(model); Grid.SetColumn(model, 1);
@@ -714,8 +715,8 @@ public sealed partial class GpuRankingPage : Page
 
             var categoryCount = GpuRankingService.GetByCategory(_category).Count;
             var beat = inView.Rank > 0 ? RankingScale.BeatPercent(inView.Rank - 1, categoryCount) : -1;
-            var details = $"第 {inView.Rank} 名 · Time Spy {inView.Rating:N0} · 显存 {inView.Vram}"
-                + (beat >= 0 ? $" · 超过 {beat}% 的机型" : "");
+            var details = TubaWinUi3.Services.LocalizationService.F("GpuRankingPage_K1520", "第 {0} 名 · Time Spy {1:N0} · 显存 {2}", inView.Rank, inView.Rating, inView.Vram)
+                + (beat >= 0 ? TubaWinUi3.Services.LocalizationService.F("GpuRankingPage_K1521", " · 超过 {0}% 的机型", beat) : "");
 
             _localRanking.Children.Add(LocalRankingCard.Create("GPU", inView.Name, details,
                 () => LocateInFullRanking(inView)));
@@ -749,8 +750,8 @@ public sealed partial class GpuRankingPage : Page
         if (entries.Count == 0)
         {
             _listScroll.Content = RankingVisuals.CreateEmptyState(
-                "没有符合条件的显卡",
-                "换个关键词，或清除品牌筛选后再看",
+                TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1522", "没有符合条件的显卡"),
+                TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1523", "换个关键词，或清除品牌筛选后再看"),
                 ClearFilters, _palette);
             _locateTarget = null;
             return;
@@ -835,12 +836,12 @@ public sealed partial class GpuRankingPage : Page
         ExpandNav();
 
         var percent = RankingScale.Percent(entry.Rating, _metricMax);
-        _infoBar.Title = "已选中";
-        _infoBar.Message = $"{entry.Name} · 第 {item.Position} 名 · Time Spy {entry.Rating:N0} · "
-            + $"显存 {entry.Vram} · 相对榜首 {percent}%";
+        _infoBar.Title = TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1524", "已选中");
+        _infoBar.Message = TubaWinUi3.Services.LocalizationService.F("GpuRankingPage_K1525", "{0} · 第 {1} 名 · Time Spy {2:N0} · ", entry.Name, item.Position, entry.Rating)
+            + TubaWinUi3.Services.LocalizationService.F("GpuRankingPage_K1526", "显存 {0} · 相对榜首 {1}%", entry.Vram, percent);
         _infoBar.Severity = InfoBarSeverity.Informational;
 
-        var locate = new Button { Content = "在列表中定位" };
+        var locate = new Button { Content = TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1527", "在列表中定位") };
         locate.Click += (_, _) =>
         {
             _locateTarget = entry;
@@ -865,7 +866,7 @@ public sealed partial class GpuRankingPage : Page
             ? FormatScore(high)
             : $"{FormatScore(high)} – {FormatScore(low)}";
 
-        return RankingVisuals.CreateTierHeader(tier, $"{tier.Count} 款 · {range}", _palette);
+        return RankingVisuals.CreateTierHeader(tier, TubaWinUi3.Services.LocalizationService.F("GpuRankingPage_K1528", "{0} 款 · {1}", tier.Count, range), _palette);
     }
 
     private static string FormatScore(long value) => value > 0 ? value.ToString("N0") : "—";
@@ -928,7 +929,7 @@ public sealed partial class GpuRankingPage : Page
         Grid.SetColumn(textStack, 1);
 
         var metricCell = RankingVisuals.CreateMetricCell(entry.Rating, _metricMax, brandColor, _palette,
-            $"相对榜首 {percent}%");
+            TubaWinUi3.Services.LocalizationService.F("GpuRankingPage_K1529", "相对榜首 {0}%", percent));
 
         var rowGrid = new Grid { ColumnSpacing = 12, VerticalAlignment = VerticalAlignment.Center };
         ApplyListColumns(rowGrid);
@@ -937,10 +938,10 @@ public sealed partial class GpuRankingPage : Page
         rowGrid.Children.Add(metricCell); Grid.SetColumn(metricCell, 2);
 
         var row = RankingVisuals.CreateRowShell(rowGrid, _palette,
-            $"{entry.Name}，第 {position} 名，Time Spy {entry.Rating:N0}，相对榜首 {percent}%");
+            TubaWinUi3.Services.LocalizationService.F("GpuRankingPage_K1530", "{0}，第 {1} 名，Time Spy {2:N0}，相对榜首 {3}%", entry.Name, position, entry.Rating, percent));
 
         ToolTipService.SetToolTip(row, BuildRowTooltip(entry, position, percent));
-        AutomationProperties.SetHelpText(row, "点击在完整排名中定位");
+        AutomationProperties.SetHelpText(row, TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1531", "点击在完整排名中定位"));
         row.Tag = entry;
         row.Tapped += OnRowTapped;
         return row;
@@ -951,18 +952,18 @@ public sealed partial class GpuRankingPage : Page
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(entry.Vram)) parts.Add(entry.Vram);
         if (_category == "all" && !string.IsNullOrWhiteSpace(entry.Category))
-            parts.Add(entry.Category == "desktop" ? "桌面" : "笔记本");
+            parts.Add(entry.Category == "desktop" ? TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1532", "桌面") : TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1533", "笔记本"));
         return string.Join(" · ", parts);
     }
 
     private static string BuildRowTooltip(GpuRankingEntry entry, int position, int percent)
     {
         var lines = new List<string> { entry.Name };
-        if (!string.IsNullOrWhiteSpace(entry.Vram)) lines.Add($"显存 {entry.Vram}");
+        if (!string.IsNullOrWhiteSpace(entry.Vram)) lines.Add(TubaWinUi3.Services.LocalizationService.F("GpuRankingPage_K1534", "显存 {0}", entry.Vram));
         lines.Add($"Time Spy {FormatScore(entry.Rating)}");
-        if (entry.Rank > 0 && entry.Rank != position) lines.Add($"完整排名 第 {entry.Rank} 名");
-        lines.Add($"相对榜首 {percent}%");
-        lines.Add("点击在完整排名中定位");
+        if (entry.Rank > 0 && entry.Rank != position) lines.Add(TubaWinUi3.Services.LocalizationService.F("GpuRankingPage_K1535", "完整排名 第 {0} 名", entry.Rank));
+        lines.Add(TubaWinUi3.Services.LocalizationService.F("GpuRankingPage_K1536", "相对榜首 {0}%", percent));
+        lines.Add(TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1537", "点击在完整排名中定位"));
         return string.Join("\n", lines);
     }
 
@@ -1004,9 +1005,9 @@ public sealed partial class GpuRankingPage : Page
 
         RefreshList();
 
-        _infoBar.Title = "已定位";
+        _infoBar.Title = TubaWinUi3.Services.LocalizationService.L("GpuRankingPage_K1538", "已定位");
         _infoBar.Message = entry.Rank > 0
-            ? $"{entry.Name} · 完整排名第 {entry.Rank} 名"
+            ? TubaWinUi3.Services.LocalizationService.F("GpuRankingPage_K1539", "{0} · 完整排名第 {1} 名", entry.Name, entry.Rank)
             : entry.Name;
         _infoBar.Severity = InfoBarSeverity.Informational;
         _infoBar.IsOpen = true;

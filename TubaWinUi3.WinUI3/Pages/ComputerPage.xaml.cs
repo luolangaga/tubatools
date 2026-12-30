@@ -18,15 +18,20 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
     private IReadOnlyList<ToolItem>? _catalog;
     private static string Caption(string id) => LocalizationService.L("Dashboard_" + id, id);
 
-    public ComputerPage() : this(null) { }
+    public ComputerPage() : this(null) {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+         }
 
-    internal ComputerPage(string? pin) : this(pin, false) { }
+    internal ComputerPage(string? pin) : this(pin, false) {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+         }
 
     private ComputerPage(string? pin, bool pickerPreview)
     {
         _pin = pin;
         _boardHidden = pin != null && DesktopWidgetsHidden;
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         _pickerPreview = pickerPreview;
         if(pin==null&&!pickerPreview)Scroller.ViewChanged+=LiquidViewChanged;
         if (pickerPreview)
@@ -114,6 +119,7 @@ public sealed partial class ComputerPage : Page, ILocalizablePage
 
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         if (_pickerPreview) return;
         ComputerTitle.Text = Caption("Computer");
         HostName.Text = Environment.MachineName;

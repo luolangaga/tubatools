@@ -20,11 +20,11 @@ public sealed partial class GameStutterPage : Page
     private static readonly int[] Durations = [5, 10, 15, 30];
     private static readonly (double Until, string Title, string Hint)[] Phases =
     [
-        (0.05, "准备阶段", "回到游戏，进入你平时最常玩的场景；工具箱保持在后台记录即可。"),
-        (0.35, "阶段 1 · 常规玩法", "正常跑图 / 对线 / 做任务，覆盖日常游戏场景。"),
-        (0.70, "阶段 2 · 高压场景", "进入团战、大城市、爆炸特效等最吃配置的场景，快速转动视角。"),
-        (0.95, "阶段 3 · 复现卡顿", "重复刚才最卡的场景与操作，让卡顿充分暴露。"),
-        (1.01, "收尾", "保持游戏画面，测试即将自动结束并生成报告。"),
+        (0.05, TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1305", "准备阶段"), TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1306", "回到游戏，进入你平时最常玩的场景；工具箱保持在后台记录即可。")),
+        (0.35, TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1307", "阶段 1 · 常规玩法"), TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1308", "正常跑图 / 对线 / 做任务，覆盖日常游戏场景。")),
+        (0.70, TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1309", "阶段 2 · 高压场景"), TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1310", "进入团战、大城市、爆炸特效等最吃配置的场景，快速转动视角。")),
+        (0.95, TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1311", "阶段 3 · 复现卡顿"), TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1312", "重复刚才最卡的场景与操作，让卡顿充分暴露。")),
+        (1.01, TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1313", "收尾"), TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1314", "保持游戏画面，测试即将自动结束并生成报告。")),
     ];
 
     private WindowManagerService.WindowInfo? _selected;
@@ -46,9 +46,10 @@ public sealed partial class GameStutterPage : Page
     public GameStutterPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         Picker.AddHandler(PointerPressedEvent, new PointerEventHandler(Picker_PointerPressed), true);
         _pickerTimer.Tick += Picker_Tick;
-        foreach (var label in new[] { "5 分钟（快速）", "10 分钟", "15 分钟（推荐）", "30 分钟（深度）" })
+        foreach (var label in new[] { TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1315", "5 分钟（快速）"), TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1316", "10 分钟"), TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1317", "15 分钟（推荐）"), TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1318", "30 分钟（深度）") })
             DurationBox.Items.Add(label);
         DurationBox.SelectedIndex = 2;
         Loaded += (_, _) => { RefreshList(); UpdateSetupHint(); };
@@ -81,7 +82,7 @@ public sealed partial class GameStutterPage : Page
         try
         {
             _selected = WindowManagerService.Read(h);
-            SelectedInfo.Text = $"已选择：{_selected.Title}\n进程：{_selected.ProcessName}（PID {_selected.ProcessId}）\n路径：{_selected.Path}";
+            SelectedInfo.Text = TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1319", "已选择：{0}\n进程：{1}（PID {2}）\n路径：{3}", _selected.Title, _selected.ProcessName, _selected.ProcessId, _selected.Path);
             StartButton.IsEnabled = true;
             StatusBar.IsOpen = false;
         }
@@ -93,7 +94,7 @@ public sealed partial class GameStutterPage : Page
         if (!e.GetCurrentPoint(Picker).Properties.IsLeftButtonPressed) return;
         _candidate = 0;
         ProtectedCursor = InputSystemCursor.Create(InputSystemCursorShape.Cross);
-        PickerHint.Text = "正在选择窗口，松开鼠标确认，按 Esc 取消。";
+        PickerHint.Text = TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1320", "正在选择窗口，松开鼠标确认，按 Esc 取消。");
         _pickerTimer.Start();
         e.Handled = true;
     }
@@ -112,14 +113,14 @@ public sealed partial class GameStutterPage : Page
         if (candidate == _candidate) return;
         _candidate = candidate;
         try { PickerHint.Text = WindowManagerService.Read(candidate).Label; }
-        catch { PickerHint.Text = "将十字拖到游戏窗口，松开选择。"; }
+        catch { PickerHint.Text = TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1321", "将十字拖到游戏窗口，松开选择。"); }
     }
 
     private void StopPicking()
     {
         _pickerTimer.Stop();
         ProtectedCursor = null;
-        PickerHint.Text = "按 Esc 取消。也可以在下方列表选择窗口。";
+        PickerHint.Text = TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1322", "按 Esc 取消。也可以在下方列表选择窗口。");
     }
 
     // ══════════════════ 测试 ══════════════════
@@ -134,15 +135,15 @@ public sealed partial class GameStutterPage : Page
     {
         var admin = FpsService.IsAdmin();
         SetupHint.Text =
-            $"测试期间请正常玩游戏：前段覆盖日常场景，中段进入最吃配置的高压场景（团战 / 大城市 / 快速转视角），后段重复最卡的场景。全程保持游戏在前台，工具箱在后台每秒记录一次。\n" +
-            $"帧率采集需要管理员权限（当前：{(admin ? "已具备" : "缺失，请以管理员身份重启工具箱")}）。建议关闭与测试无关的帧率覆盖层与录屏，避免干扰。";
+            TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1323", "测试期间请正常玩游戏：前段覆盖日常场景，中段进入最吃配置的高压场景（团战 / 大城市 / 快速转视角），后段重复最卡的场景。全程保持游戏在前台，工具箱在后台每秒记录一次。\n") +
+            TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1324", "帧率采集需要管理员权限（当前：{0}）。建议关闭与测试无关的帧率覆盖层与录屏，避免干扰。", (admin ? "已具备" : "缺失，请以管理员身份重启工具箱"));
     }
 
     private void Start_Click(object sender, RoutedEventArgs e)
     {
         if (_selected is null) return;
         try { _selected = WindowManagerService.Read(_selected.Handle); }
-        catch (Exception ex) { Report($"窗口已不可用：{ex.Message}", InfoBarSeverity.Warning); return; }
+        catch (Exception ex) { Report(TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1325", "窗口已不可用：{0}", ex.Message), InfoBarSeverity.Warning); return; }
 
         var meta = new GameStutterMeta
         {
@@ -206,7 +207,7 @@ public sealed partial class GameStutterPage : Page
 
             if (proc.GameExited)
             {
-                Report("游戏进程已退出，使用已采集的数据提前生成报告。", InfoBarSeverity.Warning);
+                Report(TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1326", "游戏进程已退出，使用已采集的数据提前生成报告。"), InfoBarSeverity.Warning);
                 FinishTest(completed: false);
             }
             else if (_watch.Elapsed.TotalMinutes >= _plannedMinutes)
@@ -245,7 +246,7 @@ public sealed partial class GameStutterPage : Page
         PhaseHint.Text = phase.Hint;
         var left = total - elapsed;
         if (left < TimeSpan.Zero) left = TimeSpan.Zero;
-        TimeLeft.Text = $"剩余 {left:mm\\:ss} · 已采样 {_session?.SampleCount ?? 0} 秒";
+        TimeLeft.Text = TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1327", "剩余 {0:mm\\\\:ss} · 已采样 {1} 秒", left, _session?.SampleCount ?? 0);
         TestProgress.Value = frac * 100;
     }
 
@@ -253,7 +254,7 @@ public sealed partial class GameStutterPage : Page
     {
         if (_watch.Elapsed.TotalSeconds < 20)
         {
-            Report("测试不足 20 秒，数据太少无法分析。请至少跑满 1 分钟，或点「放弃本次测试」。", InfoBarSeverity.Warning);
+            Report(TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1328", "测试不足 20 秒，数据太少无法分析。请至少跑满 1 分钟，或点「放弃本次测试」。"), InfoBarSeverity.Warning);
             return;
         }
         FinishTest(completed: false);
@@ -265,7 +266,7 @@ public sealed partial class GameStutterPage : Page
         _session = null;
         _sampler = null;
         BackToSetup();
-        Report("已放弃本次测试，未生成报告。", InfoBarSeverity.Informational);
+        Report(TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1329", "已放弃本次测试，未生成报告。"), InfoBarSeverity.Informational);
     }
 
     private void StopTest()
@@ -290,14 +291,14 @@ public sealed partial class GameStutterPage : Page
         var trimmed = session.FinishTrimmed();
         if (trimmed.Count == 0)
         {
-            Report("没有采集到有效数据，请确认游戏在运行后重试。", InfoBarSeverity.Warning);
+            Report(TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1330", "没有采集到有效数据，请确认游戏在运行后重试。"), InfoBarSeverity.Warning);
             BackToSetup();
             _finishing = false;
             return;
         }
 
         RunningCard.Visibility = Visibility.Collapsed;
-        Report("正在分析采样数据并生成报告…", InfoBarSeverity.Informational);
+        Report(TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1331", "正在分析采样数据并生成报告…"), InfoBarSeverity.Informational);
         try
         {
             var result = await Task.Run(() =>
@@ -311,7 +312,7 @@ public sealed partial class GameStutterPage : Page
                 try { png = GameStutterReportWriter.RenderPng(report); }
                 catch (Exception ex) { LogService.Error(LogService.GameStutter, $"PNG 渲染失败: {ex.Message}"); }
 
-                var baseName = "游戏卡顿分析_" + session.Meta.StartTime.ToString("yyyyMMdd_HHmmss");
+                var baseName = TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1332", "游戏卡顿分析_") + session.Meta.StartTime.ToString("yyyyMMdd_HHmmss");
                 var dir = Path.Combine(ConfigManager.GetDataDir(), "GameStutterReports", baseName);
                 Directory.CreateDirectory(dir);
                 var htmlPath = Path.Combine(dir, "report.html");
@@ -331,11 +332,11 @@ public sealed partial class GameStutterPage : Page
             _baseName = result.baseName;
             BuildReportUi();
             ReportCard.Visibility = Visibility.Visible;
-            Report($"分析完成。报告已自动保存到：{_reportDir}", InfoBarSeverity.Success);
+            Report(TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1333", "分析完成。报告已自动保存到：{0}", _reportDir), InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            Report($"分析失败：{ex.Message}", InfoBarSeverity.Error);
+            Report(TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1334", "分析失败：{0}", ex.Message), InfoBarSeverity.Error);
             BackToSetup();
         }
         finally { _finishing = false; }
@@ -355,11 +356,11 @@ public sealed partial class GameStutterPage : Page
             _ => TryBrush("SystemFillColorSuccessBrush")
         };
         VerdictSummary.Text = r.VerdictSummary;
-        ScoreLine.Text = $"流畅度评分 {r.Smoothness}/100 · {r.FpsLevel} · 掉帧秒 {r.StutterSeconds}（{r.StutterRatio * 100:0.0}%）";
+        ScoreLine.Text = TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1335", "流畅度评分 {0}/100 · {1} · 掉帧秒 {2}（{3:0.0}%）", r.Smoothness, r.FpsLevel, r.StutterSeconds, r.StutterRatio * 100);
         KeyStatsLine.Text =
-            $"FPS 中位 {Fmt(r.Fps.P50)} / 平均 {Fmt(r.Fps.Avg)} · 1% Low 均值 {Fmt(r.Low1Avg)} · " +
-            $"CPU 平均 {Fmt(r.Cpu.Avg, "%")} · 最忙核心中位 {Fmt(r.CpuMaxCore.P50, "%")} · " +
-            $"GPU 中位 {Fmt(r.Gpu.P50, "%")} · 内存 P95 {Fmt(r.Mem.P95, "%")} · 后台平均 {Fmt(r.Background.Avg, "%")}";
+            TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1336", "FPS 中位 {0} / 平均 {1} · 1% Low 均值 {2} · ", Fmt(r.Fps.P50), Fmt(r.Fps.Avg), Fmt(r.Low1Avg)) +
+            TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1337", "CPU 平均 {0} · 最忙核心中位 {1} · ", Fmt(r.Cpu.Avg, "%"), Fmt(r.CpuMaxCore.P50, "%")) +
+            TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1338", "GPU 中位 {0} · 内存 P95 {1} · 后台平均 {2}", Fmt(r.Gpu.P50, "%"), Fmt(r.Mem.P95, "%"), Fmt(r.Background.Avg, "%"));
 
         FindingsPanel.Children.Clear();
         foreach (var f in r.Findings)
@@ -368,9 +369,9 @@ public sealed partial class GameStutterPage : Page
             var header = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             var (sevText, sevBrush) = f.Severity switch
             {
-                FindingSeverity.Critical => ("严重", TryBrush("SystemFillColorCriticalBrush")),
-                FindingSeverity.Warning => ("注意", TryBrush("SystemFillColorCautionBrush")),
-                _ => ("提示", TryBrush("AccentTextFillColorPrimaryBrush"))
+                FindingSeverity.Critical => (TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1339", "严重"), TryBrush("SystemFillColorCriticalBrush")),
+                FindingSeverity.Warning => (TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1340", "注意"), TryBrush("SystemFillColorCautionBrush")),
+                _ => (TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1341", "提示"), TryBrush("AccentTextFillColorPrimaryBrush"))
             };
             var sevColor = ((SolidColorBrush)sevBrush).Color;
             header.Children.Add(new Border
@@ -393,13 +394,13 @@ public sealed partial class GameStutterPage : Page
             sp.Children.Add(new TextBlock { Text = f.Summary, FontSize = 12, TextWrapping = TextWrapping.Wrap, Foreground = TryBrush("TextFillColorSecondaryBrush"), IsTextSelectionEnabled = true });
             if (f.Evidence.Count > 0)
             {
-                sp.Children.Add(new TextBlock { Text = "证据", FontSize = 11, Foreground = TryBrush("TextFillColorTertiaryBrush") });
+                sp.Children.Add(new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1342", "证据"), FontSize = 11, Foreground = TryBrush("TextFillColorTertiaryBrush") });
                 foreach (var ev in f.Evidence)
                     sp.Children.Add(new TextBlock { Text = "· " + ev, FontSize = 12, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true });
             }
             if (f.Suggestions.Count > 0)
             {
-                sp.Children.Add(new TextBlock { Text = "建议", FontSize = 11, Foreground = TryBrush("TextFillColorTertiaryBrush") });
+                sp.Children.Add(new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1343", "建议"), FontSize = 11, Foreground = TryBrush("TextFillColorTertiaryBrush") });
                 for (var i = 0; i < f.Suggestions.Count; i++)
                     sp.Children.Add(new TextBlock { Text = $"{i + 1}. {f.Suggestions[i]}", FontSize = 12, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true });
             }
@@ -428,36 +429,36 @@ public sealed partial class GameStutterPage : Page
         {
             var report = _report;
             try { _pngBytes = await Task.Run(() => GameStutterReportWriter.RenderPng(report)); }
-            catch (Exception ex) { Report($"图片报告生成失败：{ex.Message}", InfoBarSeverity.Error); return; }
+            catch (Exception ex) { Report(TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1344", "图片报告生成失败：{0}", ex.Message), InfoBarSeverity.Error); return; }
         }
-        var path = Win32Dialogs.PickSave("PNG 图片\0*.png\0\0", "png", (_baseName ?? "游戏卡顿分析") + ".png");
+        var path = Win32Dialogs.PickSave("PNG 图片\0*.png\0\0", "png", (_baseName ?? TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1345", "游戏卡顿分析")) + ".png");
         if (path is null) return;
         try
         {
             await File.WriteAllBytesAsync(path, _pngBytes);
-            Report($"图片报告已导出：{path}", InfoBarSeverity.Success);
+            Report(TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1346", "图片报告已导出：{0}", path), InfoBarSeverity.Success);
         }
-        catch (Exception ex) { Report($"导出失败：{ex.Message}", InfoBarSeverity.Error); }
+        catch (Exception ex) { Report(TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1347", "导出失败：{0}", ex.Message), InfoBarSeverity.Error); }
     }
 
     private async void ExportHtml_Click(object sender, RoutedEventArgs e)
     {
         if (_htmlText is null) return;
-        var path = Win32Dialogs.PickSave("HTML 报告\0*.html\0\0", "html", (_baseName ?? "游戏卡顿分析") + ".html");
+        var path = Win32Dialogs.PickSave("HTML 报告\0*.html\0\0", "html", (_baseName ?? TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1348", "游戏卡顿分析")) + ".html");
         if (path is null) return;
         try
         {
             await File.WriteAllTextAsync(path, _htmlText, new System.Text.UTF8Encoding(false));
-            Report($"HTML 报告已导出：{path}", InfoBarSeverity.Success);
+            Report(TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1349", "HTML 报告已导出：{0}", path), InfoBarSeverity.Success);
         }
-        catch (Exception ex) { Report($"导出失败：{ex.Message}", InfoBarSeverity.Error); }
+        catch (Exception ex) { Report(TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1350", "导出失败：{0}", ex.Message), InfoBarSeverity.Error); }
     }
 
     private async void OpenFolder_Click(object sender, RoutedEventArgs e)
     {
         if (_reportDir is null) return;
         try { await Windows.System.Launcher.LaunchFolderPathAsync(_reportDir); }
-        catch (Exception ex) { Report($"打开目录失败：{ex.Message}", InfoBarSeverity.Error); }
+        catch (Exception ex) { Report(TubaWinUi3.Services.LocalizationService.F("GameStutterPage_K1351", "打开目录失败：{0}", ex.Message), InfoBarSeverity.Error); }
     }
 
     private void Restart_Click(object sender, RoutedEventArgs e)
@@ -485,9 +486,9 @@ public sealed partial class GameStutterPage : Page
         var md = GameStutterReportWriter.BuildMarkdown(_report);
         var prompt =
             "我在图吧工具箱「游戏卡顿分析」里完成了一次游戏测试，内置规则引擎给出了下面的报告。" +
-            "请复核瓶颈判断是否准确：如果不准确，指出正确的瓶颈方向并给出更具体的优化建议；如果准确，补充可执行的落地步骤。" +
-            "请结合文末路径的原始采样数据（JSON）交叉验证，不要凭空猜测。\n\n" + md +
-            "\n\n原始采样数据（JSON）：" + (_jsonPath ?? "（未保存）");
+            TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1352", "请复核瓶颈判断是否准确：如果不准确，指出正确的瓶颈方向并给出更具体的优化建议；如果准确，补充可执行的落地步骤。") +
+            TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1353", "请结合文末路径的原始采样数据（JSON）交叉验证，不要凭空猜测。\n\n") + md +
+            TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1354", "\n\n原始采样数据（JSON）：") + (_jsonPath ?? TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1355", "（未保存）"));
         App.MainWindow?.NavigateToToolPage(typeof(AiAssistantPage), new AgentAssistantDraftRequest(prompt));
     }
 
@@ -512,7 +513,7 @@ public sealed partial class GameStutterPage : Page
             {
                 var report = GameStutterAnalyzer.Analyze(session.Meta, trimmed);
                 report.IconPng = session.IconPng;
-                var baseName = "游戏卡顿分析_" + session.Meta.StartTime.ToString("yyyyMMdd_HHmmss");
+                var baseName = TubaWinUi3.Services.LocalizationService.L("GameStutterPage_K1356", "游戏卡顿分析_") + session.Meta.StartTime.ToString("yyyyMMdd_HHmmss");
                 var dir = Path.Combine(ConfigManager.GetDataDir(), "GameStutterReports", baseName);
                 Directory.CreateDirectory(dir);
                 File.WriteAllText(Path.Combine(dir, "report.html"), GameStutterReportWriter.BuildHtml(report), new System.Text.UTF8Encoding(false));

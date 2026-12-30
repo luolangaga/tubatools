@@ -6,7 +6,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 namespace TubaWinUi3.Controls;
 
 /// <summary>Keep a usable glyph until an image has actually decoded, including failed SVGs.</summary>
-public sealed class ToolIconPresenter : UserControl
+public sealed partial class ToolIconPresenter : UserControl
 {
     private readonly FontIcon _fallback = new() { FontFamily = new FontFamily("Segoe Fluent Icons") };
     private readonly Image _image = new() { Stretch = Stretch.Uniform };
@@ -33,6 +33,8 @@ public sealed class ToolIconPresenter : UserControl
 
     public ToolIconPresenter()
     {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        
         var grid = new Grid();
         grid.Children.Add(_fallback);
         grid.Children.Add(_image);

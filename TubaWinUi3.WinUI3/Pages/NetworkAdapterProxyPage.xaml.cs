@@ -63,6 +63,7 @@ public sealed partial class NetworkAdapterProxyPage : Page
     public NetworkAdapterProxyPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         // 代码构建的画刷不会随主题自动刷新，切换主题后按缓存数据重渲染
         ActualThemeChanged += (_, _) =>
         {
@@ -104,7 +105,7 @@ public sealed partial class NetworkAdapterProxyPage : Page
         if (!_initialized) return;
 
         App.IsLiteMode = true;
-        TrayIconService.Show("网络调度器", StopServices);
+        TrayIconService.Show(TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1642", "网络调度器"), StopServices);
         App.MainWindow?.Close();
     }
 
@@ -134,14 +135,14 @@ public sealed partial class NetworkAdapterProxyPage : Page
             if (_monitoring && NetworkAdapterProxyService.StartAutoScheduling(5000))
             {
                 _autoScheduling = true;
-                ScheduleStatusText.Text = "正在监控 IPv4 接口负载，等价路由仅调整优先级，不聚合带宽或迁移已有连接。";
+                ScheduleStatusText.Text = TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1643", "正在监控 IPv4 接口负载，等价路由仅调整优先级，不聚合带宽或迁移已有连接。");
             }
             else
             {
                 _scheduleUiBusy = true;
                 AutoScheduleToggle.IsOn = false;
                 _scheduleUiBusy = false;
-                ShowToast("暂时无法启动，待上次恢复结束并开启监控后重试。", InfoBarSeverity.Warning);
+                ShowToast(TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1644", "暂时无法启动，待上次恢复结束并开启监控后重试。"), InfoBarSeverity.Warning);
             }
         }
         else await RestorePriorityAsync();
@@ -156,18 +157,18 @@ public sealed partial class NetworkAdapterProxyPage : Page
         AutoScheduleToggle.IsEnabled = false;
         MonitorToggle.IsEnabled = false;
         ResetBtn.IsEnabled = false;
-        ScheduleStatusText.Text = "正在恢复已保存的 IPv4 接口原设置…";
+        ScheduleStatusText.Text = TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1645", "正在恢复已保存的 IPv4 接口原设置…");
         try
         {
             var result = await NetworkAdapterProxyService.StopAndRestoreAsync();
             ScheduleEntriesPanel.Children.Clear();
             ScheduleSummaryText.Text = result.Summary;
-            ScheduleStatusText.Text = result.Success ? "自动优先级已关闭。" : "自动优先级已关闭，部分原设置尚未恢复，可重试。";
+            ScheduleStatusText.Text = result.Success ? TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1646", "自动优先级已关闭。") : TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1647", "自动优先级已关闭，部分原设置尚未恢复，可重试。");
             ShowToast(result.Summary, result.Success ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
         }
         catch (Exception ex)
         {
-            ScheduleStatusText.Text = "恢复未确认，原值备份未清除。";
+            ScheduleStatusText.Text = TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1648", "恢复未确认，原值备份未清除。");
             ShowToast(ex.Message, InfoBarSeverity.Error);
         }
         finally
@@ -277,7 +278,7 @@ public sealed partial class NetworkAdapterProxyPage : Page
             ConnLoadingBar.Visibility = Visibility.Collapsed;
             if (conns.Count == 0)
             {
-                ConnSummaryText.Text = "暂无已建立的 TCP 连接";
+                ConnSummaryText.Text = TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1649", "暂无已建立的 TCP 连接");
             }
             else
             {
@@ -285,10 +286,10 @@ public sealed partial class NetworkAdapterProxyPage : Page
                 var wiredCount = conns.Count(c => c.AdapterType == "有线");
                 var otherCount = conns.Count - wifiCount - wiredCount;
                 var parts = new List<string>();
-                if (wifiCount > 0) parts.Add($"Wi-Fi {wifiCount} 条");
-                if (wiredCount > 0) parts.Add($"有线 {wiredCount} 条");
-                if (otherCount > 0) parts.Add($"其他 {otherCount} 条");
-                ConnSummaryText.Text = $"共 {conns.Count} 条 TCP 连接 · {string.Join("，", parts)}";
+                if (wifiCount > 0) parts.Add(TubaWinUi3.Services.LocalizationService.F("NetworkAdapterProxyPage_K1650", "Wi-Fi {0} 条", wifiCount));
+                if (wiredCount > 0) parts.Add(TubaWinUi3.Services.LocalizationService.F("NetworkAdapterProxyPage_K1651", "有线 {0} 条", wiredCount));
+                if (otherCount > 0) parts.Add(TubaWinUi3.Services.LocalizationService.F("NetworkAdapterProxyPage_K1652", "其他 {0} 条", otherCount));
+                ConnSummaryText.Text = TubaWinUi3.Services.LocalizationService.F("NetworkAdapterProxyPage_K1653", "共 {0} 条 TCP 连接 · {1}", conns.Count, string.Join("，", parts));
             }
         });
     }
@@ -316,7 +317,7 @@ public sealed partial class NetworkAdapterProxyPage : Page
         {
             var hint = new TextBlock
             {
-                Text = "未检测到 Wi-Fi 或以太网适配器", FontSize = 14,
+                Text = TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1654", "未检测到 Wi-Fi 或以太网适配器"), FontSize = 14,
                 Foreground = new SolidColorBrush(ThemeColors.DimText)
             };
             grid.Children.Add(hint);
@@ -345,12 +346,12 @@ public sealed partial class NetworkAdapterProxyPage : Page
             var hasNet = a.HasInternet;
 
             if (refs.IpText != null)
-                refs.IpText.Text = a.Addresses.Count > 0 ? string.Join(", ", a.Addresses.Select(x => x.ToString())) : "无 IP";
+                refs.IpText.Text = a.Addresses.Count > 0 ? string.Join(", ", a.Addresses.Select(x => x.ToString())) : TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1655", "无 IP");
             if (refs.GwText != null)
-                refs.GwText.Text = a.Gateways.Count > 0 ? $"网关 {a.Gateways[0]}" : "无网关";
+                refs.GwText.Text = a.Gateways.Count > 0 ? TubaWinUi3.Services.LocalizationService.F("NetworkAdapterProxyPage_K1656", "网关 {0}", a.Gateways[0]) : TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1657", "无网关");
 
             var statusColor = hasNet ? AccentGreen : (isUp ? AccentOrange : AccentRed);
-            var statusText = hasNet ? "有 IPv4 网关" : (isUp ? "接口已启用" : "未连接");
+            var statusText = hasNet ? TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1658", "有 IPv4 网关") : (isUp ? TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1659", "接口已启用") : TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1660", "未连接"));
 
             if (refs.StatusText != null)
             {
@@ -397,7 +398,7 @@ public sealed partial class NetworkAdapterProxyPage : Page
         };
 
         var statusColor = hasNet ? AccentGreen : (isUp ? AccentOrange : AccentRed);
-        var statusText = hasNet ? "有 IPv4 网关" : (isUp ? "接口已启用" : "未连接");
+        var statusText = hasNet ? TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1661", "有 IPv4 网关") : (isUp ? TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1662", "接口已启用") : TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1663", "未连接"));
 
         var statusTextBlock = new TextBlock
         {
@@ -419,14 +420,14 @@ public sealed partial class NetworkAdapterProxyPage : Page
 
         var ip = new TextBlock
         {
-            Text = a.Addresses.Count > 0 ? string.Join(", ", a.Addresses.Select(x => x.ToString())) : "无 IP",
+            Text = a.Addresses.Count > 0 ? string.Join(", ", a.Addresses.Select(x => x.ToString())) : TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1664", "无 IP"),
             FontSize = 12, FontFamily = new FontFamily("Consolas"),
             Foreground = new SolidColorBrush(ThemeColors.DimText)
         };
 
         var gw = new TextBlock
         {
-            Text = a.Gateways.Count > 0 ? $"网关 {a.Gateways[0]}" : "无网关",
+            Text = a.Gateways.Count > 0 ? TubaWinUi3.Services.LocalizationService.F("NetworkAdapterProxyPage_K1665", "网关 {0}", a.Gateways[0]) : TubaWinUi3.Services.LocalizationService.L("NetworkAdapterProxyPage_K1666", "无网关"),
             FontSize = 12, Foreground = new SolidColorBrush(ThemeColors.DimText)
         };
 

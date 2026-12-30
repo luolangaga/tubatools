@@ -40,6 +40,7 @@ public sealed partial class BrowserPage : Page
     public BrowserPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         if (Content is FrameworkElement root)
             root.RequestedTheme = ThemeService.CurrentElementTheme;
@@ -282,7 +283,7 @@ public sealed partial class BrowserPage : Page
         }
         else
         {
-            AiBrowserControl.Stop("用户停止 AI 浏览器控制");
+            AiBrowserControl.Stop(TubaWinUi3.Services.LocalizationService.L("BrowserPage_K408", "用户停止 AI 浏览器控制"));
             AiBrowserHostService.MarkInactive();
         }
         UpdateAiBar();

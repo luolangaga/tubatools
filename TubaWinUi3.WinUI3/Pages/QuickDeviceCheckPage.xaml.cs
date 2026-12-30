@@ -48,6 +48,7 @@ public sealed partial class QuickDeviceCheckPage : Page
     public QuickDeviceCheckPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         Loaded += OnLoaded;
         Unloaded += (_, _) => Cleanup();
         ActualThemeChanged += (_, _) =>
@@ -83,9 +84,9 @@ public sealed partial class QuickDeviceCheckPage : Page
             RefreshStepNavigation();
             await scene.InitializeAsync(SceneBackground);
             await Task.Delay(12000);
-            if (!_closed && _scene == scene && !_sceneBooted) ShowSceneError("3D 场景加载超时，可继续完成右侧检测。");
+            if (!_closed && _scene == scene && !_sceneBooted) ShowSceneError(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2178", "3D 场景加载超时，可继续完成右侧检测。"));
         }
-        catch (Exception ex) { if (!_closed) ShowSceneError($"3D 预览暂不可用：{ex.Message}"); }
+        catch (Exception ex) { if (!_closed) ShowSceneError(TubaWinUi3.Services.LocalizationService.F("QuickDeviceCheckPage_K2179", "3D 预览暂不可用：{0}", ex.Message)); }
     }
 
     private async Task LoadHardwareAsync(IHardwareScene scene)
@@ -96,13 +97,13 @@ public sealed partial class QuickDeviceCheckPage : Page
             if (_closed || _scene != scene) return;
             _hardware = hardware.ToList();
             _hardwareError = null;
-            DeviceText.Text = _hardware.SelectMany(s => s.Items).FirstOrDefault(i => i.Label == "设备型号")?.Value ?? "本机硬件";
+            DeviceText.Text = _hardware.SelectMany(s => s.Items).FirstOrDefault(i => i.Label == "设备型号")?.Value ?? TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2180", "本机硬件");
         }
         catch (Exception ex)
         {
             if (_closed || _scene != scene) return;
-            _hardwareError = $"硬件配置读取失败：{ex.Message}。其他检测可继续。";
-            DeviceText.Text = "配置暂未能读取";
+            _hardwareError = TubaWinUi3.Services.LocalizationService.F("QuickDeviceCheckPage_K2181", "硬件配置读取失败：{0}。其他检测可继续。", ex.Message);
+            DeviceText.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2182", "配置暂未能读取");
         }
         if (_currentStep == 1) BuildHardwareInfoStep();
     }
@@ -148,25 +149,25 @@ public sealed partial class QuickDeviceCheckPage : Page
                         SceneStatus.Visibility = Visibility.Collapsed;
                         SceneLoading.IsActive = false;
                         SendKeyboard(new { type = "layout", compact = KeyboardLayout.SelectedIndex == 1 });
-                        SceneHint.Text = "按实体键盘检测 · 松开后 1 秒回到全景 · 点击键帽可预览 · 功能键可能需要配合 Fn";
+                        SceneHint.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2183", "按实体键盘检测 · 松开后 1 秒回到全景 · 点击键帽可预览 · 功能键可能需要配合 Fn");
                     }
                     catch (Exception ex) { ShowKeyboardFallback(ex.Message); }
                     break;
                 case "stats":
                     if (_currentStep == 4)
                     {
-                        KeyboardStatistics.Text = $"已检测 {root.GetProperty("count").GetInt32()} / {root.GetProperty("total").GetInt32()} 键 · 最近按键：{root.GetProperty("last").GetString()}";
+                        KeyboardStatistics.Text = TubaWinUi3.Services.LocalizationService.F("QuickDeviceCheckPage_K2184", "已检测 {0} / {1} 键 · 最近按键：{2}", root.GetProperty("count").GetInt32(), root.GetProperty("total").GetInt32(), root.GetProperty("last").GetString());
                         int held = root.GetProperty("held").GetInt32();
-                        ActivityText.Text = held > 0 ? $"同时按住 {held} 键" : "逐个按下按键，确认后继续";
+                        ActivityText.Text = held > 0 ? TubaWinUi3.Services.LocalizationService.F("QuickDeviceCheckPage_K2185", "同时按住 {0} 键", held) : TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2186", "逐个按下按键，确认后继续");
                     }
                     break;
                 case "keyboardError":
                     _keyboardFailed = true;
-                    ShowKeyboardFallback("3D 键盘初始化失败");
+                    ShowKeyboardFallback(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2187", "3D 键盘初始化失败"));
                     break;
                 case "dismissFocus": FocusScene(null); break;
-                case "error": ShowSceneError("3D 预览暂不可用，可继续完成右侧检测。"); break;
-                case "focusFailed": ShowSceneError("部件特写未能加载，可点“回到全景”继续。"); break;
+                case "error": ShowSceneError(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2188", "3D 预览暂不可用，可继续完成右侧检测。")); break;
+                case "focusFailed": ShowSceneError(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2189", "部件特写未能加载，可点“回到全景”继续。")); break;
             }
         }
         catch (JsonException) { }
@@ -185,7 +186,7 @@ public sealed partial class QuickDeviceCheckPage : Page
     private void FocusScene(string? label)
     {
         _focusLabel = label;
-        SceneTitle.Text = _currentStep == 4 ? (_keyboardFailed || _sceneFailed ? "检查键盘 · 2D 备用版" : "检查键盘 · 3D") : label is null ? "整机全景" : $"{label} · 检查位置";
+        SceneTitle.Text = _currentStep == 4 ? (_keyboardFailed || _sceneFailed ? TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2190", "检查键盘 · 2D 备用版") : TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2191", "检查键盘 · 3D")) : label is null ? TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2192", "整机全景") : TubaWinUi3.Services.LocalizationService.F("QuickDeviceCheckPage_K2193", "{0} · 检查位置", label);
         if (!_sceneBooted) return;
         SceneStatus.Visibility = Visibility.Collapsed;
         PostScene(new { type = "inspectionFocus", label });
@@ -257,9 +258,9 @@ public sealed partial class QuickDeviceCheckPage : Page
         StepTitleText.Text = StepTitles[_currentStep];
         StepDescText.Text = StepDescriptions[_currentStep];
         BackButton.IsEnabled = _currentStep > 0;
-        NextButton.Content = _currentStep == 0 ? "开始验机" : StepPosition == TotalSteps - 1 ? "完成验机" : "下一步";
-        ActivityText.Text = "确认后继续";
-        SceneHint.Text = "拖动旋转 · 镜头随检测步骤切换 · 模型为硬件示意";
+        NextButton.Content = _currentStep == 0 ? TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2194", "开始验机") : StepPosition == TotalSteps - 1 ? TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2195", "完成验机") : TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2196", "下一步");
+        ActivityText.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2197", "确认后继续");
+        SceneHint.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2198", "拖动旋转 · 镜头随检测步骤切换 · 模型为硬件示意");
         if (_currentStep != 4) AnimateWorkspace(false);
         UpdateCompactChrome();
         RefreshStepNavigation();
@@ -276,14 +277,14 @@ public sealed partial class QuickDeviceCheckPage : Page
             case 7: BuildStressTestStep(); break;
             case 8: BuildBatteryStep(); break;
         }
-        FocusScene(_currentStep switch { 1 => "处理器", 2 => "硬盘", 3 => "显示器", 4 => "键盘", 5 => "摄像头", 6 => "声卡", 7 => "散热", 8 => "电池", _ => null });
+        FocusScene(_currentStep switch { 1 => "处理器", 2 => "硬盘", 3 => "显示器", 4 => TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2199", "键盘"), 5 => TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2200", "摄像头"), 6 => "声卡", 7 => TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2201", "散热"), 8 => "电池", _ => null });
     }
     private void RefreshStepNavigation()
     {
         if (!_isCompleted)
         {
             StepIndicatorText.Text = $"{StepPosition + 1:00} / {TotalSteps:00}";
-            NextButton.Content = _currentStep == 0 ? "开始验机" : StepPosition == TotalSteps - 1 ? "完成验机" : "下一步";
+            NextButton.Content = _currentStep == 0 ? TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2202", "开始验机") : StepPosition == TotalSteps - 1 ? TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2203", "完成验机") : TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2204", "下一步");
         }
         StepProgressPanel.Children.Clear();
         StepProgressPanel.ColumnDefinitions.Clear();
@@ -330,17 +331,17 @@ public sealed partial class QuickDeviceCheckPage : Page
         _isCompleted = true;
         StopWorkspaceAnimation(); StopKeyboardInput();
         _keyboardExpansion = 0;
-        PageTitle.Text = "验机完成";
-        PageSubtitle.Text = "保留本次检查记录，给新电脑一个从容的开始";
-        StepIndicatorText.Text = "流程已结束";
-        StepTitleText.Text = "本次检查记录";
-        StepDescText.Text = _stressWasRun ? "烤机记录已保留，可返回查看和导出。" : "按需返回检查，或开始新一轮验机。";
-        CompletionSummaryText.Text = $"已查看 {_visitedSteps.Count} / {TotalSteps} 项 · 外观已确认 {_exteriorChecks.Count(item => item.Value)} / 5 项";
-        BackButton.Content = "返回检查";
-        NextButton.Content = "重新验机";
-        ActivityText.Text = "本次记录保留在当前页面";
-        SceneTitle.Text = "你的电脑 · 整机全景";
-        SceneHint.Text = "拖动旋转 · 当前桌面壁纸 · 模型为硬件示意";
+        PageTitle.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2205", "验机完成");
+        PageSubtitle.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2206", "保留本次检查记录，给新电脑一个从容的开始");
+        StepIndicatorText.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2207", "流程已结束");
+        StepTitleText.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2208", "本次检查记录");
+        StepDescText.Text = _stressWasRun ? TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2209", "烤机记录已保留，可返回查看和导出。") : TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2210", "按需返回检查，或开始新一轮验机。");
+        CompletionSummaryText.Text = TubaWinUi3.Services.LocalizationService.F("QuickDeviceCheckPage_K2211", "已查看 {0} / {1} 项 · 外观已确认 {2} / 5 项", _visitedSteps.Count, TotalSteps, _exteriorChecks.Count(item => item.Value));
+        BackButton.Content = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2212", "返回检查");
+        NextButton.Content = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2213", "重新验机");
+        ActivityText.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2214", "本次记录保留在当前页面");
+        SceneTitle.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2215", "你的电脑 · 整机全景");
+        SceneHint.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2216", "拖动旋转 · 当前桌面壁纸 · 模型为硬件示意");
         ApplyCompletionLayout(true);
         // Retain the same WebView and the same stress control/report; no Cleanup here.
         PostScene(new { type = "inspectionComplete", active = true });
@@ -349,17 +350,17 @@ public sealed partial class QuickDeviceCheckPage : Page
     {
         if (!_isCompleted) return;
         _isCompleted = false;
-        PageTitle.Text = "快速验机";
-        PageSubtitle.Text = "从外观到稳定性，逐项认识你的新电脑";
+        PageTitle.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2217", "快速验机");
+        PageSubtitle.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2218", "从外观到稳定性，逐项认识你的新电脑");
         StepIndicatorText.Text = $"{StepPosition + 1:00} / {TotalSteps:00}";
         StepTitleText.Text = StepTitles[_currentStep];
         StepDescText.Text = StepDescriptions[_currentStep];
-        BackButton.Content = "上一步";
-        NextButton.Content = "完成验机";
-        ActivityText.Text = _stressWasRun ? "已停止，可导出报告" : "确认后继续";
+        BackButton.Content = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2219", "上一步");
+        NextButton.Content = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2220", "完成验机");
+        ActivityText.Text = _stressWasRun ? TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2221", "已停止，可导出报告") : TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2222", "确认后继续");
         ApplyCompletionLayout(false);
         PostScene(new { type = "inspectionComplete", active = false });
-        FocusScene("散热");
+        FocusScene(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2223", "散热"));
     }
     private void ApplyCompletionLayout(bool completed)
     {
@@ -388,8 +389,8 @@ public sealed partial class QuickDeviceCheckPage : Page
     private void BuildWelcomeStep()
     {
         var panel = ContentStack();
-        panel.Children.Add(Copy("逐项完成检查。自动读取的配置与手动检测相结合，先从外观开始；笔记本还会检查电池与供电。", true));
-        string[] checks = ["机身：没有划痕、磕碰与使用痕迹", "转轴 / 面板：无松动、异响或变形", "接口：无氧化、明显插拔痕迹", "屏幕表面：无划痕、压痕", "散热口：没有明显积灰或堵塞"];
+        panel.Children.Add(Copy(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2224", "逐项完成检查。自动读取的配置与手动检测相结合，先从外观开始；笔记本还会检查电池与供电。"), true));
+        string[] checks = ["机身：没有划痕、磕碰与使用痕迹", TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2225", "转轴 / 面板：无松动、异响或变形"), TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2226", "接口：无氧化、明显插拔痕迹"), TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2227", "屏幕表面：无划痕、压痕"), TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2228", "散热口：没有明显积灰或堵塞")];
         for (int i = 0; i < checks.Length; i++)
         {
             var index = i;
@@ -398,14 +399,14 @@ public sealed partial class QuickDeviceCheckPage : Page
             check.Unchecked += (_, _) => _exteriorChecks[index] = false;
             panel.Children.Add(check);
         }
-        panel.Children.Add(Copy("发现异常时，先拍照留证，再联系商家。", true));
+        panel.Children.Add(Copy(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2229", "发现异常时，先拍照留证，再联系商家。"), true));
     }
     private void BuildHardwareInfoStep()
     {
         StepContentPanel.Children.Clear();
         if (_hardware is null)
         {
-            ContentStack().Children.Add(Copy(_hardwareError ?? "正在读取硬件配置，请稍候…"));
+            ContentStack().Children.Add(Copy(_hardwareError ?? TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2230", "正在读取硬件配置，请稍候…")));
             return;
         }
         var layout = new Grid { RowSpacing = 8 };
@@ -444,7 +445,7 @@ public sealed partial class QuickDeviceCheckPage : Page
             foreach (var text in values) text.MaxLines = maxLines;
         };
         layout.Children.Add(rows);
-        var caption = Copy("悬停查看完整型号；完整参数可在“硬件信息”查看。", true);
+        var caption = Copy(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2231", "悬停查看完整型号；完整参数可在“硬件信息”查看。"), true);
         Grid.SetRow(caption, 1); layout.Children.Add(caption);
         StepContentPanel.Children.Add(layout);
     }
@@ -456,30 +457,30 @@ public sealed partial class QuickDeviceCheckPage : Page
     {
         if (_sceneBooted && !_keyboardFailed) PostScene(new { type = "prepareKeyboard" });
         var panel = ContentStack();
-        panel.Children.Add(Copy("白色 / 黑色：检查亮点、暗点与漏光\n红色 / 绿色 / 蓝色：检查坏点与色斑"));
-        var button = new Button { Content = "开始全屏检测", Style = Application.Current.Resources["AccentButtonStyle"] as Style };
+        panel.Children.Add(Copy(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2232", "白色 / 黑色：检查亮点、暗点与漏光\n红色 / 绿色 / 蓝色：检查坏点与色斑")));
+        var button = new Button { Content = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2233", "开始全屏检测"), Style = Application.Current.Resources["AccentButtonStyle"] as Style };
         button.Click += (_, _) => LaunchScreenTest(); panel.Children.Add(button);
-        panel.Children.Add(Copy("← → 切换颜色 · Esc 返回验机", true));
+        panel.Children.Add(Copy(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2234", "← → 切换颜色 · Esc 返回验机"), true));
     }
     private void BuildPeripheralStep()
     {
-        ActivityText.Text = "逐个按下按键，确认后继续";
-        SceneHint.Text = "正在准备 3D 键盘…";
-        if (_sceneFailed || _keyboardFailed) ShowKeyboardFallback("3D 场景暂不可用");
+        ActivityText.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2235", "逐个按下按键，确认后继续");
+        SceneHint.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2236", "正在准备 3D 键盘…");
+        if (_sceneFailed || _keyboardFailed) ShowKeyboardFallback(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2237", "3D 场景暂不可用"));
         else StartKeyboardScene();
     }
 
     private void StartKeyboardScene()
     {
         if (!_sceneBooted || _currentStep != 4 || _sceneFailed || _keyboardFailed) return;
-        SceneStatusText.Text = "正在准备 3D 键盘…";
+        SceneStatusText.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2238", "正在准备 3D 键盘…");
         SceneStatus.Visibility = Visibility.Visible;
         SceneLoading.IsActive = true;
         _keyboardLoadTimeout?.Stop();
         _keyboardLoadTimeout = DispatcherQueue.CreateTimer();
         _keyboardLoadTimeout.Interval = TimeSpan.FromSeconds(15);
         _keyboardLoadTimeout.IsRepeating = false;
-        _keyboardLoadTimeout.Tick += (_, _) => { if (!_keyboardReady) ShowKeyboardFallback("3D 键盘加载超时"); };
+        _keyboardLoadTimeout.Tick += (_, _) => { if (!_keyboardReady) ShowKeyboardFallback(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2239", "3D 键盘加载超时")); };
         _keyboardLoadTimeout.Start();
         PostScene(new { type = "prepareKeyboard", notify = true, width = Math.Max(1, Workspace.ActualWidth - 26) });
     }
@@ -517,8 +518,8 @@ public sealed partial class QuickDeviceCheckPage : Page
         _keyboardTestControl = new Controls.KeyboardTestControl { Width = 940 };
         KeyboardFallbackHost.Content = new Viewbox { Child = _keyboardTestControl, Stretch = Stretch.Uniform, StretchDirection = StretchDirection.DownOnly };
         KeyboardFallbackHost.Visibility = Visibility.Visible;
-        SceneTitle.Text = "检查键盘 · 2D 备用版";
-        SceneHint.Text = "3D 暂不可用，已自动切换到 2D 键盘检测。功能键可能需要配合 Fn。";
+        SceneTitle.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2240", "检查键盘 · 2D 备用版");
+        SceneHint.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2241", "3D 暂不可用，已自动切换到 2D 键盘检测。功能键可能需要配合 Fn。");
     }
 
     // Animate the real viewport width: the WebView and its camera stay alive throughout.
@@ -589,10 +590,10 @@ public sealed partial class QuickDeviceCheckPage : Page
     private void BuildAudioStep()
     {
         var panel = ContentStack();
-        panel.Children.Add(Copy("先将音量调到适中，确认当前输出设备是要测试的扬声器。", true));
-        var button = new Button { Content = "播放测试语音", Style = Application.Current.Resources["AccentButtonStyle"] as Style };
+        panel.Children.Add(Copy(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2242", "先将音量调到适中，确认当前输出设备是要测试的扬声器。"), true));
+        var button = new Button { Content = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2243", "播放测试语音"), Style = Application.Current.Resources["AccentButtonStyle"] as Style };
         button.Click += (_, _) => PlayTestAudio(); panel.Children.Add(button);
-        panel.Children.Add(Copy("听不到声音时，请检查系统音量、静音状态与音频输出设备。", true));
+        panel.Children.Add(Copy(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2244", "听不到声音时，请检查系统音量、静音状态与音频输出设备。"), true));
         AddMicrophoneTest(panel, button);
     }
     private void BuildStressTestStep()
@@ -609,9 +610,9 @@ public sealed partial class QuickDeviceCheckPage : Page
         _stressWasRun = true;
         BackButton.IsEnabled = NextButton.IsEnabled = ToolBackButton.IsEnabled = false;
         foreach (var button in StepProgressPanel.Children.OfType<Button>()) button.IsEnabled = false;
-        ActivityText.Text = "运行中 · 先停止再继续";
-        FocusScene("烤机");
-        SceneTitle.Text = "烤机中 · 夏日热浪";
+        ActivityText.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2245", "运行中 · 先停止再继续");
+        FocusScene(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2246", "烤机"));
+        SceneTitle.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2247", "烤机中 · 夏日热浪");
         PostScene(new { type = "stress", active = true });
     }
     private void OnStressStopped(object? sender, EventArgs e)
@@ -620,9 +621,9 @@ public sealed partial class QuickDeviceCheckPage : Page
         if (_isCompleted) { PostScene(new { type = "stress", active = false }); return; }
         BackButton.IsEnabled = NextButton.IsEnabled = ToolBackButton.IsEnabled = true;
         foreach (var button in StepProgressPanel.Children.OfType<Button>()) button.IsEnabled = true;
-        ActivityText.Text = "已停止，可导出报告";
+        ActivityText.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2248", "已停止，可导出报告");
         PostScene(new { type = "stress", active = false });
-        FocusScene("散热");
+        FocusScene(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2249", "散热"));
     }
     private void OnInspectionSampled(MonitorSample sample) => PostScene(new
     {
@@ -634,7 +635,7 @@ public sealed partial class QuickDeviceCheckPage : Page
     {
         var version = _contentVersion;
         var panel = ContentStack();
-        var placeholder = Copy("摄像头未开启", true);
+        var placeholder = Copy(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2250", "摄像头未开启"), true);
         placeholder.HorizontalAlignment = HorizontalAlignment.Center;
         placeholder.VerticalAlignment = VerticalAlignment.Center;
         var player = new MediaPlayerElement { AutoPlay = true, Stretch = Stretch.Uniform, Visibility = Visibility.Collapsed };
@@ -642,16 +643,16 @@ public sealed partial class QuickDeviceCheckPage : Page
         var preview = new Grid { Height = 180 };
         preview.Children.Add(placeholder); preview.Children.Add(player);
         panel.Children.Add(preview);
-        var button = new Button { Content = "开启摄像头", Style = Application.Current.Resources["AccentButtonStyle"] as Style };
+        var button = new Button { Content = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2251", "开启摄像头"), Style = Application.Current.Resources["AccentButtonStyle"] as Style };
         panel.Children.Add(button);
-        panel.Children.Add(Copy("没有摄像头的台式机可直接跳过此项。", true));
+        panel.Children.Add(Copy(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2252", "没有摄像头的台式机可直接跳过此项。"), true));
         button.Click += async (_, _) =>
         {
             if (_cameraLaunched)
             {
                 StopCamera(); player.Visibility = Visibility.Collapsed;
                 placeholder.Visibility = Visibility.Visible;
-                button.Content = "开启摄像头"; return;
+                button.Content = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2253", "开启摄像头"); return;
             }
             button.IsEnabled = false;
             MediaCapture? capture = null;
@@ -660,7 +661,7 @@ public sealed partial class QuickDeviceCheckPage : Page
                 var groups = await MediaFrameSourceGroup.FindAllAsync();
                 if (_closed || version != _contentVersion) return;
                 var group = groups.FirstOrDefault(g => g.SourceInfos.Any(i => i.SourceKind == MediaFrameSourceKind.Color));
-                if (group is null) { placeholder.Text = "未找到摄像头设备，可跳过此项"; return; }
+                if (group is null) { placeholder.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2254", "未找到摄像头设备，可跳过此项"); return; }
                 capture = new MediaCapture();
                 await capture.InitializeAsync(new MediaCaptureInitializationSettings
                 {
@@ -669,14 +670,14 @@ public sealed partial class QuickDeviceCheckPage : Page
                 });
                 if (_closed || version != _contentVersion) return;
                 var source = capture.FrameSources.Values.FirstOrDefault(f => f.Info.SourceKind == MediaFrameSourceKind.Color);
-                if (source is null) { placeholder.Text = "摄像头未提供彩色视频源"; return; }
+                if (source is null) { placeholder.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2255", "摄像头未提供彩色视频源"); return; }
                 player.Source = MediaSource.CreateFromMediaFrameSource(source);
                 _mediaCapture = capture; capture = null;
                 player.Visibility = Visibility.Visible; placeholder.Visibility = Visibility.Collapsed;
-                _cameraLaunched = true; button.Content = "关闭摄像头";
+                _cameraLaunched = true; button.Content = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2256", "关闭摄像头");
             }
-            catch (UnauthorizedAccessException) { placeholder.Text = "访问被拒绝，请在 Windows 隐私设置中允许摄像头访问"; }
-            catch (Exception ex) { if (!_closed && version == _contentVersion) placeholder.Text = $"摄像头启动失败：{ex.Message}"; }
+            catch (UnauthorizedAccessException) { placeholder.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2257", "访问被拒绝，请在 Windows 隐私设置中允许摄像头访问"); }
+            catch (Exception ex) { if (!_closed && version == _contentVersion) placeholder.Text = TubaWinUi3.Services.LocalizationService.F("QuickDeviceCheckPage_K2258", "摄像头启动失败：{0}", ex.Message); }
             finally { capture?.Dispose(); button.IsEnabled = true; }
         };
     }
@@ -705,12 +706,12 @@ public sealed partial class QuickDeviceCheckPage : Page
                 var context = new BuiltinToolContext { XamlRoot = XamlRoot };
                 MainWindow.ActiveToolName = screenTestTool.Name;
                 _ = screenTestTool.ExecuteTrackedAsync(context);
-                SendToast("屏幕检测已启动", "使用方向键切换颜色，ESC 退出");
+                SendToast(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2259", "屏幕检测已启动"), TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2260", "使用方向键切换颜色，ESC 退出"));
             }
         }
         catch (Exception ex)
         {
-            SendToast("启动失败", ex.Message);
+            SendToast(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2261", "启动失败"), ex.Message);
         }
     }
 
@@ -719,12 +720,12 @@ public sealed partial class QuickDeviceCheckPage : Page
         try
         {
             _speechSynth ??= new SpeechSynthesizer();
-            _speechSynth.SpeakAsync("你能否听清这段录音？");
-            SendToast("正在播放测试语音", "请确认是否能听清");
+            _speechSynth.SpeakAsync(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2262", "你能否听清这段录音？"));
+            SendToast(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2263", "正在播放测试语音"), TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2264", "请确认是否能听清"));
         }
         catch (Exception ex)
         {
-            SendToast("语音播放失败", ex.Message);
+            SendToast(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2265", "语音播放失败"), ex.Message);
         }
     }
 

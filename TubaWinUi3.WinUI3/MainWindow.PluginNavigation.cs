@@ -20,14 +20,14 @@ public sealed partial class MainWindow
             return new(PluginNavigationId(tag), plugin.Name, plugin.Glyph, true, 10 + Math.Max(0, _dynamicMenuItems.IndexOf(item)));
         var defaults = tag switch
         {
-            "home" => ("MainWindow_NavHome.Content", "首页", "\uE80F", 0),
-            "computer" => ("MainWindow_NavComputer.Content", "小组件", "\uE7F8", 1),
-            "hardware" => ("MainWindow_NavHardware.Content", "硬件信息", "\uE977", 2),
-            "builtin" => ("MainWindow_NavBuiltin.Content", "内置", "\uE90F", 3),
-            "benchmark" => ("MainWindow_NavBenchmark.Content", "性能测试", "\uE9D9", 4),
-            "community" => ("MainWindow_NavCommunity.Content", "插件", "\uE779", 5),
-            "ai-assistant" => ("MainWindow_NavAiAssistant.Content", "AI 助手", "\uE99A", 6),
-            "settings" => ("MainWindow_NavSettings", "设置", "\uE713", int.MaxValue),
+            "home" => ("MainWindow_NavHome.Content", TubaWinUi3.Services.LocalizationService.L("MainWindow_K143", "首页"), "\uE80F", 0),
+            "computer" => ("MainWindow_NavComputer.Content", TubaWinUi3.Services.LocalizationService.L("MainWindow_K144", "小组件"), "\uE7F8", 1),
+            "hardware" => ("MainWindow_NavHardware.Content", TubaWinUi3.Services.LocalizationService.L("MainWindow_K145", "硬件信息"), "\uE977", 2),
+            "builtin" => ("MainWindow_NavBuiltin.Content", TubaWinUi3.Services.LocalizationService.L("MainWindow_K146", "内置"), "\uE90F", 3),
+            "benchmark" => ("MainWindow_NavBenchmark.Content", TubaWinUi3.Services.LocalizationService.L("MainWindow_K147", "性能测试"), "\uE9D9", 4),
+            "community" => ("MainWindow_NavCommunity.Content", TubaWinUi3.Services.LocalizationService.L("MainWindow_K148", "插件"), "\uE779", 5),
+            "ai-assistant" => ("MainWindow_NavAiAssistant.Content", TubaWinUi3.Services.LocalizationService.L("MainWindow_K149", "AI 助手"), "\uE99A", 6),
+            "settings" => ("MainWindow_NavSettings", TubaWinUi3.Services.LocalizationService.L("MainWindow_K150", "设置"), "\uE713", int.MaxValue),
             _ => ("", LocalizationService.GetCategoryDisplayName(tag), GetCategoryGlyphStatic(tag), 10 + Math.Max(0, _dynamicMenuItems.IndexOf(item)))
         };
         return new(PluginNavigationId(tag), defaults.Item1.Length > 0 ? LocalizationService.L(defaults.Item1, defaults.Item2) : defaults.Item2,

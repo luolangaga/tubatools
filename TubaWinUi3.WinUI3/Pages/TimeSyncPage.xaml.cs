@@ -148,6 +148,7 @@ public sealed partial class TimeSyncPage : Page, ILocalizablePage
     public TimeSyncPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         // 代码构建的画刷不会随主题自动刷新，切换主题后按当前语义色重渲染
         ActualThemeChanged += (_, _) =>
         {
@@ -885,6 +886,7 @@ public sealed partial class TimeSyncPage : Page, ILocalizablePage
     /// <summary>语言切换后重绘卡片与状态区（Uid 控件由 WinUI3Localizer 自动更新）。</summary>
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         _cards.Clear();
         BuildCards();
         if (_snapshot is not null) Render();

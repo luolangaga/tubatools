@@ -20,6 +20,7 @@ public sealed partial class MemoryManagerPage : Page
     public MemoryManagerPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         InitializeCharts();
         Header.Title = LocalizationService.L("Builtin_memory-manager_Name", "内存管理");
         Header.Subtitle = L("Subtitle", "查看内存状态，整理缓存，把分页文件迁移到其他磁盘", "Memory status, cache cleanup and pagefile migration");

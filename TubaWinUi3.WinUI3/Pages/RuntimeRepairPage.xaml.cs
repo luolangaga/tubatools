@@ -29,9 +29,9 @@ public sealed partial class RuntimeRepairPage : Page
     private static readonly (string Id, string PhaseLabel)[] Phases =
     [
         (RuntimeRepairService.PhaseDownloading, "正在下载"),
-        (RuntimeRepairService.PhaseVerifying, "正在校验 Microsoft 签名"),
+        (RuntimeRepairService.PhaseVerifying, TubaWinUi3.Services.LocalizationService.L("RuntimeRepairPage_K2794", "正在校验 Microsoft 签名")),
         (RuntimeRepairService.PhaseInstalling, "正在安装"),
-        (RuntimeRepairService.PhaseComplete, "已完成"),
+        (RuntimeRepairService.PhaseComplete, TubaWinUi3.Services.LocalizationService.L("RuntimeRepairPage_K2795", "已完成")),
     ];
 
     private readonly Dictionary<string, CardUi> _cards = new();
@@ -47,8 +47,9 @@ public sealed partial class RuntimeRepairPage : Page
     public RuntimeRepairPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         TubaWinUi3.Controls.AdminGateBar.Attach(BodyStack,
-            "安装 / 修复运行库需要管理员权限，否则安装程序会被系统拒绝。");
+            TubaWinUi3.Services.LocalizationService.L("RuntimeRepairPage_K2796", "安装 / 修复运行库需要管理员权限，否则安装程序会被系统拒绝。"));
         _cards[RuntimeRepairService.VisualCppId] = new CardUi(
             VcIconBg, VcIcon, VcMissing, VcProgressPanel, VcPhaseText, VcPctText, VcBar,
             VcStatusIcon, VcStatusText, VcRepairButton, VcBtnSpinner, VcBtnText);
@@ -120,7 +121,7 @@ public sealed partial class RuntimeRepairPage : Page
         }
         catch (Exception ex)
         {
-            ShowError("运行库检测失败", ex.Message);
+            ShowError(TubaWinUi3.Services.LocalizationService.L("RuntimeRepairPage_K2797", "运行库检测失败"), ex.Message);
         }
         finally
         {
@@ -139,7 +140,7 @@ public sealed partial class RuntimeRepairPage : Page
             if (checking)
             {
                 card.StatusIcon.Visibility = Visibility.Collapsed;
-                card.StatusText.Text = "检测中…";
+                card.StatusText.Text = TubaWinUi3.Services.LocalizationService.L("RuntimeRepairPage_K2798", "检测中…");
                 card.StatusText.Foreground = Brush(_secondaryColor);
                 card.RepairButton.IsEnabled = false;
             }
@@ -161,17 +162,17 @@ public sealed partial class RuntimeRepairPage : Page
         {
             card.StatusIcon.Glyph = "\uE73E";
             card.StatusIcon.Visibility = Visibility.Visible;
-            card.StatusText.Text = "已完整";
+            card.StatusText.Text = TubaWinUi3.Services.LocalizationService.L("RuntimeRepairPage_K2799", "已完整");
             card.RepairButton.IsEnabled = false;
-            card.BtnText.Text = "已完整";
+            card.BtnText.Text = TubaWinUi3.Services.LocalizationService.L("RuntimeRepairPage_K2800", "已完整");
         }
         else
         {
             card.StatusIcon.Glyph = "\uE7BA";
             card.StatusIcon.Visibility = Visibility.Visible;
-            card.StatusText.Text = $"检测到 {status.MissingComponents.Count} 项缺失";
+            card.StatusText.Text = TubaWinUi3.Services.LocalizationService.F("RuntimeRepairPage_K2801", "检测到 {0} 项缺失", status.MissingComponents.Count);
             card.RepairButton.IsEnabled = _activeRepairId is null;
-            card.BtnText.Text = "修复缺失项";
+            card.BtnText.Text = TubaWinUi3.Services.LocalizationService.L("RuntimeRepairPage_K2802", "修复缺失项");
         }
     }
 
@@ -211,17 +212,17 @@ public sealed partial class RuntimeRepairPage : Page
 
         var card = _cards[runtimeId];
         card.StatusIcon.Visibility = Visibility.Collapsed;
-        card.StatusText.Text = "修复中…";
+        card.StatusText.Text = TubaWinUi3.Services.LocalizationService.L("RuntimeRepairPage_K2803", "修复中…");
         card.StatusText.Foreground = Brush(_secondaryColor);
         card.ProgressPanel.Visibility = Visibility.Visible;
         card.Bar.Value = 0;
         card.PctText.Text = "0%";
-        card.PhaseText.Text = "准备下载…";
+        card.PhaseText.Text = TubaWinUi3.Services.LocalizationService.L("RuntimeRepairPage_K2804", "准备下载…");
 
         try
         {
             var message = await RuntimeRepairService.RepairAsync(runtimeId, OnProgress, _cts?.Token ?? CancellationToken.None);
-            SuccessBar.Title = "运行库修复完成";
+            SuccessBar.Title = TubaWinUi3.Services.LocalizationService.L("RuntimeRepairPage_K2805", "运行库修复完成");
             SuccessBar.Message = message;
             SuccessBar.IsOpen = true;
             await RefreshStatusesAsync();
@@ -231,7 +232,7 @@ public sealed partial class RuntimeRepairPage : Page
         }
         catch (Exception ex)
         {
-            ShowError("运行库修复失败", ex.Message);
+            ShowError(TubaWinUi3.Services.LocalizationService.L("RuntimeRepairPage_K2806", "运行库修复失败"), ex.Message);
             // 恢复该卡片为可重试状态
             var status = RuntimeRepairService.Detect().FirstOrDefault(s => s.Id == runtimeId);
             if (status is not null)
@@ -256,7 +257,7 @@ public sealed partial class RuntimeRepairPage : Page
                 card.RepairButton.IsEnabled = !busy && _repairEnabled.GetValueOrDefault(id);
                 card.BtnSpinner.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
                 if (busy)
-                    card.BtnText.Text = "修复中";
+                    card.BtnText.Text = TubaWinUi3.Services.LocalizationService.L("RuntimeRepairPage_K2807", "修复中");
                 return;
             }
             card.RepairButton.IsEnabled = !busy && !_checking && _repairEnabled.GetValueOrDefault(id);

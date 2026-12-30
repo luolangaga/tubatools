@@ -44,6 +44,7 @@ public sealed partial class HomePage : Page, ILocalizablePage
     public HomePage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         _compactMode = CompactModeService.IsCompactModeEnabled();
         ApplyCompactMode();
@@ -274,6 +275,7 @@ public sealed partial class HomePage : Page, ILocalizablePage
     /// <summary>语言切换后刷新自绘文本（打了 Uid 的控件由 WinUI3Localizer 自动更新）。</summary>
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         UpdateTitle();
         RefreshToolCardTexts();
         _ = LoadToolsAsync();
@@ -507,7 +509,7 @@ public sealed partial class HomePage : Page, ILocalizablePage
         {
             if (cts.IsCancellationRequested) return;
             LogService.Warn(LogService.App, $"Tool list load failed: {ex.GetType().Name}");
-            ShowStatus("工具列表加载失败", "请检查工具目录是否可访问，然后切换分类重试。原有列表已保留。", InfoBarSeverity.Error);
+            ShowStatus(TubaWinUi3.Services.LocalizationService.L("HomePage_K1615", "工具列表加载失败"), TubaWinUi3.Services.LocalizationService.L("HomePage_K1616", "请检查工具目录是否可访问，然后切换分类重试。原有列表已保留。"), InfoBarSeverity.Error);
         }
     }
 

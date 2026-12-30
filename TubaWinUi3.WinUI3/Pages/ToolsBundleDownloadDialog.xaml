@@ -10,7 +10,7 @@
     CloseButtonText="取消"
     DefaultButton="Primary"
     PrimaryButtonClick="OnPrimaryButtonClick"
-    SecondaryButtonClick="OnSecondaryButtonClick">
+    SecondaryButtonClick="OnSecondaryButtonClick" x:Name="LocE_1" xmlns:l="using:WinUI3Localizer">
 
     <ContentDialog.Resources>
         <ResourceDictionary>
@@ -52,14 +52,14 @@
                     <TextBlock
                         x:Name="TitleText"
                         Style="{StaticResource CardTitleStyle}"
-                        Text="下载内核" />
+                        Text="下载内核"  l:Uids.Uid="ToolsBundleDownload_U1126" />
                     <TextBlock
                         x:Name="DescText"
                         FontSize="12"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         TextWrapping="Wrap"
                         MaxLines="3"
-                        Text="首次使用需要下载内核文件，下载完成后即可使用全部功能。" />
+                        Text="首次使用需要下载内核文件，下载完成后即可使用全部功能。"  l:Uids.Uid="ToolsBundleDownload_U1127" />
                 </StackPanel>
             </Grid>
         </Border>
@@ -75,7 +75,7 @@
                     x:Name="ResolvingLabel"
                     FontSize="12"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                    Text="正在检查内核更新..." />
+                    Text="正在检查内核更新..."  l:Uids.Uid="ToolsBundleDownload_U1128" />
             </StackPanel>
         </StackPanel>
 
@@ -87,7 +87,7 @@
             <TextBlock
                 FontSize="12"
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                Text="将优先使用 GitCode 下载，失败时自动切换 GitHub。" />
+                Text="将优先使用 GitCode 下载，失败时自动切换 GitHub。"  l:Uids.Uid="ToolsBundleDownload_U1129" />
         </StackPanel>
 
         <StackPanel
@@ -97,7 +97,7 @@
             Visibility="Collapsed">
             <TextBlock
                 FontSize="14"
-                Text="请选择要下载的内核版本：" />
+                Text="请选择要下载的内核版本："  l:Uids.Uid="ToolsBundleDownload_U1130" />
             <RadioButton
                 x:Name="LiteRadio"
                 GroupName="TubaBundleVariant"
@@ -105,12 +105,12 @@
                 Padding="12,8"
                 Checked="OnVariantChecked">
                 <StackPanel Spacing="4">
-                    <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="精简版" />
+                    <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="精简版"  l:Uids.Uid="ToolsBundleDownload_U1131" />
                     <TextBlock
                         FontSize="12"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         TextWrapping="Wrap"
-                        Text="仅必要检测工具：CPU-Z、GPU-Z、HWiNFO、HWMonitor、FurMark、C2CLatency、DDU、CrystalDiskInfo、CrystalDiskMark" />
+                        Text="仅必要检测工具：CPU-Z、GPU-Z、HWiNFO、HWMonitor、FurMark、C2CLatency、DDU、CrystalDiskInfo、CrystalDiskMark"  l:Uids.Uid="ToolsBundleDownload_U1132" />
                     <TextBlock
                         x:Name="LiteRadioSub"
                         FontSize="12"
@@ -125,12 +125,12 @@
                 Padding="12,8"
                 Checked="OnVariantChecked">
                 <StackPanel Spacing="4">
-                    <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="完整版" />
+                    <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="完整版"  l:Uids.Uid="ToolsBundleDownload_U1133" />
                     <TextBlock
                         FontSize="12"
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         TextWrapping="Wrap"
-                        Text="全部分类工具，体积较大" />
+                        Text="全部分类工具，体积较大"  l:Uids.Uid="ToolsBundleDownload_U1134" />
                     <TextBlock
                         x:Name="FullRadioSub"
                         FontSize="12"
@@ -152,7 +152,7 @@
             IsOpen="False"
             IsClosable="True"
             Severity="Error"
-            Title="下载失败" />
+            Title="下载失败"  l:Uids.Uid="ToolsBundleDownload_U1135" />
 
     </Grid>
 </ContentDialog>

@@ -33,6 +33,7 @@ public sealed partial class EnergyStarPage : Page
     public EnergyStarPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         _isAdmin = new WindowsPrincipal(WindowsIdentity.GetCurrent())
             .IsInRole(WindowsBuiltInRole.Administrator);
@@ -82,12 +83,12 @@ public sealed partial class EnergyStarPage : Page
         if (paused)
         {
             PauseButtonIcon.Glyph = "\uE768"; // play
-            PauseButtonText.Text = "继续节流";
+            PauseButtonText.Text = TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K884", "继续节流");
         }
         else
         {
             PauseButtonIcon.Glyph = "\uE769"; // pause
-            PauseButtonText.Text = "暂停节流";
+            PauseButtonText.Text = TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K885", "暂停节流");
         }
     }
 
@@ -95,14 +96,14 @@ public sealed partial class EnergyStarPage : Page
     {
         if (paused || status == ThrottleStatus.Stopped)
         {
-            StatusBadgeText.Text = "已停止";
+            StatusBadgeText.Text = TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K886", "已停止");
             StatusBadge.Background = new SolidColorBrush(AccentGray);
             StatusBadgeText.Foreground = new SolidColorBrush(ThemeColors.PrimaryText);
-            PageHeader.Subtitle = paused ? "节流已暂停 (进程列表保留, 可随时恢复)" : "效率模式未启用";
+            PageHeader.Subtitle = paused ? TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K887", "节流已暂停 (进程列表保留, 可随时恢复)") : TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K888", "效率模式未启用");
         }
         else
         {
-            StatusBadgeText.Text = EnergyStarService.IsOnBattery ? "电池模式" : "运行中";
+            StatusBadgeText.Text = EnergyStarService.IsOnBattery ? TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K889", "电池模式") : TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K890", "运行中");
             StatusBadge.Background = new SolidColorBrush(AccentGreen);
             StatusBadgeText.Foreground = new SolidColorBrush(ThemeColors.PrimaryText);
             PageHeader.Subtitle = EnergyStarService.ThrottleStatusDescription(status);
@@ -162,7 +163,7 @@ public sealed partial class EnergyStarPage : Page
             }
             catch (Exception ex)
             {
-                ShowToast(InfoBarSeverity.Error, $"启用失败: {ex.Message}");
+                ShowToast(InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.F("EnergyStarPage_K891", "启用失败: {0}", ex.Message));
                 _loading = true;
                 MainToggle.IsOn = false;
                 _loading = false;
@@ -171,7 +172,7 @@ public sealed partial class EnergyStarPage : Page
         else
         {
             try { EnergyStarService.Shutdown(); }
-            catch (Exception ex) { ShowToast(InfoBarSeverity.Error, $"停止失败: {ex.Message}"); }
+            catch (Exception ex) { ShowToast(InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.F("EnergyStarPage_K892", "停止失败: {0}", ex.Message)); }
         }
     }
 
@@ -202,12 +203,12 @@ public sealed partial class EnergyStarPage : Page
             RunAtStartupToggle.IsOn = type == EnergyStarStartupService.StartupType.Admin;
             _loading = false;
             RunAtStartupHint.Text = type == EnergyStarStartupService.StartupType.Admin
-                ? $"计划任务: {EnergyStarStartupService.ScheduleTaskName}"
-                : "未配置开机自启";
+                ? TubaWinUi3.Services.LocalizationService.F("EnergyStarPage_K893", "计划任务: {0}", EnergyStarStartupService.ScheduleTaskName)
+                : TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K894", "未配置开机自启");
         }
         catch (Exception ex)
         {
-            RunAtStartupHint.Text = $"读取自启状态失败: {ex.Message}";
+            RunAtStartupHint.Text = TubaWinUi3.Services.LocalizationService.F("EnergyStarPage_K895", "读取自启状态失败: {0}", ex.Message);
         }
     }
 
@@ -223,7 +224,7 @@ public sealed partial class EnergyStarPage : Page
             {
                 // 显示 schtasks 的真实报错，不再一律猜成「UAC 被拒绝」
                 ShowToast(InfoBarSeverity.Warning,
-                    (desired ? "创建计划任务失败：" : "删除计划任务失败：") + (result.Error ?? "未知原因"));
+                    (desired ? TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K896", "创建计划任务失败：") : TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K897", "删除计划任务失败：")) + (result.Error ?? TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K898", "未知原因")));
                 _loading = true;
                 RunAtStartupToggle.IsOn = !desired;
                 _loading = false;
@@ -231,14 +232,14 @@ public sealed partial class EnergyStarPage : Page
             else
             {
                 RunAtStartupHint.Text = desired
-                    ? $"计划任务: {EnergyStarStartupService.ScheduleTaskName}"
-                    : "未配置开机自启";
-                ShowToast(InfoBarSeverity.Success, desired ? "已设置开机自启" : "已取消开机自启");
+                    ? TubaWinUi3.Services.LocalizationService.F("EnergyStarPage_K899", "计划任务: {0}", EnergyStarStartupService.ScheduleTaskName)
+                    : TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K900", "未配置开机自启");
+                ShowToast(InfoBarSeverity.Success, desired ? TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K901", "已设置开机自启") : TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K902", "已取消开机自启"));
             }
         }
         catch (Exception ex)
         {
-            ShowToast(InfoBarSeverity.Error, $"自启设置出错: {ex.Message}");
+            ShowToast(InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.F("EnergyStarPage_K903", "自启设置出错: {0}", ex.Message));
         }
         finally
         {
@@ -258,13 +259,13 @@ public sealed partial class EnergyStarPage : Page
             WhitelistEditor.Text = EnergyStarService.ProcessWhitelistString;
             WhitelistEditor.Visibility = Visibility.Visible;
             SaveWhitelistButton.Visibility = Visibility.Visible;
-            ToggleWhitelistEditText.Text = "收起";
+            ToggleWhitelistEditText.Text = TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K904", "收起");
         }
         else
         {
             WhitelistEditor.Visibility = Visibility.Collapsed;
             SaveWhitelistButton.Visibility = Visibility.Collapsed;
-            ToggleWhitelistEditText.Text = "编辑";
+            ToggleWhitelistEditText.Text = TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K905", "编辑");
         }
     }
 
@@ -273,11 +274,11 @@ public sealed partial class EnergyStarPage : Page
         try
         {
             EnergyStarService.ApplyAndSaveProcessWhitelist(WhitelistEditor.Text);
-            ShowToast(InfoBarSeverity.Success, "白名单已保存并应用");
+            ShowToast(InfoBarSeverity.Success, TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K906", "白名单已保存并应用"));
         }
         catch (Exception ex)
         {
-            ShowToast(InfoBarSeverity.Error, $"保存失败: {ex.Message}");
+            ShowToast(InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.F("EnergyStarPage_K907", "保存失败: {0}", ex.Message));
         }
     }
 
@@ -287,11 +288,11 @@ public sealed partial class EnergyStarPage : Page
         {
             EnergyStarService.RestoreDefaultProcessWhitelist();
             if (_whitelistEditing) WhitelistEditor.Text = EnergyStarService.ProcessWhitelistString;
-            ShowToast(InfoBarSeverity.Success, "已还原默认白名单");
+            ShowToast(InfoBarSeverity.Success, TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K908", "已还原默认白名单"));
         }
         catch (Exception ex)
         {
-            ShowToast(InfoBarSeverity.Error, $"还原失败: {ex.Message}");
+            ShowToast(InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.F("EnergyStarPage_K909", "还原失败: {0}", ex.Message));
         }
     }
 
@@ -303,13 +304,13 @@ public sealed partial class EnergyStarPage : Page
             BlacklistEditor.Text = EnergyStarService.ProcessBlacklistString;
             BlacklistEditor.Visibility = Visibility.Visible;
             SaveBlacklistButton.Visibility = Visibility.Visible;
-            ToggleBlacklistEditText.Text = "收起";
+            ToggleBlacklistEditText.Text = TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K910", "收起");
         }
         else
         {
             BlacklistEditor.Visibility = Visibility.Collapsed;
             SaveBlacklistButton.Visibility = Visibility.Collapsed;
-            ToggleBlacklistEditText.Text = "编辑";
+            ToggleBlacklistEditText.Text = TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K911", "编辑");
         }
     }
 
@@ -318,11 +319,11 @@ public sealed partial class EnergyStarPage : Page
         try
         {
             EnergyStarService.ApplyAndSaveProcessBlacklist(BlacklistEditor.Text);
-            ShowToast(InfoBarSeverity.Success, "黑名单已保存并应用");
+            ShowToast(InfoBarSeverity.Success, TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K912", "黑名单已保存并应用"));
         }
         catch (Exception ex)
         {
-            ShowToast(InfoBarSeverity.Error, $"保存失败: {ex.Message}");
+            ShowToast(InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.F("EnergyStarPage_K913", "保存失败: {0}", ex.Message));
         }
     }
 
@@ -332,11 +333,11 @@ public sealed partial class EnergyStarPage : Page
         {
             EnergyStarService.RestoreDefaultProcessBlacklist();
             if (_blacklistEditing) BlacklistEditor.Text = EnergyStarService.ProcessBlacklistString;
-            ShowToast(InfoBarSeverity.Success, "已还原默认黑名单");
+            ShowToast(InfoBarSeverity.Success, TubaWinUi3.Services.LocalizationService.L("EnergyStarPage_K914", "已还原默认黑名单"));
         }
         catch (Exception ex)
         {
-            ShowToast(InfoBarSeverity.Error, $"还原失败: {ex.Message}");
+            ShowToast(InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.F("EnergyStarPage_K915", "还原失败: {0}", ex.Message));
         }
     }
 

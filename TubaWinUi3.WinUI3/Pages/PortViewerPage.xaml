@@ -42,7 +42,7 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <AutoSuggestBox Header="搜索连接" x:Name="SearchBox" PlaceholderText="搜索端口、进程名、PID、tcp6、地址..." l:Uids.Uid="PortViewer_SearchPlaceholder" MinWidth="240" QueryIcon="Find" TextChanged="SearchBox_TextChanged" QuerySubmitted="SearchBox_QuerySubmitted" />
-                    <ComboBox Header="协议" x:Name="ProtoCombo" Grid.Column="1" MinWidth="100" SelectedIndex="0" SelectionChanged="ProtoCombo_SelectionChanged">
+                    <ComboBox Header="协议" x:Name="ProtoCombo" Grid.Column="1" MinWidth="100" SelectedIndex="0" SelectionChanged="ProtoCombo_SelectionChanged" l:Uids.Uid="PortViewer_U822">
                         <ComboBoxItem Content="全部" l:Uids.Uid="PortViewer_FilterAll" Tag="全部" />
                         <ComboBoxItem Content="TCP" Tag="TCP" />
                         <ComboBoxItem Content="UDP" Tag="UDP" />

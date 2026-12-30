@@ -56,6 +56,7 @@ public sealed partial class AiAssistantPage : Page
     public AiAssistantPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         AiBrowserControl.StopRequested += OnBrowserStopRequested;
         _cutIn = AppSettings.Get("AgentQueueMode") == "cutin";
         ToolTipService.SetToolTip(QueueModeButton, L("QueueModeTip", "排队：当前任务结束后发送；插队：中断当前任务并优先发送。点击切换。"));
@@ -66,11 +67,11 @@ public sealed partial class AiAssistantPage : Page
         _draftHistoryTimer.Tick += (_, _) => { _draftHistoryTimer.Stop(); if (!_closed) RefreshHistoryView(); };
         _progressTimer.Tick += (_, _) => UpdateRunStatus();
         foreach (var pair in new (UIElement Element, string Key, string Fallback)[] {
-            (WorkspaceMenuButton,"WorkspaceMenu","工作区菜单"),(SessionMenuButton,"SessionMenu","会话菜单"),
-            (ModelBox,"ModelName","模型"),(PermissionBox,"PermissionName","权限模式"),
-            (NewButton,"NewLabel","新建会话"),(CompactNewButton,"NewLabel","新建会话"),(JumpButton,"Jump","跳到最新消息"),
-            (ClearAttachmentsButton,"ClearAttachments","清除引用文件"),(AddContextButton,"AddContext","添加上下文"),
-            (SendButton,"Send","发送"),(StopButton,"Stop","停止"),(QueueModeButton,"QueueModeName","发送方式") })
+            (WorkspaceMenuButton,"WorkspaceMenu",TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K158", "工作区菜单")),(SessionMenuButton,"SessionMenu",TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K159", "会话菜单")),
+            (ModelBox,"ModelName",TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K160", "模型")),(PermissionBox,"PermissionName",TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K161", "权限模式")),
+            (NewButton,"NewLabel",TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K162", "新建会话")),(CompactNewButton,"NewLabel",TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K163", "新建会话")),(JumpButton,"Jump",TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K164", "跳到最新消息")),
+            (ClearAttachmentsButton,"ClearAttachments",TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K165", "清除引用文件")),(AddContextButton,"AddContext",TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K166", "添加上下文")),
+            (SendButton,"Send",TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K167", "发送")),(StopButton,"Stop",TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K168", "停止")),(QueueModeButton,"QueueModeName",TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K169", "发送方式")) })
             Microsoft.UI.Xaml.Automation.AutomationProperties.SetName(pair.Element, L(pair.Key,pair.Fallback));
         PermissionBox.Items.Add(L("FullAccess", "全部权限")); PermissionBox.Items.Add(L("AskAccess", "逐次确认"));
         ModeBox.Items.Add(L("ModeChat", "解决问题")); ModeBox.Items.Add(L("ModeTeach", "教学模式"));

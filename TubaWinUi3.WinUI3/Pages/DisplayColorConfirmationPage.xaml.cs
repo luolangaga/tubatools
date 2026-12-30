@@ -24,8 +24,9 @@ public sealed partial class DisplayColorConfirmationPage : Page
     internal DisplayColorConfirmationPage(DisplayInspection display, DisplayGammaSession session, ElementTheme theme)
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         _display = display; _session = session; RequestedTheme = theme;
-        DisplayName.Text = $"已调整：{display.Name}";
+        DisplayName.Text = TubaWinUi3.Services.LocalizationService.F("DisplayColorConfirmationPage_K763", "已调整：{0}", display.Name);
         _timer.Tick += (_, _) => UpdateCountdown();
         Loaded += (_, _) => KeepButton.Focus(FocusState.Programmatic);
     }
@@ -34,7 +35,7 @@ public sealed partial class DisplayColorConfirmationPage : Page
     {
         try
         {
-            _window = new Window { Title = "保留屏幕调整？" };
+            _window = new Window { Title = TubaWinUi3.Services.LocalizationService.L("DisplayColorConfirmationPage_K764", "保留屏幕调整？") };
             _window.Closed += (_, _) =>
             {
                 _timer.Stop();
@@ -62,7 +63,7 @@ public sealed partial class DisplayColorConfirmationPage : Page
         if (_session.PreviewDeadline is not { } deadline) { Cancel(); return; }
         double remaining = Math.Max(0, (deadline - DateTimeOffset.UtcNow).TotalSeconds);
         int seconds = (int)Math.Ceiling(remaining);
-        if (_lastSeconds != seconds) { Countdown.Text = $"{seconds} 秒后自动恢复原状"; _lastSeconds = seconds; }
+        if (_lastSeconds != seconds) { Countdown.Text = TubaWinUi3.Services.LocalizationService.F("DisplayColorConfirmationPage_K765", "{0} 秒后自动恢复原状", seconds); _lastSeconds = seconds; }
         TimeRemaining.Value = remaining;
         if (remaining <= 0) Cancel();
     }

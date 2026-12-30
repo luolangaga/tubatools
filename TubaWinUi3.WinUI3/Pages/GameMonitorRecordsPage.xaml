@@ -7,7 +7,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:controls="using:TubaWinUi3.Controls"
-    mc:Ignorable="d">
+    mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -20,7 +20,7 @@
             Grid.Row="0"
             Title="记录查看"
             Subtitle="解析游戏监控导出的 JSON / CSV，图表化回放 FPS、温度、负载等历史数据（Beta 测试中，部分数据可能有偏差）"
-            Glyph="&#xE9F5;">
+            Glyph="&#xE9F5;" l:Uids.Uid="GameMonitorRecords_U449">
             <controls:ToolPageHeader.Actions>
                 <Border Style="{StaticResource StatusPillStyle}"
                         Background="{ThemeResource SystemFillColorCriticalBackgroundBrush}"
@@ -30,17 +30,17 @@
                                Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="Beta" />
                 </Border>
                 <Button Click="Refresh_Click" Style="{StaticResource ToolHeaderActionButtonStyle}"
-                        ToolTipService.ToolTip="重新扫描输出目录">
+                        ToolTipService.ToolTip="重新扫描输出目录" l:Uids.Uid="GameMonitorRecords_U450">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE72C;" FontSize="12" />
-                        <TextBlock Text="刷新" />
+                        <TextBlock Text="刷新"  l:Uids.Uid="GameMonitorRecords_U451" />
                     </StackPanel>
                 </Button>
                 <Button Click="OpenFolder_Click" Style="{StaticResource ToolHeaderActionButtonStyle}"
-                        ToolTipService.ToolTip="在资源管理器中打开记录目录">
+                        ToolTipService.ToolTip="在资源管理器中打开记录目录" l:Uids.Uid="GameMonitorRecords_U452">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE838;" FontSize="12" />
-                        <TextBlock Text="打开文件夹" />
+                        <TextBlock Text="打开文件夹"  l:Uids.Uid="GameMonitorRecords_U453" />
                     </StackPanel>
                 </Button>
             </controls:ToolPageHeader.Actions>
@@ -61,7 +61,7 @@
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <StackPanel Spacing="2">
-                        <TextBlock Text="记录文件" Style="{StaticResource SectionHeaderStyle}" />
+                        <TextBlock Text="记录文件" Style="{StaticResource SectionHeaderStyle}"  l:Uids.Uid="GameMonitorRecords_U454" />
                         <TextBlock x:Name="TxtDir" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                                    TextWrapping="Wrap" Text="—" />
                     </StackPanel>
@@ -135,14 +135,14 @@
                                     <ColumnDefinition Width="Auto" />
                                 </Grid.ColumnDefinitions>
                                 <StackPanel Spacing="1">
-                                    <TextBlock x:Name="TxtChartTitle" Style="{StaticResource SectionHeaderStyle}" Text="图表" />
+                                    <TextBlock x:Name="TxtChartTitle" Style="{StaticResource SectionHeaderStyle}" Text="图表"  l:Uids.Uid="GameMonitorRecords_U455" />
                                     <TextBlock x:Name="TxtChartHint" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" Text="" />
                                 </StackPanel>
                                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                     <CheckBox x:Name="ChkFill" Content="面积" FontSize="12" MinWidth="0" IsChecked="True"
                                               Checked="ChartOption_Changed" Unchecked="ChartOption_Changed"
-                                              ToolTipService.ToolTip="给每张图表的曲线填充面积色" />
-                                    <Button Content="重置范围" FontSize="14" Padding="8,4" Click="ResetRange_Click" />
+                                              ToolTipService.ToolTip="给每张图表的曲线填充面积色"  l:Uids.Uid="GameMonitorRecords_U456" />
+                                    <Button Content="重置范围" FontSize="14" Padding="8,4" Click="ResetRange_Click"  l:Uids.Uid="GameMonitorRecords_U457" />
                                 </StackPanel>
                             </Grid>
 
@@ -161,7 +161,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="起点" FontSize="12" VerticalAlignment="Center"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="GameMonitorRecords_U458" />
                                     <Slider x:Name="SliderFrom" Grid.Column="1" Minimum="0" Maximum="1" StepFrequency="1"
                                             ValueChanged="Range_Changed" />
                                     <TextBlock x:Name="TxtFrom" Grid.Column="2" FontSize="12" VerticalAlignment="Center"
@@ -175,7 +175,7 @@
                                         <ColumnDefinition Width="Auto" />
                                     </Grid.ColumnDefinitions>
                                     <TextBlock Text="终点" FontSize="12" VerticalAlignment="Center"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" />
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"  l:Uids.Uid="GameMonitorRecords_U459" />
                                     <Slider x:Name="SliderTo" Grid.Column="1" Minimum="0" Maximum="1" StepFrequency="1"
                                             ValueChanged="Range_Changed" />
                                     <TextBlock x:Name="TxtTo" Grid.Column="2" FontSize="12" VerticalAlignment="Center"
@@ -195,7 +195,7 @@
                                       Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                             <TextBlock x:Name="TxtEmpty" Text="没有可展示的数据" FontSize="14"
                                        Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                                       TextAlignment="Center" MaxWidth="320" TextWrapping="Wrap" />
+                                       TextAlignment="Center" MaxWidth="320" TextWrapping="Wrap"  l:Uids.Uid="GameMonitorRecords_U460" />
                         </StackPanel>
                     </Grid>
 
@@ -217,12 +217,12 @@
                                     <ColumnDefinition Width="70" />
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Text="指标" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                <TextBlock Grid.Column="1" Text="最小" FontSize="12" TextAlignment="Right" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                <TextBlock Grid.Column="2" Text="平均" FontSize="12" TextAlignment="Right" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                <TextBlock Grid.Column="3" Text="最大" FontSize="12" TextAlignment="Right" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                <TextBlock Grid.Column="1" Text="最小" FontSize="12" TextAlignment="Right" Foreground="{ThemeResource TextFillColorTertiaryBrush}"  l:Uids.Uid="GameMonitorRecords_U461" />
+                                <TextBlock Grid.Column="2" Text="平均" FontSize="12" TextAlignment="Right" Foreground="{ThemeResource TextFillColorTertiaryBrush}"  l:Uids.Uid="GameMonitorRecords_U462" />
+                                <TextBlock Grid.Column="3" Text="最大" FontSize="12" TextAlignment="Right" Foreground="{ThemeResource TextFillColorTertiaryBrush}"  l:Uids.Uid="GameMonitorRecords_U463" />
                                 <TextBlock Grid.Column="4" Text="P1" FontSize="12" TextAlignment="Right" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
                                 <TextBlock Grid.Column="5" Text="P99" FontSize="12" TextAlignment="Right" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
-                                <TextBlock Grid.Column="6" Text="样本" FontSize="12" TextAlignment="Right" Foreground="{ThemeResource TextFillColorTertiaryBrush}" />
+                                <TextBlock Grid.Column="6" Text="样本" FontSize="12" TextAlignment="Right" Foreground="{ThemeResource TextFillColorTertiaryBrush}"  l:Uids.Uid="GameMonitorRecords_U464" />
                             </Grid>
                             <ListView x:Name="StatsList" Grid.Row="1" MaxHeight="168" SelectionMode="None"
                                       Background="Transparent" BorderThickness="0" IsItemClickEnabled="False">
@@ -258,7 +258,7 @@
 
         <!-- Status -->
         <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="16" Padding="24,8,24,16">
-            <TextBlock x:Name="TxtStatus" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="就绪" />
+            <TextBlock x:Name="TxtStatus" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="就绪"  l:Uids.Uid="GameMonitorRecords_U465" />
             <TextBlock x:Name="TxtRecordedCount" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="" />
         </StackPanel>
 
@@ -267,7 +267,7 @@
               Canvas.ZIndex="99">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
                 <ProgressRing IsActive="True" Width="36" Height="36" />
-                <TextBlock x:Name="TxtLoading" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="正在解析…" />
+                <TextBlock x:Name="TxtLoading" FontSize="14" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="正在解析…"  l:Uids.Uid="GameMonitorRecords_U466" />
             </StackPanel>
         </Grid>
     </Grid>

@@ -40,6 +40,7 @@ public sealed partial class LogViewerPage : Page, ILocalizablePage
     public LogViewerPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         FilesList.ItemsSource = _files;
         _ready = true;
     }
@@ -67,6 +68,7 @@ public sealed partial class LogViewerPage : Page, ILocalizablePage
 
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         UpdateDirText();
         // 类别显示名随语言变化，这里要重建行而不是只刷大小
         ReloadFiles(selectCategory: _category, forceRebuild: true);

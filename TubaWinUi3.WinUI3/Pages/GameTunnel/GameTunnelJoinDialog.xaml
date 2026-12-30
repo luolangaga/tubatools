@@ -13,7 +13,7 @@
     CloseButtonText="取消"
     DefaultButton="Primary"
     PrimaryButtonClick="OnPrimaryButtonClick"
-    SecondaryButtonClick="OnSecondaryButtonClick">
+    SecondaryButtonClick="OnSecondaryButtonClick" x:Name="LocE_1" xmlns:l="using:WinUI3Localizer">
 
     <ContentDialog.Resources>
         <ResourceDictionary>
@@ -33,8 +33,8 @@
         <StackPanel Spacing="12">
 
             <StackPanel Orientation="Horizontal" Spacing="8">
-                <TextBlock x:Name="StepText" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Text="第 1 步 / 共 2 步" />
-                <TextBlock x:Name="StepNameText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="· 粘贴房间码" />
+                <TextBlock x:Name="StepText" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" Text="第 1 步 / 共 2 步"  l:Uids.Uid="GameTunnelJoin_U583" />
+                <TextBlock x:Name="StepNameText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="· 粘贴房间码"  l:Uids.Uid="GameTunnelJoin_U584" />
             </StackPanel>
 
             <!-- ══════════ 第 1 步：邀请码 / 房间码 ══════════ -->
@@ -43,7 +43,7 @@
                     FontSize="12"
                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                     TextWrapping="Wrap"
-                    Text="把对方发来的邀请码整段粘进来就行（连说明文字一起粘也可以）；只有房间码 U/XXXX-… 也能加入。" />
+                    Text="把对方发来的邀请码整段粘进来就行（连说明文字一起粘也可以）；只有房间码 U/XXXX-… 也能加入。"  l:Uids.Uid="GameTunnelJoin_U585" />
 
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
@@ -55,11 +55,11 @@
                         PlaceholderText="TBG2:… 或 U/XXXX-XXXX-XXXX-XXXX"
                         TextChanged="InviteBox_TextChanged"
                         FontFamily="Consolas"
-                        FontSize="12" />
+                        FontSize="12"  l:Uids.Uid="GameTunnelJoin_U586" />
                     <Button x:Name="PasteButton" Grid.Column="1" Click="Paste_Click" Padding="12,8" CornerRadius="8">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon FontSize="12" Glyph="&#xE77F;" />
-                            <TextBlock FontSize="14" Text="粘贴" />
+                            <TextBlock FontSize="14" Text="粘贴"  l:Uids.Uid="GameTunnelJoin_U587" />
                         </StackPanel>
                     </Button>
                 </Grid>
@@ -91,7 +91,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <FontIcon x:Name="JoinIcon" FontSize="14" Glyph="&#xE9F5;" VerticalAlignment="Center" />
-                            <TextBlock x:Name="JoinText" Grid.Column="1" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" Text="等待开始" />
+                            <TextBlock x:Name="JoinText" Grid.Column="1" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" Text="等待开始"  l:Uids.Uid="GameTunnelJoin_U588" />
                         </Grid>
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
@@ -99,7 +99,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <FontIcon x:Name="AddressIcon" FontSize="14" Glyph="&#xE9F5;" VerticalAlignment="Center" />
-                            <TextBlock x:Name="AddressText" Grid.Column="1" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" Text="加入虚拟网络" />
+                            <TextBlock x:Name="AddressText" Grid.Column="1" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" Text="加入虚拟网络"  l:Uids.Uid="GameTunnelJoin_U589" />
                         </Grid>
                         <Grid ColumnSpacing="8">
                             <Grid.ColumnDefinitions>
@@ -107,7 +107,7 @@
                                 <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <FontIcon x:Name="PingIcon" FontSize="14" Glyph="&#xE9F5;" VerticalAlignment="Center" />
-                            <TextBlock x:Name="PingText" Grid.Column="1" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" Text="找到房主并建立端口转发" />
+                            <TextBlock x:Name="PingText" Grid.Column="1" FontSize="14" VerticalAlignment="Center" TextWrapping="Wrap" Text="找到房主并建立端口转发"  l:Uids.Uid="GameTunnelJoin_U590" />
                         </Grid>
                     </StackPanel>
                 </Border>
@@ -127,9 +127,9 @@
                     <StackPanel Spacing="8">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon FontSize="16" Glyph="&#xE73E;" Foreground="{ThemeResource SystemFillColorSuccessBrush}" />
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="连上了，现在打开游戏" />
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="连上了，现在打开游戏"  l:Uids.Uid="GameTunnelJoin_U591" />
                         </StackPanel>
-                        <TextBlock x:Name="FinalHintText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="在游戏里连接这个地址：" />
+                        <TextBlock x:Name="FinalHintText" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="在游戏里连接这个地址："  l:Uids.Uid="GameTunnelJoin_U592" />
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <TextBlock
                                 x:Name="FinalAddressText"
@@ -141,7 +141,7 @@
                             <Button x:Name="CopyFinalAddressButton" Click="CopyFinalAddress_Click" CornerRadius="8" Padding="12,8" VerticalAlignment="Center">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8C8;" />
-                                    <TextBlock FontSize="14" Text="复制" />
+                                    <TextBlock FontSize="14" Text="复制"  l:Uids.Uid="GameTunnelJoin_U593" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -149,7 +149,7 @@
                     </StackPanel>
                 </Border>
 
-                <Expander Header="在游戏里怎么进？" HorizontalAlignment="Stretch" IsExpanded="True">
+                <Expander Header="在游戏里怎么进？" HorizontalAlignment="Stretch" IsExpanded="True" l:Uids.Uid="GameTunnelJoin_U594">
                     <ItemsControl x:Name="GuestStepsList" Padding="0,8">
                         <ItemsControl.ItemTemplate>
                             <DataTemplate>
@@ -171,23 +171,23 @@
                     </ItemsControl>
                 </Expander>
 
-                <Expander Header="连不上？" HorizontalAlignment="Stretch">
+                <Expander Header="连不上？" HorizontalAlignment="Stretch" l:Uids.Uid="GameTunnelJoin_U595">
                     <StackPanel Padding="0,8" Spacing="8">
                         <TextBlock
                             FontSize="12"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             TextWrapping="Wrap"
-                            Text="· 提示「未知主机 / 服务器无响应」：先回游戏主菜单重进一次，或者让对方确认游戏还开着。" />
+                            Text="· 提示「未知主机 / 服务器无响应」：先回游戏主菜单重进一次，或者让对方确认游戏还开着。"  l:Uids.Uid="GameTunnelJoin_U596" />
                         <TextBlock
                             FontSize="12"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             TextWrapping="Wrap"
-                            Text="· 一直连不上：回主页点「网络检测」，看和房主是直连还是中转、有没有告警。" />
+                            Text="· 一直连不上：回主页点「网络检测」，看和房主是直连还是中转、有没有告警。"  l:Uids.Uid="GameTunnelJoin_U597" />
                         <TextBlock
                             FontSize="12"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             TextWrapping="Wrap"
-                            Text="· 玩完想断开：回主页点「停止联机」；本机不会留下虚拟网卡或后台服务。" />
+                            Text="· 玩完想断开：回主页点「停止联机」；本机不会留下虚拟网卡或后台服务。"  l:Uids.Uid="GameTunnelJoin_U598" />
                     </StackPanel>
                 </Expander>
             </StackPanel>

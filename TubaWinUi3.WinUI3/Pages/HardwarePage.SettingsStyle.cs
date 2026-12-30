@@ -265,7 +265,7 @@ public sealed partial class HardwarePage
     {
         await Task.Delay(15000);
         if (version == _sceneLoadVersion && !_sceneReady && IsLoaded && UseSettingsStyle)
-            ShowHardwareModelError("3D 场景初始化超时");
+            ShowHardwareModelError(TubaWinUi3.Services.LocalizationService.L("HardwarePage_K1564", "3D 场景初始化超时"));
     }
 
     private async void HardwareScene_MessageReceived(string message)
@@ -353,14 +353,14 @@ public sealed partial class HardwarePage
         if (!_bootCompleted)
         {
             try { await _bootCompletionWaiter.Task.WaitAsync(TimeSpan.FromSeconds(15)); }
-            catch (TimeoutException) { throw new TimeoutException("3D 场景尚未就绪，请稍后再截图"); }
+            catch (TimeoutException) { throw new TimeoutException(TubaWinUi3.Services.LocalizationService.L("HardwarePage_K1565", "3D 场景尚未就绪，请稍后再截图")); }
         }
         await _calloutRevealTask;
         if (!_pageAlive || !_sceneReady) return;
         _sceneSnapshotWaiter = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         _scene?.Post("{\"type\":\"snapshot\"}");
         if (await Task.WhenAny(_sceneSnapshotWaiter.Task, Task.Delay(4000)) != _sceneSnapshotWaiter.Task)
-            throw new TimeoutException("3D 模型截图超时，请稍后重试");
+            throw new TimeoutException(TubaWinUi3.Services.LocalizationService.L("HardwarePage_K1566", "3D 模型截图超时，请稍后重试"));
 
         if (!_pageAlive) return;
         HardwareModelImage.Visibility = Visibility.Visible;

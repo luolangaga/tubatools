@@ -28,6 +28,7 @@ public sealed partial class NavRail : UserControl
     public NavRail()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         MenuSelection.TranslationTransition = new Vector3Transition
         {

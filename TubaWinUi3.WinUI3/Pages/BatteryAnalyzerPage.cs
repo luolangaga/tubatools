@@ -78,6 +78,7 @@ public sealed partial class BatteryAnalyzerPage : Page
     public BatteryAnalyzerPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         Unloaded += (_, _) => OnPageClosed();
         Content = BuildUI();
         // 画布折线/填充画刷由代码构造，切换主题后按现有数据重绘
@@ -141,8 +142,8 @@ public sealed partial class BatteryAnalyzerPage : Page
         var header = new ToolPageHeader
         {
             ToolId = "battery-analyzer",
-            Title = "电池消耗分析",
-            Subtitle = "分析电池消耗趋势、高耗电进程排行，比 Windows 设置更强大的电池分析工具",
+            Title = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K194", "电池消耗分析"),
+            Subtitle = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K195", "分析电池消耗趋势、高耗电进程排行，比 Windows 设置更强大的电池分析工具"),
             Glyph = "\uE85E"
         };
 
@@ -155,7 +156,7 @@ public sealed partial class BatteryAnalyzerPage : Page
                 Children =
                 {
                     new FontIcon { Glyph = "\uE72C", FontSize = 12 },
-                    new TextBlock { Text = "刷新" }
+                    new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K196", "刷新") }
                 }
             }
         };
@@ -170,7 +171,7 @@ public sealed partial class BatteryAnalyzerPage : Page
                 Children =
                 {
                     new FontIcon { Glyph = "\uE8A5", FontSize = 12 },
-                    new TextBlock { Text = "查看详细报告" }
+                    new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K197", "查看详细报告") }
                 }
             }
         };
@@ -190,10 +191,10 @@ public sealed partial class BatteryAnalyzerPage : Page
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var powerCard = BuildStatCard("实时功率", "-- W", "\uE946", AccentPurple, out _powerValueText, out _powerSparkline);
+        var powerCard = BuildStatCard(TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K198", "实时功率"), "-- W", "\uE946", AccentPurple, out _powerValueText, out _powerSparkline);
         grid.Children.Add(powerCard);
 
-        var chargeCard = BuildStatCardWithBar("当前电量", "--%", "\uE85A", AccentBlue, out _chargeValueText, out _chargeBar);
+        var chargeCard = BuildStatCardWithBar(TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K199", "当前电量"), "--%", "\uE85A", AccentBlue, out _chargeValueText, out _chargeBar);
         grid.Children.Add(chargeCard);
         Grid.SetColumn(chargeCard, 1);
 
@@ -210,7 +211,7 @@ public sealed partial class BatteryAnalyzerPage : Page
             CornerRadius = new CornerRadius(8),
             Child = new FontIcon { FontSize = 16, Foreground = new SolidColorBrush(AccentGreen), Glyph = "\uE823" }
         };
-        var timeLabel = new TextBlock { Text = "预估时间", FontSize = 12, Foreground = new SolidColorBrush(ThemeColors.DimText) };
+        var timeLabel = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K200", "预估时间"), FontSize = 12, Foreground = new SolidColorBrush(ThemeColors.DimText) };
         var timeStack = new StackPanel { Spacing = 2 };
         timeStack.Children.Add(timeLabel);
         timeStack.Children.Add(_timeValueText);
@@ -335,7 +336,7 @@ public sealed partial class BatteryAnalyzerPage : Page
     {
         var label = new TextBlock
         {
-            Text = "电量变化趋势",
+            Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K201", "电量变化趋势"),
             FontSize = 14,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(ThemeColors.PrimaryText)
@@ -347,10 +348,10 @@ public sealed partial class BatteryAnalyzerPage : Page
             SelectedIndex = 2,
             HorizontalAlignment = HorizontalAlignment.Right
         };
-        _timeRangeCombo.Items.Add("最近 1 天");
-        _timeRangeCombo.Items.Add("最近 3 天");
-        _timeRangeCombo.Items.Add("最近 7 天");
-        _timeRangeCombo.Items.Add("最近 14 天");
+        _timeRangeCombo.Items.Add(TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K202", "最近 1 天"));
+        _timeRangeCombo.Items.Add(TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K203", "最近 3 天"));
+        _timeRangeCombo.Items.Add(TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K204", "最近 7 天"));
+        _timeRangeCombo.Items.Add(TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K205", "最近 14 天"));
         _timeRangeCombo.SelectionChanged += async (_, _) =>
         {
             var days = new[] { 1, 3, 7, 14 };
@@ -367,10 +368,10 @@ public sealed partial class BatteryAnalyzerPage : Page
 
         var legendAc = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
         legendAc.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = new SolidColorBrush(ChartGreen) });
-        legendAc.Children.Add(new TextBlock { Text = "充电", FontSize = 12, Foreground = new SolidColorBrush(ThemeColors.DimText) });
+        legendAc.Children.Add(new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K206", "充电"), FontSize = 12, Foreground = new SolidColorBrush(ThemeColors.DimText) });
         var legendDc = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
         legendDc.Children.Add(new Ellipse { Width = 8, Height = 8, Fill = new SolidColorBrush(ChartBlue) });
-        legendDc.Children.Add(new TextBlock { Text = "放电", FontSize = 12, Foreground = new SolidColorBrush(ThemeColors.DimText) });
+        legendDc.Children.Add(new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K207", "放电"), FontSize = 12, Foreground = new SolidColorBrush(ThemeColors.DimText) });
         var legendPanel = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12, Margin = new Thickness(0, 4, 0, 0) };
         legendPanel.Children.Add(legendAc);
         legendPanel.Children.Add(legendDc);
@@ -421,7 +422,7 @@ public sealed partial class BatteryAnalyzerPage : Page
     {
         var label = new TextBlock
         {
-            Text = "高耗电进程排行",
+            Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K208", "高耗电进程排行"),
             FontSize = 14,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(ThemeColors.PrimaryText)
@@ -429,7 +430,7 @@ public sealed partial class BatteryAnalyzerPage : Page
 
         _processStatusText = new TextBlock
         {
-            Text = "采样中...",
+            Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K209", "采样中..."),
             FontSize = 12,
             Foreground = new SolidColorBrush(ThemeColors.DimText),
             VerticalAlignment = VerticalAlignment.Center
@@ -464,7 +465,7 @@ public sealed partial class BatteryAnalyzerPage : Page
     {
         var label = new TextBlock
         {
-            Text = "系统电源报告 (SPR)",
+            Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K210", "系统电源报告 (SPR)"),
             FontSize = 14,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(ThemeColors.PrimaryText)
@@ -472,7 +473,7 @@ public sealed partial class BatteryAnalyzerPage : Page
 
         var subtitle = new TextBlock
         {
-            Text = "基于 powercfg /spr 生成，分析待机/休眠/关机状态下的电池消耗",
+            Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K211", "基于 powercfg /spr 生成，分析待机/休眠/关机状态下的电池消耗"),
             FontSize = 12,
             Foreground = new SolidColorBrush(ThemeColors.DimText)
         };
@@ -486,7 +487,7 @@ public sealed partial class BatteryAnalyzerPage : Page
                 Children =
                 {
                     new FontIcon { Glyph = "\uE8A5", FontSize = 14 },
-                    new TextBlock { Text = "查看原始报告", FontSize = 14 }
+                    new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K212", "查看原始报告"), FontSize = 14 }
                 }
             },
             Background = new SolidColorBrush(ThemeColors.SubtleBg),
@@ -500,17 +501,17 @@ public sealed partial class BatteryAnalyzerPage : Page
         {
             if (_sprReport != null && !string.IsNullOrEmpty(_sprReport.HtmlPath) && File.Exists(_sprReport.HtmlPath))
             {
-                BrowserPage.Open(_sprReport.HtmlPath, "系统电源报告");
+                BrowserPage.Open(_sprReport.HtmlPath, TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K213", "系统电源报告"));
             }
             else
             {
                 var path = await BatteryAnalyzerService.ExportSprHtmlReportAsync();
                 if (!string.IsNullOrEmpty(path))
-                    BrowserPage.Open(path, "系统电源报告");
+                    BrowserPage.Open(path, TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K214", "系统电源报告"));
                 else
                 {
-                    _infoBar.Title = "查看失败";
-                    _infoBar.Message = "无法生成系统电源报告，需要管理员权限。";
+                    _infoBar.Title = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K215", "查看失败");
+                    _infoBar.Message = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K216", "无法生成系统电源报告，需要管理员权限。");
                     _infoBar.Severity = InfoBarSeverity.Error;
                     _infoBar.IsOpen = true;
                 }
@@ -526,7 +527,7 @@ public sealed partial class BatteryAnalyzerPage : Page
                 Children =
                 {
                     new FontIcon { Glyph = "\uE72C", FontSize = 14 },
-                    new TextBlock { Text = "刷新SPR", FontSize = 14 }
+                    new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K217", "刷新SPR"), FontSize = 14 }
                 }
             },
             Background = new SolidColorBrush(ThemeColors.SubtleBg),
@@ -564,11 +565,11 @@ public sealed partial class BatteryAnalyzerPage : Page
             SelectedIndex = 0,
             HorizontalAlignment = HorizontalAlignment.Right
         };
-        _sprSessionFilter.Items.Add("全部会话");
-        _sprSessionFilter.Items.Add("活动 (电池)");
-        _sprSessionFilter.Items.Add("待机/睡眠");
-        _sprSessionFilter.Items.Add("休眠");
-        _sprSessionFilter.Items.Add("关机");
+        _sprSessionFilter.Items.Add(TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K218", "全部会话"));
+        _sprSessionFilter.Items.Add(TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K219", "活动 (电池)"));
+        _sprSessionFilter.Items.Add(TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K220", "待机/睡眠"));
+        _sprSessionFilter.Items.Add(TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K221", "休眠"));
+        _sprSessionFilter.Items.Add(TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K222", "关机"));
         _sprSessionFilter.SelectionChanged += (_, _) =>
         {
             _sprSessionFilterIndex = _sprSessionFilter.SelectedIndex;
@@ -580,7 +581,7 @@ public sealed partial class BatteryAnalyzerPage : Page
         sessionHeaderGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         sessionHeaderGrid.Children.Add(new TextBlock
         {
-            Text = "电源状态会话记录",
+            Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K223", "电源状态会话记录"),
             FontSize = 14,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(ThemeColors.PrimaryText),
@@ -628,7 +629,7 @@ public sealed partial class BatteryAnalyzerPage : Page
     {
         var label = new TextBlock
         {
-            Text = "电池详细信息",
+            Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K224", "电池详细信息"),
             FontSize = 14,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(ThemeColors.PrimaryText)
@@ -647,10 +648,10 @@ public sealed partial class BatteryAnalyzerPage : Page
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        AddDetailRow(grid, 0, "设计容量", _designCapText, "\uEDA2", "充满容量", _fullCapText, "\uEDA2");
+        AddDetailRow(grid, 0, "设计容量", _designCapText, "\uEDA2", TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K225", "充满容量"), _fullCapText, "\uEDA2");
         AddDetailRow(grid, 1, "循环次数", _cycleCountText, "\uE8C8", "制造商", _manufacturerText, "\uE7F4");
-        AddDetailRow(grid, 2, "制造日期", _manufactureDateText, "\uE787", "当前电压", _voltageText, "\uE946");
-        AddDetailRow(grid, 3, "序列号", _uniqueIdText, "\uE945", "电池类型", _batteryTypeText, "\uE85A");
+        AddDetailRow(grid, 2, "制造日期", _manufactureDateText, "\uE787", TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K226", "当前电压"), _voltageText, "\uE946");
+        AddDetailRow(grid, 3, "序列号", _uniqueIdText, "\uE945", TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K227", "电池类型"), _batteryTypeText, "\uE85A");
 
         var detailBorder = new Border
         {
@@ -791,12 +792,12 @@ public sealed partial class BatteryAnalyzerPage : Page
         var standbyDrainWh = (r.TotalStandbyDrainMwh + r.TotalHibernateDrainMwh) / 1000.0;
         var avgActiveW = r.AvgActiveDrainRateMw / 1000.0;
 
-        grid.Children.Add(MakeSprStatCard("电池总消耗", $"{totalDrainWh:F1} Wh", "\uE946", AccentPurple));
-        var activeCard = MakeSprStatCard("活动消耗", $"{activeDrainWh:F1} Wh", "\uE8C8", AccentRed);
+        grid.Children.Add(MakeSprStatCard(TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K228", "电池总消耗"), $"{totalDrainWh:F1} Wh", "\uE946", AccentPurple));
+        var activeCard = MakeSprStatCard(TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K229", "活动消耗"), $"{activeDrainWh:F1} Wh", "\uE8C8", AccentRed);
         grid.Children.Add(activeCard); Grid.SetColumn(activeCard, 1);
-        var standbyCard = MakeSprStatCard("待机/休眠消耗", $"{standbyDrainWh:F1} Wh", "\uE703", AccentOrange);
+        var standbyCard = MakeSprStatCard(TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K230", "待机/休眠消耗"), $"{standbyDrainWh:F1} Wh", "\uE703", AccentOrange);
         grid.Children.Add(standbyCard); Grid.SetColumn(standbyCard, 2);
-        var avgCard = MakeSprStatCard("活动平均功率", $"{avgActiveW:F1} W", "\uE945", AccentBlue);
+        var avgCard = MakeSprStatCard(TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K231", "活动平均功率"), $"{avgActiveW:F1} W", "\uE945", AccentBlue);
         grid.Children.Add(avgCard); Grid.SetColumn(avgCard, 3);
 
         _sprSummaryPanel.Children.Add(grid);
@@ -805,9 +806,9 @@ public sealed partial class BatteryAnalyzerPage : Page
         {
             var standbyColor = r.AvgStandbyDrainPctPerHour < 1 ? AccentGreen
                 : r.AvgStandbyDrainPctPerHour < 3 ? AccentOrange : AccentRed;
-            var standbyHint = r.AvgStandbyDrainPctPerHour < 1 ? "待机耗电正常"
-                : r.AvgStandbyDrainPctPerHour < 3 ? "待机耗电偏高，可能有后台进程阻止睡眠"
-                : "待机耗电异常，建议检查后台应用和驱动";
+            var standbyHint = r.AvgStandbyDrainPctPerHour < 1 ? TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K232", "待机耗电正常")
+                : r.AvgStandbyDrainPctPerHour < 3 ? TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K233", "待机耗电偏高，可能有后台进程阻止睡眠")
+                : TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K234", "待机耗电异常，建议检查后台应用和驱动");
             _sprSummaryPanel.Children.Add(new StackPanel
             {
                 Orientation = Orientation.Horizontal,
@@ -817,7 +818,7 @@ public sealed partial class BatteryAnalyzerPage : Page
                     new FontIcon { Glyph = r.AvgStandbyDrainPctPerHour < 1 ? "\uE73E" : "\uE7BA", FontSize = 14, Foreground = new SolidColorBrush(standbyColor), VerticalAlignment = VerticalAlignment.Center },
                     new TextBlock
                     {
-                        Text = $"待机每小时消耗 {r.AvgStandbyDrainPctPerHour:F2}% — {standbyHint}",
+                        Text = TubaWinUi3.Services.LocalizationService.F("BatteryAnalyzerPage_K235", "待机每小时消耗 {0:F2}% — {1}", r.AvgStandbyDrainPctPerHour, standbyHint),
                         FontSize = 12,
                         Foreground = new SolidColorBrush(standbyColor),
                         VerticalAlignment = VerticalAlignment.Center
@@ -832,9 +833,9 @@ public sealed partial class BatteryAnalyzerPage : Page
         var infoGrid = new Grid { ColumnSpacing = 16, RowSpacing = 8 };
         infoGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         infoGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        AddSprInfoRow(infoGrid, 0, "报告范围", $"{r.ReportDurationDays} 天", "扫描时间", r.ScanTimeLocal == default ? "未知" : r.ScanTimeLocal.ToString("yyyy/M/d HH:mm"));
-        AddSprInfoRow(infoGrid, 1, "电脑型号", $"{r.SystemManufacturer} {r.SystemProductName}", "BIOS", $"{r.BiosVersion} ({r.BiosDate})");
-        AddSprInfoRow(infoGrid, 2, "活动时间(电池)", activeTimeStr, "待机/休眠时间", standbyTimeStr);
+        AddSprInfoRow(infoGrid, 0, TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K236", "报告范围"), TubaWinUi3.Services.LocalizationService.F("BatteryAnalyzerPage_K237", "{0} 天", r.ReportDurationDays), TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K238", "扫描时间"), r.ScanTimeLocal == default ? "未知" : r.ScanTimeLocal.ToString("yyyy/M/d HH:mm"));
+        AddSprInfoRow(infoGrid, 1, TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K239", "电脑型号"), $"{r.SystemManufacturer} {r.SystemProductName}", "BIOS", $"{r.BiosVersion} ({r.BiosDate})");
+        AddSprInfoRow(infoGrid, 2, TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K240", "活动时间(电池)"), activeTimeStr, TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K241", "待机/休眠时间"), standbyTimeStr);
         _sprSummaryPanel.Children.Add(new Border
         {
             Background = new SolidColorBrush(ThemeColors.SubtleBg),
@@ -852,7 +853,7 @@ public sealed partial class BatteryAnalyzerPage : Page
 
         _sprBatteryPanel.Children.Add(new TextBlock
         {
-            Text = "电池信息 (SPR)",
+            Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K242", "电池信息 (SPR)"),
             FontSize = 14,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             Foreground = new SolidColorBrush(ThemeColors.PrimaryText)
@@ -868,8 +869,8 @@ public sealed partial class BatteryAnalyzerPage : Page
             AddSprInfoRow(batGrid, 0, "名称", bat.Id, "制造商", bat.Manufacturer);
             AddSprInfoRow(batGrid, 1, "序列号", bat.SerialNumber, "化学类型", bat.ChemistryZh);
             AddSprInfoRow(batGrid, 2, "设计容量", bat.DesignCapacity > 0 ? $"{bat.DesignCapacity / 1000.0:F1} Wh ({bat.DesignCapacity} mWh)" : "未知",
-                "充满容量", bat.FullChargeCapacity > 0 ? $"{bat.FullChargeCapacity / 1000.0:F1} Wh ({bat.FullChargeCapacity} mWh)" : "未知");
-            AddSprInfoRow(batGrid, 3, "健康度", $"{bat.CapacityRatio}%", "循环次数", bat.CycleCount > 0 ? bat.CycleCount.ToString() : "未知");
+                TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K243", "充满容量"), bat.FullChargeCapacity > 0 ? $"{bat.FullChargeCapacity / 1000.0:F1} Wh ({bat.FullChargeCapacity} mWh)" : "未知");
+            AddSprInfoRow(batGrid, 3, TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K244", "健康度"), $"{bat.CapacityRatio}%", "循环次数", bat.CycleCount > 0 ? bat.CycleCount.ToString() : "未知");
 
             _sprBatteryPanel.Children.Add(new Border
             {
@@ -901,7 +902,7 @@ public sealed partial class BatteryAnalyzerPage : Page
         {
             _sprSessionPanel.Children.Add(new TextBlock
             {
-                Text = "无匹配会话记录",
+                Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K245", "无匹配会话记录"),
                 FontSize = 12,
                 Foreground = new SolidColorBrush(ThemeColors.DimText),
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -919,7 +920,7 @@ public sealed partial class BatteryAnalyzerPage : Page
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(100) });
         headerRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        foreach (var (h, col) in new[] { "#", "开始时间", "持续时长", "状态", "电源", "电量变化", "活动级别" }.Select((h, i) => (h, i)))
+        foreach (var (h, col) in new[] { "#", "开始时间", TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K246", "持续时长"), "状态", TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K247", "电源"), TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K248", "电量变化"), TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K249", "活动级别") }.Select((h, i) => (h, i)))
         {
             var tb = new TextBlock { Text = h, FontSize = 12, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Foreground = new SolidColorBrush(ThemeColors.DimText) };
             headerRow.Children.Add(tb);
@@ -957,7 +958,7 @@ public sealed partial class BatteryAnalyzerPage : Page
             var c3 = new TextBlock { Text = s.TypeNameZh, FontSize = 12, Foreground = new SolidColorBrush(ThemeColors.PrimaryText), VerticalAlignment = VerticalAlignment.Center };
             row.Children.Add(c3); Grid.SetColumn(c3, 3);
 
-            var c4 = new TextBlock { Text = s.OnAc ? "交流" : "电池", FontSize = 12, Foreground = new SolidColorBrush(s.OnAc ? AccentBlue : AccentPurple), VerticalAlignment = VerticalAlignment.Center };
+            var c4 = new TextBlock { Text = s.OnAc ? TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K250", "交流") : "电池", FontSize = 12, Foreground = new SolidColorBrush(s.OnAc ? AccentBlue : AccentPurple), VerticalAlignment = VerticalAlignment.Center };
             row.Children.Add(c4); Grid.SetColumn(c4, 4);
 
             string drainText;
@@ -967,7 +968,7 @@ public sealed partial class BatteryAnalyzerPage : Page
             }
             else if (!s.HasBatteryData)
             {
-                drainText = "无数据";
+                drainText = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K251", "无数据");
             }
             else if (s.DrainPercent > 0)
             {
@@ -976,7 +977,7 @@ public sealed partial class BatteryAnalyzerPage : Page
             }
             else if (s.DrainPercent < 0)
             {
-                drainText = $"充电 +{-s.DrainPercent}%";
+                drainText = TubaWinUi3.Services.LocalizationService.F("BatteryAnalyzerPage_K252", "充电 +{0}%", -s.DrainPercent);
             }
             else
             {
@@ -1170,9 +1171,9 @@ public sealed partial class BatteryAnalyzerPage : Page
     {
         if (s.PowerOnline && !s.Discharging)
         {
-            _powerValueText.Text = s.Charging ? $"+{s.ChargeRateMw / 1000.0:F1} W" : "已接电源";
+            _powerValueText.Text = s.Charging ? $"+{s.ChargeRateMw / 1000.0:F1} W" : TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K253", "已接电源");
             _powerValueText.Foreground = new SolidColorBrush(AccentGreen);
-            _timeValueText.Text = s.Charging ? "充电中" : "交流电源";
+            _timeValueText.Text = s.Charging ? TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K254", "充电中") : TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K255", "交流电源");
             _timeValueText.Foreground = new SolidColorBrush(AccentGreen);
         }
         else
@@ -1190,7 +1191,7 @@ public sealed partial class BatteryAnalyzerPage : Page
             }
             else
             {
-                _timeValueText.Text = "计算中...";
+                _timeValueText.Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K256", "计算中...");
             }
             _timeValueText.Foreground = new SolidColorBrush(AccentGreen);
         }
@@ -1393,7 +1394,7 @@ public sealed partial class BatteryAnalyzerPage : Page
         var px = padL + idx * stepX;
         var py = padT + chartH * (1 - point.ChargePercent / 100.0);
 
-        _chartTooltipText.Text = $"{point.Timestamp:yyyy/M/d HH:mm}\n电量 {point.ChargePercent}% · {(point.OnAcPower ? "充电" : "放电")} · {point.CapacityMwh} mWh";
+        _chartTooltipText.Text = TubaWinUi3.Services.LocalizationService.F("BatteryAnalyzerPage_K257", "{0:yyyy/M/d HH:mm}\n电量 {1}% · {2} · {3} mWh", point.Timestamp, point.ChargePercent, (point.OnAcPower ? "充电" : "放电"), point.CapacityMwh);
         _chartTooltip.Visibility = Visibility.Visible;
 
         var tipX = Math.Max(4, Math.Min(px + 14, W - 200));
@@ -1413,7 +1414,7 @@ public sealed partial class BatteryAnalyzerPage : Page
 
         if (_processData.Count == 0)
         {
-            _processStatusText.Text = "采样中，请稍候...";
+            _processStatusText.Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K258", "采样中，请稍候...");
             var tip = new StackPanel
             {
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -1423,7 +1424,7 @@ public sealed partial class BatteryAnalyzerPage : Page
             tip.Children.Add(new ProgressRing { Width = 28, Height = 28, IsIndeterminate = true });
             tip.Children.Add(new TextBlock
             {
-                Text = "正在采集进程 CPU 数据，下次刷新后显示排行...",
+                Text = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K259", "正在采集进程 CPU 数据，下次刷新后显示排行..."),
                 FontSize = 12,
                 Foreground = new SolidColorBrush(ThemeColors.DimText),
                 HorizontalAlignment = HorizontalAlignment.Center
@@ -1432,7 +1433,7 @@ public sealed partial class BatteryAnalyzerPage : Page
             return;
         }
 
-        _processStatusText.Text = $"CPU 占用 Top {_processData.Count}";
+        _processStatusText.Text = TubaWinUi3.Services.LocalizationService.F("BatteryAnalyzerPage_K260", "CPU 占用 Top {0}", _processData.Count);
         var maxCpu = _processData.Max(p => p.CpuPercent);
 
         for (var i = 0; i < _processData.Count; i++)
@@ -1511,10 +1512,10 @@ public sealed partial class BatteryAnalyzerPage : Page
 
     private static string FormatTimeSpan(TimeSpan ts)
     {
-        if (ts.TotalDays >= 1) return $"{(int)ts.TotalDays}天 {ts.Hours}时{ts.Minutes}分";
-        if (ts.TotalHours >= 1) return $"{(int)ts.TotalHours}时{ts.Minutes}分";
-        if (ts.TotalMinutes >= 1) return $"{(int)ts.TotalMinutes}分";
-        return $"{ts.Seconds}秒";
+        if (ts.TotalDays >= 1) return TubaWinUi3.Services.LocalizationService.F("BatteryAnalyzerPage_K261", "{0}天 {1}时{2}分", (int)ts.TotalDays, ts.Hours, ts.Minutes);
+        if (ts.TotalHours >= 1) return TubaWinUi3.Services.LocalizationService.F("BatteryAnalyzerPage_K262", "{0}时{1}分", (int)ts.TotalHours, ts.Minutes);
+        if (ts.TotalMinutes >= 1) return TubaWinUi3.Services.LocalizationService.F("BatteryAnalyzerPage_K263", "{0}分", (int)ts.TotalMinutes);
+        return TubaWinUi3.Services.LocalizationService.F("BatteryAnalyzerPage_K264", "{0}秒", ts.Seconds);
     }
 
     private async Task ExportReportAsync()
@@ -1522,12 +1523,12 @@ public sealed partial class BatteryAnalyzerPage : Page
         var path = await BatteryReportService.ExportHtmlReportAsync();
         if (!string.IsNullOrEmpty(path))
         {
-            BrowserPage.Open(path, "电池详细报告");
+            BrowserPage.Open(path, TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K265", "电池详细报告"));
         }
         else
         {
-            _infoBar.Title = "查看失败";
-            _infoBar.Message = "无法生成电池报告，请检查是否为笔记本电脑。";
+            _infoBar.Title = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K266", "查看失败");
+            _infoBar.Message = TubaWinUi3.Services.LocalizationService.L("BatteryAnalyzerPage_K267", "无法生成电池报告，请检查是否为笔记本电脑。");
             _infoBar.Severity = InfoBarSeverity.Error;
             _infoBar.IsOpen = true;
         }

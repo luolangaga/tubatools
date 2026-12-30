@@ -5,7 +5,7 @@
     xmlns:fluentIcons="using:TubaWinUi3.Controls"
     xmlns:controls="using:TubaWinUi3.Controls"
     xmlns:toolkit="using:CommunityToolkit.WinUI.Controls"
-    NavigationCacheMode="Disabled">
+    NavigationCacheMode="Disabled" xmlns:l="using:WinUI3Localizer">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -17,7 +17,7 @@
             Grid.Row="0"
             Title="沙盒分析"
             Subtitle="开源沙盒工具（Sandboxie-Plus），可安全运行可疑程序与恶意样本，所有修改都隔离在沙盒中"
-            Glyph="&#xEA18;" />
+            Glyph="&#xEA18;"  l:Uids.Uid="Sandboxie_U984" />
 
         <ScrollViewer Grid.Row="1" Padding="24,4,24,32" HorizontalContentAlignment="Stretch">
         <StackPanel Spacing="24" MaxWidth="920" HorizontalAlignment="Stretch">
@@ -30,7 +30,7 @@
             <!-- 顶部说明 -->
             <InfoBar IsOpen="True" IsClosable="True" Severity="Warning"
                      Title="沙盒不是虚拟机"
-                     Message="沙盒能隔离绝大多数恶意行为（文件写入、注册表修改），但极少数内核级样本可能逃逸。分析高危样本建议配合虚拟机使用。"/>
+                     Message="沙盒能隔离绝大多数恶意行为（文件写入、注册表修改），但极少数内核级样本可能逃逸。分析高危样本建议配合虚拟机使用。" l:Uids.Uid="Sandboxie_U985" />
 
             <!-- ============ 下载区域（上部） ============ -->
             <Border Style="{StaticResource FluentCardStyle}">
@@ -39,15 +39,15 @@
                         <FontIcon Glyph="&#xE896;" FontSize="20"
                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
                         <TextBlock Style="{StaticResource CardTitleStyle}" Text="下载 Sandboxie-Plus"
-                                   VerticalAlignment="Center"/>
+                                   VerticalAlignment="Center" l:Uids.Uid="Sandboxie_U986" />
                     </StackPanel>
                     <TextBlock Text="开源沙盒工具（Sandboxie-Plus），可安全运行可疑程序与恶意样本。程序在沙盒中的所有修改都会被隔离，删除沙盒内容即可一键还原。"
                                FontSize="14" TextWrapping="Wrap"
-                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="Sandboxie_U987" />
 
                     <StackPanel Orientation="Horizontal" Spacing="12" VerticalAlignment="Center">
                         <TextBlock Text="安装包架构：" FontSize="14" VerticalAlignment="Center"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="Sandboxie_U988" />
                         <ComboBox x:Name="ArchCombo" Width="240" MinWidth="240"
                                   SelectionChanged="ArchCombo_SelectionChanged"/>
                         <TextBlock x:Name="SizeText" FontSize="14" VerticalAlignment="Center"
@@ -61,17 +61,17 @@
                                 Click="ActionBtn_Click" Padding="24,8">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon x:Name="ActionIcon" Glyph="&#xE896;" FontSize="14"/>
-                                <TextBlock x:Name="ActionText" Text="下载安装包"/>
+                                <TextBlock x:Name="ActionText" Text="下载安装包" l:Uids.Uid="Sandboxie_U989" />
                             </StackPanel>
                         </Button>
                         <HyperlinkButton NavigateUri="https://sandboxie-plus.com/" Content="官方网站"
-                                         VerticalAlignment="Center" Padding="4,0"/>
+                                         VerticalAlignment="Center" Padding="4,0" l:Uids.Uid="Sandboxie_U990" />
                     </StackPanel>
 
                     <TextBlock x:Name="DownloadHint" FontSize="12" TextWrapping="Wrap" Opacity="0"
                                Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
 
-                    <toolkit:SettingsCard Header="文件夹右键菜单" Description="在文件夹空白处右键，快速在默认沙盒中打开这个文件夹。">
+                    <toolkit:SettingsCard Header="文件夹右键菜单" Description="在文件夹空白处右键，快速在默认沙盒中打开这个文件夹。" l:Uids.Uid="Sandboxie_U991">
                         <toolkit:SettingsCard.HeaderIcon><FontIcon Glyph="&#xE8B7;"  Foreground="{ThemeResource FluentIconForegroundBrush}" /></toolkit:SettingsCard.HeaderIcon>
                         <ToggleSwitch x:Name="ShellMenuToggle" OnContent="" OffContent="" AutomationProperties.Name="文件夹右键菜单中显示在沙箱中运行" Toggled="ShellMenuToggle_Toggled" />
                     </toolkit:SettingsCard>
@@ -79,7 +79,7 @@
             </Border>
 
             <!-- ============ 教程区域（下部） ============ -->
-            <TextBlock Style="{StaticResource CardTitleStyle}" Text="使用教程" Margin="4,8,0,0"/>
+            <TextBlock Style="{StaticResource CardTitleStyle}" Text="使用教程" Margin="4,8,0,0" l:Uids.Uid="Sandboxie_U992" />
 
             <!-- 什么是沙盒 -->
             <Border Style="{StaticResource FluentCardStyle}">
@@ -87,7 +87,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE946;" FontSize="16"
                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="什么是沙盒？"/>
+                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="什么是沙盒？" l:Uids.Uid="Sandboxie_U993" />
                     </StackPanel>
                     <TextBlock FontSize="14" TextWrapping="Wrap" LineHeight="22"
                                Foreground="{ThemeResource TextFillColorPrimaryBrush}">
@@ -105,7 +105,7 @@
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE9D5;" FontSize="16"
                                   Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"/>
-                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="六步上手：在沙盒中分析可疑程序"/>
+                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="六步上手：在沙盒中分析可疑程序" l:Uids.Uid="Sandboxie_U994" />
                     </StackPanel>
 
                     <StackPanel Spacing="8">
@@ -114,7 +114,7 @@
                                 <TextBlock Text="1" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="20">
-                                <Run Text="安装：在上方选择与系统匹配的安装包（下载完成后自动启动安装程序），安装时可勾选中文语言包。"/>
+                                <Run Text="安装：在上方选择与系统匹配的安装包（下载完成后自动启动安装程序），安装时可勾选中文语言包。" x:Name="LocE_1" />
                             </TextBlock>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -122,7 +122,7 @@
                                 <TextBlock Text="2" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="20">
-                                <Run Text="启动 Sandboxie-Plus，在左侧沙盒列表中右键「默认沙盒」→「在此沙盒中运行」→「运行程序」，选择要分析的可疑文件。"/>
+                                <Run Text="启动 Sandboxie-Plus，在左侧沙盒列表中右键「默认沙盒」→「在此沙盒中运行」→「运行程序」，选择要分析的可疑文件。" x:Name="LocE_2" />
                             </TextBlock>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -130,7 +130,7 @@
                                 <TextBlock Text="3" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="20">
-                                <Run Text="观察行为：程序标题栏会出现 # 号表示正在沙盒中运行。所有文件写入被重定向到沙盒目录（默认 C:\Sandbox），可实时查看它释放了什么文件。"/>
+                                <Run Text="观察行为：程序标题栏会出现 # 号表示正在沙盒中运行。所有文件写入被重定向到沙盒目录（默认 C:\Sandbox），可实时查看它释放了什么文件。" x:Name="LocE_3" />
                             </TextBlock>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -138,7 +138,7 @@
                                 <TextBlock Text="4" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="20">
-                                <Run Text="断网防外传：右键沙盒 →「沙盒选项」→「网络」分类，勾选「阻止访问网络」，防止样本回传数据或下载后续载荷。"/>
+                                <Run Text="断网防外传：右键沙盒 →「沙盒选项」→「网络」分类，勾选「阻止访问网络」，防止样本回传数据或下载后续载荷。" x:Name="LocE_4" />
                             </TextBlock>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -146,7 +146,7 @@
                                 <TextBlock Text="5" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="20">
-                                <Run Text="清理现场：分析完毕后，右键沙盒 →「删除内容」，一键清空样本留下的所有文件与注册表修改。"/>
+                                <Run Text="清理现场：分析完毕后，右键沙盒 →「删除内容」，一键清空样本留下的所有文件与注册表修改。" x:Name="LocE_5" />
                             </TextBlock>
                         </StackPanel>
                         <StackPanel Orientation="Horizontal" Spacing="8">
@@ -154,7 +154,7 @@
                                 <TextBlock Text="6" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
                             </Border>
                             <TextBlock FontSize="14" TextWrapping="Wrap" VerticalAlignment="Center" LineHeight="20">
-                                <Run Text="进阶：可创建多个沙盒做对比分析；用「强制文件夹」把下载目录设为强制入沙；用「强制运行程序」让指定程序始终在沙盒中启动。"/>
+                                <Run Text="进阶：可创建多个沙盒做对比分析；用「强制文件夹」把下载目录设为强制入沙；用「强制运行程序」让指定程序始终在沙盒中启动。" x:Name="LocE_6" />
                             </TextBlock>
                         </StackPanel>
                     </StackPanel>
@@ -166,10 +166,10 @@
                 <StackPanel Spacing="8">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon Glyph="&#xE7BA;" FontSize="16" Foreground="{ThemeResource SystemFillColorCautionBrush}"/>
-                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="安全提示"/>
+                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="安全提示" l:Uids.Uid="Sandboxie_U995" />
                     </StackPanel>
                     <TextBlock FontSize="14" LineHeight="24" TextWrapping="Wrap"
-                               Foreground="{ThemeResource TextFillColorPrimaryBrush}">
+                               Foreground="{ThemeResource TextFillColorPrimaryBrush}" l:Uids.Uid="Sandboxie_U996">
                         • 沙盒并非 100% 安全：极少数利用内核漏洞的样本可能逃逸，高危样本请使用虚拟机。&#x0a;•
                         在沙盒中运行程序时不要输入任何真实账号密码，键盘记录器仍然有效。&#x0a;•
                         分析未知样本建议先在沙盒选项中开启「阻止联网」，再逐步放开观察网络行为。&#x0a;•
@@ -180,8 +180,8 @@
 
             <!-- 相关链接 -->
             <StackPanel Orientation="Horizontal" Spacing="16" Margin="4,0,0,0">
-                <HyperlinkButton NavigateUri="https://sandboxie-plus.com/" Content="Sandboxie-Plus 官网"/>
-                <HyperlinkButton NavigateUri="https://gitcode.com/luolangaga/sandboxieddd/releases" Content="安装包发布页（GitCode）"/>
+                <HyperlinkButton NavigateUri="https://sandboxie-plus.com/" Content="Sandboxie-Plus 官网" l:Uids.Uid="Sandboxie_U997" />
+                <HyperlinkButton NavigateUri="https://gitcode.com/luolangaga/sandboxieddd/releases" Content="安装包发布页（GitCode）" l:Uids.Uid="Sandboxie_U998" />
             </StackPanel>
 
         </StackPanel>

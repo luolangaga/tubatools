@@ -8,7 +8,7 @@ using Primitives = Microsoft.UI.Xaml.Controls.Primitives;
 namespace TubaWinUi3.Controls;
 
 /// <summary>Inline, keyboard accessible agent form. Only an explicit submit sends answers.</summary>
-public sealed class AgentQuestionCard : UserControl
+public sealed partial class AgentQuestionCard : UserControl
 {
     private readonly AgentQuestion _question;
     private readonly Dictionary<string, Func<object?>> _read = [];
@@ -25,6 +25,8 @@ public sealed class AgentQuestionCard : UserControl
 
     public AgentQuestionCard(AgentQuestion question)
     {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        
         _question = question;
         var border = new Border { Padding = new Thickness(20), CornerRadius = new CornerRadius(8),
             Background = Resource("CardBackgroundFillColorDefaultBrush"), BorderBrush = Resource("CardStrokeColorDefaultBrush"), BorderThickness = new Thickness(1) };

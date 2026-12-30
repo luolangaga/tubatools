@@ -21,6 +21,7 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
     public BuiltinToolsPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         InitBuiltinToolOpenModeComboBox();
         _compactMode = CompactModeService.IsCompactModeEnabled();
     }
@@ -261,6 +262,7 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
     /// <summary>语言切换后重建分类页与卡片（Uid 控件由 WinUI3Localizer 自动更新）。</summary>
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         RebuildPivot();
         InitBuiltinToolOpenModeComboBox();
     }
@@ -354,7 +356,7 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
         var item = flyout.Items.OfType<MenuFlyoutItem>()
             .FirstOrDefault(i => i.Text.Contains("收藏"));
         if (item is null) return;
-        item.Text = vm.IsFavorite ? "取消收藏" : "收藏";
+        item.Text = vm.IsFavorite ? TubaWinUi3.Services.LocalizationService.L("BuiltinToolsPage_K409", "取消收藏") : "收藏";
         if (item.Icon is FontIcon icon)
             icon.Glyph = vm.IsFavorite ? "\uE735" : "\uE734";
     }
@@ -364,11 +366,11 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
         try
         {
             WindowsSearchIndexService.CreateDesktopShortcut(vm.Tool);
-            ShowStatus("已创建", $"已将「{vm.Name}」快捷方式发送到桌面", InfoBarSeverity.Success);
+            ShowStatus(TubaWinUi3.Services.LocalizationService.L("BuiltinToolsPage_K410", "已创建"), TubaWinUi3.Services.LocalizationService.F("BuiltinToolsPage_K411", "已将「{0}」快捷方式发送到桌面", vm.Name), InfoBarSeverity.Success);
         }
         catch (Exception ex)
         {
-            ShowStatus("创建失败", ex.Message, InfoBarSeverity.Error);
+            ShowStatus(TubaWinUi3.Services.LocalizationService.L("BuiltinToolsPage_K412", "创建失败"), ex.Message, InfoBarSeverity.Error);
         }
     }
 
@@ -421,11 +423,11 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
         }
         catch (OperationCanceledException)
         {
-            ShowStatus("已取消", vm.Name, InfoBarSeverity.Warning);
+            ShowStatus(TubaWinUi3.Services.LocalizationService.L("BuiltinToolsPage_K413", "已取消"), vm.Name, InfoBarSeverity.Warning);
         }
         catch (Exception ex)
         {
-            ShowStatus("执行失败", ex.Message, InfoBarSeverity.Error);
+            ShowStatus(TubaWinUi3.Services.LocalizationService.L("BuiltinToolsPage_K414", "执行失败"), ex.Message, InfoBarSeverity.Error);
         }
         finally
         {
@@ -438,7 +440,7 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
         var panel = new StackPanel { Spacing = 8 };
         panel.Children.Add(new TextBlock
         {
-            Text = $"即将下载「{toolName}」，是否继续？",
+            Text = TubaWinUi3.Services.LocalizationService.F("BuiltinToolsPage_K415", "即将下载「{0}」，是否继续？", toolName),
             TextWrapping = TextWrapping.Wrap
         });
 
@@ -459,7 +461,7 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
         {
             panel.Children.Add(new TextBlock
             {
-                Text = $"文件大小：{size}",
+                Text = TubaWinUi3.Services.LocalizationService.F("BuiltinToolsPage_K416", "文件大小：{0}", size),
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = secondaryBrush,
                 FontSize = 12
@@ -468,10 +470,10 @@ public sealed partial class BuiltinToolsPage : Page, ILocalizablePage
 
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "下载确认",
+            Title = TubaWinUi3.Services.LocalizationService.L("BuiltinToolsPage_K417", "下载确认"),
             Content = panel,
-            PrimaryButtonText = "下载",
-            CloseButtonText = "取消",
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("BuiltinToolsPage_K418", "下载"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("BuiltinToolsPage_K419", "取消"),
             DefaultButton = ContentDialogButton.Primary,
             XamlRoot = XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -550,10 +552,10 @@ public sealed class BuiltinToolViewModel : INotifyPropertyChanged
     public string Category => Tool.Category;
     public string KindText => Tool.Kind switch
     {
-        BuiltinToolKind.Dialog => "页面",
-        BuiltinToolKind.BackgroundTask => "后台任务",
-        BuiltinToolKind.ProgressTask => "进度任务",
-        BuiltinToolKind.InstantAction => "即时操作",
+        BuiltinToolKind.Dialog => TubaWinUi3.Services.LocalizationService.L("BuiltinToolsPage_K420", "页面"),
+        BuiltinToolKind.BackgroundTask => TubaWinUi3.Services.LocalizationService.L("BuiltinToolsPage_K421", "后台任务"),
+        BuiltinToolKind.ProgressTask => TubaWinUi3.Services.LocalizationService.L("BuiltinToolsPage_K422", "进度任务"),
+        BuiltinToolKind.InstantAction => TubaWinUi3.Services.LocalizationService.L("BuiltinToolsPage_K423", "即时操作"),
         _ => "未知"
     };
 

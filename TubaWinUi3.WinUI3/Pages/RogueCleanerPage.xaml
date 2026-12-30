@@ -4,7 +4,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:local="using:TubaWinUi3.Pages"
     xmlns:controls="using:TubaWinUi3.Controls"
-    NavigationCacheMode="Disabled">
+    NavigationCacheMode="Disabled" xmlns:l="using:WinUI3Localizer">
 
     <Page.Resources>
         <local:RiskToBrushConverter x:Key="RiskBrush"/>
@@ -130,7 +130,7 @@
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <TextBlock Text="{Binding Results.Count}" FontSize="12"
                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-                    <TextBlock Text="项" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <TextBlock Text="项" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U838" />
                 </StackPanel>
                 <TextBlock Text="{Binding Path}" FontSize="12" TextTrimming="CharacterEllipsis"
                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
@@ -310,22 +310,22 @@
             HeaderPadding="24,16,24,8"
             Title="流氓软件的克星"
             Subtitle="扫描和清理 Windows 流氓右键菜单、自启动、计划任务、服务、浏览器插件和文件关联残留；所有处理先备份，可随时在恢复中心还原"
-            Glyph="&#xE72E;" />
+            Glyph="&#xE72E;"  l:Uids.Uid="RogueCleaner_U839" />
 
         <NavigationView Grid.Row="1" x:Name="Nav" PaneDisplayMode="Top" IsSettingsVisible="False"
                         IsBackButtonVisible="Collapsed" IsPaneToggleButtonVisible="False"
                         SelectionChanged="Nav_SelectionChanged" Margin="0,4,0,0">
             <NavigationView.MenuItems>
-                <NavigationViewItem x:Name="NavContextMenu" Content="右键菜单管理" Tag="contextmenu">
+                <NavigationViewItem x:Name="NavContextMenu" Content="右键菜单管理" Tag="contextmenu" l:Uids.Uid="RogueCleaner_U840">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE74C;"/></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="NavActiveIntercept" Content="右键菜单管理-顽固软件版" Tag="activeintercept">
+                <NavigationViewItem x:Name="NavActiveIntercept" Content="右键菜单管理-顽固软件版" Tag="activeintercept" l:Uids.Uid="RogueCleaner_U841">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE899;"/></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="NavPopup" Content="弹窗/流氓诊断" Tag="popup">
+                <NavigationViewItem x:Name="NavPopup" Content="弹窗/流氓诊断" Tag="popup" l:Uids.Uid="RogueCleaner_U842">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE783;"/></NavigationViewItem.Icon>
                 </NavigationViewItem>
-                <NavigationViewItem x:Name="NavRecovery" Content="恢复中心" Tag="recovery">
+                <NavigationViewItem x:Name="NavRecovery" Content="恢复中心" Tag="recovery" l:Uids.Uid="RogueCleaner_U843">
                     <NavigationViewItem.Icon><FontIcon Glyph="&#xE7A7;"/></NavigationViewItem.Icon>
                 </NavigationViewItem>
             </NavigationView.MenuItems>
@@ -349,13 +349,13 @@
                         <EntranceThemeTransition FromHorizontalOffset="0" FromVerticalOffset="24" IsStaggeringEnabled="True" />
                     </TransitionCollection>
                 </StackPanel.ChildrenTransitions>
-                            <Button x:Name="ScanBtn" Content="刷新" Style="{ThemeResource AccentButtonStyle}" Click="Scan_Click"/>
-                            <Button x:Name="CleanBtn" Content="清理勾选" IsEnabled="False" Click="Clean_Click"/>
-                            <Button x:Name="SelectAllBtn" Content="勾选可清理" IsEnabled="False" Click="SelectAll_Click"/>
-                            <Button x:Name="SelectLowBtn" Content="只勾低风险" IsEnabled="False" Click="SelectLow_Click"/>
-                            <Button x:Name="ReportBtn" Content="证据报告" IsEnabled="False" Click="Report_Click"/>
-                            <Button x:Name="FeedbackBtn" Content="反馈" Click="Feedback_Click"/>
-                            <Button x:Name="AboutBtn" Content="关于" Click="About_Click"/>
+                            <Button x:Name="ScanBtn" Content="刷新" Style="{ThemeResource AccentButtonStyle}" Click="Scan_Click" l:Uids.Uid="RogueCleaner_U844" />
+                            <Button x:Name="CleanBtn" Content="清理勾选" IsEnabled="False" Click="Clean_Click" l:Uids.Uid="RogueCleaner_U845" />
+                            <Button x:Name="SelectAllBtn" Content="勾选可清理" IsEnabled="False" Click="SelectAll_Click" l:Uids.Uid="RogueCleaner_U846" />
+                            <Button x:Name="SelectLowBtn" Content="只勾低风险" IsEnabled="False" Click="SelectLow_Click" l:Uids.Uid="RogueCleaner_U847" />
+                            <Button x:Name="ReportBtn" Content="证据报告" IsEnabled="False" Click="Report_Click" l:Uids.Uid="RogueCleaner_U848" />
+                            <Button x:Name="FeedbackBtn" Content="反馈" Click="Feedback_Click" l:Uids.Uid="RogueCleaner_U849" />
+                            <Button x:Name="AboutBtn" Content="关于" Click="About_Click" l:Uids.Uid="RogueCleaner_U850" />
                         </StackPanel>
                     </ScrollViewer>
 
@@ -391,9 +391,9 @@
                                 <TextBlock x:Name="CountText" FontSize="12" VerticalAlignment="Center"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                                 <Button x:Name="ShowAllStartupBtn" Content="查看全部启动项（只读）" FontSize="14"
-                                        Visibility="Collapsed" Click="ShowAllStartup_Click"/>
+                                        Visibility="Collapsed" Click="ShowAllStartup_Click" l:Uids.Uid="RogueCleaner_U851" />
                                 <Button x:Name="BackToFindingsBtn" Content="返回可疑项" FontSize="14"
-                                        Visibility="Collapsed" Click="BackToFindings_Click"/>
+                                        Visibility="Collapsed" Click="BackToFindings_Click" l:Uids.Uid="RogueCleaner_U852" />
                             </StackPanel>
 
                             <!-- 表头 -->
@@ -407,15 +407,15 @@
                                     <ColumnDefinition Width="84"/>
                                 </Grid.ColumnDefinitions>
                                 <TextBlock Grid.Column="1" Text="风险" FontSize="12" FontWeight="SemiBold"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U853" />
                                 <TextBlock Grid.Column="2" Text="项目" FontSize="12" FontWeight="SemiBold"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U854" />
                                 <TextBlock Grid.Column="3" Text="软件" FontSize="12" FontWeight="SemiBold"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U855" />
                                 <TextBlock Grid.Column="4" Text="影响" FontSize="12" FontWeight="SemiBold"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U856" />
                                 <TextBlock Grid.Column="5" Text="处理" FontSize="12" FontWeight="SemiBold"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U857" />
                             </Grid>
 
                             <ListView x:Name="ResultsList" Grid.Row="2" Margin="0,4,0,0"
@@ -425,10 +425,10 @@
                                       RightTapped="ResultsList_RightTapped">
                                 <ListView.ContextFlyout>
                                     <MenuFlyout x:Name="FindingFlyout">
-                                        <MenuFlyoutItem x:Name="WLAddItem" Text="加入本地白名单" Click="WhitelistAdd_Click"/>
-                                        <MenuFlyoutItem x:Name="WLRemoveItem" Text="移出本地白名单" Click="WhitelistRemove_Click"/>
+                                        <MenuFlyoutItem x:Name="WLAddItem" Text="加入本地白名单" Click="WhitelistAdd_Click" l:Uids.Uid="RogueCleaner_U858" />
+                                        <MenuFlyoutItem x:Name="WLRemoveItem" Text="移出本地白名单" Click="WhitelistRemove_Click" l:Uids.Uid="RogueCleaner_U859" />
                                         <MenuFlyoutSeparator/>
-                                        <MenuFlyoutItem Text="反馈当前项" Click="FeedbackItem_Click"/>
+                                        <MenuFlyoutItem Text="反馈当前项" Click="FeedbackItem_Click" l:Uids.Uid="RogueCleaner_U860" />
                                     </MenuFlyout>
                                 </ListView.ContextFlyout>
                                 <ListView.Footer>
@@ -449,7 +449,7 @@
                             <StackPanel Grid.Row="2" x:Name="EmptyPanel" VerticalAlignment="Top" Margin="0,24,0,0">
                                 <TextBlock x:Name="EmptyText" HorizontalAlignment="Center" TextWrapping="Wrap"
                                            Text="正在扫描…" FontSize="12"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U861" />
                             </StackPanel>
                         </Grid>
 
@@ -482,7 +482,7 @@
                             </Grid.ColumnDefinitions>
                             <AutoSuggestBox x:Name="CmSearchBox" Grid.Column="0" MinWidth="240" QueryIcon="Find"
                                             PlaceholderText="搜索全部右键项目：名称、软件、命令、位置、组件编号…"
-                                            TextChanged="CmSearchBox_TextChanged" QuerySubmitted="CmSearchBox_QuerySubmitted"/>
+                                            TextChanged="CmSearchBox_TextChanged" QuerySubmitted="CmSearchBox_QuerySubmitted" l:Uids.Uid="RogueCleaner_U862" />
                         </Grid>
                         <StackPanel x:Name="CmSearchHintPanel" Grid.Row="1" Orientation="Horizontal" Spacing="8"
                                     Visibility="Collapsed">
@@ -500,10 +500,10 @@
                             </Grid.ColumnDefinitions>
                             <TextBlock Grid.Column="0" VerticalAlignment="Center" TextWrapping="Wrap" FontSize="12"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                       Text="提示：显示、隐藏或修改右键菜单后，必须重启资源管理器才会生效（已打开的文件夹窗口会被关闭，任务栏与桌面会短暂消失后自动恢复）。" />
+                                       Text="提示：显示、隐藏或修改右键菜单后，必须重启资源管理器才会生效（已打开的文件夹窗口会被关闭，任务栏与桌面会短暂消失后自动恢复）。"  l:Uids.Uid="RogueCleaner_U863" />
                             <Button Grid.Column="1" x:Name="CmRestartExplorerBtn" Content="重启资源管理器"
                                     FontSize="14" Click="CmRestartExplorer_Click"
-                                    ToolTipService.ToolTip="结束并重新启动 explorer.exe，让右键菜单改动立即生效"/>
+                                    ToolTipService.ToolTip="结束并重新启动 explorer.exe，让右键菜单改动立即生效" l:Uids.Uid="RogueCleaner_U864" />
                         </Grid>
                     </Grid>
 
@@ -518,22 +518,22 @@
 
                         <!-- 统计副标题 -->
                         <TextBlock x:Name="CmSummaryText" Grid.Row="0" FontSize="12" TextWrapping="Wrap"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="正在读取右键菜单…"/>
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="正在读取右键菜单…" l:Uids.Uid="RogueCleaner_U865" />
 
                         <!-- 工具栏 -->
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
-                            <Button x:Name="CmRefreshBtn" Content="刷新列表" Style="{ThemeResource AccentButtonStyle}" Click="CmRefresh_Click"/>
+                            <Button x:Name="CmRefreshBtn" Content="刷新列表" Style="{ThemeResource AccentButtonStyle}" Click="CmRefresh_Click" l:Uids.Uid="RogueCleaner_U866" />
                             <Button x:Name="CmEnableBtn" Content="显示选中" Click="CmEnable_Click"
-                                    ToolTipService.ToolTip="显示当前选中项；支持多选（Ctrl / Shift 点选）批量处理"/>
+                                    ToolTipService.ToolTip="显示当前选中项；支持多选（Ctrl / Shift 点选）批量处理" l:Uids.Uid="RogueCleaner_U867" />
                             <Button x:Name="CmDisableBtn" Content="隐藏选中" Click="CmDisable_Click"
-                                    ToolTipService.ToolTip="隐藏当前选中项；支持多选（Ctrl / Shift 点选）批量处理"/>
-                            <Button x:Name="CmEditBtn" Content="修改名称" Click="CmEdit_Click"/>
-                            <Button x:Name="CmAddBtn" Content="添加菜单" Click="CmAdd_Click"/>
-                            <Button x:Name="CmDeleteBtn" Content="删除菜单" Click="CmDelete_Click"/>
-                            <Button x:Name="CmCopyBtn" Content="复制信息" Click="CmCopy_Click"/>
-                            <Button x:Name="CmSpecialBtn" Content="更多位置" Click="CmSpecial_Click"/>
-                            <Button x:Name="CmAdvancedBtn" Content="系统高级" Click="CmAdvanced_Click"/>
-                            <Button x:Name="CmLocationBtn" Content="技术位置" Click="CmLocation_Click"/>
+                                    ToolTipService.ToolTip="隐藏当前选中项；支持多选（Ctrl / Shift 点选）批量处理" l:Uids.Uid="RogueCleaner_U868" />
+                            <Button x:Name="CmEditBtn" Content="修改名称" Click="CmEdit_Click" l:Uids.Uid="RogueCleaner_U869" />
+                            <Button x:Name="CmAddBtn" Content="添加菜单" Click="CmAdd_Click" l:Uids.Uid="RogueCleaner_U870" />
+                            <Button x:Name="CmDeleteBtn" Content="删除菜单" Click="CmDelete_Click" l:Uids.Uid="RogueCleaner_U871" />
+                            <Button x:Name="CmCopyBtn" Content="复制信息" Click="CmCopy_Click" l:Uids.Uid="RogueCleaner_U872" />
+                            <Button x:Name="CmSpecialBtn" Content="更多位置" Click="CmSpecial_Click" l:Uids.Uid="RogueCleaner_U873" />
+                            <Button x:Name="CmAdvancedBtn" Content="系统高级" Click="CmAdvanced_Click" l:Uids.Uid="RogueCleaner_U874" />
+                            <Button x:Name="CmLocationBtn" Content="技术位置" Click="CmLocation_Click" l:Uids.Uid="RogueCleaner_U875" />
                         </StackPanel>
 
                         <!-- 场景分类导航 + 列表 + 详情 -->
@@ -553,9 +553,9 @@
                                     </Grid.RowDefinitions>
                                     <StackPanel Margin="12,8,12,4" Spacing="1">
                                         <TextBlock Text="场景分类" FontSize="12" FontWeight="SemiBold"
-                                                   Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                                                   Foreground="{ThemeResource TextFillColorPrimaryBrush}" l:Uids.Uid="RogueCleaner_U876" />
                                         <TextBlock Text="点选场景过滤下方列表" FontSize="12"
-                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
+                                                   Foreground="{ThemeResource TextFillColorTertiaryBrush}" l:Uids.Uid="RogueCleaner_U877" />
                                     </StackPanel>
                                     <ListView x:Name="CmSceneNavList" Grid.Row="1" Margin="4,2,4,8"
                                               SelectionMode="Single"
@@ -601,11 +601,11 @@
                                               ToolTipService.ToolTip="全选 / 取消全选当前列表中的右键菜单项"
                                               Click="CmMasterCheck_Click"/>
                                     <TextBlock Grid.Column="2" Text="右键里显示的名称" FontSize="12" FontWeight="SemiBold"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U878" />
                                     <TextBlock Grid.Column="3" Text="关联软件" FontSize="12" FontWeight="SemiBold"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U879" />
                                     <TextBlock Grid.Column="4" Text="影响范围" FontSize="12" FontWeight="SemiBold"
-                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                               Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U880" />
                                 </Grid>
                                 <ListView x:Name="CmList" Grid.Row="1" Margin="0,4,0,0"
                                           SelectionMode="Extended"
@@ -624,7 +624,7 @@
                                 </ListView>
                                 <TextBlock x:Name="CmEmptyText" Grid.Row="1" Margin="0,24,0,0" HorizontalAlignment="Center"
                                            Text="正在加载右键菜单清单…" FontSize="12"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U881" />
                             </Grid>
 
                             <!-- 项目详情 -->
@@ -635,7 +635,7 @@
                                         <RowDefinition Height="*"/>
                                     </Grid.RowDefinitions>
                                     <TextBlock Text="项目详情" Style="{StaticResource SectionHeaderStyle}"
-                                               Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                                               Foreground="{ThemeResource TextFillColorPrimaryBrush}" l:Uids.Uid="RogueCleaner_U882" />
                                     <ScrollViewer Grid.Row="1" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch">
                                         <TextBlock x:Name="CmDetailsText" FontSize="12" TextWrapping="Wrap" IsTextSelectionEnabled="True"
                                                    Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
@@ -646,7 +646,7 @@
 
                         <!-- 状态栏 -->
                         <TextBlock x:Name="CmStatusText" Grid.Row="3" Margin="0,8,0,0" FontSize="12" TextWrapping="Wrap"
-                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="正在准备枚举。"/>
+                                   Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="正在准备枚举。" l:Uids.Uid="RogueCleaner_U883" />
                     </Grid>
 
                     <!-- 专用模块视图（对应原版 SpecialContextMenuForm） -->
@@ -660,29 +660,29 @@
                         </Grid.RowDefinitions>
 
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Content="‹ 返回" FontSize="14" Click="CmBack_Click"/>
+                            <Button Content="‹ 返回" FontSize="14" Click="CmBack_Click" l:Uids.Uid="RogueCleaner_U884" />
                             <StackPanel Spacing="1">
                                 <TextBlock Text="更多右键位置" Style="{StaticResource SectionHeaderStyle}"
-                                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorPrimaryBrush}" l:Uids.Uid="RogueCleaner_U885" />
                                 <TextBlock Text="管理“新建”“发送到”“打开方式”以及组件屏蔽等扩展入口" FontSize="12"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U886" />
                             </StackPanel>
                         </StackPanel>
 
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
                             <TextBlock Text="显示模块" FontSize="12" VerticalAlignment="Center"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U887" />
                             <ComboBox x:Name="SpecialModuleCombo" Width="200" SelectionChanged="SpecialModuleCombo_SelectionChanged"/>
                         </StackPanel>
 
                         <StackPanel Grid.Row="2" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
-                            <Button x:Name="SpecialRefreshBtn" Content="刷新列表" Style="{ThemeResource AccentButtonStyle}" Click="SpecialRefresh_Click"/>
+                            <Button x:Name="SpecialRefreshBtn" Content="刷新列表" Style="{ThemeResource AccentButtonStyle}" Click="SpecialRefresh_Click" l:Uids.Uid="RogueCleaner_U888" />
                             <Button x:Name="SpecialEnableBtn" Content="显示选中" Click="SpecialEnable_Click"
-                                    ToolTipService.ToolTip="显示当前选中项；支持多选（Ctrl / Shift 点选）批量处理"/>
+                                    ToolTipService.ToolTip="显示当前选中项；支持多选（Ctrl / Shift 点选）批量处理" l:Uids.Uid="RogueCleaner_U889" />
                             <Button x:Name="SpecialDisableBtn" Content="隐藏选中" Click="SpecialDisable_Click"
-                                    ToolTipService.ToolTip="隐藏当前选中项；支持多选（Ctrl / Shift 点选）批量处理"/>
-                            <Button x:Name="SpecialAddBtn" Content="添加项目" Click="SpecialAdd_Click"/>
-                            <Button x:Name="SpecialDeleteBtn" Content="删除项目" Click="SpecialDelete_Click"/>
+                                    ToolTipService.ToolTip="隐藏当前选中项；支持多选（Ctrl / Shift 点选）批量处理" l:Uids.Uid="RogueCleaner_U890" />
+                            <Button x:Name="SpecialAddBtn" Content="添加项目" Click="SpecialAdd_Click" l:Uids.Uid="RogueCleaner_U891" />
+                            <Button x:Name="SpecialDeleteBtn" Content="删除项目" Click="SpecialDelete_Click" l:Uids.Uid="RogueCleaner_U892" />
                         </StackPanel>
 
                         <ListView x:Name="SpecialList" Grid.Row="3" Margin="0,8,0,0"
@@ -705,18 +705,18 @@
                         </Grid.RowDefinitions>
 
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button Content="‹ 返回" FontSize="14" Click="CmBack_Click"/>
+                            <Button Content="‹ 返回" FontSize="14" Click="CmBack_Click" l:Uids.Uid="RogueCleaner_U893" />
                             <StackPanel Spacing="1">
                                 <TextBlock Text="系统右键高级功能" Style="{StaticResource SectionHeaderStyle}"
-                                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorPrimaryBrush}" l:Uids.Uid="RogueCleaner_U894" />
                                 <TextBlock Text="管理系统快捷菜单、Windows 11 现代菜单、IE 旧式菜单和安全增强入口" FontSize="12"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U895" />
                             </StackPanel>
                         </StackPanel>
 
                         <StackPanel Grid.Row="1" Orientation="Horizontal" Spacing="8" Margin="0,8,0,0">
                             <TextBlock Text="显示模块" FontSize="12" VerticalAlignment="Center"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U896" />
                             <ComboBox x:Name="AdvancedModuleCombo" Width="200" SelectionChanged="AdvancedModuleCombo_SelectionChanged"/>
                         </StackPanel>
 
@@ -727,14 +727,14 @@
                             <Grid.RowDefinitions>
                                 <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
                             </Grid.RowDefinitions>
-                            <Button x:Name="AdvRefreshBtn" Grid.Row="0" Grid.Column="0" Content="刷新列表" Click="AdvRefresh_Click"/>
-                            <Button x:Name="AdvEnableBtn" Grid.Row="0" Grid.Column="1" Content="显示或安装" Click="AdvEnable_Click"/>
-                            <Button x:Name="AdvDisableBtn" Grid.Row="0" Grid.Column="2" Content="隐藏或移除" Click="AdvDisable_Click"/>
-                            <Button x:Name="AdvEditBtn" Grid.Row="0" Grid.Column="3" Content="修改项目" Click="AdvEdit_Click"/>
-                            <Button x:Name="AdvAddBtn" Grid.Row="1" Grid.Column="0" Content="添加旧式菜单" Click="AdvAdd_Click"/>
-                            <Button x:Name="AdvDeleteBtn" Grid.Row="1" Grid.Column="1" Content="删除项目" Click="AdvDelete_Click"/>
-                            <Button x:Name="AdvUpBtn" Grid.Row="1" Grid.Column="2" Content="向上移动" Click="AdvUp_Click"/>
-                            <Button x:Name="AdvDownBtn" Grid.Row="1" Grid.Column="3" Content="向下移动" Click="AdvDown_Click"/>
+                            <Button x:Name="AdvRefreshBtn" Grid.Row="0" Grid.Column="0" Content="刷新列表" Click="AdvRefresh_Click" l:Uids.Uid="RogueCleaner_U897" />
+                            <Button x:Name="AdvEnableBtn" Grid.Row="0" Grid.Column="1" Content="显示或安装" Click="AdvEnable_Click" l:Uids.Uid="RogueCleaner_U898" />
+                            <Button x:Name="AdvDisableBtn" Grid.Row="0" Grid.Column="2" Content="隐藏或移除" Click="AdvDisable_Click" l:Uids.Uid="RogueCleaner_U899" />
+                            <Button x:Name="AdvEditBtn" Grid.Row="0" Grid.Column="3" Content="修改项目" Click="AdvEdit_Click" l:Uids.Uid="RogueCleaner_U900" />
+                            <Button x:Name="AdvAddBtn" Grid.Row="1" Grid.Column="0" Content="添加旧式菜单" Click="AdvAdd_Click" l:Uids.Uid="RogueCleaner_U901" />
+                            <Button x:Name="AdvDeleteBtn" Grid.Row="1" Grid.Column="1" Content="删除项目" Click="AdvDelete_Click" l:Uids.Uid="RogueCleaner_U902" />
+                            <Button x:Name="AdvUpBtn" Grid.Row="1" Grid.Column="2" Content="向上移动" Click="AdvUp_Click" l:Uids.Uid="RogueCleaner_U903" />
+                            <Button x:Name="AdvDownBtn" Grid.Row="1" Grid.Column="3" Content="向下移动" Click="AdvDown_Click" l:Uids.Uid="RogueCleaner_U904" />
                         </Grid>
 
                         <ListView x:Name="AdvancedList" Grid.Row="3" Margin="0,8,0,0"
@@ -769,14 +769,14 @@
                         <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8">
                             <Ellipse x:Name="AiStatusDot" Width="10" Height="10" VerticalAlignment="Center" Fill="Gray"/>
                             <TextBlock x:Name="AiRunningText" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="主动拦截：检测中…"/>
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="主动拦截：检测中…" l:Uids.Uid="RogueCleaner_U905" />
                         </StackPanel>
                         <TextBlock x:Name="AiCountText" Grid.Column="1" FontSize="12" VerticalAlignment="Center"
                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextTrimming="CharacterEllipsis"/>
                         <Border x:Name="AiSelectionPill" Grid.Column="2" CornerRadius="12" Padding="12,3"
                                 Background="{ThemeResource AccentFillColorDefaultBrush}" Visibility="Collapsed"
                                 VerticalAlignment="Center">
-                            <TextBlock x:Name="AiSelectionText" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" Text="已选 0 项"/>
+                            <TextBlock x:Name="AiSelectionText" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource TextOnAccentFillColorPrimaryBrush}" Text="已选 0 项" l:Uids.Uid="RogueCleaner_U906" />
                         </Border>
                     </Grid>
 
@@ -784,21 +784,21 @@
                     <ScrollViewer Grid.Row="1" HorizontalScrollMode="Auto" VerticalScrollMode="Disabled"
                                   HorizontalScrollBarVisibility="Hidden" HorizontalContentAlignment="Stretch">
                         <StackPanel Orientation="Horizontal" Spacing="8">
-                            <Button x:Name="AiRefreshBtn" Content="刷新" Style="{ThemeResource AccentButtonStyle}" Click="AiRefresh_Click"/>
-                            <Button x:Name="AiSelectAllBtn" Content="全选" Click="AiSelectAll_Click"/>
-                            <Button x:Name="AiDeselectAllBtn" Content="取消全选" Click="AiDeselectAll_Click"/>
+                            <Button x:Name="AiRefreshBtn" Content="刷新" Style="{ThemeResource AccentButtonStyle}" Click="AiRefresh_Click" l:Uids.Uid="RogueCleaner_U907" />
+                            <Button x:Name="AiSelectAllBtn" Content="全选" Click="AiSelectAll_Click" l:Uids.Uid="RogueCleaner_U908" />
+                            <Button x:Name="AiDeselectAllBtn" Content="取消全选" Click="AiDeselectAll_Click" l:Uids.Uid="RogueCleaner_U909" />
                             <Border Width="1" Height="20" VerticalAlignment="Center" Background="{ThemeResource CardStrokeColorDefaultBrush}"/>
-                            <Button x:Name="AiBatchAllowBtn" Content="放行选中" IsEnabled="False" Click="AiBatchAllow_Click"/>
-                            <Button x:Name="AiBatchReblockBtn" Content="保持拦截选中" IsEnabled="False" Click="AiBatchReblock_Click"/>
-                            <Button x:Name="AiBatchTrackBtn" Content="停止追踪选中" IsEnabled="False" Click="AiBatchTrack_Click"/>
+                            <Button x:Name="AiBatchAllowBtn" Content="放行选中" IsEnabled="False" Click="AiBatchAllow_Click" l:Uids.Uid="RogueCleaner_U910" />
+                            <Button x:Name="AiBatchReblockBtn" Content="保持拦截选中" IsEnabled="False" Click="AiBatchReblock_Click" l:Uids.Uid="RogueCleaner_U911" />
+                            <Button x:Name="AiBatchTrackBtn" Content="停止追踪选中" IsEnabled="False" Click="AiBatchTrack_Click" l:Uids.Uid="RogueCleaner_U912" />
                             <Border Width="1" Height="20" VerticalAlignment="Center" Background="{ThemeResource CardStrokeColorDefaultBrush}"/>
-                            <Button x:Name="AiBatchDeleteBtn" Content="删除记录" IsEnabled="False" Click="AiBatchDelete_Click"/>
-                            <Button x:Name="AiClearAllBtn" Content="清空记录" Click="AiClearAll_Click"/>
-                            <Button x:Name="AiShowIgnoredBtn" Content="已停止追踪（0）" Click="AiShowIgnored_Click"/>
-                            <Button x:Name="AiOpenSettingsBtn" Content="通知设置" Click="AiOpenSettings_Click"/>
+                            <Button x:Name="AiBatchDeleteBtn" Content="删除记录" IsEnabled="False" Click="AiBatchDelete_Click" l:Uids.Uid="RogueCleaner_U913" />
+                            <Button x:Name="AiClearAllBtn" Content="清空记录" Click="AiClearAll_Click" l:Uids.Uid="RogueCleaner_U914" />
+                            <Button x:Name="AiShowIgnoredBtn" Content="已停止追踪（0）" Click="AiShowIgnored_Click" l:Uids.Uid="RogueCleaner_U915" />
+                            <Button x:Name="AiOpenSettingsBtn" Content="通知设置" Click="AiOpenSettings_Click" l:Uids.Uid="RogueCleaner_U916" />
                             <Border Width="1" Height="20" VerticalAlignment="Center" Background="{ThemeResource CardStrokeColorDefaultBrush}"/>
-                            <Button x:Name="AiEnableBackendBtn" Content="启用主动拦截" Click="AiEnableBackend_Click" Visibility="Collapsed"/>
-                            <Button x:Name="AiDisableBackendBtn" Content="关闭主动拦截" Click="AiDisableBackend_Click" Visibility="Collapsed"/>
+                            <Button x:Name="AiEnableBackendBtn" Content="启用主动拦截" Click="AiEnableBackend_Click" Visibility="Collapsed" l:Uids.Uid="RogueCleaner_U917" />
+                            <Button x:Name="AiDisableBackendBtn" Content="关闭主动拦截" Click="AiDisableBackend_Click" Visibility="Collapsed" l:Uids.Uid="RogueCleaner_U918" />
                         </StackPanel>
                     </ScrollViewer>
 
@@ -813,20 +813,20 @@
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
                             <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
-                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="主动拦截流氓软件（随工具箱运行）"/>
+                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="主动拦截流氓软件（随工具箱运行）" l:Uids.Uid="RogueCleaner_U919" />
                                 <TextBlock x:Name="AiStartupHint" FontSize="12" TextWrapping="Wrap"
                                            Foreground="{ThemeResource TextFillColorTertiaryBrush}"/>
                             </StackPanel>
                             <ToggleSwitch x:Name="AiStartupToggle" Grid.Column="1" VerticalAlignment="Center"
-                                          OnContent="已启用" OffContent="未启用" Toggled="AiStartupToggle_Toggled"/>
+                                          OnContent="已启用" OffContent="未启用" Toggled="AiStartupToggle_Toggled" l:Uids.Uid="RogueCleaner_U920" />
                         </Grid>
                     </Border>
 
                     <!-- 视图切换：拦截列表 / 操作记录 -->
                     <SelectorBar x:Name="AiViewBar" Grid.Row="4" SelectionChanged="AiViewBar_SelectionChanged">
                         <SelectorBar.Items>
-                            <SelectorBarItem Text="拦截列表" Tag="items" IsSelected="True"/>
-                            <SelectorBarItem Text="操作记录" Tag="events"/>
+                            <SelectorBarItem Text="拦截列表" Tag="items" IsSelected="True" l:Uids.Uid="RogueCleaner_U921" />
+                            <SelectorBarItem Text="操作记录" Tag="events" l:Uids.Uid="RogueCleaner_U922" />
                         </SelectorBar.Items>
                     </SelectorBar>
 
@@ -834,11 +834,11 @@
                     <SelectorBar x:Name="AiFilterBar" Grid.Row="5" SelectionChanged="AiFilterBar_SelectionChanged">
                         <SelectorBar.Items>
                             <SelectorBarItem Text="全部" Tag="all" IsSelected="True"/>
-                            <SelectorBarItem Text="待审核" Tag="pending"/>
-                            <SelectorBarItem Text="已拦截" Tag="blocked"/>
-                            <SelectorBarItem Text="已放行" Tag="allowed"/>
-                            <SelectorBarItem Text="已停止追踪" Tag="ignored"/>
-                            <SelectorBarItem Text="已删除" Tag="deleted"/>
+                            <SelectorBarItem Text="待审核" Tag="pending" l:Uids.Uid="RogueCleaner_U923" />
+                            <SelectorBarItem Text="已拦截" Tag="blocked" l:Uids.Uid="RogueCleaner_U924" />
+                            <SelectorBarItem Text="已放行" Tag="allowed" l:Uids.Uid="RogueCleaner_U925" />
+                            <SelectorBarItem Text="已停止追踪" Tag="ignored" l:Uids.Uid="RogueCleaner_U926" />
+                            <SelectorBarItem Text="已删除" Tag="deleted" l:Uids.Uid="RogueCleaner_U927" />
                         </SelectorBar.Items>
                     </SelectorBar>
 
@@ -849,7 +849,7 @@
                         </Grid.ColumnDefinitions>
                         <AutoSuggestBox x:Name="AiSearchBox" Grid.Column="0" MinWidth="240" QueryIcon="Find"
                                         PlaceholderText="搜索拦截项 / 操作记录：名称、注册表位置、程序路径…"
-                                        TextChanged="AiSearchBox_TextChanged" QuerySubmitted="AiSearchBox_QuerySubmitted"/>
+                                        TextChanged="AiSearchBox_TextChanged" QuerySubmitted="AiSearchBox_QuerySubmitted" l:Uids.Uid="RogueCleaner_U928" />
                     </Grid>
 
                     <!-- 列表 + 详情 -->
@@ -881,11 +881,11 @@
                                 <TextBlock x:Name="AiStateHeader" Grid.Column="2" Text="状态" FontSize="12" FontWeight="SemiBold"
                                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                                 <TextBlock x:Name="AiNameHeader" Grid.Column="3" Text="名称 / 注册表位置" FontSize="12" FontWeight="SemiBold"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U929" />
                                 <TextBlock Grid.Column="4" Text="所属程序" FontSize="12" FontWeight="SemiBold"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U930" />
                                 <TextBlock Grid.Column="5" Text="时间" FontSize="12" FontWeight="SemiBold"
-                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U931" />
                             </Grid>
 
                             <!-- 拦截列表（条目视图，同一列表内含 现代菜单 / 非现代菜单 分区） -->
@@ -897,20 +897,20 @@
                                           RightTapped="AiItemList_RightTapped">
                                     <ListView.ContextFlyout>
                                         <MenuFlyout x:Name="AiItemFlyout">
-                                            <MenuFlyoutItem x:Name="AiFlyAllow" Text="放行" Click="AiFlyAllow_Click"/>
-                                            <MenuFlyoutItem x:Name="AiFlyTrust" Text="放行并信任此程序" Click="AiFlyTrust_Click"/>
-                                            <MenuFlyoutItem x:Name="AiFlyReblock" Text="保持拦截" Click="AiFlyReblock_Click"/>
+                                            <MenuFlyoutItem x:Name="AiFlyAllow" Text="放行" Click="AiFlyAllow_Click" l:Uids.Uid="RogueCleaner_U932" />
+                                            <MenuFlyoutItem x:Name="AiFlyTrust" Text="放行并信任此程序" Click="AiFlyTrust_Click" l:Uids.Uid="RogueCleaner_U933" />
+                                            <MenuFlyoutItem x:Name="AiFlyReblock" Text="保持拦截" Click="AiFlyReblock_Click" l:Uids.Uid="RogueCleaner_U934" />
                                             <MenuFlyoutSeparator/>
-                                            <MenuFlyoutItem x:Name="AiFlyDeleteItem" Text="删除条目（可撤销）" Click="AiFlyDeleteItem_Click"/>
-                                            <MenuFlyoutItem x:Name="AiFlyUndo" Text="撤销删除" Click="AiFlyUndo_Click"/>
-                                            <MenuFlyoutItem x:Name="AiFlyPurge" Text="永久清除（不可恢复）" Click="AiFlyPurge_Click"/>
+                                            <MenuFlyoutItem x:Name="AiFlyDeleteItem" Text="删除条目（可撤销）" Click="AiFlyDeleteItem_Click" l:Uids.Uid="RogueCleaner_U935" />
+                                            <MenuFlyoutItem x:Name="AiFlyUndo" Text="撤销删除" Click="AiFlyUndo_Click" l:Uids.Uid="RogueCleaner_U936" />
+                                            <MenuFlyoutItem x:Name="AiFlyPurge" Text="永久清除（不可恢复）" Click="AiFlyPurge_Click" l:Uids.Uid="RogueCleaner_U937" />
                                             <MenuFlyoutSeparator/>
-                                            <MenuFlyoutItem x:Name="AiFlyIgnore" Text="停止追踪（不再拦截/提醒）" Click="AiFlyIgnore_Click"/>
-                                            <MenuFlyoutItem x:Name="AiFlyResume" Text="恢复追踪" Click="AiFlyResume_Click"/>
+                                            <MenuFlyoutItem x:Name="AiFlyIgnore" Text="停止追踪（不再拦截/提醒）" Click="AiFlyIgnore_Click" l:Uids.Uid="RogueCleaner_U938" />
+                                            <MenuFlyoutItem x:Name="AiFlyResume" Text="恢复追踪" Click="AiFlyResume_Click" l:Uids.Uid="RogueCleaner_U939" />
                                             <MenuFlyoutSeparator/>
-                                            <MenuFlyoutItem x:Name="AiFlyCopy" Text="复制详情" Click="AiCopyDetail_Click"/>
+                                            <MenuFlyoutItem x:Name="AiFlyCopy" Text="复制详情" Click="AiCopyDetail_Click" l:Uids.Uid="RogueCleaner_U940" />
                                             <MenuFlyoutSeparator/>
-                                            <MenuFlyoutItem x:Name="AiFlyPolicy" Text="设置信任策略" Click="AiFlyPolicy_Click"/>
+                                            <MenuFlyoutItem x:Name="AiFlyPolicy" Text="设置信任策略" Click="AiFlyPolicy_Click" l:Uids.Uid="RogueCleaner_U941" />
                                         </MenuFlyout>
                                     </ListView.ContextFlyout>
                                 </ListView>
@@ -924,15 +924,15 @@
                                       RightTapped="AiEventList_RightTapped">
                                 <ListView.ContextFlyout>
                                     <MenuFlyout x:Name="AiFlyout">
-                                        <MenuFlyoutItem x:Name="AiFlyDelete" Text="删除记录" Click="AiFlyDelete_Click"/>
-                                        <MenuFlyoutItem x:Name="AiFlyCopyEvent" Text="复制详情" Click="AiCopyDetail_Click"/>
+                                        <MenuFlyoutItem x:Name="AiFlyDelete" Text="删除记录" Click="AiFlyDelete_Click" l:Uids.Uid="RogueCleaner_U942" />
+                                        <MenuFlyoutItem x:Name="AiFlyCopyEvent" Text="复制详情" Click="AiCopyDetail_Click" l:Uids.Uid="RogueCleaner_U943" />
                                     </MenuFlyout>
                                 </ListView.ContextFlyout>
                             </ListView>
 
                             <TextBlock x:Name="AiEmptyText" Grid.Row="1" Margin="0,24,0,0" HorizontalAlignment="Center"
                                        Text="暂无拦截记录" FontSize="12"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="RogueCleaner_U944" />
                         </Grid>
 
                         <!-- 详情面板 -->
@@ -945,42 +945,42 @@
                                     <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
                                 <TextBlock Text="详情" Style="{StaticResource SectionHeaderStyle}"
-                                           Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
+                                           Foreground="{ThemeResource TextFillColorPrimaryBrush}" l:Uids.Uid="RogueCleaner_U945" />
                                 <ScrollViewer Grid.Row="1" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" HorizontalContentAlignment="Stretch">
                                     <TextBlock x:Name="AiDetailsText" FontSize="12" TextWrapping="Wrap"
                                                IsTextSelectionEnabled="True"
                                                Foreground="{ThemeResource TextFillColorPrimaryBrush}"
-                                               Text="选中一条记录查看详情"/>
+                                               Text="选中一条记录查看详情" l:Uids.Uid="RogueCleaner_U946" />
                                 </ScrollViewer>
                                 <!-- 详情区操作按钮 -->
                                 <StackPanel x:Name="AiDetailActions" Grid.Row="2" Margin="0,8,0,0" Spacing="8" Visibility="Collapsed">
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Button x:Name="AiAllowBtn" Content="放行" Style="{ThemeResource AccentButtonStyle}" Click="AiAllow_Click"/>
-                                        <Button x:Name="AiAllowTrustBtn" Content="放行并信任" Click="AiAllowTrust_Click"/>
-                                        <Button x:Name="AiReblockBtn" Content="保持拦截" Click="AiReblock_Click"/>
+                                        <Button x:Name="AiAllowBtn" Content="放行" Style="{ThemeResource AccentButtonStyle}" Click="AiAllow_Click" l:Uids.Uid="RogueCleaner_U947" />
+                                        <Button x:Name="AiAllowTrustBtn" Content="放行并信任" Click="AiAllowTrust_Click" l:Uids.Uid="RogueCleaner_U948" />
+                                        <Button x:Name="AiReblockBtn" Content="保持拦截" Click="AiReblock_Click" l:Uids.Uid="RogueCleaner_U949" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Button x:Name="AiDeleteItemBtn" Content="删除条目" Click="AiDeleteItem_Click"/>
-                                        <Button x:Name="AiUndoBtn" Content="撤销删除" Click="AiUndo_Click"/>
-                                        <Button x:Name="AiPurgeBtn" Content="永久清除" Click="AiPurge_Click"/>
+                                        <Button x:Name="AiDeleteItemBtn" Content="删除条目" Click="AiDeleteItem_Click" l:Uids.Uid="RogueCleaner_U950" />
+                                        <Button x:Name="AiUndoBtn" Content="撤销删除" Click="AiUndo_Click" l:Uids.Uid="RogueCleaner_U951" />
+                                        <Button x:Name="AiPurgeBtn" Content="永久清除" Click="AiPurge_Click" l:Uids.Uid="RogueCleaner_U952" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Button x:Name="AiIgnoreBtn" Content="停止追踪" Click="AiIgnore_Click"/>
-                                        <Button x:Name="AiResumeBtn" Content="恢复追踪" Click="AiResume_Click"/>
-                                        <Button x:Name="AiOpenLocationBtn" Content="打开位置" Click="AiOpenLocation_Click"/>
-                                        <Button x:Name="AiOpenRegistryBtn" Content="打开注册表" Click="AiOpenRegistry_Click"/>
+                                        <Button x:Name="AiIgnoreBtn" Content="停止追踪" Click="AiIgnore_Click" l:Uids.Uid="RogueCleaner_U953" />
+                                        <Button x:Name="AiResumeBtn" Content="恢复追踪" Click="AiResume_Click" l:Uids.Uid="RogueCleaner_U954" />
+                                        <Button x:Name="AiOpenLocationBtn" Content="打开位置" Click="AiOpenLocation_Click" l:Uids.Uid="RogueCleaner_U955" />
+                                        <Button x:Name="AiOpenRegistryBtn" Content="打开注册表" Click="AiOpenRegistry_Click" l:Uids.Uid="RogueCleaner_U956" />
                                     </StackPanel>
                                     <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <Button x:Name="AiCopyBtn" Content="复制详情" Click="AiCopyDetail_Click"/>
+                                        <Button x:Name="AiCopyBtn" Content="复制详情" Click="AiCopyDetail_Click" l:Uids.Uid="RogueCleaner_U957" />
                                     </StackPanel>
                                 </StackPanel>
                                 <!-- 信任策略 -->
                                 <StackPanel x:Name="AiPolicySection" Grid.Row="3" Spacing="8" Margin="0,8,0,0" Visibility="Collapsed">
                                     <TextBlock FontSize="12" FontWeight="SemiBold"
-                                               Foreground="{ThemeResource TextFillColorPrimaryBrush}" Text="程序信任策略"/>
+                                               Foreground="{ThemeResource TextFillColorPrimaryBrush}" Text="程序信任策略" l:Uids.Uid="RogueCleaner_U958" />
                                     <ComboBox x:Name="AiPolicyComboBox" MinWidth="200"/>
                                     <Button x:Name="AiSavePolicyBtn" Content="保存策略" FontSize="14" Padding="8,4"
-                                            Click="AiSavePolicy_Click"/>
+                                            Click="AiSavePolicy_Click" l:Uids.Uid="RogueCleaner_U959" />
                                 </StackPanel>
                             </Grid>
                         </Border>
@@ -993,9 +993,9 @@
                             <FontIcon Glyph="&#xE730;" FontSize="28"
                                       Foreground="{ThemeResource SystemFillColorCriticalBrush}" HorizontalAlignment="Center"/>
                             <TextBlock Text="请用管理员打开本软件再使用该功能！" FontSize="18" FontWeight="SemiBold"
-                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}" HorizontalAlignment="Center"/>
+                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}" HorizontalAlignment="Center" l:Uids.Uid="RogueCleaner_U960" />
                             <TextBlock Text="右键菜单管理-顽固软件版需要管理员权限才能正常运行" FontSize="14"
-                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center"/>
+                                       Foreground="{ThemeResource TextFillColorSecondaryBrush}" HorizontalAlignment="Center" l:Uids.Uid="RogueCleaner_U961" />
                         </StackPanel>
                     </Grid>
                 </Grid>
@@ -1007,10 +1007,10 @@
                     </Grid.RowDefinitions>
 
                     <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="8">
-                        <Button x:Name="RecoveryRestoreBtn" Content="恢复当前批次" Style="{ThemeResource AccentButtonStyle}" IsEnabled="False" Click="RecoveryRestore_Click"/>
-                        <Button x:Name="RecoveryDeleteBtn" Content="删除当前批次" IsEnabled="False" Click="RecoveryDelete_Click"/>
-                        <Button Content="清理旧记录" Click="RecoveryPrune_Click"/>
-                        <Button Content="刷新" Click="RecoveryRefresh_Click"/>
+                        <Button x:Name="RecoveryRestoreBtn" Content="恢复当前批次" Style="{ThemeResource AccentButtonStyle}" IsEnabled="False" Click="RecoveryRestore_Click" l:Uids.Uid="RogueCleaner_U962" />
+                        <Button x:Name="RecoveryDeleteBtn" Content="删除当前批次" IsEnabled="False" Click="RecoveryDelete_Click" l:Uids.Uid="RogueCleaner_U963" />
+                        <Button Content="清理旧记录" Click="RecoveryPrune_Click" l:Uids.Uid="RogueCleaner_U964" />
+                        <Button Content="刷新" Click="RecoveryRefresh_Click" l:Uids.Uid="RogueCleaner_U965" />
                     </StackPanel>
 
                     <Grid Grid.Row="1" Margin="0,8,0,0" ColumnSpacing="12">
@@ -1028,7 +1028,7 @@
                                 <RowDefinition Height="*"/>
                             </Grid.RowDefinitions>
                             <TextBlock x:Name="BatchItemsTitle" Style="{StaticResource SectionHeaderStyle}"
-                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}" Text="恢复对象"/>
+                                       Foreground="{ThemeResource TextFillColorPrimaryBrush}" Text="恢复对象" l:Uids.Uid="RogueCleaner_U966" />
                             <ListView x:Name="BatchItemsList" Grid.Row="1" Margin="0,8,0,0"
                                       ItemTemplate="{StaticResource BatchItemTemplate}"/>
                         </Grid>

@@ -9,7 +9,7 @@
     PrimaryButtonText="收下祝福"
     CloseButtonText="下次再说"
     DefaultButton="Primary"
-    MaxWidth="440">
+    MaxWidth="440" x:Name="LocE_1" xmlns:l="using:WinUI3Localizer">
 
     <ScrollViewer
         MaxHeight="540"
@@ -77,7 +77,7 @@
                 x:Name="EnvelopeLink"
                 Visibility="Collapsed"
                 Click="EnvelopeLink_Click"
-                Content="在浏览器打开红包大图" />
+                Content="在浏览器打开红包大图"  l:Uids.Uid="FestivalEgg_U15" />
 
             <!-- 春节专属：跳转到设置里的赞助区块并展开赞赏码。 -->
             <Button

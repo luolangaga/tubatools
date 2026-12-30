@@ -10,7 +10,7 @@
     Title="配置管理"
     PrimaryButtonText="关闭"
     DefaultButton="Primary"
-    CloseButtonText="">
+    CloseButtonText="" x:Name="LocE_1" xmlns:l="using:WinUI3Localizer">
 
     <ScrollViewer MaxHeight="560" HorizontalScrollMode="Disabled" VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="16" Padding="0,4,0,0">
@@ -18,7 +18,7 @@
             <TextBlock
                 x:Name="LocationSectionHeader"
                 Style="{StaticResource SectionHeaderStyle}"
-                Text="配置存储位置" />
+                Text="配置存储位置"  l:Uids.Uid="ConfigManager_U238" />
 
             <Border x:Name="LocationCard" Style="{StaticResource FluentCardStyle}">
                 <StackPanel Spacing="12">
@@ -31,12 +31,12 @@
                         x:Name="AppRootRadio"
                         Content="程序根目录 (程序目录\Data\)"
                         Checked="LocationRadio_Checked"
-                        Tag="AppRoot" />
+                        Tag="AppRoot"  l:Uids.Uid="ConfigManager_U239" />
                     <RadioButton
                         x:Name="CustomRadio"
                         Content="自定义目录"
                         Checked="LocationRadio_Checked"
-                        Tag="Custom" />
+                        Tag="Custom"  l:Uids.Uid="ConfigManager_U240" />
                     <StackPanel
                         x:Name="CustomPathPanel"
                         Visibility="Collapsed"
@@ -45,7 +45,7 @@
                         <TextBox
                             x:Name="CustomPathTextBox"
                             PlaceholderText="例如: {ParentDir}\TubaConfig 或 D:\MyConfig"
-                            TextChanged="CustomPathTextBox_TextChanged" />
+                            TextChanged="CustomPathTextBox_TextChanged"  l:Uids.Uid="ConfigManager_U241" />
                         <TextBlock
                             x:Name="CustomPathPreviewText"
                             FontSize="12"
@@ -56,7 +56,7 @@
                             Style="{StaticResource AccentButtonStyle}">
                             <StackPanel Orientation="Horizontal" Spacing="8">
                                 <FontIcon FontSize="12" Glyph="&#xE73E;" />
-                                <TextBlock Text="应用自定义路径" />
+                                <TextBlock Text="应用自定义路径"  l:Uids.Uid="ConfigManager_U242" />
                             </StackPanel>
                         </Button>
                         <Expander
@@ -64,7 +64,7 @@
                             HorizontalContentAlignment="Stretch"
                             IsExpanded="False">
                             <Expander.Header>
-                                <TextBlock FontSize="12" Text="可用占位符" />
+                                <TextBlock FontSize="12" Text="可用占位符"  l:Uids.Uid="ConfigManager_U243" />
                             </Expander.Header>
                             <Expander.Content>
                                 <StackPanel Spacing="4" Padding="8,4">
@@ -82,11 +82,11 @@
                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                 TextWrapping="Wrap"
                 Visibility="Collapsed"
-                Text="MSIX 版本的配置存储位置固定为应用数据目录，不支持修改；旧版本修改过的位置会在启动时自动迁回。" />
+                Text="MSIX 版本的配置存储位置固定为应用数据目录，不支持修改；旧版本修改过的位置会在启动时自动迁回。"  l:Uids.Uid="ConfigManager_U244" />
 
             <TextBlock
                 Style="{StaticResource SectionHeaderStyle}"
-                Text="当前配置目录" />
+                Text="当前配置目录"  l:Uids.Uid="ConfigManager_U245" />
 
             <Border Style="{StaticResource FluentCardStyle}">
                 <Grid ColumnSpacing="12">
@@ -107,7 +107,7 @@
                         Padding="8,4"
                         VerticalAlignment="Center"
                         Click="CopyPathButton_Click"
-                        ToolTipService.ToolTip="复制路径">
+                        ToolTipService.ToolTip="复制路径" l:Uids.Uid="ConfigManager_U246">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8C8;" />
                     </Button>
                     <Button
@@ -116,7 +116,7 @@
                         Padding="8,4"
                         VerticalAlignment="Center"
                         Click="OpenDirButton_Click"
-                        ToolTipService.ToolTip="打开文件夹">
+                        ToolTipService.ToolTip="打开文件夹" l:Uids.Uid="ConfigManager_U247">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8A7;" />
                     </Button>
                 </Grid>
@@ -130,25 +130,25 @@
 
             <TextBlock
                 Style="{StaticResource SectionHeaderStyle}"
-                Text="数据操作" />
+                Text="数据操作"  l:Uids.Uid="ConfigManager_U248" />
 
             <StackPanel Spacing="8" HorizontalAlignment="Stretch">
                 <Button x:Name="ExportButton" Click="ExportButton_Click">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE896;" />
-                        <TextBlock Text="导出配置" />
+                        <TextBlock Text="导出配置"  l:Uids.Uid="ConfigManager_U249" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="ImportButton" Click="ImportButton_Click">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8E5;" />
-                        <TextBlock Text="导入配置" />
+                        <TextBlock Text="导入配置"  l:Uids.Uid="ConfigManager_U250" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="CleanCacheButton" Click="CleanCacheButton_Click">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontSize="12" Glyph="&#xE74D;" />
-                        <TextBlock Text="清除图标缓存" />
+                        <TextBlock Text="清除图标缓存"  l:Uids.Uid="ConfigManager_U251" />
                     </StackPanel>
                 </Button>
             </StackPanel>

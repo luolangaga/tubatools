@@ -30,7 +30,7 @@ public sealed class QueueItem : INotifyPropertyChanged
     public required string CategoryGlyph { get; init; }
 
     private QueueState _state = QueueState.Waiting;
-    private string _statusText = "等待转换";
+    private string _statusText = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K973", "等待转换");
     private Brush? _statusBrush;
     private string _detail = "";
 
@@ -188,6 +188,7 @@ public sealed partial class FormatConverterPage : Page
     public FormatConverterPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         QueuePanel.RegisterPropertyChangedCallback(VisibilityProperty, (_, _) => UpdateWorkspaceLayout());
         UpdateWorkspaceLayout();
         StatusBrushes.Init(this);
@@ -292,7 +293,7 @@ public sealed partial class FormatConverterPage : Page
     {
         if (_cts is not null && ProgressPanel.Visibility == Visibility.Visible)
         {
-            ShowToast("正在转换中", "请等待当前转换完成后再添加文件", InfoBarSeverity.Warning);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K974", "正在转换中"), TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K975", "请等待当前转换完成后再添加文件"), InfoBarSeverity.Warning);
             return;
         }
 
@@ -311,7 +312,7 @@ public sealed partial class FormatConverterPage : Page
 
         if (accepted.Count == 0)
         {
-            ShowToast("无法添加文件", skipped > 0 ? "所选路径不是可读取的文件，请重新选择" : "没有可添加的文件", InfoBarSeverity.Warning);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K976", "无法添加文件"), skipped > 0 ? TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K977", "所选路径不是可读取的文件，请重新选择") : TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K978", "没有可添加的文件"), InfoBarSeverity.Warning);
             return;
         }
 
@@ -336,20 +337,20 @@ public sealed partial class FormatConverterPage : Page
                 CategoryGlyph = CategoryGlyph(cat)
             };
             if (cat == SourceCategory.Unsupported)
-                item.SetState(QueueState.Waiting, "等待（仅支持 ZIP 打包）", StatusBrushes.Waiting);
+                item.SetState(QueueState.Waiting, TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K979", "等待（仅支持 ZIP 打包）"), StatusBrushes.Waiting);
             _queue.Add(item);
         }
 
         _category = firstCategory ?? SourceCategory.Unsupported;
 
         if (skipped > 0)
-            ShowToast("部分路径已跳过", $"{skipped} 个路径不是可读取的文件，未加入队列", InfoBarSeverity.Informational);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K980", "部分路径已跳过"), TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K981", "{0} 个路径不是可读取的文件，未加入队列", skipped), InfoBarSeverity.Informational);
         if (unsupported > 0)
-            ShowToast("部分文件类型未知",
-                $"{unsupported} 个文件无法识别格式，仍可打包为 ZIP 压缩包", InfoBarSeverity.Informational);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K982", "部分文件类型未知"),
+                TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K983", "{0} 个文件无法识别格式，仍可打包为 ZIP 压缩包", unsupported), InfoBarSeverity.Informational);
         if (mixed > 0)
-            ShowToast("包含多种类别",
-                $"批量转换一次只处理同类文件（当前按「{CategoryName(_category)}」转换），其余文件仅可 ZIP 打包", InfoBarSeverity.Informational);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K984", "包含多种类别"),
+                TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K985", "批量转换一次只处理同类文件（当前按「{0}」转换），其余文件仅可 ZIP 打包", CategoryName(_category)), InfoBarSeverity.Informational);
 
         ResultPanel.Visibility = Visibility.Collapsed;
         UpdateQueuePanel();
@@ -365,14 +366,14 @@ public sealed partial class FormatConverterPage : Page
         }
         QueuePanel.Visibility = Visibility.Visible;
         QueueList.ItemsSource = _queue;
-        QueueTitleText.Text = $"文件队列（{_queue.Count} 个 · {CategoryName(_category)}）";
+        QueueTitleText.Text = TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K986", "文件队列（{0} 个 · {1}）", _queue.Count, CategoryName(_category));
     }
 
     private void BrowseBtn_Click(object sender, RoutedEventArgs e)
     {
         var paths = Win32Dialogs.PickOpenMultiple(
             "所有可转换文件\0*.mp4;*.mkv;*.avi;*.mov;*.wmv;*.webm;*.mp3;*.wav;*.flac;*.m4a;*.ogg;*.opus;*.wma;*.png;*.jpg;*.jpeg;*.webp;*.gif;*.bmp;*.tif;*.tiff;*.heic;*.avif;*.pdf;*.doc;*.docx;*.wps;*.rtf;*.odt;*.xls;*.xlsx;*.et;*.ods;*.csv;*.ppt;*.pptx;*.dps;*.odp;*.md;*.txt;*.log;*.html;*.htm;*.json\0所有文件\0*.*\0\0",
-            "选择要转换的文件");
+            TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K987", "选择要转换的文件"));
         if (paths.Count == 0) return;
         AcceptFiles(paths);
     }
@@ -414,7 +415,7 @@ public sealed partial class FormatConverterPage : Page
         var formats = BuildFormatList();
         if (formats.Count == 0)
         {
-            ShowToast("无可转换格式", "该文件类型暂无可转换的目标格式", InfoBarSeverity.Warning);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K988", "无可转换格式"), TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K989", "该文件类型暂无可转换的目标格式"), InfoBarSeverity.Warning);
             return;
         }
 
@@ -422,7 +423,7 @@ public sealed partial class FormatConverterPage : Page
 
         var sourceLabel = _queue.Count == 1
             ? _queue[0].Name
-            : $"{_queue[0].Name} 等 {_queue.Count} 个文件";
+            : TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K990", "{0} 等 {1} 个文件", _queue[0].Name, _queue.Count);
         panel.Children.Add(new TextBlock
         {
             Text = sourceLabel,
@@ -432,7 +433,7 @@ public sealed partial class FormatConverterPage : Page
         });
         panel.Children.Add(new TextBlock
         {
-            Text = "选择目标格式：", FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush")
+            Text = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K991", "选择目标格式："), FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush")
         });
 
         var grid = new GridView
@@ -457,7 +458,7 @@ public sealed partial class FormatConverterPage : Page
                         },
                         new TextBlock
                         {
-                            Text = fmt.Name, FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center,
+                            Text = TubaWinUi3.Services.FormatConvertTextLocalizer.Translate(fmt.Name), FontSize = 12, HorizontalAlignment = HorizontalAlignment.Center,
                             TextWrapping = TextWrapping.Wrap, MaxLines = 2, TextAlignment = TextAlignment.Center
                         }
                     }
@@ -476,7 +477,7 @@ public sealed partial class FormatConverterPage : Page
         // 目标格式专属参数（随所选格式重建：滑块 + 数值输入框 / 下拉框 / 开关）
         var paramsTitle = new TextBlock
         {
-            Text = "格式参数：", FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush"),
+            Text = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K992", "格式参数："), FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush"),
             Visibility = Visibility.Collapsed
         };
         var paramsHost = new StackPanel { Spacing = 12 };
@@ -496,22 +497,22 @@ public sealed partial class FormatConverterPage : Page
         // 导出选项：把转换产物整合为 ZIP / 多页图片合并为一张长图 / 多张图片合成一份 PDF
         var exportZip = new ToggleSwitch
         {
-            Header = "导出为 ZIP 压缩包（把输出的一个或多个文件整合打包）",
-            OffContent = "关闭", OnContent = "开启"
+            Header = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K993", "导出为 ZIP 压缩包（把输出的一个或多个文件整合打包）"),
+            OffContent = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K994", "关闭"), OnContent = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K995", "开启")
         };
         var mergeImages = new CheckBox
         {
-            Content = "合并为一张长图（多页文档导出图片时纵向拼接）",
+            Content = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K996", "合并为一张长图（多页文档导出图片时纵向拼接）"),
             FontSize = 12, Visibility = Visibility.Collapsed
         };
         var combineImages = new CheckBox
         {
-            Content = "把多张图片合成为一份 PDF（按队列顺序逐页拼接）",
+            Content = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K997", "把多张图片合成为一份 PDF（按队列顺序逐页拼接）"),
             FontSize = 12, Visibility = Visibility.Collapsed
         };
         panel.Children.Add(new TextBlock
         {
-            Text = "导出选项：", FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush")
+            Text = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K998", "导出选项："), FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush")
         });
         panel.Children.Add(new StackPanel { Spacing = 8, Children = { exportZip, mergeImages, combineImages } });
         ui.ExportZipToggle = exportZip;
@@ -523,7 +524,7 @@ public sealed partial class FormatConverterPage : Page
         zipPanel.Children.Add(new TextBlock
         {
             FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush"),
-            Text = "ZIP 压缩级别（0 = 仅打包不压缩，9 = 压缩最强最慢）"
+            Text = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K999", "ZIP 压缩级别（0 = 仅打包不压缩，9 = 压缩最强最慢）")
         });
         var zipSlider = new Slider
         {
@@ -539,7 +540,7 @@ public sealed partial class FormatConverterPage : Page
         icoPanel.Children.Add(new TextBlock
         {
             FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush"),
-            Text = "图标尺寸（多选，打包进同一 .ico）"
+            Text = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1000", "图标尺寸（多选，打包进同一 .ico）")
         });
         var icoWrap = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
         var icoChecks = new[] { 256, 128, 64, 48, 32, 24, 16 }
@@ -557,7 +558,7 @@ public sealed partial class FormatConverterPage : Page
             docImagePanel.Children.Add(new TextBlock
             {
                 FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush"),
-                Text = "图片清晰度：截图宽度（像素，越大越清晰、文件越大）"
+                Text = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1001", "图片清晰度：截图宽度（像素，越大越清晰、文件越大）")
             });
             var docMaxEdgeBox = new NumberBox
             {
@@ -568,20 +569,20 @@ public sealed partial class FormatConverterPage : Page
             docImagePanel.Children.Add(new TextBlock
             {
                 FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush"),
-                Text = "页码范围（如 1-3,5；留空 = 全部页）"
+                Text = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1002", "页码范围（如 1-3,5；留空 = 全部页）")
             });
-            var docRangeBox = new TextBox { PlaceholderText = "全部页" };
+            var docRangeBox = new TextBox { PlaceholderText = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1003", "全部页") };
             docImagePanel.Children.Add(docRangeBox);
 
             docImagePanel.Children.Add(new TextBlock
             {
                 FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush"),
-                Text = "渲染模式（原生渲染需本机装有 Word / PowerPoint）"
+                Text = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1004", "渲染模式（原生渲染需本机装有 Word / PowerPoint）")
             });
             var docRenderCombo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
-            docRenderCombo.Items.Add(new ComboBoxItem { Content = "自动（优先原生）", Tag = "auto" });
-            docRenderCombo.Items.Add(new ComboBoxItem { Content = "原生渲染（Word / PowerPoint）", Tag = "native" });
-            docRenderCombo.Items.Add(new ComboBoxItem { Content = "HTML 引擎（内置，无需 Office）", Tag = "html" });
+            docRenderCombo.Items.Add(new ComboBoxItem { Content = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1005", "自动（优先原生）"), Tag = "auto" });
+            docRenderCombo.Items.Add(new ComboBoxItem { Content = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1006", "原生渲染（Word / PowerPoint）"), Tag = "native" });
+            docRenderCombo.Items.Add(new ComboBoxItem { Content = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1007", "HTML 引擎（内置，无需 Office）"), Tag = "html" });
             docRenderCombo.SelectedIndex = 0;
             docImagePanel.Children.Add(docRenderCombo);
 
@@ -589,7 +590,7 @@ public sealed partial class FormatConverterPage : Page
             docJpgPanel.Children.Add(new TextBlock
             {
                 FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush"),
-                Text = "JPG 质量（越大越清晰、文件越小越模糊；仅 JPG 目标生效）"
+                Text = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1008", "JPG 质量（越大越清晰、文件越小越模糊；仅 JPG 目标生效）")
             });
             var docJpgSlider = new Slider
             {
@@ -609,7 +610,7 @@ public sealed partial class FormatConverterPage : Page
 
         var outLabel = new TextBlock
         {
-            Text = "输出：", FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush")
+            Text = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1009", "输出："), FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush")
         };
         panel.Children.Add(outLabel);
         panel.Children.Add(outPreview);
@@ -709,7 +710,7 @@ public sealed partial class FormatConverterPage : Page
 
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = $"转换为…（{CategoryName(_category)}）",
+            Title = TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1010", "转换为…（{0}）", CategoryName(_category)),
             // 参数较多的格式（如视频 11 项）会超出弹窗高度，必须放进滚动容器
             Content = new ScrollViewer
             {
@@ -720,8 +721,8 @@ public sealed partial class FormatConverterPage : Page
                 HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
                 HorizontalScrollMode = ScrollMode.Disabled
             },
-            PrimaryButtonText = "开始转换",
-            CloseButtonText = "取消",
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1011", "开始转换"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1012", "取消"),
             DefaultButton = ContentDialogButton.Primary,
             RequestedTheme = ThemeService.CurrentElementTheme,
             XamlRoot = Content.XamlRoot
@@ -773,29 +774,29 @@ public sealed partial class FormatConverterPage : Page
     private string DescribeOutput(FormatOption target, DialogUi? ui)
     {
         var first = _queue.FirstOrDefault(i => i.Category != SourceCategory.Unsupported) ?? _queue[0];
-        var multi = _queue.Count > 1 ? $" 等 {_queue.Count} 个文件" : "";
+        var multi = _queue.Count > 1 ? TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1013", " 等 {0} 个文件", _queue.Count) : "";
         var notes = "";
         if (ui?.MergeImagesCheck is { IsChecked: true } check && check.Visibility == Visibility.Visible)
-            notes += "（合并为一张长图）";
+            notes += TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1014", "（合并为一张长图）");
         if (ui?.ExportZipToggle is { IsOn: true } zip && zip.Visibility == Visibility.Visible)
-            notes += "（导出后打包 ZIP）";
+            notes += TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1015", "（导出后打包 ZIP）");
         if (ui?.CombineImagesCheck is { IsChecked: true } combine && combine.Visibility == Visibility.Visible)
-            notes += "（多张图片合成一份 PDF）";
+            notes += TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1016", "（多张图片合成一份 PDF）");
 
         switch (target.Special)
         {
             case ConvertSpecial.MergePdf:
-                return $"输出：PDF合并_时间戳.pdf（把 {_queue.Count(i => i.Category == SourceCategory.Pdf)} 份 PDF 合并为一个）";
+                return TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1017", "输出：PDF合并_时间戳.pdf（把 {0} 份 PDF 合并为一个）", _queue.Count(i => i.Category == SourceCategory.Pdf));
             case ConvertSpecial.SplitPdf:
-                return $"输出：每页一个 {Path.GetFileNameWithoutExtension(first.FullPath)}_第N页.pdf";
+                return TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1018", "输出：每页一个 {0}_第N页.pdf", Path.GetFileNameWithoutExtension(first.FullPath));
             case ConvertSpecial.ZipArchive when _category == SourceCategory.Pdf && target.Tag is not null:
-                return $"输出：{Path.GetFileNameWithoutExtension(first.FullPath)}_converted.zip（内含每页 {target.Tag.ToUpperInvariant()} 图片）{notes}";
+                return TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1019", "输出：{0}_converted.zip（内含每页 {1} 图片）{2}", Path.GetFileNameWithoutExtension(first.FullPath), target.Tag.ToUpperInvariant(), notes);
             case ConvertSpecial.ZipArchive:
-                return $"输出：{Path.GetFileNameWithoutExtension(first.FullPath)}.zip（压缩级别 0-9 可调，显示压缩前后大小）";
+                return TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1020", "输出：{0}.zip（压缩级别 0-9 可调，显示压缩前后大小）", Path.GetFileNameWithoutExtension(first.FullPath));
             case ConvertSpecial.OcrText:
-                return "输出：.txt（系统 OCR 文字识别，本地完成）";
+                return TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1021", "输出：.txt（系统 OCR 文字识别，本地完成）");
             case ConvertSpecial.PdfExcel:
-                return "输出：.xlsx（提取 PDF 文字层中的表格；扫描版请用 OCR 文本）";
+                return TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1022", "输出：.xlsx（提取 PDF 文字层中的表格；扫描版请用 OCR 文本）");
         }
 
         var output = FormatConvertPlanner.BuildOutputPath(first.FullPath, target.Ext);
@@ -803,8 +804,8 @@ public sealed partial class FormatConverterPage : Page
         if (_category is SourceCategory.Word or SourceCategory.Excel or SourceCategory.Ppt
                 or SourceCategory.Markdown or SourceCategory.Text or SourceCategory.Html or SourceCategory.Json
             && (target.Ext == ".png" || target.Ext == ".jpg"))
-            extra += "（多页文档会输出为每页一张图片）";
-        return $"输出：{output}{extra}{notes}";
+            extra += TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1023", "（多页文档会输出为每页一张图片）");
+        return TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1024", "输出：{0}{1}{2}", output, extra, notes);
     }
 
     /// <summary>
@@ -823,15 +824,15 @@ public sealed partial class FormatConverterPage : Page
             var host = new StackPanel { Spacing = 4 };
 
             var labelText = param.Unit.Length > 0 && param.Kind is FormatParamKind.Slider or FormatParamKind.Number
-                ? $"{param.Label}（{param.Unit}）"
-                : param.Label;
+                ? TubaWinUi3.Services.LocalizationService.F("FcText_ParamLabelWithUnit", "{0}（{1}）", TubaWinUi3.Services.FormatConvertTextLocalizer.Translate(param.Label), TubaWinUi3.Services.FormatConvertTextLocalizer.Translate(param.Unit))
+                : TubaWinUi3.Services.FormatConvertTextLocalizer.Translate(param.Label);
             var label = new TextBlock
             {
                 FontSize = 12, Foreground = ThemeBrush("TextFillColorSecondaryBrush"), TextWrapping = TextWrapping.Wrap
             };
             label.Inlines.Add(new Run { Text = labelText });
             if (param.Hint is { Length: > 0 } hint)
-                label.Inlines.Add(new Run { Text = "　" + hint, FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush") });
+                label.Inlines.Add(new Run { Text = "　" + TubaWinUi3.Services.FormatConvertTextLocalizer.Translate(hint), FontSize = 12, Foreground = ThemeBrush("TextFillColorTertiaryBrush") });
             host.Children.Add(label);
 
             var step = param.Step <= 0 ? 1 : param.Step;
@@ -881,7 +882,7 @@ public sealed partial class FormatConverterPage : Page
                     var combo = new ComboBox { HorizontalAlignment = HorizontalAlignment.Stretch };
                     var choices = param.Choices ?? Array.Empty<FormatParamChoice>();
                     foreach (var choice in choices)
-                        combo.Items.Add(new ComboBoxItem { Content = choice.Label, Tag = choice.Value });
+                        combo.Items.Add(new ComboBoxItem { Content = TubaWinUi3.Services.FormatConvertTextLocalizer.Translate(choice.Label), Tag = choice.Value });
                     var index = 0;
                     for (var i = 0; i < choices.Count; i++)
                     {
@@ -896,7 +897,7 @@ public sealed partial class FormatConverterPage : Page
                 {
                     var toggle = new ToggleSwitch
                     {
-                        OnContent = "开启", OffContent = "关闭", IsOn = param.Default >= 0.5, FontSize = 12
+                        OnContent = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1025", "开启"), OffContent = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1026", "关闭"), IsOn = param.Default >= 0.5, FontSize = 12
                     };
                     host.Children.Add(toggle);
                     row.Toggle = toggle;
@@ -1006,7 +1007,7 @@ public sealed partial class FormatConverterPage : Page
 
         // 重置队列状态
         foreach (var item in _queue)
-            item.SetState(QueueState.Waiting, item.Category == SourceCategory.Unsupported ? "等待（仅支持 ZIP 打包）" : "等待转换", StatusBrushes.Waiting);
+            item.SetState(QueueState.Waiting, item.Category == SourceCategory.Unsupported ? TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1027", "等待（仅支持 ZIP 打包）") : TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1028", "等待转换"), StatusBrushes.Waiting);
 
         _cts?.Cancel();
         _cts = new CancellationTokenSource();
@@ -1038,7 +1039,7 @@ public sealed partial class FormatConverterPage : Page
             var convertible = _queue.Where(i => i.Category != SourceCategory.Unsupported).ToList();
             if (convertible.Count == 0)
             {
-                ShowToast("没有可转换的文件", "队列中的文件类型未知，仅可打包为 ZIP 压缩包", InfoBarSeverity.Warning);
+                ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1029", "没有可转换的文件"), TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1030", "队列中的文件类型未知，仅可打包为 ZIP 压缩包"), InfoBarSeverity.Warning);
                 return;
             }
 
@@ -1057,24 +1058,24 @@ public sealed partial class FormatConverterPage : Page
 
             if (engine == ConvertEngine.Ffmpeg && !FfmpegService.IsFfmpegReady)
             {
-                if (!await ConfirmDownloadAsync("FFmpeg", "视频/音频转换核心组件（约 80MB）")) return;
+                if (!await ConfirmDownloadAsync("FFmpeg", TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1031", "视频/音频转换核心组件（约 80MB）"))) return;
                 await FfmpegService.EnsureFfmpegAsync(progress);
             }
             else if (engine == ConvertEngine.Magick && !MagickService.IsMagickReady)
             {
-                if (!await ConfirmDownloadAsync("ImageMagick", "图片转换与压缩引擎（约 60MB）")) return;
+                if (!await ConfirmDownloadAsync("ImageMagick", TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1032", "图片转换与压缩引擎（约 60MB）"))) return;
                 await MagickService.EnsureMagickAsync(progress);
             }
             else if (engine == ConvertEngine.OfficeCli && !OfficeCliService.IsReady)
             {
-                if (await ConfirmDownloadAsync("OfficeCLI 渲染引擎",
-                        "Word/Excel/PPT 真实渲染组件（单文件约 33MB，镜像下载，装后完全离线）。不下载则回退内置引擎转换（保真度较低）"))
+                if (await ConfirmDownloadAsync(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1033", "OfficeCLI 渲染引擎"),
+                        TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1034", "Word/Excel/PPT 真实渲染组件（单文件约 33MB，镜像下载，装后完全离线）。不下载则回退内置引擎转换（保真度较低）")))
                 {
                     await OfficeCliService.EnsureOfficeCliAsync(progress);
                 }
                 else
                 {
-                    ProgressText.Text = "未使用 OfficeCLI，将回退内置引擎转换";
+                    ProgressText.Text = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1035", "未使用 OfficeCLI，将回退内置引擎转换");
                 }
             }
 
@@ -1102,19 +1103,19 @@ public sealed partial class FormatConverterPage : Page
                 token.ThrowIfCancellationRequested();
                 if (item.Category != _category)
                 {
-                    item.SetState(QueueState.Skipped, "已跳过", StatusBrushes.Skipped, "类型不匹配（仅同类批量转换或 ZIP 打包）");
+                    item.SetState(QueueState.Skipped, TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1036", "已跳过"), StatusBrushes.Skipped, TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1037", "类型不匹配（仅同类批量转换或 ZIP 打包）"));
                     done++;
                     continue;
                 }
 
                 var prefix = totalCount > 1 ? $"（{done + 1}/{totalCount}）" : "";
-                item.SetState(QueueState.Running, "转换中…", StatusBrushes.Running);
-                ProgressText.Text = $"{prefix}正在转换 {item.Name}...";
+                item.SetState(QueueState.Running, TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1038", "转换中…"), StatusBrushes.Running);
+                ProgressText.Text = TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1039", "{0}正在转换 {1}...", prefix, item.Name);
 
                 try
                 {
                     var outputs = await ConvertOneAsync(item, target, settings, docProgress, token);
-                    item.SetState(QueueState.Done, $"完成 · {outputs.Count} 个输出", StatusBrushes.Done,
+                    item.SetState(QueueState.Done, TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1040", "完成 · {0} 个输出", outputs.Count), StatusBrushes.Done,
                         string.Join("\n", outputs.Select(Path.GetFileName)));
                     _lastOutputs.AddRange(outputs);
                     ok++;
@@ -1142,14 +1143,14 @@ public sealed partial class FormatConverterPage : Page
             if (settings.ExportZip && _lastOutputs.Count > 0)
             {
                 token.ThrowIfCancellationRequested();
-                ProgressText.Text = "正在把输出打包为 ZIP...";
+                ProgressText.Text = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1041", "正在把输出打包为 ZIP...");
                 var zipPath = FormatConvertPlanner.BuildZipOutputPath(_lastOutputs);
                 var (before, after) = await Task.Run(
                     () => FormatConvertPlanner.CreateZipArchive(_lastOutputs, zipPath, settings.ZipLevel), token);
                 var saved = before > 0 ? Math.Max(0, 100 - (double)after / before * 100) : 0;
                 _lastOutputs.Add(zipPath);
-                _zipSummary = $"已打包 ZIP：{zipPath}（{DownloadQueueService.FormatSize(before)} → {DownloadQueueService.FormatSize(after)}，节省 {saved:F1}%）";
-                ShowToast("已打包 ZIP", $"压缩前 {DownloadQueueService.FormatSize(before)} → 压缩后 {DownloadQueueService.FormatSize(after)}", InfoBarSeverity.Success);
+                _zipSummary = TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1042", "已打包 ZIP：{0}（{1} → {2}，节省 {3:F1}%）", zipPath, DownloadQueueService.FormatSize(before), DownloadQueueService.FormatSize(after), saved);
+                ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1043", "已打包 ZIP"), TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1044", "压缩前 {0} → 压缩后 {1}", DownloadQueueService.FormatSize(before), DownloadQueueService.FormatSize(after)), InfoBarSeverity.Success);
             }
 
             ShowResult(_lastOutputs, ok, failed);
@@ -1157,14 +1158,14 @@ public sealed partial class FormatConverterPage : Page
         catch (OperationCanceledException)
         {
             foreach (var item in _queue.Where(i => i.State == QueueState.Running))
-                item.SetState(QueueState.Waiting, "等待转换", StatusBrushes.Waiting);
-            ShowToast("已取消", "", InfoBarSeverity.Informational);
-            ProgressText.Text = "已取消";
+                item.SetState(QueueState.Waiting, TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1045", "等待转换"), StatusBrushes.Waiting);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1046", "已取消"), "", InfoBarSeverity.Informational);
+            ProgressText.Text = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1047", "已取消");
         }
         catch (Exception ex)
         {
-            ShowToast("转换失败", ex.Message, InfoBarSeverity.Error);
-            ProgressText.Text = $"失败: {ex.Message}";
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1048", "转换失败"), ex.Message, InfoBarSeverity.Error);
+            ProgressText.Text = TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1049", "失败: {0}", ex.Message);
         }
         finally
         {
@@ -1197,7 +1198,7 @@ public sealed partial class FormatConverterPage : Page
                 {
                     // palette filter_complex 导致 FFmpeg 崩溃，用最简参数重试
                     TryDeleteQuiet(outputPath);
-                    docProgress.Report($"GIF 调色板模式失败，正在用简化模式重试...");
+                    docProgress.Report(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1050", "GIF 调色板模式失败，正在用简化模式重试..."));
                     var fallbackArgs = FormatConvertPlanner.BuildFfmpegGifFallbackArgs(
                         source, settings.Params.GetInt(FormatParamIds.GifWidth, 480));
                     await FfmpegService.RunFfmpegAsync(fallbackArgs, null, ct);
@@ -1226,10 +1227,10 @@ public sealed partial class FormatConverterPage : Page
             }
             case ConvertEngine.Ocr:
             {
-                docProgress.Report($"正在识别 {item.Name} 中的文字...");
+                docProgress.Report(TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1051", "正在识别 {0} 中的文字...", item.Name));
                 var text = await OcrService.RecognizeImageFileAsync(source, ct);
                 if (string.IsNullOrWhiteSpace(text))
-                    throw new InvalidOperationException("未识别到文字（图片中可能没有文字内容）");
+                    throw new InvalidOperationException(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1052", "未识别到文字（图片中可能没有文字内容）"));
                 var outputPath = FormatConvertPlanner.BuildOutputPath(source, ".txt");
                 await File.WriteAllTextAsync(outputPath, text + "\n", new System.Text.UTF8Encoding(true), ct);
                 return [outputPath];
@@ -1250,12 +1251,12 @@ public sealed partial class FormatConverterPage : Page
         ConvertSettings settings, CancellationToken token)
     {
         var dir = Path.GetDirectoryName(images[0]) ?? ".";
-        var outPath = Path.Combine(dir, $"图片合并_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
+        var outPath = Path.Combine(dir, TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1053", "图片合并_{0:yyyyMMdd_HHmmss}.pdf", DateTime.Now));
         for (int i = 1; File.Exists(outPath) && new FileInfo(outPath).Length > 0; i++)
-            outPath = Path.Combine(dir, $"图片合并_{DateTime.Now:yyyyMMdd_HHmmss}_{i}.pdf");
+            outPath = Path.Combine(dir, TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1054", "图片合并_{0:yyyyMMdd_HHmmss}_{1}.pdf", DateTime.Now, i));
 
         TaskProgress.IsIndeterminate = true;
-        ProgressText.Text = $"正在把 {images.Count} 张图片合成为一份 PDF...";
+        ProgressText.Text = TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1055", "正在把 {0} 张图片合成为一份 PDF...", images.Count);
         try
         {
             var args = FormatConvertPlanner.BuildMagickMergePdfArgs(images, outPath,
@@ -1265,9 +1266,9 @@ public sealed partial class FormatConverterPage : Page
             await MagickService.RunMagickAsync(args, token);
 
             if (!File.Exists(outPath) || new FileInfo(outPath).Length == 0)
-                throw new InvalidOperationException("PDF 生成失败（未产生输出文件）");
+                throw new InvalidOperationException(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1056", "PDF 生成失败（未产生输出文件）"));
             foreach (var item in _queue.Where(i => i.Category == SourceCategory.Image))
-                item.SetState(QueueState.Done, "已合成 PDF", StatusBrushes.Done, Path.GetFileName(outPath));
+                item.SetState(QueueState.Done, TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1057", "已合成 PDF"), StatusBrushes.Done, Path.GetFileName(outPath));
             _lastOutputs = [outPath];
 
             if (settings.ExportZip)
@@ -1277,7 +1278,7 @@ public sealed partial class FormatConverterPage : Page
                     () => FormatConvertPlanner.CreateZipArchive(_lastOutputs, zipPath, settings.ZipLevel), token);
                 var saved = before > 0 ? Math.Max(0, 100 - (double)after / before * 100) : 0;
                 _lastOutputs.Add(zipPath);
-                _zipSummary = $"已打包 ZIP：{zipPath}（{DownloadQueueService.FormatSize(before)} → {DownloadQueueService.FormatSize(after)}，节省 {saved:F1}%）";
+                _zipSummary = TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1058", "已打包 ZIP：{0}（{1} → {2}，节省 {3:F1}%）", zipPath, DownloadQueueService.FormatSize(before), DownloadQueueService.FormatSize(after), saved);
             }
             ShowResult(_lastOutputs, images.Count, 0);
         }
@@ -1297,22 +1298,22 @@ public sealed partial class FormatConverterPage : Page
         var pdfs = _queue.Where(i => i.Category == SourceCategory.Pdf).Select(i => i.FullPath).ToList();
         if (pdfs.Count < 2)
         {
-            ShowToast("无法合并", "合并需要两份以上 PDF", InfoBarSeverity.Warning);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1059", "无法合并"), TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1060", "合并需要两份以上 PDF"), InfoBarSeverity.Warning);
             return;
         }
 
         var dir = Path.GetDirectoryName(pdfs[0]) ?? ".";
-        var outPath = Path.Combine(dir, $"PDF合并_{DateTime.Now:yyyyMMdd_HHmmss}.pdf");
+        var outPath = Path.Combine(dir, TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1061", "PDF合并_{0:yyyyMMdd_HHmmss}.pdf", DateTime.Now));
         for (int i = 1; File.Exists(outPath) && new FileInfo(outPath).Length > 0; i++)
-            outPath = Path.Combine(dir, $"PDF合并_{DateTime.Now:yyyyMMdd_HHmmss}_{i}.pdf");
+            outPath = Path.Combine(dir, TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1062", "PDF合并_{0:yyyyMMdd_HHmmss}_{1}.pdf", DateTime.Now, i));
 
         TaskProgress.IsIndeterminate = true;
-        ProgressText.Text = $"正在合并 {pdfs.Count} 份 PDF...";
+        ProgressText.Text = TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1063", "正在合并 {0} 份 PDF...", pdfs.Count);
         try
         {
             await _docEngine!.PdfMergeAsync(pdfs, outPath, token);
             foreach (var item in _queue.Where(i => i.Category == SourceCategory.Pdf))
-                item.SetState(QueueState.Done, "已合并", StatusBrushes.Done, Path.GetFileName(outPath));
+                item.SetState(QueueState.Done, TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1064", "已合并"), StatusBrushes.Done, Path.GetFileName(outPath));
             _lastOutputs = [outPath];
             ShowResult([outPath], pdfs.Count, 0);
         }
@@ -1331,19 +1332,19 @@ public sealed partial class FormatConverterPage : Page
         var pdf = _queue.FirstOrDefault(i => i.Category == SourceCategory.Pdf);
         if (pdf is null)
         {
-            ShowToast("无法拆分", "拆分需要一份 PDF", InfoBarSeverity.Warning);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1065", "无法拆分"), TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1066", "拆分需要一份 PDF"), InfoBarSeverity.Warning);
             return;
         }
 
         var dir = Path.GetDirectoryName(pdf.FullPath) ?? ".";
-        var baseName = Path.GetFileNameWithoutExtension(pdf.FullPath) + "_拆分";
+        var baseName = Path.GetFileNameWithoutExtension(pdf.FullPath) + TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1067", "_拆分");
 
         TaskProgress.IsIndeterminate = true;
-        ProgressText.Text = $"正在拆分 {pdf.Name}...";
+        ProgressText.Text = TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1068", "正在拆分 {0}...", pdf.Name);
         try
         {
             var outputs = await _docEngine!.PdfSplitAsync(pdf.FullPath, dir, baseName, token);
-            pdf.SetState(QueueState.Done, $"完成 · 拆分为 {outputs.Count} 页", StatusBrushes.Done,
+            pdf.SetState(QueueState.Done, TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1069", "完成 · 拆分为 {0} 页", outputs.Count), StatusBrushes.Done,
                 string.Join("\n", outputs.Select(Path.GetFileName)));
             _lastOutputs = outputs;
             ShowResult(outputs, 1, 0);
@@ -1364,7 +1365,7 @@ public sealed partial class FormatConverterPage : Page
 
         var zipPath = FormatConvertPlanner.BuildZipOutputPath(files);
         TaskProgress.IsIndeterminate = true;
-        ProgressText.Text = $"正在打包 {files.Count} 个文件（压缩级别 {settings.ZipLevel}）...";
+        ProgressText.Text = TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1070", "正在打包 {0} 个文件（压缩级别 {1}）...", files.Count, settings.ZipLevel);
 
         try
         {
@@ -1372,17 +1373,17 @@ public sealed partial class FormatConverterPage : Page
                 () => FormatConvertPlanner.CreateZipArchive(files, zipPath, settings.ZipLevel), token);
 
             foreach (var item in _queue)
-                item.SetState(QueueState.Done, "已打包", StatusBrushes.Done, Path.GetFileName(zipPath));
+                item.SetState(QueueState.Done, TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1071", "已打包"), StatusBrushes.Done, Path.GetFileName(zipPath));
 
             var saved = before > 0 ? Math.Max(0, 100 - (double)after / before * 100) : 0;
             _lastOutputs = [zipPath];
             _resultDir = Path.GetDirectoryName(zipPath) ?? ".";
             ResultPanel.Visibility = Visibility.Visible;
-            ResultTitleText.Text = $"打包完成（{files.Count} 个文件）";
+            ResultTitleText.Text = TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1072", "打包完成（{0} 个文件）", files.Count);
             ResultIcon.Glyph = "\uE73E";
             ResultIcon.Foreground = StatusBrushes.Done;
-            ResultText.Text = $"{zipPath}\r\n压缩前 {DownloadQueueService.FormatSize(before)} → 压缩后 {DownloadQueueService.FormatSize(after)}（节省 {saved:F1}%）";
-            ShowToast("打包完成", $"压缩前 {DownloadQueueService.FormatSize(before)} → 压缩后 {DownloadQueueService.FormatSize(after)}", InfoBarSeverity.Success);
+            ResultText.Text = TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1073", "{0}\r\n压缩前 {1} → 压缩后 {2}（节省 {3:F1}%）", zipPath, DownloadQueueService.FormatSize(before), DownloadQueueService.FormatSize(after), saved);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1074", "打包完成"), TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1075", "压缩前 {0} → 压缩后 {1}", DownloadQueueService.FormatSize(before), DownloadQueueService.FormatSize(after)), InfoBarSeverity.Success);
         }
         catch (OperationCanceledException) { throw; }
         catch (Exception ex)
@@ -1398,10 +1399,10 @@ public sealed partial class FormatConverterPage : Page
     {
         var d = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = $"需要下载 {engineName}",
-            Content = $"首次使用需要下载：{description}。下载后离线可用，不会增加应用安装包体积。",
-            PrimaryButtonText = "下载并继续",
-            CloseButtonText = "取消",
+            Title = TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1076", "需要下载 {0}", engineName),
+            Content = TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1077", "首次使用需要下载：{0}。下载后离线可用，不会增加应用安装包体积。", description),
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1078", "下载并继续"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1079", "取消"),
             DefaultButton = ContentDialogButton.Primary,
             RequestedTheme = ThemeService.CurrentElementTheme,
             XamlRoot = Content.XamlRoot
@@ -1413,8 +1414,8 @@ public sealed partial class FormatConverterPage : Page
     {
         ResultPanel.Visibility = Visibility.Visible;
         ResultTitleText.Text = failedCount == 0
-            ? $"转换完成（成功 {okCount} 个）"
-            : $"转换完成（成功 {okCount} · 失败 {failedCount}，失败原因见队列）";
+            ? TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1080", "转换完成（成功 {0} 个）", okCount)
+            : TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1081", "转换完成（成功 {0} · 失败 {1}，失败原因见队列）", okCount, failedCount);
         ResultIcon.Glyph = failedCount == 0 ? "\uE73E" : "\uE7BA";
         ResultIcon.Foreground = failedCount == 0 ? StatusBrushes.Done : StatusBrushes.Failed;
         var text = string.Join("\r\n", outputs.Select(Path.GetFullPath));
@@ -1423,9 +1424,9 @@ public sealed partial class FormatConverterPage : Page
         ResultText.Text = text;
         _resultDir = outputs.Count > 0 ? Path.GetDirectoryName(outputs[0]) : null;
         if (failedCount == 0)
-            ShowToast("转换完成", $"已生成 {outputs.Count} 个文件", InfoBarSeverity.Success);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1082", "转换完成"), TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1083", "已生成 {0} 个文件", outputs.Count), InfoBarSeverity.Success);
         else
-            ShowToast("部分文件转换失败", $"{failedCount} 个文件失败，原因显示在文件队列中", InfoBarSeverity.Warning);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1084", "部分文件转换失败"), TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1085", "{0} 个文件失败，原因显示在文件队列中", failedCount), InfoBarSeverity.Warning);
     }
 
     private void SetBusy(bool busy)
@@ -1458,7 +1459,7 @@ public sealed partial class FormatConverterPage : Page
         _queue.Clear();
         QueuePanel.Visibility = Visibility.Collapsed;
         ResultPanel.Visibility = Visibility.Collapsed;
-        ProgressText.Text = "准备中...";
+        ProgressText.Text = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1086", "准备中...");
         _category = SourceCategory.Unsupported;
     }
 
@@ -1526,11 +1527,11 @@ public sealed partial class FormatConverterPage : Page
     {
         var active = false;
         active |= UpdateEngineCard(FfmpegService.DownloadItem, _engineSizes?.Ffmpeg,
-            "未安装（首次使用自动下载）", FfmpegStatusText, FfmpegActionBtn);
+            TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1087", "未安装（首次使用自动下载）"), FfmpegStatusText, FfmpegActionBtn);
         active |= UpdateEngineCard(MagickService.DownloadItem, _engineSizes?.Magick,
-            "未安装（首次使用自动下载）", MagickStatusText, MagickActionBtn);
+            TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1088", "未安装（首次使用自动下载）"), MagickStatusText, MagickActionBtn);
         active |= UpdateEngineCard(OfficeCliService.DownloadItem, _engineSizes?.OfficeCli,
-            "未安装（转换 Office 文档时自动下载，或回退内置引擎）", OfficeCliStatusText, OfficeCliActionBtn);
+            TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1089", "未安装（转换 Office 文档时自动下载，或回退内置引擎）"), OfficeCliStatusText, OfficeCliActionBtn);
 
         if (active)
         {
@@ -1554,9 +1555,9 @@ public sealed partial class FormatConverterPage : Page
         {
             var pct = item!.Progress is { } p ? (int)p.Percentage : 0;
             statusText.Text = item.State == DownloadItemState.Processing
-                ? $"处理中：{item.ProcessingStatus ?? "处理中…"}"
-                : $"下载中 {pct}%…";
-            actionButton.Content = "下载中…";
+                ? TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1090", "处理中：{0}", item.ProcessingStatus ?? "处理中…")
+                : TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1091", "下载中 {0}%…", pct);
+            actionButton.Content = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1092", "下载中…");
             actionButton.IsEnabled = false;
             return true;
         }
@@ -1566,15 +1567,15 @@ public sealed partial class FormatConverterPage : Page
 
         if (readySize is not null)
         {
-            statusText.Text = $"已就绪（{readySize}）";
-            actionButton.Content = "删除";
+            statusText.Text = TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1093", "已就绪（{0}）", readySize);
+            actionButton.Content = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1094", "删除");
             actionButton.IsEnabled = true;
             actionButton.Tag = "delete";
         }
         else
         {
             statusText.Text = idleText;
-            actionButton.Content = "下载";
+            actionButton.Content = TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1095", "下载");
             actionButton.IsEnabled = true;
             actionButton.Tag = "download";
         }
@@ -1586,8 +1587,8 @@ public sealed partial class FormatConverterPage : Page
         var parts = new List<string>();
 
         parts.Add(probe.Ocr
-            ? "系统 OCR 可用（本地识别）"
-            : "系统 OCR 未装语言包");
+            ? TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1096", "系统 OCR 可用（本地识别）")
+            : TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1097", "系统 OCR 未装语言包"));
 
         // Office / WPS
         var office = new List<string>();
@@ -1595,8 +1596,8 @@ public sealed partial class FormatConverterPage : Page
         if (probe.Excel) office.Add("Excel");
         if (probe.Ppt) office.Add("PowerPoint");
         parts.Add(office.Count > 0
-            ? $"Office/WPS：{string.Join(" · ", office)}（旧版 doc/ppt/wps/et 可用）"
-            : "Office/WPS：未安装（.doc/.ppt 等旧格式不可转换）");
+            ? TubaWinUi3.Services.LocalizationService.F("FormatConverterPage_K1098", "Office/WPS：{0}（旧版 doc/ppt/wps/et 可用）", string.Join(" · ", office))
+            : TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1099", "Office/WPS：未安装（.doc/.ppt 等旧格式不可转换）"));
 
         SystemStatusText.Text = string.Join("；", parts);
     }
@@ -1609,12 +1610,12 @@ public sealed partial class FormatConverterPage : Page
             if (FfmpegService.IsFfmpegReady)
             {
                 FfmpegService.DeleteFfmpeg();
-                ShowToast("已删除", "FFmpeg 已删除，需要时可重新下载", InfoBarSeverity.Informational);
+                ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1100", "已删除"), TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1101", "FFmpeg 已删除，需要时可重新下载"), InfoBarSeverity.Informational);
             }
             else
             {
                 FfmpegService.EnsureFfmpegViaQueue();
-                ShowToast("已加入下载队列", "可在下载中心查看进度", InfoBarSeverity.Informational);
+                ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1102", "已加入下载队列"), TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1103", "可在下载中心查看进度"), InfoBarSeverity.Informational);
             }
         }
         else if (btn == MagickActionBtn)
@@ -1622,12 +1623,12 @@ public sealed partial class FormatConverterPage : Page
             if (MagickService.IsMagickReady)
             {
                 MagickService.DeleteMagick();
-                ShowToast("已删除", "ImageMagick 已删除，需要时可重新下载", InfoBarSeverity.Informational);
+                ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1104", "已删除"), TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1105", "ImageMagick 已删除，需要时可重新下载"), InfoBarSeverity.Informational);
             }
             else
             {
                 MagickService.EnsureMagickViaQueue();
-                ShowToast("已加入下载队列", "可在下载中心查看进度", InfoBarSeverity.Informational);
+                ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1106", "已加入下载队列"), TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1107", "可在下载中心查看进度"), InfoBarSeverity.Informational);
             }
         }
         else if (btn == OfficeCliActionBtn)
@@ -1635,12 +1636,12 @@ public sealed partial class FormatConverterPage : Page
             if (OfficeCliService.IsReady)
             {
                 OfficeCliService.DeleteOfficeCli();
-                ShowToast("已删除", "OfficeCLI 渲染引擎已删除，需要时可重新下载", InfoBarSeverity.Informational);
+                ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1108", "已删除"), TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1109", "OfficeCLI 渲染引擎已删除，需要时可重新下载"), InfoBarSeverity.Informational);
             }
             else
             {
                 OfficeCliService.EnsureOfficeCliViaQueue();
-                ShowToast("已加入下载队列", "单文件约 33MB，可在下载中心查看进度", InfoBarSeverity.Informational);
+                ShowToast(TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1110", "已加入下载队列"), TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1111", "单文件约 33MB，可在下载中心查看进度"), InfoBarSeverity.Informational);
             }
         }
         QueueEngineRefresh(forceProbe: false);
@@ -1684,18 +1685,18 @@ public sealed partial class FormatConverterPage : Page
 
     private static string CategoryName(SourceCategory c) => c switch
     {
-        SourceCategory.Video => "视频",
-        SourceCategory.Audio => "音频",
-        SourceCategory.Image => "图片",
-        SourceCategory.Pdf => "PDF 文档",
-        SourceCategory.Word => "Word 文档",
-        SourceCategory.Excel => "表格",
-        SourceCategory.Ppt => "PPT 演示",
-        SourceCategory.Markdown => "Markdown 文档",
-        SourceCategory.Text => "文本文档",
-        SourceCategory.Html => "HTML 网页",
-        SourceCategory.Json => "JSON 数据",
-        _ => "未知类型"
+        SourceCategory.Video => TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1113", "视频"),
+        SourceCategory.Audio => TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1114", "音频"),
+        SourceCategory.Image => TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1115", "图片"),
+        SourceCategory.Pdf => TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1116", "PDF 文档"),
+        SourceCategory.Word => TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1117", "Word 文档"),
+        SourceCategory.Excel => TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1118", "表格"),
+        SourceCategory.Ppt => TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1119", "PPT 演示"),
+        SourceCategory.Markdown => TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1120", "Markdown 文档"),
+        SourceCategory.Text => TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1121", "文本文档"),
+        SourceCategory.Html => TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1122", "HTML 网页"),
+        SourceCategory.Json => TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1123", "JSON 数据"),
+        _ => TubaWinUi3.Services.LocalizationService.L("FormatConverterPage_K1124", "未知类型")
     };
 
     private static string CategoryGlyph(SourceCategory c) => c switch

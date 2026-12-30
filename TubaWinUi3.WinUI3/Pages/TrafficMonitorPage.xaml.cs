@@ -48,6 +48,7 @@ public sealed partial class TrafficMonitorPage : Page
     public TrafficMonitorPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         _keepBgInitializing = true;
         KeepBackgroundToggle.IsOn = TrafficMonitorService.KeepBackgroundOnClose;
         _keepBgInitializing = false;
@@ -132,7 +133,7 @@ public sealed partial class TrafficMonitorPage : Page
                     TrafficMonitorService.KeepBackgroundOnClose, TrafficMonitorService.IsRunning, App.IsLiteMode))
             {
                 App.IsLiteMode = true;
-                TrayIconService.Show("流量监控器", TrafficMonitorService.Stop);
+                TrayIconService.Show(TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3120", "流量监控器"), TrafficMonitorService.Stop);
             }
             else TrafficMonitorService.Stop();
         }
@@ -143,7 +144,7 @@ public sealed partial class TrafficMonitorPage : Page
     {
         ClosePopoutWindows();
         App.IsLiteMode = true;
-        TrayIconService.Show("流量监控器", TrafficMonitorService.Stop);
+        TrayIconService.Show(TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3121", "流量监控器"), TrafficMonitorService.Stop);
         App.MainWindow?.Close();
     }
 
@@ -171,7 +172,7 @@ public sealed partial class TrafficMonitorPage : Page
             foreach (var a in adapters)
             {
                 var item = new ComboBoxItem { Content = $"{a.Name} · {(a.IsUp ? "已连接" : "未连接")}", Tag = a };
-                ToolTipService.SetToolTip(item, $"{a.Description}\n{string.Join(" / ", a.Addresses)}\n链路速率 {NetworkAdapterProxyService.FormatSpeed(a.Speed)}");
+                ToolTipService.SetToolTip(item, TubaWinUi3.Services.LocalizationService.F("TrafficMonitorPage_K3122", "{0}\n{1}\n链路速率 {2}", a.Description, string.Join(" / ", a.Addresses), NetworkAdapterProxyService.FormatSpeed(a.Speed)));
                 AdapterCombo.Items.Add(item);
             }
             var items = AdapterCombo.Items.Cast<ComboBoxItem>().ToArray();
@@ -191,11 +192,11 @@ public sealed partial class TrafficMonitorPage : Page
                 TrafficMonitorService.Stop();
                 _adapterIndex = -1;
                 ResetSession();
-                AdapterStatusText.Text = "未检测到网卡，请连接网络后刷新";
-                EmptyText.Text = "没有可监控的网卡";
+                AdapterStatusText.Text = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3123", "未检测到网卡，请连接网络后刷新");
+                EmptyText.Text = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3124", "没有可监控的网卡");
             }
         }
-        catch (Exception ex) { ShowNotice("无法读取网卡：" + ex.Message, InfoBarSeverity.Error); }
+        catch (Exception ex) { ShowNotice(TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3125", "无法读取网卡：") + ex.Message, InfoBarSeverity.Error); }
         finally { _selectingAdapter = false; _refreshing = false; RefreshAdaptersBtn.IsEnabled = true; }
     }
 
@@ -212,9 +213,9 @@ public sealed partial class TrafficMonitorPage : Page
         {
             var dialog = new TubaWinUi3.Controls.FluentContentDialog
             {
-                XamlRoot = XamlRoot, Title = "切换监控网卡？",
-                Content = "切换会重新统计累计流量并清除当前记录。需要保留时，请先导出记录。",
-                PrimaryButtonText = "切换并清除", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close
+                XamlRoot = XamlRoot, Title = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3126", "切换监控网卡？"),
+                Content = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3127", "切换会重新统计累计流量并清除当前记录。需要保留时，请先导出记录。"),
+                PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3128", "切换并清除"), CloseButtonText = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3129", "取消"), DefaultButton = ContentDialogButton.Close
             };
             if (await dialog.ShowAsync() != ContentDialogResult.Primary)
             {
@@ -226,9 +227,9 @@ public sealed partial class TrafficMonitorPage : Page
         }
         TrafficMonitorService.Stop();
         _adapterIndex = adapter.Index;
-        _adapterDescription = $"{adapter.Description} · 链路 {NetworkAdapterProxyService.FormatSpeed(adapter.Speed)}";
+        _adapterDescription = TubaWinUi3.Services.LocalizationService.F("TrafficMonitorPage_K3130", "{0} · 链路 {1}", adapter.Description, NetworkAdapterProxyService.FormatSpeed(adapter.Speed));
         ResetSession();
-        AdapterStatusText.Text = _adapterDescription + " · 等待采样";
+        AdapterStatusText.Text = _adapterDescription + TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3131", " · 等待采样");
         TrafficMonitorService.Start(adapter.Index);
     }
 
@@ -243,11 +244,11 @@ public sealed partial class TrafficMonitorPage : Page
         _recording = false;
         _mode = DisplayMode.Live;
         SpeedInText.Text = SpeedOutText.Text = "—";
-        OverviewSummary.Text = "等待采样";
-        TotalInText.Text = TotalOutText.Text = "本次累计 0 B";
+        OverviewSummary.Text = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3132", "等待采样");
+        TotalInText.Text = TotalOutText.Text = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3133", "本次累计 0 B");
         EmptyState.Visibility = Visibility.Visible;
-        EmptyText.Text = "正在获取网络活动…";
-        ConnCountText.Text = "等待连接…";
+        EmptyText.Text = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3134", "正在获取网络活动…");
+        ConnCountText.Text = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3135", "等待连接…");
         NoticeBar.IsOpen = false;
         RefreshChart();
         UpdateRecordUi();
@@ -270,11 +271,11 @@ public sealed partial class TrafficMonitorPage : Page
                 Rows.Clear();
                 _rowCache.Clear();
                 EmptyState.Visibility = Visibility.Visible;
-                EmptyText.Text = "网络暂不可用，恢复后将自动继续监控";
+                EmptyText.Text = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3136", "网络暂不可用，恢复后将自动继续监控");
                 ExportViewItem.IsEnabled = false;
-                ConnCountText.Text = "等待网络恢复";
+                ConnCountText.Text = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3137", "等待网络恢复");
                 ConnectionsSection.Description = ConnCountText.Text;
-                OverviewSummary.Text = "等待网络恢复";
+                OverviewSummary.Text = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3138", "等待网络恢复");
             }
             return;
         }
@@ -289,12 +290,12 @@ public sealed partial class TrafficMonitorPage : Page
     private void DisplaySnapshot(TrafficSnapshot sample)
     {
         _displaySample = sample;
-        TotalInText.Text = "本次累计 " + FormatBytes(sample.TotalIn);
-        TotalOutText.Text = "本次累计 " + FormatBytes(sample.TotalOut);
+        TotalInText.Text = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3139", "本次累计 ") + FormatBytes(sample.TotalIn);
+        TotalOutText.Text = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3140", "本次累计 ") + FormatBytes(sample.TotalOut);
         SpeedInText.Text = FormatRate(sample.SpeedIn);
         SpeedOutText.Text = FormatRate(sample.SpeedOut);
         OverviewSummary.Text = $"↓ {FormatRate(sample.SpeedIn)}  ↑ {FormatRate(sample.SpeedOut)}";
-        var state = _mode switch { DisplayMode.Paused => "画面已暂停", DisplayMode.Review => "记录回放", _ => "实时监控" };
+        var state = _mode switch { DisplayMode.Paused => TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3141", "画面已暂停"), DisplayMode.Review => TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3142", "记录回放"), _ => TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3143", "实时监控") };
         AdapterStatusText.Text = $"{_adapterDescription} · {state} · {sample.Time:HH:mm:ss}";
         RefreshRows();
         RefreshChart();
@@ -337,16 +338,16 @@ public sealed partial class TrafficMonitorPage : Page
 
         var shownConnections = entries.Count;
         var count = Math.Max(sample.ConnectionCount, sample.Connections.Count);
-        ConnCountText.Text = $"{shownConnections} / {count} 条 TCP 连接";
+        ConnCountText.Text = TubaWinUi3.Services.LocalizationService.F("TrafficMonitorPage_K3144", "{0} / {1} 条 TCP 连接", shownConnections, count);
         ConnectionsSection.Description = ConnCountText.Text;
         EmptyState.Visibility = shownConnections == 0 ? Visibility.Visible : Visibility.Collapsed;
-        EmptyText.Text = sample.Connections.Count == 0 ? "当前网卡没有已建立的 TCP 连接" : "没有符合筛选条件的网络活动";
+        EmptyText.Text = sample.Connections.Count == 0 ? TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3145", "当前网卡没有已建立的 TCP 连接") : TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3146", "没有符合筛选条件的网络活动");
         var unavailable = sample.Connections.Count(c => !c.HasTrafficStats);
         ScopeText.Text = unavailable > 0
-            ? $"{unavailable} 条连接统计不可用（—），可能需要管理员权限。"
+            ? TubaWinUi3.Services.LocalizationService.F("TrafficMonitorPage_K3147", "{0} 条连接统计不可用（—），可能需要管理员权限。", unavailable)
             : count > sample.Connections.Count
-                ? $"当前展示活跃度最高的 {sample.Connections.Count} 条 / 共 {count} 条 TCP 连接。"
-                : "明细仅含已建立的 TCP 连接；累计从连接启用统计起计算，整卡流量包含所有协议。";
+                ? TubaWinUi3.Services.LocalizationService.F("TrafficMonitorPage_K3148", "当前展示活跃度最高的 {0} 条 / 共 {1} 条 TCP 连接。", sample.Connections.Count, count)
+                : TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3149", "明细仅含已建立的 TCP 连接；累计从连接启用统计起计算，整卡流量包含所有协议。");
         ExportViewItem.IsEnabled = shownConnections > 0;
     }
 
@@ -364,10 +365,10 @@ public sealed partial class TrafficMonitorPage : Page
 
     internal static readonly (string Title, double Width, bool Right)[] ConnColumns =
     [
-        ("进程", 190, false), ("PID", 62, true), ("协议", 54, false),
-        ("本地地址", 132, false), ("本地端口", 62, true),
-        ("远程地址", 150, false), ("远程端口", 66, true),
-        ("状态", 84, false), ("↓ 速率", 84, true), ("↑ 速率", 84, true), ("累计", 96, true)
+        (TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3150", "进程"), 190, false), ("PID", 62, true), (TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3151", "协议"), 54, false),
+        (TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3152", "本地地址"), 132, false), (TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3153", "本地端口"), 62, true),
+        (TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3154", "远程地址"), 150, false), (TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3155", "远程端口"), 66, true),
+        ("状态", 84, false), (TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3156", "↓ 速率"), 84, true), (TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3157", "↑ 速率"), 84, true), (TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3158", "累计"), 96, true)
     ];
 
     private void BuildConnHeader()
@@ -424,13 +425,13 @@ public sealed partial class TrafficMonitorPage : Page
 
     private void UpdateDisplayMode()
     {
-        PauseButton.Content = _mode == DisplayMode.Live ? "暂停显示" : "恢复实时";
+        PauseButton.Content = _mode == DisplayMode.Live ? TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3159", "暂停显示") : TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3160", "恢复实时");
         BackLiveBtn.Visibility = _mode == DisplayMode.Live ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void Record_Click(object sender, RoutedEventArgs e)
     {
-        if (_adapterIndex < 0) { ShowNotice("请先选择可用网卡", InfoBarSeverity.Warning); return; }
+        if (_adapterIndex < 0) { ShowNotice(TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3161", "请先选择可用网卡"), InfoBarSeverity.Warning); return; }
         _recording = !_recording;
         if (_recording && _lastSample is { } sample && _recorder.Latest?.Time != sample.Time) _recorder.Add(sample);
         UpdateRecordUi();
@@ -441,8 +442,8 @@ public sealed partial class TrafficMonitorPage : Page
         if (_recorder.Count == 0) return;
         var result = await new TubaWinUi3.Controls.FluentContentDialog
         {
-            XamlRoot = XamlRoot, Title = "清除流量记录？", Content = $"将清除当前 {_recorder.Count} 次采样。需要保留时，请先导出记录。",
-            PrimaryButtonText = "清除记录", CloseButtonText = "取消", DefaultButton = ContentDialogButton.Close
+            XamlRoot = XamlRoot, Title = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3162", "清除流量记录？"), Content = TubaWinUi3.Services.LocalizationService.F("TrafficMonitorPage_K3163", "将清除当前 {0} 次采样。需要保留时，请先导出记录。", _recorder.Count),
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3164", "清除记录"), CloseButtonText = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3165", "取消"), DefaultButton = ContentDialogButton.Close
         }.ShowAsync();
         if (result != ContentDialogResult.Primary) return;
         _recording = false;
@@ -453,7 +454,7 @@ public sealed partial class TrafficMonitorPage : Page
     private void UpdateRecordUi()
     {
         var count = _recorder.Count;
-        RecordButton.Content = _recording ? "停止记录" : count > 0 ? "继续记录" : "开始记录";
+        RecordButton.Content = _recording ? TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3166", "停止记录") : count > 0 ? TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3167", "继续记录") : TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3168", "开始记录");
         ClearRecordBtn.IsEnabled = ExportRecordItem.IsEnabled = count > 0;
         _sliderReady = false;
         SnapshotSlider.IsEnabled = count > 0;
@@ -465,9 +466,9 @@ public sealed partial class TrafficMonitorPage : Page
             SnapshotSlider.Value = Math.Max(0, idx);
         }
         _sliderReady = true;
-        RecStatusText.Text = count == 0 ? "尚未记录 · 后台约每秒采样一次，支持时间轴回放"
-            : $"{(_recording ? "● 正在记录" : "记录已停止")} · {count} / {TrafficSnapshotRecorder.MaxSnapshots} 次采样 · 最新 {_recorder.Latest?.Time:HH:mm:ss}"
-                + (_mode == DisplayMode.Review ? $" · 正在回放 {_displaySample?.Time:HH:mm:ss}" : " · 拖动时间轴回看");
+        RecStatusText.Text = count == 0 ? TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3169", "尚未记录 · 后台约每秒采样一次，支持时间轴回放")
+            : TubaWinUi3.Services.LocalizationService.F("TrafficMonitorPage_K3170", "{0} · {1} / {2} 次采样 · 最新 {3:HH:mm:ss}", (_recording ? "● 正在记录" : "记录已停止"), count, TrafficSnapshotRecorder.MaxSnapshots, _recorder.Latest?.Time)
+                + (_mode == DisplayMode.Review ? TubaWinUi3.Services.LocalizationService.F("TrafficMonitorPage_K3171", " · 正在回放 {0:HH:mm:ss}", _displaySample?.Time) : TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3172", " · 拖动时间轴回看"));
         RecordingSection.Description = RecStatusText.Text;
     }
 
@@ -493,8 +494,8 @@ public sealed partial class TrafficMonitorPage : Page
         _chartSamples = source.Where(s => s.Time <= end && s.Time >= end.AddSeconds(-RangeSeconds)).ToArray();
         SetChartValues(TrafficChart);
         if (_popoutChart is not null) SetChartValues(_popoutChart);
-        ChartStatusText.Text = _chartSamples.Length == 0 ? "等待采样 · 整卡流量包含所有协议"
-            : $"{_chartSamples[0].Time:HH:mm:ss} — {_chartSamples[^1].Time:HH:mm:ss} · 峰值 ↓ {FormatRate(_chartSamples.Max(s => s.Download))}  ↑ {FormatRate(_chartSamples.Max(s => s.Upload))}";
+        ChartStatusText.Text = _chartSamples.Length == 0 ? TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3173", "等待采样 · 整卡流量包含所有协议")
+            : TubaWinUi3.Services.LocalizationService.F("TrafficMonitorPage_K3174", "{0:HH:mm:ss} — {1:HH:mm:ss} · 峰值 ↓ {2}  ↑ {3}", _chartSamples[0].Time, _chartSamples[^1].Time, FormatRate(_chartSamples.Max(s => s.Download)), FormatRate(_chartSamples.Max(s => s.Upload)));
     }
 
     private static SKColor ToSk(Windows.UI.Color c) => new(c.R, c.G, c.B);
@@ -503,7 +504,7 @@ public sealed partial class TrafficMonitorPage : Page
         var text = ToSk(ThemeColors.DimText);
         chart.Series = new[]
         {
-            MakeSeries("下载", ToSk(ThemeColors.Series3)), MakeSeries("上传", ToSk(ThemeColors.Series1))
+            MakeSeries(TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3175", "下载"), ToSk(ThemeColors.Series3)), MakeSeries(TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3176", "上传"), ToSk(ThemeColors.Series1))
         };
         chart.XAxes = new[] { new Axis
         {
@@ -598,14 +599,14 @@ public sealed partial class TrafficMonitorPage : Page
         };
         list.ItemClick += Connection_ItemClick;
         AutomationProperties.SetAutomationId(list, "TrafficPopoutList");
-        AutomationProperties.SetName(list, "网络活动（跟随主页面筛选）");
+        AutomationProperties.SetName(list, TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3177", "网络活动（跟随主页面筛选）"));
         var grid = MakePopoutRoot();
         grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         grid.RowDefinitions.Add(new RowDefinition());
-        grid.Children.Add(new TextBlock { Text = "网络活动 · 跟随主页面的筛选与回放", Margin = new Thickness(0, 0, 0, 12) });
+        grid.Children.Add(new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3178", "网络活动 · 跟随主页面的筛选与回放"), Margin = new Thickness(0, 0, 0, 12) });
         Grid.SetRow(list, 1);
         grid.Children.Add(list);
-        _connWindow = CreatePopoutWindow("流量监控器 · 网络活动", grid, 820, 640);
+        _connWindow = CreatePopoutWindow(TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3179", "流量监控器 · 网络活动"), grid, 820, 640);
         _connWindow.Closed += (_, _) => _connWindow = null;
         _connWindow.Activate();
     }
@@ -619,7 +620,7 @@ public sealed partial class TrafficMonitorPage : Page
         SetChartValues(_popoutChart);
         var root = MakePopoutRoot();
         root.Children.Add(_popoutChart);
-        _chartWindow = CreatePopoutWindow("流量监控器 · 流量趋势（跟随主页面）", root, 800, 400);
+        _chartWindow = CreatePopoutWindow(TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3180", "流量监控器 · 流量趋势（跟随主页面）"), root, 800, 400);
         _chartWindow.Closed += (_, _) => { _popoutChart = null; _chartWindow = null; };
         _chartWindow.Activate();
     }
@@ -659,22 +660,22 @@ public sealed partial class TrafficMonitorPage : Page
         _detailOpen = true;
         try
         {
-            var details = new StringBuilder($"{entry.ProcessName} · PID {entry.ProcessId}\n{entry.Connections.Count} 条连接\n\n");
+            var details = new StringBuilder(TubaWinUi3.Services.LocalizationService.F("TrafficMonitorPage_K3181", "{0} · PID {1}\n{2} 条连接\n\n", entry.ProcessName, entry.ProcessId, entry.Connections.Count));
             foreach (var c in entry.Connections)
                 details.AppendLine($"{c.Protocol}  {TrafficConnectionInfo.FormatEndpoint(c.LocalAddress, c.LocalPort)}\n→ {c.DisplayRemote}\n{c.RemoteDomain}\n↓ {(c.HasTrafficStats ? FormatRate(c.SpeedIn) : "统计不可用")}   ↑ {(c.HasTrafficStats ? FormatRate(c.SpeedOut) : "统计不可用")}\n");
             var panel = new StackPanel { Spacing = 12 };
             panel.Children.Add(new ScrollViewer { MaxHeight = 320, Content = new TextBlock { Text = details.ToString(), TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true } });
             if (!entry.IsProcess && IPAddress.TryParse(entry.Connections[0].RemoteAddress, out var ip))
             {
-                var ping = new Button { Content = "测试当前 ICMP 延迟" };
+                var ping = new Button { Content = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3182", "测试当前 ICMP 延迟") };
                 AutomationProperties.SetAutomationId(ping, "TrafficPing");
-                var resultText = new TextBlock { Text = "ICMP 无响应不代表连接异常；测试结果不属于历史快照。", TextWrapping = TextWrapping.Wrap, FontSize = 12 };
+                var resultText = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3183", "ICMP 无响应不代表连接异常；测试结果不属于历史快照。"), TextWrapping = TextWrapping.Wrap, FontSize = 12 };
                 ping.Click += async (_, _) =>
                 {
                     ping.IsEnabled = false;
-                    resultText.Text = "正在测试…";
+                    resultText.Text = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3184", "正在测试…");
                     var ms = await TrafficMonitorService.PingAsync(ip);
-                    resultText.Text = ms is { } v ? $"ICMP 往返延迟：{v} ms" : "未收到 ICMP 响应，目标可能禁用了 Ping。";
+                    resultText.Text = ms is { } v ? TubaWinUi3.Services.LocalizationService.F("TrafficMonitorPage_K3185", "ICMP 往返延迟：{0} ms", v) : TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3186", "未收到 ICMP 响应，目标可能禁用了 Ping。");
                     ping.IsEnabled = true;
                 };
                 panel.Children.Add(ping);
@@ -682,8 +683,8 @@ public sealed partial class TrafficMonitorPage : Page
             }
             var dialog = new TubaWinUi3.Controls.FluentContentDialog
             {
-                XamlRoot = root, Title = "网络活动详情", Content = panel,
-                PrimaryButtonText = "只看此进程", SecondaryButtonText = "复制详情", CloseButtonText = "关闭"
+                XamlRoot = root, Title = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3187", "网络活动详情"), Content = panel,
+                PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3188", "只看此进程"), SecondaryButtonText = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3189", "复制详情"), CloseButtonText = TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3190", "关闭")
             };
             var result = await dialog.ShowAsync();
             if (result == ContentDialogResult.Primary)
@@ -693,21 +694,21 @@ public sealed partial class TrafficMonitorPage : Page
             else if (result == ContentDialogResult.Secondary)
             {
                 var copied = await ClipboardService.TrySetTextAsync(details.ToString());
-                ShowNotice(copied.Success ? "连接详情已复制" : "剪贴板暂不可用，请稍后重试。",
+                ShowNotice(copied.Success ? TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3191", "连接详情已复制") : TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3192", "剪贴板暂不可用，请稍后重试。"),
                     copied.Success ? InfoBarSeverity.Success : InfoBarSeverity.Warning);
             }
         }
-        catch (Exception ex) { ShowNotice("无法打开连接详情：" + ex.Message, InfoBarSeverity.Error); }
+        catch (Exception ex) { ShowNotice(TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3193", "无法打开连接详情：") + ex.Message, InfoBarSeverity.Error); }
         finally { _detailOpen = false; }
     }
 
     private async void ExportView_Click(object sender, RoutedEventArgs e)
     {
         if (_displaySample is not { } sample) return;
-        await SaveCsvAsync(TrafficMonitorView.ExportView(Rows.Select(r => r.Entry).ToArray(), sample.Time), "网络活动");
+        await SaveCsvAsync(TrafficMonitorView.ExportView(Rows.Select(r => r.Entry).ToArray(), sample.Time), TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3194", "网络活动"));
     }
     private async void ExportRecord_Click(object sender, RoutedEventArgs e)
-        => await SaveCsvAsync(TrafficMonitorView.ExportRecording(_recorder.ToArray()), "流量记录");
+        => await SaveCsvAsync(TrafficMonitorView.ExportRecording(_recorder.ToArray()), TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3195", "流量记录"));
 
     private async Task SaveCsvAsync(string csv, string prefix)
     {
@@ -716,9 +717,9 @@ public sealed partial class TrafficMonitorPage : Page
             var path = Win32Dialogs.PickSave("CSV 表格\0*.csv\0\0", "csv", $"{prefix}_{DateTime.Now:yyyyMMdd_HHmmss}.csv");
             if (path is null) return;
             await File.WriteAllTextAsync(path, csv, new UTF8Encoding(true));
-            ShowNotice("已导出到 " + path, InfoBarSeverity.Success);
+            ShowNotice(TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3196", "已导出到 ") + path, InfoBarSeverity.Success);
         }
-        catch (Exception ex) { ShowNotice("导出失败：" + ex.Message, InfoBarSeverity.Error); }
+        catch (Exception ex) { ShowNotice(TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3197", "导出失败：") + ex.Message, InfoBarSeverity.Error); }
     }
 
     private void ShowNotice(string text, InfoBarSeverity severity)
@@ -769,13 +770,13 @@ public sealed partial class TrafficMonitorRow : INotifyPropertyChanged
     public TrafficMonitorRow(TrafficViewEntry entry) => Entry = entry;
     public string Title => $"{Entry.ProcessName} · {Entry.ProcessId}";
     public string Subtitle => Entry.IsProcess
-        ? $"{Entry.Connections.Count} 条 TCP 连接" + (Entry.PartialStats ? " · 部分统计不可用" : !Entry.HasStats ? " · 统计不可用" : "")
+        ? TubaWinUi3.Services.LocalizationService.F("TrafficMonitorPage_K3198", "{0} 条 TCP 连接", Entry.Connections.Count) + (Entry.PartialStats ? TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3199", " · 部分统计不可用") : !Entry.HasStats ? TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3200", " · 统计不可用") : "")
         : $"{Entry.Connections[0].Protocol} · {(string.IsNullOrEmpty(Entry.Connections[0].RemoteDomain) ? Entry.Connections[0].DisplayRemote : Entry.Connections[0].RemoteDomain + " · " + Entry.Connections[0].DisplayRemote)}";
     public string Description => Title + "\n" + Subtitle;
     public string Download => Entry.HasStats ? TrafficMonitorPage.FormatRate(Entry.SpeedIn) + (Entry.PartialStats ? " *" : "") : "—";
     public string Upload => Entry.HasStats ? TrafficMonitorPage.FormatRate(Entry.SpeedOut) + (Entry.PartialStats ? " *" : "") : "—";
-    public string DownloadTotal => Entry.HasStats ? TrafficMonitorPage.FormatBytes(Entry.TotalIn) : "统计不可用";
-    public string UploadTotal => Entry.HasStats ? TrafficMonitorPage.FormatBytes(Entry.TotalOut) : "统计不可用";
+    public string DownloadTotal => Entry.HasStats ? TrafficMonitorPage.FormatBytes(Entry.TotalIn) : TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3201", "统计不可用");
+    public string UploadTotal => Entry.HasStats ? TrafficMonitorPage.FormatBytes(Entry.TotalOut) : TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3202", "统计不可用");
     public event PropertyChangedEventHandler? PropertyChanged;
     public void Update(TrafficViewEntry entry) { Entry = entry; PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("")); }
 }
@@ -851,7 +852,7 @@ public sealed partial class ConnectionRowElement : Grid
         if (old is null || old.RemotePort != info.RemotePort)
             _cells[6].Text = info.RemotePort.ToString();
         if (old is null || old.HasTrafficStats != info.HasTrafficStats)
-            _cells[7].Text = info.HasTrafficStats ? "已建立" : "统计不可用";
+            _cells[7].Text = info.HasTrafficStats ? TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3203", "已建立") : TubaWinUi3.Services.LocalizationService.L("TrafficMonitorPage_K3204", "统计不可用");
         if (old is null || old.HasTrafficStats != info.HasTrafficStats || old.SpeedIn != info.SpeedIn)
             _cells[8].Text = info.HasTrafficStats ? "↓ " + TrafficMonitorPage.FormatRate(info.SpeedIn) : "—";
         if (old is null || old.HasTrafficStats != info.HasTrafficStats || old.SpeedOut != info.SpeedOut)

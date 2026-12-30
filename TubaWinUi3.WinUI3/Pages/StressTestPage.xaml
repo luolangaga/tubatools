@@ -6,7 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ctrl="using:TubaWinUi3.Controls"
-    mc:Ignorable="d">
+    mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
 
     <Grid RowSpacing="0">
         <Grid.RowDefinitions>
@@ -18,7 +18,7 @@
             Grid.Row="0"
             Title="CPU / GPU 烤机"
             Subtitle="CPU 和 GPU 压力测试 · 实时监控温度、频率和功耗"
-            Glyph="&#xECAD;" />
+            Glyph="&#xECAD;"  l:Uids.Uid="StressTest_U1123" />
 
         <ctrl:StressTestControl x:Name="StressControl" Grid.Row="1" />
     </Grid>

@@ -29,13 +29,13 @@ public sealed partial class AiAssistantPage
             item.Click += (_, _) => { try { action(); } catch (Exception ex) { ImportError(_active, ex); } };
             menu.Items.Add(item); return item;
         }
-        var undo = Item("Undo", "撤销", "\uE7A7", () => PromptBox.Undo());
-        var redo = Item("Redo", "重做", "\uE7A6", () => PromptBox.Redo());
+        var undo = Item("Undo", TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K151", "撤销"), "\uE7A7", () => PromptBox.Undo());
+        var redo = Item("Redo", TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K152", "重做"), "\uE7A6", () => PromptBox.Redo());
         menu.Items.Add(new MenuFlyoutSeparator());
-        var cut = Item("Cut", "剪切", "\uE8C6", () => PromptBox.CutSelectionToClipboard());
-        var copy = Item("Copy", "复制", "\uE8C8", () => PromptBox.CopySelectionToClipboard());
-        var paste = Item("Paste", "粘贴", "\uE77F", BeginPaste);
-        var all = Item("SelectAll", "全选", "\uE8B3", () => PromptBox.SelectAll());
+        var cut = Item("Cut", TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K153", "剪切"), "\uE8C6", () => PromptBox.CutSelectionToClipboard());
+        var copy = Item("Copy", TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K154", "复制"), "\uE8C8", () => PromptBox.CopySelectionToClipboard());
+        var paste = Item("Paste", TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K155", "粘贴"), "\uE77F", BeginPaste);
+        var all = Item("SelectAll", TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K156", "全选"), "\uE8B3", () => PromptBox.SelectAll());
         menu.Opening += (_, _) =>
         {
             undo.IsEnabled = PromptBox.CanUndo; redo.IsEnabled = PromptBox.CanRedo;

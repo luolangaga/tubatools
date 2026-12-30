@@ -66,6 +66,7 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage, Monitor
     public HardwareDetailPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         // BuiltinToolWindow 在 Navigate 前置位：页面从第一帧起就按独立窗口的导航栏样式布局。
         // 放到 Loaded 里改 PaneDisplayMode 会晚一步——NavigationView 已按折叠状态量过内容区，
         // 结果是展开的 228px 导航栏盖在内容上，窗口一缩窄文字就被裁掉。
@@ -539,6 +540,7 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage, Monitor
     /// <summary>语言切换后按当前语言刷新外壳、页头、表格和监视器文案。</summary>
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         ShellNav.PaneTitle = L("NavPaneTitle", "任务管理器");
         NavProcesses.Content = L("ModeProcesses", "进程");
         NavPerformance.Content = L("ModePerformance", "性能");
@@ -863,8 +865,8 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage, Monitor
         AddIf(items, "架构", cpu.Architecture);
         AddIf(items, "数据宽度", cpu.DataWidth);
         if (cpu.VirtualizationEnabled.HasValue)
-            items.Add(Item("硬件虚拟化", cpu.VirtualizationEnabled.Value ? "已启用" : "未启用"));
-        items.Add(Item("二级地址转换", cpu.SlatEnabled.HasValue ? (cpu.SlatEnabled.Value ? "已支持" : "不支持") : null));
+            items.Add(Item("硬件虚拟化", cpu.VirtualizationEnabled.Value ? TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1560", "已启用") : TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1561", "未启用")));
+        items.Add(Item("二级地址转换", cpu.SlatEnabled.HasValue ? (cpu.SlatEnabled.Value ? TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1562", "已支持") : TubaWinUi3.Services.LocalizationService.L("HardwareDetailPage_K1563", "不支持")) : null));
         AddIf(items, "制造商", cpu.Manufacturer);
         AddIf(items, "ProcessorID", cpu.ProcessorId);
         return items;

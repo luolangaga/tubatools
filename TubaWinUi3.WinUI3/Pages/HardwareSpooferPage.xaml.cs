@@ -74,9 +74,10 @@ public sealed partial class HardwareSpooferPage : Page
     public HardwareSpooferPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         TubaWinUi3.Controls.AdminGateBar.Attach(MainPanel,
-            "修改 HKLM 注册表（硬件伪装）需要管理员权限；当前只能查看与还原。");
+            TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1568", "修改 HKLM 注册表（硬件伪装）需要管理员权限；当前只能查看与还原。"));
 
         // 代码构建的画刷不会随主题自动刷新，切换主题后按当前状态重新着色
         ActualThemeChanged += (_, _) => ApplyStatusColors(HardwareSpooferService.IsAdmin);
@@ -166,7 +167,7 @@ public sealed partial class HardwareSpooferPage : Page
         {
             GpuListPanel.Children.Add(new TextBlock
             {
-                Text = "未检测到可修改的显卡。",
+                Text = TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1569", "未检测到可修改的显卡。"),
                 FontSize = 12,
                 Foreground = SecondaryBrush
             });
@@ -179,7 +180,7 @@ public sealed partial class HardwareSpooferPage : Page
 
             var nameBox = new AutoSuggestBox
             {
-                Header = "GPU 名称",
+                Header = TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1570", "GPU 名称"),
                 Text = gpu.NewName,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 ItemsSource = new List<string>(GpuPresets)
@@ -192,7 +193,7 @@ public sealed partial class HardwareSpooferPage : Page
 
             var providerBox = new AutoSuggestBox
             {
-                Header = "驱动提供商",
+                Header = TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1571", "驱动提供商"),
                 Text = gpu.NewProvider,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
                 ItemsSource = new List<string>(GpuProviderPresets)
@@ -206,7 +207,7 @@ public sealed partial class HardwareSpooferPage : Page
             var panel = new StackPanel { Spacing = 12, Padding = new Thickness(12) };
             panel.Children.Add(new TextBlock
             {
-                Text = $"显卡 {i + 1} · {ShortHardwareId(gpu.HardwareId)}",
+                Text = TubaWinUi3.Services.LocalizationService.F("HardwareSpooferPage_K1572", "显卡 {0} · {1}", i + 1, ShortHardwareId(gpu.HardwareId)),
                 Style = (Style)Application.Current.Resources["BodyStrongTextBlockStyle"]
             });
             panel.Children.Add(nameBox);
@@ -216,7 +217,7 @@ public sealed partial class HardwareSpooferPage : Page
             if (!string.IsNullOrEmpty(gpu.ProviderName)) hint.Add(gpu.ProviderName);
             panel.Children.Add(new TextBlock
             {
-                Text = $"当前值 — {string.Join(" · ", hint)}",
+                Text = TubaWinUi3.Services.LocalizationService.F("HardwareSpooferPage_K1573", "当前值 — {0}", string.Join(" · ", hint)),
                 FontSize = 12,
                 TextWrapping = TextWrapping.Wrap,
                 Foreground = SecondaryBrush
@@ -254,7 +255,7 @@ public sealed partial class HardwareSpooferPage : Page
             if (e is not null && !string.IsNullOrEmpty(e.OriginalValue))
                 parts.Add($"{e.ValueName}: {e.OriginalValue}");
         }
-        return parts.Count > 0 ? $"原始值 — {string.Join(" | ", parts)}" : "";
+        return parts.Count > 0 ? TubaWinUi3.Services.LocalizationService.F("HardwareSpooferPage_K1574", "原始值 — {0}", string.Join(" | ", parts)) : "";
     }
 
     private void UpdateStatusCards()
@@ -262,10 +263,10 @@ public sealed partial class HardwareSpooferPage : Page
         var modified = (_entries?.Count(e => e.IsModified) ?? 0) + _gpus.Count(g => g.IsModified);
         ModifiedCountText.Text = modified.ToString();
 
-        BackupStatusText.Text = HardwareSpooferService.HasBackup ? "已有备份" : "无备份";
+        BackupStatusText.Text = HardwareSpooferService.HasBackup ? TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1575", "已有备份") : TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1576", "无备份");
 
         var isAdmin = HardwareSpooferService.IsAdmin;
-        AdminStatusText.Text = isAdmin ? "是" : "否";
+        AdminStatusText.Text = isAdmin ? TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1577", "是") : TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1578", "否");
         ApplyStatusColors(isAdmin);
     }
 
@@ -317,7 +318,7 @@ public sealed partial class HardwareSpooferPage : Page
         if (_backupOperationRunning) return;
         if (!HardwareSpooferService.IsAdmin)
         {
-            ShowStatus("权限不足", "修改 HKLM 注册表需要管理员权限，请以管理员身份运行本程序。", InfoBarSeverity.Error);
+            ShowStatus("权限不足", TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1579", "修改 HKLM 注册表需要管理员权限，请以管理员身份运行本程序。"), InfoBarSeverity.Error);
             return;
         }
 
@@ -326,23 +327,23 @@ public sealed partial class HardwareSpooferPage : Page
         var changedGpus = _gpus.Count(g => g.IsModified);
         if (_gpus.Any(g => g.IsModified && string.IsNullOrWhiteSpace(g.NewName)))
         {
-            ShowStatus("名称不能为空", "请为每张显卡填写名称，或点击刷新恢复当前值。", InfoBarSeverity.Warning);
+            ShowStatus(TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1580", "名称不能为空"), TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1581", "请为每张显卡填写名称，或点击刷新恢复当前值。"), InfoBarSeverity.Warning);
             return;
         }
 
         var modified = (_entries?.Count(e => e.IsModified) ?? 0) + changedGpus;
         if (modified == 0)
         {
-            ShowStatus("无需修改", "未检测到任何更改。", InfoBarSeverity.Informational);
+            ShowStatus(TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1582", "无需修改"), TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1583", "未检测到任何更改。"), InfoBarSeverity.Informational);
             return;
         }
 
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "确认修改",
-            Content = $"即将修改 {modified} 个注册表项（其中 {changedGpus} 张显卡）。修改前会自动备份原始值。\n\n确定要继续吗？",
-            PrimaryButtonText = "确认修改",
-            CloseButtonText = "取消",
+            Title = TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1584", "确认修改"),
+            Content = TubaWinUi3.Services.LocalizationService.F("HardwareSpooferPage_K1585", "即将修改 {0} 个注册表项（其中 {1} 张显卡）。修改前会自动备份原始值。\n\n确定要继续吗？", modified, changedGpus),
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1586", "确认修改"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1587", "取消"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = Content.XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -357,15 +358,15 @@ public sealed partial class HardwareSpooferPage : Page
             var count = await Task.Run(() => HardwareSpooferService.ApplyChanges(_entries!, _gpus));
             LoadCurrentValues();
             if (count == 0)
-                ShowStatus("未完成修改", "没有修改操作返回成功，原始备份仍保留。", InfoBarSeverity.Warning);
+                ShowStatus(TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1588", "未完成修改"), TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1589", "没有修改操作返回成功，原始备份仍保留。"), InfoBarSeverity.Warning);
             else if (count < modified)
-                ShowStatus("部分修改", $"已执行 {count}/{modified} 项修改操作，原始备份仍保留。", InfoBarSeverity.Warning);
+                ShowStatus(TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1590", "部分修改"), TubaWinUi3.Services.LocalizationService.F("HardwareSpooferPage_K1591", "已执行 {0}/{1} 项修改操作，原始备份仍保留。", count, modified), InfoBarSeverity.Warning);
             else
-                ShowStatus("修改已执行", $"已执行 {count} 项修改操作，原始备份仍保留。", InfoBarSeverity.Informational);
+                ShowStatus(TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1592", "修改已执行"), TubaWinUi3.Services.LocalizationService.F("HardwareSpooferPage_K1593", "已执行 {0} 项修改操作，原始备份仍保留。", count), InfoBarSeverity.Informational);
         }
         catch (Exception ex)
         {
-            ShowStatus("修改失败", ex.Message, InfoBarSeverity.Error);
+            ShowStatus(TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1594", "修改失败"), ex.Message, InfoBarSeverity.Error);
         }
         finally { _backupOperationRunning = false; }
     }
@@ -375,22 +376,22 @@ public sealed partial class HardwareSpooferPage : Page
         if (_backupOperationRunning) return;
         if (!HardwareSpooferService.IsAdmin)
         {
-            ShowStatus("权限不足", "恢复注册表需要管理员权限，请以管理员身份运行本程序。", InfoBarSeverity.Error);
+            ShowStatus("权限不足", TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1595", "恢复注册表需要管理员权限，请以管理员身份运行本程序。"), InfoBarSeverity.Error);
             return;
         }
 
         if (!HardwareSpooferService.HasBackup)
         {
-            ShowStatus("无备份", "未找到备份文件，无法恢复。", InfoBarSeverity.Warning);
+            ShowStatus(TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1596", "无备份"), TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1597", "未找到备份文件，无法恢复。"), InfoBarSeverity.Warning);
             return;
         }
 
         var dialog = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "确认恢复",
-            Content = "即将恢复所有注册表项到修改前的原始值，多显卡会按每张卡各自的原值还原。\n\n确定要继续吗？",
-            PrimaryButtonText = "确认恢复",
-            CloseButtonText = "取消",
+            Title = TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1598", "确认恢复"),
+            Content = TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1599", "即将恢复所有注册表项到修改前的原始值，多显卡会按每张卡各自的原值还原。\n\n确定要继续吗？"),
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1600", "确认恢复"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1601", "取消"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = Content.XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -405,20 +406,20 @@ public sealed partial class HardwareSpooferPage : Page
             var result = await Task.Run(HardwareSpooferService.RestoreAll);
             LoadCurrentValues();
             if (result.VerifiedCount > 0 && result.Issues.Count == 0 && !result.BackupRetained)
-                ShowStatus("恢复成功", $"已读回核实全部 {result.VerifiedCount} 个备份项。", InfoBarSeverity.Success);
+                ShowStatus(TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1602", "恢复成功"), TubaWinUi3.Services.LocalizationService.F("HardwareSpooferPage_K1603", "已读回核实全部 {0} 个备份项。", result.VerifiedCount), InfoBarSeverity.Success);
             else
             {
                 var detail = string.Join("\n", result.Issues.Take(3));
-                if (result.Issues.Count > 3) detail += $"\n另有 {result.Issues.Count - 3} 项问题。";
-                ShowStatus(result.VerifiedCount == 0 ? "未能恢复" : "恢复未全部完成",
-                    $"已核实 {result.VerifiedCount}/{result.TotalCount} 项。" +
-                    (result.BackupRetained ? " 原始备份保留，可重试。" : "") + "\n" + detail,
+                if (result.Issues.Count > 3) detail += TubaWinUi3.Services.LocalizationService.F("HardwareSpooferPage_K1604", "\n另有 {0} 项问题。", result.Issues.Count - 3);
+                ShowStatus(result.VerifiedCount == 0 ? TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1605", "未能恢复") : TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1606", "恢复未全部完成"),
+                    TubaWinUi3.Services.LocalizationService.F("HardwareSpooferPage_K1607", "已核实 {0}/{1} 项。", result.VerifiedCount, result.TotalCount) +
+                    (result.BackupRetained ? TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1608", " 原始备份保留，可重试。") : "") + "\n" + detail,
                     InfoBarSeverity.Warning);
             }
         }
         catch (Exception ex)
         {
-            ShowStatus("恢复失败", ex.Message, InfoBarSeverity.Error);
+            ShowStatus(TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1609", "恢复失败"), ex.Message, InfoBarSeverity.Error);
         }
         finally { _backupOperationRunning = false; }
     }
@@ -431,12 +432,12 @@ public sealed partial class HardwareSpooferPage : Page
         {
             CollectChanges();
             await Task.Run(() => HardwareSpooferService.SaveBackup(_entries!, _gpus));
-            ShowStatus("备份成功", "已读回校验备份，先前保存的原始值不会被覆盖。", InfoBarSeverity.Success);
+            ShowStatus(TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1610", "备份成功"), TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1611", "已读回校验备份，先前保存的原始值不会被覆盖。"), InfoBarSeverity.Success);
             UpdateStatusCards();
         }
         catch (Exception ex)
         {
-            ShowStatus("备份失败", ex.Message, InfoBarSeverity.Error);
+            ShowStatus(TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1612", "备份失败"), ex.Message, InfoBarSeverity.Error);
         }
         finally { _backupOperationRunning = false; }
     }
@@ -445,7 +446,7 @@ public sealed partial class HardwareSpooferPage : Page
     {
         if (_backupOperationRunning) return;
         LoadCurrentValues();
-        ShowStatus("已刷新", "已重新读取当前注册表值。", InfoBarSeverity.Informational);
+        ShowStatus(TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1613", "已刷新"), TubaWinUi3.Services.LocalizationService.L("HardwareSpooferPage_K1614", "已重新读取当前注册表值。"), InfoBarSeverity.Informational);
     }
 
     private DispatcherTimer? _statusBarTimer;

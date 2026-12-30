@@ -16,6 +16,7 @@ public sealed partial class NewbieTutorialPage : Page
     public NewbieTutorialPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         BuildNavigation();
     }
 
@@ -27,7 +28,7 @@ public sealed partial class NewbieTutorialPage : Page
     {
         var home = new NavigationViewItem
         {
-            Content = "教程首页",
+            Content = TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1724", "教程首页"),
             Tag = HomeTag,
             Icon = new FontIcon { Glyph = "\uE80F" }
         };
@@ -36,7 +37,7 @@ public sealed partial class NewbieTutorialPage : Page
         // 重点工具置顶分组，方便新手快速找到高频场景
         var featured = new NavigationViewItem
         {
-            Content = "新手必看",
+            Content = TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1725", "新手必看"),
             Tag = "__group_featured__",
             Icon = new FontIcon { Glyph = "\uE735" }
         };
@@ -101,26 +102,26 @@ public sealed partial class NewbieTutorialPage : Page
 
         host.Children.Add(new TextBlock
         {
-            Text = "欢迎使用图吧工具箱CE",
+            Text = TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1726", "欢迎使用图吧工具箱CE"),
             FontSize = 28,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold
         });
         host.Children.Add(new TextBlock
         {
-            Text = "这里是新手教程：左侧按分类列出了工具箱内置的全部工具，每个教程都包含完整操作步骤与注意事项。\n" +
-                   "建议先从「新手必看」的四个高频场景开始——烤机、验机、右键菜单、启动项；遇到不确定的工具随时回来查。",
+            Text = TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1727", "这里是新手教程：左侧按分类列出了工具箱内置的全部工具，每个教程都包含完整操作步骤与注意事项。\n") +
+                   TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1728", "建议先从「新手必看」的四个高频场景开始——烤机、验机、右键菜单、启动项；遇到不确定的工具随时回来查。"),
             FontSize = 14,
             Foreground = new SolidColorBrush(ThemeColors.SecondaryText),
             TextWrapping = TextWrapping.Wrap,
             LineHeight = 24
         });
 
-        host.Children.Add(BuildSectionHeader("三步上手"));
-        AddStepCard(host, "1", "找到工具", "主界面左侧选择分类（或用顶部搜索框搜索工具名），点击工具卡片打开。");
-        AddStepCard(host, "2", "跟着教程操作", "在本教程窗口中选择想学的工具，按步骤操作；教程里可以一键打开对应工具边看边练。");
-        AddStepCard(host, "3", "查看注意事项", "每个教程末尾都附有关键注意事项，操作前先读一遍，避免误操作。");
+        host.Children.Add(BuildSectionHeader(TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1729", "三步上手")));
+        AddStepCard(host, "1", TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1730", "找到工具"), TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1731", "主界面左侧选择分类（或用顶部搜索框搜索工具名），点击工具卡片打开。"));
+        AddStepCard(host, "2", TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1732", "跟着教程操作"), TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1733", "在本教程窗口中选择想学的工具，按步骤操作；教程里可以一键打开对应工具边看边练。"));
+        AddStepCard(host, "3", TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1734", "查看注意事项"), TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1735", "每个教程末尾都附有关键注意事项，操作前先读一遍，避免误操作。"));
 
-        host.Children.Add(BuildSectionHeader("高频工具直达"));
+        host.Children.Add(BuildSectionHeader(TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1736", "高频工具直达")));
         var wrap = new StackPanel { Spacing = 8 };
         foreach (var id in new[] { "stress-test", "quick-device-check", "context-menu-mgr", "startup-manager", "junk-cleaner", "performance-benchmark" })
         {
@@ -180,7 +181,7 @@ public sealed partial class NewbieTutorialPage : Page
         });
         header.Children.Add(new TextBlock
         {
-            Text = $"分类：{tool.Category} · 类型：{KindLabel(tool.Kind)}",
+            Text = TubaWinUi3.Services.LocalizationService.F("NewbieTutorialPage_K1737", "分类：{0} · 类型：{1}", tool.Category, KindLabel(tool.Kind)),
             FontSize = 12,
             Foreground = new SolidColorBrush(ThemeColors.DimText)
         });
@@ -203,7 +204,7 @@ public sealed partial class NewbieTutorialPage : Page
                 Children =
                 {
                     new FontIcon { Glyph = "\uE768", FontSize = 14 },
-                    new TextBlock { Text = $"打开「{tool.Name}」边看边练", VerticalAlignment = VerticalAlignment.Center }
+                    new TextBlock { Text = TubaWinUi3.Services.LocalizationService.F("NewbieTutorialPage_K1738", "打开「{0}」边看边练", tool.Name), VerticalAlignment = VerticalAlignment.Center }
                 }
             },
             Padding = new Thickness(16, 8, 16, 8)
@@ -212,7 +213,7 @@ public sealed partial class NewbieTutorialPage : Page
         host.Children.Add(openBtn);
 
         // 步骤
-        host.Children.Add(BuildSectionHeader("操作步骤"));
+        host.Children.Add(BuildSectionHeader(TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1739", "操作步骤")));
         for (int i = 0; i < tutorial.Steps.Count; i++)
         {
             var step = tutorial.Steps[i];
@@ -220,7 +221,7 @@ public sealed partial class NewbieTutorialPage : Page
         }
 
         // 注意事项
-        host.Children.Add(BuildSectionHeader("注意事项"));
+        host.Children.Add(BuildSectionHeader(TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1740", "注意事项")));
         host.Children.Add(new Border
         {
             Background = new SolidColorBrush(ThemeColors.SubtleBg),
@@ -264,9 +265,9 @@ public sealed partial class NewbieTutorialPage : Page
         {
             await new TubaWinUi3.Controls.FluentContentDialog
             {
-                Title = "打开工具失败",
+                Title = TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1741", "打开工具失败"),
                 Content = ex.Message,
-                CloseButtonText = "确定",
+                CloseButtonText = TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1742", "确定"),
                 XamlRoot = XamlRoot,
                 RequestedTheme = ThemeService.CurrentElementTheme
             }.ShowAsync();
@@ -360,9 +361,9 @@ public sealed partial class NewbieTutorialPage : Page
 
     private static string KindLabel(BuiltinToolKind kind) => kind switch
     {
-        BuiltinToolKind.Dialog => "界面工具",
-        BuiltinToolKind.ProgressTask => "扫描/清理任务",
-        BuiltinToolKind.BackgroundTask => "后台任务",
-        _ => "即时操作"
+        BuiltinToolKind.Dialog => TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1743", "界面工具"),
+        BuiltinToolKind.ProgressTask => TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1744", "扫描/清理任务"),
+        BuiltinToolKind.BackgroundTask => TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1745", "后台任务"),
+        _ => TubaWinUi3.Services.LocalizationService.L("NewbieTutorialPage_K1746", "即时操作")
     };
 }

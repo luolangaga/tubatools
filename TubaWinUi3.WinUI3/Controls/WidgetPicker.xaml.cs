@@ -41,6 +41,7 @@ public sealed partial class WidgetPicker : UserControl
         _dialog = dialog;
         _options = options.GroupBy(o => o.Group).SelectMany(g => g).ToList();
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         _preview = preview;
         PreviewHost.Child = preview;
         _delay.Tick += ShowPreview;

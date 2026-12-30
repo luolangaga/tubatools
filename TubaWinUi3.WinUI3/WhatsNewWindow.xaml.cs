@@ -33,6 +33,7 @@ public sealed partial class WhatsNewWindow : Page
     {
         _window = window;
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         // 代码构建的画刷不会随主题自动刷新，切换主题后按当前版本列表重渲染（保留选中项）
         ActualThemeChanged += (_, _) =>
         {
@@ -54,7 +55,7 @@ public sealed partial class WhatsNewWindow : Page
 
         window.Content = page;
         BackdropService.ApplyBackdrop(window);
-        window.AppWindow.Title = "新增内容";
+        window.AppWindow.Title = TubaWinUi3.Services.LocalizationService.L("WhatsNewWindow_K3477", "新增内容");
 
         try
         {
@@ -190,10 +191,10 @@ public sealed partial class WhatsNewWindow : Page
         VersionTitleText.Text = release.Name ?? release.TagName;
 
         if (release.Date is not null && DateTime.TryParse(release.Date, out var dt))
-            VersionDateText.Text = dt.ToString("yyyy年M月d日");
+            VersionDateText.Text = dt.ToString(TubaWinUi3.Services.LocalizationService.L("WhatsNewWindow_K3478", "yyyy年M月d日"));
         else
             VersionDateText.Text = "";
 
-        MarkdownTextService.RenderToRichTextBlock(ChangelogText, release.Body ?? "暂无更新日志。");
+        MarkdownTextService.RenderToRichTextBlock(ChangelogText, release.Body ?? TubaWinUi3.Services.LocalizationService.L("WhatsNewWindow_K3479", "暂无更新日志。"));
     }
 }

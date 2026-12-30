@@ -35,6 +35,7 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
     public GameTunnelHostDialog(XamlRoot xamlRoot, string? presetId = null, bool resumeInvite = false)
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         TubaWinUi3.Services.FluentDialogLayout.Attach(this);
         XamlRoot = xamlRoot;
         RequestedTheme = ThemeService.CurrentElementTheme;
@@ -49,8 +50,8 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
     private void UpdateInviteStatus(bool roomReady)
     {
         RoomStatusText.Text = roomReady
-            ? "房间已开启 ✓ 把房间码或邀请文案发给朋友，他加入后在游戏里填上面的地址即可。你保持游戏开着就行。"
-            : "房间还在准备中——等网络就绪后这里会变成可用的邀请。";
+            ? TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1357", "房间已开启 ✓ 把房间码或邀请文案发给朋友，他加入后在游戏里填上面的地址即可。你保持游戏开着就行。")
+            : TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1358", "房间还在准备中——等网络就绪后这里会变成可用的邀请。");
     }
 
     public async Task<bool> RunAsync()
@@ -90,7 +91,7 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
         }
         catch (Exception ex)
         {
-            StatusText($"准备房间信息失败：{ex.Message}");
+            StatusText(TubaWinUi3.Services.LocalizationService.F("GameTunnelHostDialog_K1359", "准备房间信息失败：{0}", ex.Message));
         }
     }
 
@@ -98,7 +99,7 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
     private void PrefillStep3(InviteInfo invite)
     {
         RoomAddressText.Text = invite.RoomCode;
-        GameAddressText.Text = invite.Port > 0 ? $"游戏里填：{invite.Address}" : "";
+        GameAddressText.Text = invite.Port > 0 ? TubaWinUi3.Services.LocalizationService.F("GameTunnelHostDialog_K1360", "游戏里填：{0}", invite.Address) : "";
         UpdateInviteStatus(true);
         UpdateGuestSteps();
         _step = 3;
@@ -180,7 +181,7 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
 
         GameHintCard.Visibility = Visibility.Visible;
         GameHintTitle.Text = $"{_selected.Name} · {_selected.ProtocolText} {_selected.Port}";
-        GameHintAction.Text = _selected.Preset?.HostAction ?? "在游戏里建房或启动服务器，然后确认端口。";
+        GameHintAction.Text = _selected.Preset?.HostAction ?? TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1361", "在游戏里建房或启动服务器，然后确认端口。");
         GameHintNote.Text = _selected.Preset?.Note ?? _selected.Custom?.Note ?? "";
         GameHintNote.Visibility = string.IsNullOrWhiteSpace(GameHintNote.Text) ? Visibility.Collapsed : Visibility.Visible;
 
@@ -194,7 +195,7 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
             ? -1
             : GameTunnelCatalog.LoadCustomGames().FindIndex(g => g.Id == editing.Id);
 
-        CustomGameFormTitle.Text = editing is null ? "新建自定义游戏" : "编辑自定义游戏";
+        CustomGameFormTitle.Text = editing is null ? TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1362", "新建自定义游戏") : TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1363", "编辑自定义游戏");
         CustomNameBox.Text = editing?.Name ?? "";
         CustomPortBox.Text = editing?.Port > 0 ? editing.Port.ToString() : "";
         CustomProtocolBox.SelectedIndex = editing?.Protocol switch
@@ -212,13 +213,13 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
         var name = CustomNameBox.Text.Trim();
         if (name.Length == 0)
         {
-            ShowCustomGameError("给游戏起个名字吧");
+            ShowCustomGameError(TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1364", "给游戏起个名字吧"));
             return;
         }
 
         if (!int.TryParse(CustomPortBox.Text.Trim(), out var port) || !GameTunnelCatalog.IsValidPort(port))
         {
-            ShowCustomGameError("端口需要是 1-65535 之间的数字");
+            ShowCustomGameError(TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1365", "端口需要是 1-65535 之间的数字"));
             return;
         }
 
@@ -307,16 +308,16 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
         Step3Panel.Visibility = Visibility.Collapsed;
 
         Step2GameName.Text = _selected.Name;
-        Step2GameMeta.Text = $"{_selected.ProtocolText} · 默认端口 {_selected.Port}";
+        Step2GameMeta.Text = TubaWinUi3.Services.LocalizationService.F("GameTunnelHostDialog_K1366", "{0} · 默认端口 {1}", _selected.ProtocolText, _selected.Port);
 
         var settings = GameTunnelCatalog.LoadSettings();
         var port = _selected.Port > 0 ? _selected.Port : settings.LastPort > 0 ? settings.LastPort : 25565;
         PortBox.Value = port;
 
         var preset = _selected.Preset;
-        HostStepsList.ItemsSource = preset?.HostSteps ?? ["在游戏里建房或启动服务器", $"确认端口是 {port}", "把这个窗口里的地址发给朋友"];
+        HostStepsList.ItemsSource = preset?.HostSteps ?? ["在游戏里建房或启动服务器", TubaWinUi3.Services.LocalizationService.F("GameTunnelHostDialog_K1367", "确认端口是 {0}", port), TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1368", "把这个窗口里的地址发给朋友")];
         UpdateGuestSteps();
-        GuestEntryText.Text = preset is not null ? $"游戏内的位置：{preset.GuestEntryPoint}" : "";
+        GuestEntryText.Text = preset is not null ? TubaWinUi3.Services.LocalizationService.F("GameTunnelHostDialog_K1369", "游戏内的位置：{0}", preset.GuestEntryPoint) : "";
 
         CheckPort();
         UpdateStepChrome();
@@ -339,9 +340,9 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
         {
             GuestStepsList.ItemsSource = new List<string>
             {
-                "运行一键加入脚本，或者在工具箱里粘贴房间码（直接加入，双方都不需要点同意）",
-                $"打开游戏，在联机界面里填 {InviteInfo.HostAddress}:{port}",
-                "首次连接可能需要多试一次（网络还在打洞直连）"
+                TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1370", "运行一键加入脚本，或者在工具箱里粘贴房间码（直接加入，双方都不需要点同意）"),
+                TubaWinUi3.Services.LocalizationService.F("GameTunnelHostDialog_K1371", "打开游戏，在联机界面里填 {0}:{1}", InviteInfo.HostAddress, port),
+                TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1372", "首次连接可能需要多试一次（网络还在打洞直连）")
             };
             return;
         }
@@ -351,8 +352,8 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
             .Select(step => step.Replace("{host}", InviteInfo.HostAddress).Replace("{port}", port.ToString()))
             .ToList();
         steps.Add(preset.UsesLanDiscovery
-            ? "房间码 / 一键加入脚本会把他直接加进这个房间；我的世界会直接出现在局域网列表里"
-            : "房间码 / 一键加入脚本会把他直接加进这个房间，不需要任何人批准");
+            ? TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1373", "房间码 / 一键加入脚本会把他直接加进这个房间；我的世界会直接出现在局域网列表里")
+            : TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1374", "房间码 / 一键加入脚本会把他直接加进这个房间，不需要任何人批准"));
         GuestStepsList.ItemsSource = steps;
     }
 
@@ -364,7 +365,7 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
         if (!GameTunnelCatalog.IsValidPort(port))
         {
             PortCheckIcon.Glyph = "\uE783";
-            PortCheckText.Text = "请填一个 1-65535 之间的端口";
+            PortCheckText.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1375", "请填一个 1-65535 之间的端口");
             return;
         }
 
@@ -383,33 +384,33 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
         var port = (int)(PortBox.Value is double value && !double.IsNaN(value) ? value : 0);
         if (!GameTunnelCatalog.IsValidPort(port))
         {
-            ShowStatus(InfoBarSeverity.Error, "端口不合法，请回到上一步修改");
+            ShowStatus(InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1376", "端口不合法，请回到上一步修改"));
             return;
         }
 
-        SetBusy(true, "正在创建房间…");
+        SetBusy(true, TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1377", "正在创建房间…"));
         try
         {
             if (!EasyTierPackage.IsReady)
             {
-                ShowStatus(InfoBarSeverity.Error, "联机组件还没准备好，请先回主页点「准备联机组件」");
+                ShowStatus(InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1378", "联机组件还没准备好，请先回主页点「准备联机组件」"));
                 return;
             }
 
             var protocol = _selected.Protocol;
-            StatusText("正在启动虚拟网络…");
+            StatusText(TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1379", "正在启动虚拟网络…"));
             await TunnelSession.Instance.StartHostAsync(_selected.Name, port, protocol, _selected.Preset?.UsesLanDiscovery == true);
 
             _invite = TunnelSession.Instance.Invite;
             if (_invite is null)
             {
-                ShowStatus(InfoBarSeverity.Error, "房间没有成功建立，请重试");
+                ShowStatus(InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1380", "房间没有成功建立，请重试"));
                 return;
             }
 
             FirewallText.Text = TunnelSession.Instance.FirewallMessage ?? "";
             RoomAddressText.Text = _invite.RoomCode;
-            GameAddressText.Text = $"游戏里填：{_invite.Address}（本机游戏端口 {port}）";
+            GameAddressText.Text = TubaWinUi3.Services.LocalizationService.F("GameTunnelHostDialog_K1381", "游戏里填：{0}（本机游戏端口 {1}）", _invite.Address, port);
             UpdateInviteStatus(true);
             UpdateGuestSteps();
 
@@ -430,7 +431,7 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
         }
         catch (Exception ex)
         {
-            ShowStatus(InfoBarSeverity.Error, $"创建房间失败：{ex.Message}");
+            ShowStatus(InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.F("GameTunnelHostDialog_K1382", "创建房间失败：{0}", ex.Message));
         }
         finally
         {
@@ -443,30 +444,30 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
         if (_invite is null) return;
         // 失败重试与诊断由 ClipboardService 统一负责（剪贴板被占用时不得崩溃）
         if (ClipboardService.TrySetText(_invite.RoomCode).Success)
-            ShowStatus(InfoBarSeverity.Success, "房间码已复制");
+            ShowStatus(InfoBarSeverity.Success, TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1383", "房间码已复制"));
         else
-            ShowStatus(InfoBarSeverity.Error, "复制失败，请手动选中文本复制");
+            ShowStatus(InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1384", "复制失败，请手动选中文本复制"));
     }
 
     // ══════════════════ 步骤外壳 ══════════════════
 
     private void UpdateStepChrome()
     {
-        StepText.Text = $"第 {_step} 步 / 共 {TotalSteps} 步";
+        StepText.Text = TubaWinUi3.Services.LocalizationService.F("GameTunnelHostDialog_K1385", "第 {0} 步 / 共 {1} 步", _step, TotalSteps);
         StepNameText.Text = _step switch
         {
-            1 => "· 选择游戏",
-            2 => "· 确认端口",
-            _ => "· 邀请朋友"
+            1 => TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1386", "· 选择游戏"),
+            2 => TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1387", "· 确认端口"),
+            _ => TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1388", "· 邀请朋友")
         };
 
-        SecondaryButtonText = _step > 1 && _step < 3 ? "上一步" : null;
-        CloseButtonText = _step == 3 ? null : "取消";
+        SecondaryButtonText = _step > 1 && _step < 3 ? TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1389", "上一步") : null;
+        CloseButtonText = _step == 3 ? null : TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1390", "取消");
         PrimaryButtonText = _step switch
         {
-            1 => "下一步",
-            2 => "开始联机",
-            _ => "完成"
+            1 => TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1391", "下一步"),
+            2 => TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1392", "开始联机"),
+            _ => TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1393", "完成")
         };
 
         // 第 1 步没选到有效游戏时不让走
@@ -510,7 +511,7 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
                     if (card is null || card.IsAddCard)
                     {
                         args.Cancel = true;
-                        ShowStatus(InfoBarSeverity.Warning, "先选一个游戏，或者用「自定义游戏」自己填一个");
+                        ShowStatus(InfoBarSeverity.Warning, TubaWinUi3.Services.LocalizationService.L("GameTunnelHostDialog_K1394", "先选一个游戏，或者用「自定义游戏」自己填一个"));
                         return;
                     }
                     _selected = card;
@@ -533,7 +534,7 @@ public sealed partial class GameTunnelHostDialog : ContentDialog
         {
             // async void 事件处理器不能让异常逃逸，否则会直接崩掉应用
             args.Cancel = true;
-            ShowStatus(InfoBarSeverity.Error, $"操作失败：{ex.Message}");
+            ShowStatus(InfoBarSeverity.Error, TubaWinUi3.Services.LocalizationService.F("GameTunnelHostDialog_K1395", "操作失败：{0}", ex.Message));
         }
     }
 

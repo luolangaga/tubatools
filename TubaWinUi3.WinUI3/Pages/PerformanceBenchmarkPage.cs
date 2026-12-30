@@ -123,6 +123,8 @@ public sealed partial class PerformanceBenchmarkPage : Page
 
 	public PerformanceBenchmarkPage()
 	{
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        
 		_cts = new CancellationTokenSource();
 		base.Content = BuildUI();
 		Unloaded += (_, _) => { _uiGeneration++; _cts.Cancel(); _runTimer.Stop(); };
@@ -171,8 +173,8 @@ public sealed partial class PerformanceBenchmarkPage : Page
 			Spacing = 6.0,
 			Children =
 			{
-				(UIElement)BuildScoreRow("单核", out _cpuSingleScoreText),
-				(UIElement)BuildScoreRow("多核", out _cpuMultiScoreText)
+				(UIElement)BuildScoreRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1984", "单核"), out _cpuSingleScoreText),
+				(UIElement)BuildScoreRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1985", "多核"), out _cpuMultiScoreText)
 			}
 		};
 		return obj;
@@ -181,7 +183,7 @@ public sealed partial class PerformanceBenchmarkPage : Page
 	private StackPanel BuildLatencyContent()
 	{
 		var obj = new StackPanel { Spacing = 8 };
-		obj.Children.Add(BuildScoreRow("核间延迟", out _cpuLatencyScoreText));
+		obj.Children.Add(BuildScoreRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1986", "核间延迟"), out _cpuLatencyScoreText));
 		_latencyHeatmapImage = new Image
 		{
 			MaxHeight = 400.0,
@@ -216,9 +218,9 @@ public sealed partial class PerformanceBenchmarkPage : Page
 			Children =
 			{
 				(UIElement)_gpuNameText,
-				(UIElement)BuildScoreRow("渲染性能", out _gpuRenderScoreText),
-				(UIElement)BuildDetailRow("FurMark分数", out _gpuFurMarkScoreText, out _gpuAvgFpsText),
-				(UIElement)BuildDetailRow("FPS范围", out _gpuMinFpsText, out _gpuMaxFpsText)
+				(UIElement)BuildScoreRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1987", "渲染性能"), out _gpuRenderScoreText),
+				(UIElement)BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1988", "FurMark分数"), out _gpuFurMarkScoreText, out _gpuAvgFpsText),
+				(UIElement)BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1989", "FPS范围"), out _gpuMinFpsText, out _gpuMaxFpsText)
 			}
 		};
 	}
@@ -302,10 +304,10 @@ public sealed partial class PerformanceBenchmarkPage : Page
 			Spacing = 6.0,
 			Children =
 			{
-				(UIElement)BuildDetailRow("顺序读取", out _diskSeqReadScoreText, out _diskSeqReadDetailText),
-				(UIElement)BuildDetailRow("顺序写入", out _diskSeqWriteScoreText, out _diskSeqWriteDetailText),
-				(UIElement)BuildDetailRow("4K随机读", out _disk4KReadScoreText, out _disk4KReadDetailText),
-				(UIElement)BuildDetailRow("4K随机写", out _disk4KWriteScoreText, out _disk4KWriteDetailText)
+				(UIElement)BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1990", "顺序读取"), out _diskSeqReadScoreText, out _diskSeqReadDetailText),
+				(UIElement)BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1991", "顺序写入"), out _diskSeqWriteScoreText, out _diskSeqWriteDetailText),
+				(UIElement)BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1992", "4K随机读"), out _disk4KReadScoreText, out _disk4KReadDetailText),
+				(UIElement)BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1993", "4K随机写"), out _disk4KWriteScoreText, out _disk4KWriteDetailText)
 			}
 		};
 		Grid grid = new() { ColumnSpacing = 8.0 };
@@ -336,13 +338,13 @@ public sealed partial class PerformanceBenchmarkPage : Page
 	private StackPanel BuildBrowserContent()
 	{
 		StackPanel stackPanel = new() { Spacing = 6.0 };
-		stackPanel.Children.Add(BuildDetailRow("JS 引擎", out _brJsScoreText, out _brJsDetailText));
-		stackPanel.Children.Add(BuildDetailRow("DOM 表格", out _brDomScoreText, out _brDomDetailText));
-		stackPanel.Children.Add(BuildDetailRow("DOM 卡片", out _brCardScoreText, out _brCardDetailText));
+		stackPanel.Children.Add(BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1994", "JS 引擎"), out _brJsScoreText, out _brJsDetailText));
+		stackPanel.Children.Add(BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1995", "DOM 表格"), out _brDomScoreText, out _brDomDetailText));
+		stackPanel.Children.Add(BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1996", "DOM 卡片"), out _brCardScoreText, out _brCardDetailText));
 		StackPanel stackPanel2 = new() { Spacing = 6.0 };
-		stackPanel2.Children.Add(BuildDetailRow("CSS 动画", out _brCssScoreText, out _brCssDetailText));
-		stackPanel2.Children.Add(BuildDetailRow("布局重排", out _brLayoutScoreText, out _brLayoutDetailText));
-		stackPanel2.Children.Add(BuildDetailRow("事件处理", out _brEventScoreText, out _brEventDetailText));
+		stackPanel2.Children.Add(BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1997", "CSS 动画"), out _brCssScoreText, out _brCssDetailText));
+		stackPanel2.Children.Add(BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1998", "布局重排"), out _brLayoutScoreText, out _brLayoutDetailText));
+		stackPanel2.Children.Add(BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K1999", "事件处理"), out _brEventScoreText, out _brEventDetailText));
 		Grid grid = new() { ColumnSpacing = 24.0 };
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
 		grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
@@ -360,15 +362,15 @@ public sealed partial class PerformanceBenchmarkPage : Page
 	private StackPanel BuildWinContent()
 	{
 		StackPanel left = new() { Spacing = 6.0 };
-		left.Children.Add(BuildDetailRow("列表加载", out _winListLoadText, out var _));
-		left.Children.Add(BuildDetailRow($"图片列表 ({WinPerformanceService.ImageListCount}张)", out _winImageListText, out var _));
-		left.Children.Add(BuildDetailRow("标签切换", out _winTabSwitchText, out var _));
-		left.Children.Add(BuildDetailRow("滚动", out _winScrollText, out var _));
+		left.Children.Add(BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2000", "列表加载"), out _winListLoadText, out var _));
+		left.Children.Add(BuildDetailRow(TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2001", "图片列表 ({0}张)", WinPerformanceService.ImageListCount), out _winImageListText, out var _));
+		left.Children.Add(BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2002", "标签切换"), out _winTabSwitchText, out var _));
+		left.Children.Add(BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2003", "滚动"), out _winScrollText, out var _));
 		StackPanel right = new() { Spacing = 6.0 };
-		right.Children.Add(BuildDetailRow($"树形展开 ({WinPerformanceService.TreeExpandCount}节点)", out _winTreeExpandText, out var _));
-		right.Children.Add(BuildDetailRow($"排序过滤 ({WinPerformanceService.SortFilterCount}条)", out _winSortFilterText, out var _));
-		right.Children.Add(BuildDetailRow($"长文本 ({WinPerformanceService.LongTextChars}字符)", out _winTextRenderText, out var _));
-		right.Children.Add(BuildDetailRow("平均总耗时", out _winTotalText, out var _));
+		right.Children.Add(BuildDetailRow(TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2004", "树形展开 ({0}节点)", WinPerformanceService.TreeExpandCount), out _winTreeExpandText, out var _));
+		right.Children.Add(BuildDetailRow(TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2005", "排序过滤 ({0}条)", WinPerformanceService.SortFilterCount), out _winSortFilterText, out var _));
+		right.Children.Add(BuildDetailRow(TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2006", "长文本 ({0}字符)", WinPerformanceService.LongTextChars), out _winTextRenderText, out var _));
+		right.Children.Add(BuildDetailRow(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2007", "平均总耗时"), out _winTotalText, out var _));
 
 		Grid layout = new() { ColumnSpacing = 24.0 };
 		layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.0, GridUnitType.Star) });
@@ -386,7 +388,7 @@ public sealed partial class PerformanceBenchmarkPage : Page
 				(UIElement)layout,
 				new TextBlock
 				{
-					Text = "勾选「WinUI」并点击「开始测试」后，将弹窗执行 5 轮（去掉最慢一轮），实时展示渲染过程。",
+					Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2008", "勾选「WinUI」并点击「开始测试」后，将弹窗执行 5 轮（去掉最慢一轮），实时展示渲染过程。"),
 					FontSize = 12.0,
 					TextWrapping = TextWrapping.Wrap,
 					Foreground = (Brush)Application.Current.Resources["TextFillColorTertiaryBrush"]
@@ -425,7 +427,7 @@ public sealed partial class PerformanceBenchmarkPage : Page
 			UpdateScoreRow(_cpuMultiScoreText, r.Cpu.MultiCoreScore);
 		if (r.Cpu.LatencyMatrix != null && r.Cpu.LatencyScore >= 0)
 			if (r.Cpu.LatencyMatrix != null) UpdateScoreRow(_cpuLatencyScoreText, r.Cpu.LatencyScore);
-		else _cpuLatencyScoreText.Text = "未测量";
+		else _cpuLatencyScoreText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2009", "未测量");
 
 		string gpuName = !string.IsNullOrEmpty(r.Gpu.GpuName) ? r.Gpu.GpuName : r.GpuName;
 		if (!string.IsNullOrEmpty(gpuName))
@@ -433,8 +435,8 @@ public sealed partial class PerformanceBenchmarkPage : Page
 		if (r.Gpu.RenderScore > 0)
 		{
 			UpdateScoreRow(_gpuRenderScoreText, r.Gpu.RenderScore);
-			UpdateDetailRow(_gpuFurMarkScoreText, _gpuAvgFpsText, r.Gpu.FurMarkScore, $"平均 {r.Gpu.AvgFps:F0} FPS");
-			UpdateDetailRow(_gpuMinFpsText, _gpuMaxFpsText, (int)r.Gpu.MinFps, $"最低 {r.Gpu.MinFps:F0} / 最高 {r.Gpu.MaxFps:F0}");
+			UpdateDetailRow(_gpuFurMarkScoreText, _gpuAvgFpsText, r.Gpu.FurMarkScore, TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2010", "平均 {0:F0} FPS", r.Gpu.AvgFps));
+			UpdateDetailRow(_gpuMinFpsText, _gpuMaxFpsText, (int)r.Gpu.MinFps, TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2011", "最低 {0:F0} / 最高 {1:F0}", r.Gpu.MinFps, r.Gpu.MaxFps));
 		}
 
 		if (r.Memory.TotalCapacityGB > 0)
@@ -486,7 +488,7 @@ public sealed partial class PerformanceBenchmarkPage : Page
 			_result = last;
 			_exportBtn.IsEnabled = true;
 			ApplyResultToUI(last);
-			_statusText.Text = $"已恢复上次测试结果 · {last.TestTime:yyyy-MM-dd HH:mm}（点击「开始测试」可重新跑分）";
+			_statusText.Text = TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2012", "已恢复上次测试结果 · {0:yyyy-MM-dd HH:mm}（点击「开始测试」可重新跑分）", last.TestTime);
 			if (last.Cpu.LatencyMatrix != null)
 			{
 				var matrix = last.Cpu.LatencyMatrix;
@@ -510,7 +512,7 @@ public sealed partial class PerformanceBenchmarkPage : Page
 			ResetUI();
 			ApplyResultToUI(r);
 			_exportBtn.IsEnabled = true;
-			_statusText.Text = $"已载入历史测试记录 · {r.TestTime:yyyy-MM-dd HH:mm}（点击「开始测试」可重新跑分）";
+			_statusText.Text = TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2013", "已载入历史测试记录 · {0:yyyy-MM-dd HH:mm}（点击「开始测试」可重新跑分）", r.TestTime);
 			if (r.Cpu.LatencyMatrix != null)
 			{
 				var matrix = r.Cpu.LatencyMatrix;
@@ -538,21 +540,21 @@ public sealed partial class PerformanceBenchmarkPage : Page
 		_winBigList = new ListView { MaxHeight = 160.0, SelectionMode = ListViewSelectionMode.None };
 		_winTabView = new TabView { TabWidthMode = TabViewWidthMode.Equal, MaxHeight = 130.0, IsAddTabButtonVisible = false };
 		for (int i = 0; i < 8; i++)
-			_winTabView.TabItems.Add(new TabViewItem { Header = $"标签 {i + 1}", Content = new TextBlock { Text = $"第 {i + 1} 个标签页内容", Margin = new Thickness(8) } });
+			_winTabView.TabItems.Add(new TabViewItem { Header = TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2014", "标签 {0}", i + 1), Content = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2015", "第 {0} 个标签页内容", i + 1), Margin = new Thickness(8) } });
 		_winScrollHost = new ScrollViewer { MaxHeight = 130.0, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollMode = ScrollMode.Disabled };
 		var scrollInner = new StackPanel { Spacing = 4.0 };
 		for (int i = 0; i < 400; i++)
-			scrollInner.Children.Add(new TextBlock { Text = $"滚动行 {i + 1}", FontSize = 12.0 });
+			scrollInner.Children.Add(new TextBlock { Text = TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2016", "滚动行 {0}", i + 1), FontSize = 12.0 });
 		_winScrollHost.Content = scrollInner;
 		_winTreeView = new TreeView { MaxHeight = 130.0, SelectionMode = TreeViewSelectionMode.None };
 		_winLongText = new TextBlock { FontSize = 12.0, TextWrapping = TextWrapping.Wrap, MaxHeight = 130.0, TextTrimming = TextTrimming.CharacterEllipsis };
 
-		AddCard(0, "图片列表", _winIconList);
-		AddCard(0, "列表", _winBigList);
-		AddCard(1, "标签切换", _winTabView);
-		AddCard(1, "滚动", _winScrollHost);
-		AddCard(2, "树形", _winTreeView);
-		AddCard(2, "长文本", _winLongText);
+		AddCard(0, TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2017", "图片列表"), _winIconList);
+		AddCard(0, TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2018", "列表"), _winBigList);
+		AddCard(1, TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2019", "标签切换"), _winTabView);
+		AddCard(1, TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2020", "滚动"), _winScrollHost);
+		AddCard(2, TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2021", "树形"), _winTreeView);
+		AddCard(2, TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2022", "长文本"), _winLongText);
 
 		void AddCard(int row, string title, UIElement content)
 		{
@@ -591,13 +593,13 @@ public sealed partial class PerformanceBenchmarkPage : Page
 		var run = new WinPerformanceRunResult();
 		ct.ThrowIfCancellationRequested();
 
-		run.ImageListMs = await TimeUiAsync(statusText, "渲染 10000 张图标", () => RunWinImageListAsync(ct), ct);
-		run.ListLoadMs = await TimeUiAsync(statusText, "加载 20000 条列表", () => RunWinListLoadAsync(ct), ct);
-		run.TabSwitchMs = await TimeUiAsync(statusText, "快速切换标签", () => RunWinTabSwitchAsync(ct), ct);
-		run.ScrollMs = await TimeUiAsync(statusText, "滚动", () => RunWinScrollAsync(ct), ct);
-		run.TreeExpandMs = await TimeUiAsync(statusText, "树形展开", () => RunWinTreeExpandAsync(ct), ct);
+		run.ImageListMs = await TimeUiAsync(statusText, TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2023", "渲染 10000 张图标"), () => RunWinImageListAsync(ct), ct);
+		run.ListLoadMs = await TimeUiAsync(statusText, TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2024", "加载 20000 条列表"), () => RunWinListLoadAsync(ct), ct);
+		run.TabSwitchMs = await TimeUiAsync(statusText, TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2025", "快速切换标签"), () => RunWinTabSwitchAsync(ct), ct);
+		run.ScrollMs = await TimeUiAsync(statusText, TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2026", "滚动"), () => RunWinScrollAsync(ct), ct);
+		run.TreeExpandMs = await TimeUiAsync(statusText, TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2027", "树形展开"), () => RunWinTreeExpandAsync(ct), ct);
 		run.SortFilterMs = await RunWinSortFilterAsync(ct);
-		run.TextRenderMs = await TimeUiAsync(statusText, "长文本渲染", () => RunWinTextRenderAsync(ct), ct);
+		run.TextRenderMs = await TimeUiAsync(statusText, TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2028", "长文本渲染"), () => RunWinTextRenderAsync(ct), ct);
 		return run;
 	}
 
@@ -613,13 +615,13 @@ public sealed partial class PerformanceBenchmarkPage : Page
 		async Task RunTimedAsync()
 		{
 			await Task.Yield();
-			statusText.Text = $"正在执行: {label}...";
+			statusText.Text = TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2029", "正在执行: {0}...", label);
 			var sw = Stopwatch.StartNew();
 			try
 			{
 				await action();
 				sw.Stop();
-				statusText.Text = $"{label} 完成，耗时 {sw.Elapsed.TotalMilliseconds:F0} ms";
+				statusText.Text = TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2030", "{0} 完成，耗时 {1:F0} ms", label, sw.Elapsed.TotalMilliseconds);
 				tcs.TrySetResult(sw.Elapsed.TotalMilliseconds);
 			}
 			catch (Exception ex)
@@ -657,7 +659,7 @@ public sealed partial class PerformanceBenchmarkPage : Page
 		for (int i = 0; i < WinPerformanceService.ListLoadCount; i++)
 		{
 			ct.ThrowIfCancellationRequested();
-			_winBigList.Items.Add($"工具项 {i + 1}");
+			_winBigList.Items.Add(TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2031", "工具项 {0}", i + 1));
 		}
 		return Task.CompletedTask;
 	}
@@ -693,10 +695,10 @@ public sealed partial class PerformanceBenchmarkPage : Page
 		int total = 0;
 		for (int g = 0; g < 30 && total < WinPerformanceService.TreeExpandCount; g++)
 		{
-			var groupNode = new TreeViewNode { Content = $"分组 {g + 1}" };
+			var groupNode = new TreeViewNode { Content = TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2032", "分组 {0}", g + 1) };
 			for (int c = 0; c < 100 && total < WinPerformanceService.TreeExpandCount; c++)
 			{
-				groupNode.Children.Add(new TreeViewNode { Content = $"项 {rand.Next(0, 100000)}" });
+				groupNode.Children.Add(new TreeViewNode { Content = TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2033", "项 {0}", rand.Next(0, 100000)) });
 				total++;
 			}
 			_winTreeView.RootNodes.Add(groupNode);
@@ -807,15 +809,15 @@ public sealed partial class PerformanceBenchmarkPage : Page
 
 		var dialog = new TubaWinUi3.Controls.FluentContentDialog
 		{
-			Title = "选择要测试的GPU",
+			Title = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2034", "选择要测试的GPU"),
 			Content = new ScrollViewer
 			{
 				Content = panel,
 				MaxHeight = 360.0,
 				VerticalScrollBarVisibility = ScrollBarVisibility.Auto
 			},
-			PrimaryButtonText = "开始测试",
-			CloseButtonText = "取消",
+			PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2035", "开始测试"),
+			CloseButtonText = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2036", "取消"),
 			XamlRoot = XamlRoot,
 			RequestedTheme = ActualTheme
 		};
@@ -836,7 +838,7 @@ public sealed partial class PerformanceBenchmarkPage : Page
 		PerformanceBenchmarkService.Cancel();
 		_cts.Cancel();
 		_stopBtn.IsEnabled = false;
-		_statusText.Text = "正在停止测试并释放资源…";
+		_statusText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2037", "正在停止测试并释放资源…");
 	}
 
 	private async Task<(string csv, string stderr)> ShowCoreToCoreLatencyDialog(string exePath, CancellationToken ct = default)
@@ -845,18 +847,18 @@ public sealed partial class PerformanceBenchmarkPage : Page
 		using var local = CancellationTokenSource.CreateLinkedTokenSource(ct);
 		local.CancelAfter(TimeSpan.FromMinutes(30));
 		var token = local.Token;
-		var detail = Label("正在启动测试进程…", 13, true);
+		var detail = Label(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2038", "正在启动测试进程…"), 13, true);
 		var log = Label("", 11, true); log.IsTextSelectionEnabled = true;
 		var ring = new ProgressRing { Width = 36, Height = 36, IsActive = true, HorizontalAlignment = HorizontalAlignment.Left };
 		var dialog = new TubaWinUi3.Controls.FluentContentDialog
 		{
-			Title = "测量核间延迟", CloseButtonText = "停止测试", XamlRoot = XamlRoot,
+			Title = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2039", "测量核间延迟"), CloseButtonText = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2040", "停止测试"), XamlRoot = XamlRoot,
 			RequestedTheme = ActualTheme,
 			Content = new StackPanel { Spacing = 16, Children =
 			{
-				ring, Label("正在测量处理器核心之间的通信延迟。", 16), detail,
-				Label("请保持窗口打开。关闭后会取消测试，不生成分数或热力图。", 12, true),
-				new Expander { Header = "查看工具输出", HorizontalAlignment = HorizontalAlignment.Stretch,
+				ring, Label(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2041", "正在测量处理器核心之间的通信延迟。"), 16), detail,
+				Label(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2042", "请保持窗口打开。关闭后会取消测试，不生成分数或热力图。"), 12, true),
+				new Expander { Header = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2043", "查看工具输出"), HorizontalAlignment = HorizontalAlignment.Stretch,
 					Content = new ScrollViewer { Content = log, MaxHeight = 220 } }
 			} }
 		};
@@ -872,7 +874,7 @@ public sealed partial class PerformanceBenchmarkPage : Page
 				FileName = exePath, Arguments = isC2C ? "" : "--csv", UseShellExecute = false,
 				RedirectStandardOutput = true, RedirectStandardError = true, RedirectStandardInput = isC2C,
 				CreateNoWindow = true, StandardOutputEncoding = Encoding.UTF8, StandardErrorEncoding = Encoding.UTF8
-			}) ?? throw new InvalidOperationException("核间延迟工具启动失败。");
+			}) ?? throw new InvalidOperationException(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2044", "核间延迟工具启动失败。"));
 			using var killOnCancel = token.Register(() => { try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch { } });
 			if (isC2C) { await process.StandardInput.WriteLineAsync(); await process.StandardInput.FlushAsync(); }
 			var outputTask = process.StandardOutput.ReadToEndAsync(token);
@@ -882,7 +884,7 @@ public sealed partial class PerformanceBenchmarkPage : Page
 			string errors = await errorTask;
 			token.ThrowIfCancellationRequested();
 			if (process.ExitCode != 0 || (isC2C && !errors.Contains("Testing completed successfully", StringComparison.Ordinal)))
-				throw new InvalidDataException("核间延迟工具提前关闭或未正常完成，未采用本次数据。");
+				throw new InvalidDataException(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2045", "核间延迟工具提前关闭或未正常完成，未采用本次数据。"));
 			string csv = isC2C ? PerformanceBenchmarkService.ConvertC2CLatencyTextToCsv(errors, Math.Min(Environment.ProcessorCount, 64)) : output;
 			BenchmarkResultValidation.Latency(PerformanceBenchmarkService.ParseCoreToCoreCsv(csv, Math.Min(Environment.ProcessorCount, 64)));
 			return (csv, errors);
@@ -900,7 +902,7 @@ public sealed partial class PerformanceBenchmarkPage : Page
 						await process.StandardInput.WriteLineAsync(); await process.StandardInput.FlushAsync();
 					}
 					// Keep raw output secondary; do not animate a fabricated completion percentage.
-					detail.Text = pairs > 0 ? $"已取得 {pairs} 组核心通信样本" : "工具正在初始化与测量…";
+					detail.Text = pairs > 0 ? TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2046", "已取得 {0} 组核心通信样本", pairs) : TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2047", "工具正在初始化与测量…");
 					log.Text = builder.Length > 10000 ? builder.ToString(builder.Length - 10000, 10000) : builder.ToString();
 				}
 				return builder.ToString();
@@ -908,7 +910,7 @@ public sealed partial class PerformanceBenchmarkPage : Page
 		}
 		catch (OperationCanceledException) when (!ct.IsCancellationRequested && !userCancelled)
 		{
-			throw new TimeoutException("核间延迟测量超时，未采用本次结果。");
+			throw new TimeoutException(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2048", "核间延迟测量超时，未采用本次结果。"));
 		}
 		finally
 		{
@@ -923,10 +925,10 @@ public sealed partial class PerformanceBenchmarkPage : Page
 		using var local = CancellationTokenSource.CreateLinkedTokenSource(ct);
 		local.CancelAfter(TimeSpan.FromMinutes(10));
 		var webView = new WebView2 { Width = 900, Height = 600 };
-		var status = Label("正在加载浏览器测试…", 13, true);
+		var status = Label(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2049", "正在加载浏览器测试…"), 13, true);
 		var dialog = new TubaWinUi3.Controls.FluentContentDialog
 		{
-			Title = "浏览器性能测试", CloseButtonText = "停止测试", XamlRoot = XamlRoot,
+			Title = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2050", "浏览器性能测试"), CloseButtonText = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2051", "停止测试"), XamlRoot = XamlRoot,
 			RequestedTheme = ActualTheme,
 			Content = new StackPanel { Spacing = 12, Children = { status,
 				new ScrollViewer { Content = webView, MaxWidth = 900, MaxHeight = 600,
@@ -942,19 +944,19 @@ public sealed partial class PerformanceBenchmarkPage : Page
 			await webView.EnsureCoreWebView2Async(await WebView2EnvironmentService.GetAsync()).AsTask().WaitAsync(local.Token);
 			webView.CoreWebView2.NavigationCompleted += (_, args) =>
 			{
-				if (!args.IsSuccess) tcs.TrySetException(new InvalidOperationException("浏览器测试加载失败：" + args.WebErrorStatus));
+				if (!args.IsSuccess) tcs.TrySetException(new InvalidOperationException(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2052", "浏览器测试加载失败：") + args.WebErrorStatus));
 			};
-			webView.CoreWebView2.ProcessFailed += (_, _) => tcs.TrySetException(new InvalidOperationException("浏览器测试进程异常退出。"));
+			webView.CoreWebView2.ProcessFailed += (_, _) => tcs.TrySetException(new InvalidOperationException(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2053", "浏览器测试进程异常退出。")));
 			webView.CoreWebView2.WebMessageReceived += (_, args) =>
 			{
 				try
 				{
 					using var doc = JsonDocument.Parse(args.TryGetWebMessageAsString());
 					var root = doc.RootElement;
-					if (root.TryGetProperty("error", out var error)) throw new InvalidDataException("浏览器测试失败：" + error.GetString());
+					if (root.TryGetProperty("error", out var error)) throw new InvalidDataException(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2054", "浏览器测试失败：") + error.GetString());
 					if (!root.TryGetProperty("completed", out var done) || done.ValueKind != JsonValueKind.True)
-						throw new InvalidDataException("浏览器测试未完整完成，未采用本次结果。");
-					int Score(string key) { int score = root.GetProperty(key).GetInt32(); if (score < 0) throw new InvalidDataException("浏览器分数无效。"); return score; }
+						throw new InvalidDataException(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2055", "浏览器测试未完整完成，未采用本次结果。"));
+					int Score(string key) { int score = root.GetProperty(key).GetInt32(); if (score < 0) throw new InvalidDataException(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2056", "浏览器分数无效。")); return score; }
 					string Detail(string key) => root.GetProperty(key).GetString() ?? "";
 					var br = new BrowserBenchmarkResult
 					{
@@ -968,7 +970,7 @@ public sealed partial class PerformanceBenchmarkPage : Page
 				}
 				catch (Exception ex) { tcs.TrySetException(ex); }
 			};
-			status.Text = "依次测量脚本、页面渲染、动画与交互。关闭窗口会取消本项测试。";
+			status.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2057", "依次测量脚本、页面渲染、动画与交互。关闭窗口会取消本项测试。");
 			webView.CoreWebView2.Navigate(new Uri(Path.Combine(AppContext.BaseDirectory, "Assets", "Benchmark", "browser-benchmark.html")).AbsoluteUri);
 			var br = await tcs.Task;
 			local.Token.ThrowIfCancellationRequested();
@@ -993,7 +995,7 @@ public sealed partial class PerformanceBenchmarkPage : Page
 		UpdateScoreRow(_cpuSingleScoreText, r.Cpu.SingleCoreScore);
 		UpdateScoreRow(_cpuMultiScoreText, r.Cpu.MultiCoreScore);
 		if (r.Cpu.LatencyMatrix != null) UpdateScoreRow(_cpuLatencyScoreText, r.Cpu.LatencyScore);
-		else _cpuLatencyScoreText.Text = "未测量";
+		else _cpuLatencyScoreText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2058", "未测量");
 	}
 
 	private void UpdateMemoryUI(PerformanceBenchmarkResult r)
@@ -1005,8 +1007,8 @@ public sealed partial class PerformanceBenchmarkPage : Page
 	{
 		_gpuNameText.Text = !string.IsNullOrEmpty(r.Gpu.GpuName) ? r.Gpu.GpuName : r.GpuName;
 		UpdateScoreRow(_gpuRenderScoreText, r.Gpu.RenderScore);
-		UpdateDetailRow(_gpuFurMarkScoreText, _gpuAvgFpsText, r.Gpu.FurMarkScore, $"平均 {r.Gpu.AvgFps:F0} FPS");
-		UpdateDetailRow(_gpuMinFpsText, _gpuMaxFpsText, (int)r.Gpu.MinFps, $"最低 {r.Gpu.MinFps:F0} / 最高 {r.Gpu.MaxFps:F0}");
+		UpdateDetailRow(_gpuFurMarkScoreText, _gpuAvgFpsText, r.Gpu.FurMarkScore, TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2059", "平均 {0:F0} FPS", r.Gpu.AvgFps));
+		UpdateDetailRow(_gpuMinFpsText, _gpuMaxFpsText, (int)r.Gpu.MinFps, TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2060", "最低 {0:F0} / 最高 {1:F0}", r.Gpu.MinFps, r.Gpu.MaxFps));
 	}
 
 	private void UpdateDiskUI(PerformanceBenchmarkResult r)
@@ -1075,13 +1077,13 @@ public sealed partial class PerformanceBenchmarkPage : Page
 	private void ResetUI()
 	{
 		_gamingScoreText.Text = "—";
-		_gamingGradeText.Text = "待完成测试";
+		_gamingGradeText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2061", "待完成测试");
 		_gamingBar.Value = 0.0;
 		_officeScoreText.Text = "—";
-		_officeGradeText.Text = "待完成测试";
+		_officeGradeText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2062", "待完成测试");
 		_officeBar.Value = 0.0;
 		_winScoreText.Text = "—";
-		_winGradeText.Text = "待完成测试";
+		_winGradeText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2063", "待完成测试");
 		_winBar.Value = 0.0;
 		_winListLoadText.Text = "—";
 		_winImageListText.Text = "—";
@@ -1135,21 +1137,21 @@ public sealed partial class PerformanceBenchmarkPage : Page
 		if (_result == null || _isRunning) return;
 		try
 		{
-			_statusText.Text = "正在准备报告...";
-			Window obj = new() { Title = "性能测试报告" };
+			_statusText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2064", "正在准备报告...");
+			Window obj = new() { Title = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2065", "性能测试报告") };
 			AppWindow appWindow = obj.AppWindow;
 			appWindow.Resize(new SizeInt32(900, 900));
 			appWindow.Move(new PointInt32(100, 50));
 			WebView2 pdfWv = new();
 			Button button = new()
 			{
-				Content = "打印/导出PDF",
+				Content = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2066", "打印/导出PDF"),
 				HorizontalAlignment = HorizontalAlignment.Right,
 				Margin = new Thickness(0.0, 8.0, 16.0, 8.0)
 			};
 			TextBlock statusLabel = new()
 			{
-				Text = "报告加载中...",
+				Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2067", "报告加载中..."),
 				FontSize = 12.0,
 				Margin = new Thickness(16.0, 0.0, 0.0, 8.0),
 				Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"],
@@ -1177,7 +1179,7 @@ public sealed partial class PerformanceBenchmarkPage : Page
 			obj.Content = grid2;
 			button.Click += async (_, _) =>
 			{
-				statusLabel.Text = "请在打印对话框中选择\"另存为 PDF\"来导出";
+				statusLabel.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2068", "请在打印对话框中选择\"另存为 PDF\"来导出");
 				await pdfWv.CoreWebView2.ExecuteScriptAsync("window.print();");
 			};
 			obj.Activate();
@@ -1198,7 +1200,7 @@ public sealed partial class PerformanceBenchmarkPage : Page
 			{
 				if (!args.IsSuccess)
 				{
-					reportReady.TrySetException(new Exception("导航失败"));
+					reportReady.TrySetException(new Exception(TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2069", "导航失败")));
 				}
 				else
 				{
@@ -1208,12 +1210,12 @@ public sealed partial class PerformanceBenchmarkPage : Page
 			};
 			pdfWv.CoreWebView2.Navigate("https://bench.local/generate-report.html");
 			await Task.WhenAny(reportReady.Task, Task.Delay(15000));
-			statusLabel.Text = "报告已就绪，点击右上角按钮导出PDF";
-			_statusText.Text = "报告窗口已打开";
+			statusLabel.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2070", "报告已就绪，点击右上角按钮导出PDF");
+			_statusText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2071", "报告窗口已打开");
 		}
 		catch (Exception ex)
 		{
-			_statusText.Text = "导出失败: " + ex.Message;
+			_statusText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2072", "导出失败: ") + ex.Message;
 		}
 	}
 
@@ -1230,9 +1232,9 @@ public sealed partial class PerformanceBenchmarkPage : Page
 				_historyInProgress = false;
 				await new TubaWinUi3.Controls.FluentContentDialog
 				{
-					Title = "历史对比",
-					Content = new TextBlock { Text = "暂无历史测试记录，先完成一次性能测试吧。", Margin = new Thickness(16.0) },
-					CloseButtonText = "关闭",
+					Title = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2073", "历史对比"),
+					Content = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2074", "暂无历史测试记录，先完成一次性能测试吧。"), Margin = new Thickness(16.0) },
+					CloseButtonText = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2075", "关闭"),
 					XamlRoot = XamlRoot,
 					RequestedTheme = ActualTheme
 				}.ShowAsync();
@@ -1264,9 +1266,9 @@ public sealed partial class PerformanceBenchmarkPage : Page
 		{
 			await new TubaWinUi3.Controls.FluentContentDialog
 			{
-				Title = "未找到测试工具",
-				Content = "未找到核间延迟测试程序（C2CLatency.exe），请确认 Tools/处理器工具/C2CLatency 目录完整。",
-				CloseButtonText = "确定",
+				Title = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2076", "未找到测试工具"),
+				Content = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2077", "未找到核间延迟测试程序（C2CLatency.exe），请确认 Tools/处理器工具/C2CLatency 目录完整。"),
+				CloseButtonText = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2078", "确定"),
 				XamlRoot = XamlRoot,
 				RequestedTheme = ActualTheme
 			}.ShowAsync();
@@ -1277,14 +1279,14 @@ public sealed partial class PerformanceBenchmarkPage : Page
 		_cts.Dispose(); _cts = new CancellationTokenSource();
 		_result = null; _exportBtn.IsEnabled = false;
 		SetRunning(true);
-		_phaseTitle.Text = "正在测试 · 核间延迟";
+		_phaseTitle.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2079", "正在测试 · 核间延迟");
 		try
 		{
-			_statusText.Text = "正在运行核间延迟测试...";
+			_statusText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2080", "正在运行核间延迟测试...");
 			var (csv, _) = await ShowCoreToCoreLatencyDialog(coreToCoreExe, _cts.Token);
 			if (string.IsNullOrEmpty(csv))
 			{
-				_statusText.Text = "核间延迟测试未完成";
+				_statusText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2081", "核间延迟测试未完成");
 				return;
 			}
 			int maxCores = Math.Min(Environment.ProcessorCount, 64);
@@ -1296,34 +1298,34 @@ public sealed partial class PerformanceBenchmarkPage : Page
 			{
 				ShowLatencyHeatmap(_latencyHeatmapPath);
 				UpdateScoreRow(_cpuLatencyScoreText, PerformanceBenchmarkService.NormalizeLatency(matrix.AverageNs));
-				_stageScores[1].Text = $"{PerformanceBenchmarkService.NormalizeLatency(matrix.AverageNs):N0} 分";
-				_stageSummaries[1].Text = "测量完成 · 数据有效";
+				_stageScores[1].Text = TubaWinUi3.Services.LocalizationService.F("PerformanceBenchmarkPage_K2082", "{0:N0} 分", PerformanceBenchmarkService.NormalizeLatency(matrix.AverageNs));
+				_stageSummaries[1].Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2083", "测量完成 · 数据有效");
 			});
 			var ask = new TubaWinUi3.Controls.FluentContentDialog
 			{
-				Title = "核间延迟测试完成",
-				Content = "测试完成！是否将核间延迟热力图上传到社区，供其他用户查看对比？",
-				PrimaryButtonText = "上传",
-				CloseButtonText = "不传",
+				Title = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2084", "核间延迟测试完成"),
+				Content = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2085", "测试完成！是否将核间延迟热力图上传到社区，供其他用户查看对比？"),
+				PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2086", "上传"),
+				CloseButtonText = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2087", "不传"),
 				XamlRoot = XamlRoot,
 				RequestedTheme = ActualTheme
 			};
 			if (await ask.ShowAsync() != ContentDialogResult.Primary)
 			{
-				_statusText.Text = "核间延迟测试完成，热力图已生成（未上传）";
+				_statusText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2088", "核间延迟测试完成，热力图已生成（未上传）");
 				return;
 			}
 			await Task.Yield();
 			if (!GitHubAuthService.IsLoggedIn)
 			{
 				try { await GitHubAuthService.EnsureAuthenticatedAsync(XamlRoot, CancellationToken.None); }
-				catch { _statusText.Text = "未登录，取消上传"; return; }
+				catch { _statusText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2089", "未登录，取消上传"); return; }
 			}
 			var hardware = new PerformanceBenchmarkResult();
 			await PerformanceBenchmarkService.PopulateHardwareInfoAsync(hardware);
 			ContentDialog progressDialog = new TubaWinUi3.Controls.FluentContentDialog()
 			{
-				Title = "正在上传",
+				Title = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2090", "正在上传"),
 				Content = new ProgressBar { IsIndeterminate = true },
 				XamlRoot = XamlRoot,
 				RequestedTheme = ActualTheme
@@ -1336,13 +1338,13 @@ public sealed partial class PerformanceBenchmarkPage : Page
 				string prUrl = await BenchmarkCloudService.UploadLatencyImageOnlyAsync(hardware.CpuName, heatmapPath!, progress, CancellationToken.None);
 				progressDialog.Hide();
 				try { await progressTask; } catch { }
-				_statusText.Text = "核间延迟热力图上传成功";
+				_statusText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2091", "核间延迟热力图上传成功");
 				if (await new TubaWinUi3.Controls.FluentContentDialog
 				{
-					Title = "上传成功",
-					Content = "核间延迟热力图已通过 PR 提交，合并后可在核间延迟查询中查看。\n\nPR 链接：" + prUrl,
-					PrimaryButtonText = "打开 PR",
-					CloseButtonText = "关闭",
+					Title = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2092", "上传成功"),
+					Content = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2093", "核间延迟热力图已通过 PR 提交，合并后可在核间延迟查询中查看。\n\nPR 链接：") + prUrl,
+					PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2094", "打开 PR"),
+					CloseButtonText = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2095", "关闭"),
 					XamlRoot = XamlRoot,
 					RequestedTheme = ActualTheme
 				}.ShowAsync() == ContentDialogResult.Primary)
@@ -1354,24 +1356,24 @@ public sealed partial class PerformanceBenchmarkPage : Page
 				try { await progressTask; } catch { }
 				await new TubaWinUi3.Controls.FluentContentDialog
 				{
-					Title = "上传失败",
+					Title = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2096", "上传失败"),
 					Content = ex.Message,
-					CloseButtonText = "确定",
+					CloseButtonText = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2097", "确定"),
 					XamlRoot = XamlRoot,
 					RequestedTheme = ActualTheme
 				}.ShowAsync();
 			}
 		}
-		catch (OperationCanceledException) { _statusText.Text = "核间延迟测试已取消，未生成分数。"; }
+		catch (OperationCanceledException) { _statusText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2098", "核间延迟测试已取消，未生成分数。"); }
 		catch (Exception ex)
 		{
-			_statusText.Text = "核间延迟测试出错: " + ex.Message;
+			_statusText.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2099", "核间延迟测试出错: ") + ex.Message;
 		}
 		finally
 		{
 			SetRunning(false);
 			PerformanceBenchmarkService.EndSession();
-			_phaseTitle.Text = "核间延迟测试已结束";
+			_phaseTitle.Text = TubaWinUi3.Services.LocalizationService.L("PerformanceBenchmarkPage_K2100", "核间延迟测试已结束");
 		}
 	}
 }

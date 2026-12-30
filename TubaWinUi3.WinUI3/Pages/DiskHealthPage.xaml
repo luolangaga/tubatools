@@ -17,8 +17,8 @@
         </controls:ToolPageHeader>
         <Grid x:Name="InspectionToolbar" Visibility="Collapsed" ColumnSpacing="8" Margin="0,0,0,12">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-            <ComboBox x:Name="InspectionDiskSelector" PlaceholderText="选择物理磁盘" HorizontalAlignment="Stretch" SelectionChanged="InspectionDiskSelector_SelectionChanged" AutomationProperties.AutomationId="InspectionDiskSelector" AutomationProperties.Name="选择检测磁盘"/>
-            <Button x:Name="InspectionRefreshButton" Grid.Column="1" Click="RefreshButton_Click" Content="重新检测" AutomationProperties.AutomationId="InspectionDiskRefresh"/>
+            <ComboBox x:Name="InspectionDiskSelector" PlaceholderText="选择物理磁盘" HorizontalAlignment="Stretch" SelectionChanged="InspectionDiskSelector_SelectionChanged" AutomationProperties.AutomationId="InspectionDiskSelector" AutomationProperties.Name="选择检测磁盘" l:Uids.Uid="DiskHealth_U261" />
+            <Button x:Name="InspectionRefreshButton" Grid.Column="1" Click="RefreshButton_Click" Content="重新检测" AutomationProperties.AutomationId="InspectionDiskRefresh" l:Uids.Uid="DiskHealth_U262" />
         </Grid>
         <!-- 正文 -->
         <ScrollViewer x:Name="BodyScroll" Grid.Row="1" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Padding="24,4,24,32" HorizontalContentAlignment="Stretch" controls:ToolViewport.ConstrainContent="True">
@@ -58,11 +58,11 @@
                                         <Grid ColumnSpacing="20">
                                             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                                             <StackPanel Spacing="4">
-                                                <TextBlock Text="健康度" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                                <TextBlock Text="健康度" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="DiskHealth_U263" />
                                                 <TextBlock Text="{x:Bind InspectionHealthText}" FontSize="24" FontWeight="SemiBold" Foreground="{x:Bind HealthTextBrush}"/>
                                             </StackPanel>
                                             <StackPanel Grid.Column="1" Spacing="4">
-                                                <TextBlock Text="当前温度" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                                                <TextBlock Text="当前温度" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="DiskHealth_U264" />
                                                 <TextBlock Text="{x:Bind TempText}" FontSize="24" FontWeight="SemiBold" Foreground="{x:Bind TempRingBrush}"/>
                                             </StackPanel>
                                         </Grid>
@@ -72,8 +72,8 @@
                                             <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
                                             <StackPanel Spacing="4"><TextBlock Text="通电时间" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><TextBlock Text="{x:Bind PowerOnHoursText}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
                                             <StackPanel Grid.Column="1" Spacing="4"><TextBlock Text="通电次数" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><TextBlock Text="{x:Bind PowerOnCountText}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
-                                            <StackPanel Grid.Row="1" Spacing="4"><TextBlock Text="累计读取" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><TextBlock Text="{x:Bind InspectionReadText}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
-                                            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4"><TextBlock Text="累计写入" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/><TextBlock Text="{x:Bind InspectionWriteText}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
+                                            <StackPanel Grid.Row="1" Spacing="4"><TextBlock Text="累计读取" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="DiskHealth_U265" /><TextBlock Text="{x:Bind InspectionReadText}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
+                                            <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4"><TextBlock Text="累计写入" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="DiskHealth_U266" /><TextBlock Text="{x:Bind InspectionWriteText}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/></StackPanel>
                                         </Grid>
                                         <ItemsControl ItemsSource="{x:Bind Partitions}">
                                             <ItemsControl.ItemTemplate>
@@ -90,7 +90,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock Text="未提供的指标显示为 --。通电记录可能来自出厂测试和系统预装，不能单独判断新旧；请结合购买渠道、外观和保修核实。" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+                    <TextBlock Text="未提供的指标显示为 --。通电记录可能来自出厂测试和系统预装，不能单独判断新旧；请结合购买渠道、外观和保修核实。" FontSize="12" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="DiskHealth_U267" />
                 </StackPanel>
                 <!-- 检测结果 -->
                 <StackPanel x:Name="ContentPanel" Visibility="Collapsed" Spacing="16">
@@ -333,7 +333,7 @@
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
-                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="SSD 执行 TRIM 优化（前台快速完成），机械盘碎片整理在后台低优先级运行，可继续正常使用电脑。"/>
+                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="SSD 执行 TRIM 优化（前台快速完成），机械盘碎片整理在后台低优先级运行，可继续正常使用电脑。" l:Uids.Uid="DiskHealth_U268" />
                 </StackPanel>
             </StackPanel>
         </ScrollViewer>

@@ -120,7 +120,7 @@ public sealed partial class AiAssistantPage
         copy.Click += (_, _) =>
         {
             var result = ClipboardService.TrySetText(text());
-            if (!result.Success) SetNotice(_active, result.Error?.Message ?? "剪贴板正被占用，请稍后重试。", true);
+            if (!result.Success) SetNotice(_active, result.Error?.Message ?? TubaWinUi3.Services.LocalizationService.L("AiAssistantPage_K157", "剪贴板正被占用，请稍后重试。"), true);
         };
         var canvas = new MenuFlyoutItem { Text = L("CanvasOpenHtml", "在画布中打开"), Icon = new FontIcon { Glyph = "\uE7F4" } };
         Microsoft.UI.Xaml.Automation.AutomationProperties.SetAutomationId(canvas, "AgentOpenInCanvas");

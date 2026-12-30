@@ -20,6 +20,7 @@ public sealed partial class ToolsBundleDownloadDialog : ContentDialog
     public ToolsBundleDownloadDialog()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         TubaWinUi3.Services.FluentDialogLayout.Attach(this);
         XamlRoot = App.MainWindow?.Content?.XamlRoot;
     }
@@ -65,12 +66,12 @@ public sealed partial class ToolsBundleDownloadDialog : ContentDialog
         var kind = ToolsBundleService.GetInstalledKind();
 
         // 有更新时提供「跳过此版本」：记住该版本，静默通道不再提示
-        SecondaryButtonText = info.HasUpdate ? "跳过此版本" : null;
+        SecondaryButtonText = info.HasUpdate ? TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3098", "跳过此版本") : null;
 
         // 完整版已是最新：无事可做（完整版不可降级到精简版，也不重复下载）
         if (kind == ToolsBundleService.KindFull && !info.HasUpdate)
         {
-            DescText.Text = "当前完整版内核已是最新版本，无需下载。";
+            DescText.Text = TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3099", "当前完整版内核已是最新版本，无需下载。");
             IsPrimaryButtonEnabled = false;
             return;
         }
@@ -82,14 +83,14 @@ public sealed partial class ToolsBundleDownloadDialog : ContentDialog
     /// <summary>队列中已有内核包任务时的只读状态：只给「知道了」，不再提供下载入口。</summary>
     private void ShowPendingDownloadState()
     {
-        TitleText.Text = "内核正在下载中";
-        DescText.Text = "内核包已在后台下载队列中，可在标题栏的下载按钮查看进度或取消，安装完成后自动生效。";
+        TitleText.Text = TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3100", "内核正在下载中");
+        DescText.Text = TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3101", "内核包已在后台下载队列中，可在标题栏的下载按钮查看进度或取消，安装完成后自动生效。");
         ResolvingSection.Visibility = Visibility.Collapsed;
         SourceSection.Visibility = Visibility.Collapsed;
         VariantSection.Visibility = Visibility.Collapsed;
         SecondaryButtonText = null;
         PrimaryButtonText = null;
-        CloseButtonText = "知道了";
+        CloseButtonText = TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3102", "知道了");
     }
 
     /// <summary>「跳过此版本」：记录当前内核版本，此后启动/静默检查不再提示该版本的更新。</summary>
@@ -111,12 +112,12 @@ public sealed partial class ToolsBundleDownloadDialog : ContentDialog
     {
         if (info.HasUpdate)
         {
-            var sizeStr = info.Size > 0 ? $"（完整版约 {ToolsBundleService.FormatSize(info.Size)}）" : "";
-            DescText.Text = $"发现内核新版本 v{info.Version}{sizeStr}，请选择要下载的版本。";
+            var sizeStr = info.Size > 0 ? TubaWinUi3.Services.LocalizationService.F("ToolsBundleDownloadDialog_K3103", "（完整版约 {0}）", ToolsBundleService.FormatSize(info.Size)) : "";
+            DescText.Text = TubaWinUi3.Services.LocalizationService.F("ToolsBundleDownloadDialog_K3104", "发现内核新版本 v{0}{1}，请选择要下载的版本。", info.Version, sizeStr);
         }
         else
         {
-            DescText.Text = $"当前内核版本 v{info.Version}，可选择切换到完整版内核。";
+            DescText.Text = TubaWinUi3.Services.LocalizationService.F("ToolsBundleDownloadDialog_K3105", "当前内核版本 v{0}，可选择切换到完整版内核。", info.Version);
         }
     }
 
@@ -137,24 +138,24 @@ public sealed partial class ToolsBundleDownloadDialog : ContentDialog
 
         LiteRadio.IsEnabled = liteSelectable;
         LiteRadioSub.Text = !info.HasLiteAsset
-            ? "该版本未提供精简包"
+            ? TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3106", "该版本未提供精简包")
             : kind == ToolsBundleService.KindFull
-                ? "已安装完整版，不可降级"
+                ? TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3107", "已安装完整版，不可降级")
                 : !info.HasUpdate
-                    ? (kind == ToolsBundleService.KindLite ? "当前已是最新" : "已内置精简工具，无需下载")
+                    ? (kind == ToolsBundleService.KindLite ? TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3108", "当前已是最新") : TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3109", "已内置精简工具，无需下载"))
                     : info.LiteSize > 0
-                        ? $"约 {ToolsBundleService.FormatSize(info.LiteSize)}"
+                        ? TubaWinUi3.Services.LocalizationService.F("ToolsBundleDownloadDialog_K3110", "约 {0}", ToolsBundleService.FormatSize(info.LiteSize))
                         : "";
 
         FullRadio.IsEnabled = true;
-        FullRadioSub.Text = info.Size > 0 ? $"约 {ToolsBundleService.FormatSize(info.Size)}" : "";
+        FullRadioSub.Text = info.Size > 0 ? TubaWinUi3.Services.LocalizationService.F("ToolsBundleDownloadDialog_K3111", "约 {0}", ToolsBundleService.FormatSize(info.Size)) : "";
         FullRadio.IsChecked = true;
 
         string? hint = (kind, info.HasUpdate) switch
         {
-            (ToolsBundleService.KindFull, true) => "已安装完整版内核，不支持降级到精简版。",
-            (ToolsBundleService.KindLite, false) => "当前精简版内核已是最新，可升级到完整版获得全部工具。",
-            (null, false) => "已内置精简工具集，可下载完整版内核获得全部工具。",
+            (ToolsBundleService.KindFull, true) => TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3112", "已安装完整版内核，不支持降级到精简版。"),
+            (ToolsBundleService.KindLite, false) => TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3113", "当前精简版内核已是最新，可升级到完整版获得全部工具。"),
+            (null, false) => TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3114", "已内置精简工具集，可下载完整版内核获得全部工具。"),
             _ => null
         };
         if (hint is null)
@@ -180,7 +181,7 @@ public sealed partial class ToolsBundleDownloadDialog : ContentDialog
 
             if (info is null)
             {
-                DescText.Text = $"无法获取内核信息，请检查网络连接后重试。";
+                DescText.Text = TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3115", "无法获取内核信息，请检查网络连接后重试。");
                 return;
             }
 
@@ -232,7 +233,7 @@ public sealed partial class ToolsBundleDownloadDialog : ContentDialog
             _updateInfo = await ToolsBundleService.CheckForToolsUpdateAsync();
             if (_updateInfo is null)
             {
-                ErrorBar.Message = $"未找到可用的内核更新。";
+                ErrorBar.Message = TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3116", "未找到可用的内核更新。");
                 ErrorBar.IsOpen = true;
                 return;
             }
@@ -256,11 +257,11 @@ public sealed partial class ToolsBundleDownloadDialog : ContentDialog
         var resolver = ToolsBundleService.CreateUrlResolver(_updateInfo, preferGitCode: true, lite: lite);
 
         DownloadQueueService.EnqueueWithResolver(
-            displayName: $"{(lite ? "精简版" : "完整版")}内核 " + (version ?? ""),
+            displayName: TubaWinUi3.Services.LocalizationService.F("ToolsBundleDownloadDialog_K3117", "{0}内核 ", (lite ? "精简版" : "完整版")) + (version ?? ""),
             urlResolver: resolver,
             destinationPath: toolsDir,
             postProcessor: new ToolsBundleExtractProcessor(version, lite ? ToolsBundleService.KindLite : ToolsBundleService.KindFull),
-            description: lite ? "图吧工具箱CE精简版内核" : "图吧工具箱CE完整版内核",
+            description: lite ? TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3118", "图吧工具箱CE精简版内核") : TubaWinUi3.Services.LocalizationService.L("ToolsBundleDownloadDialog_K3119", "图吧工具箱CE完整版内核"),
             glyph: "\uE896",
             fallbackUrl: _updateInfo.FallbackUrl(lite));
 

@@ -17,6 +17,7 @@ public sealed partial class FestivalEggDialog : ContentDialog
     public FestivalEggDialog(FestivalOccasion occasion)
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         _occasion = occasion;
 
         Title = FestivalCopy.DialogTitle(occasion);

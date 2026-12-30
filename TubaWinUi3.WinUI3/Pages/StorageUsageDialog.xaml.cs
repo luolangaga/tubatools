@@ -31,6 +31,7 @@ public sealed partial class StorageUsageDialog : ContentDialog
     public StorageUsageDialog()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         TubaWinUi3.Services.FluentDialogLayout.Attach(this);
 
         // 默认的 ContentDialogMaxWidth 只有 548，装不下分组清单会横向溢出
@@ -71,8 +72,8 @@ public sealed partial class StorageUsageDialog : ContentDialog
         catch (Exception ex)
         {
             ScanBar.IsIndeterminate = false;
-            ScanText.Text = "统计失败";
-            StatusText.Text = $"无法统计存储占用：{ex.Message}";
+            ScanText.Text = TubaWinUi3.Services.LocalizationService.L("StorageUsageDialog_K3067", "统计失败");
+            StatusText.Text = TubaWinUi3.Services.LocalizationService.F("StorageUsageDialog_K3068", "无法统计存储占用：{0}", ex.Message);
         }
     }
 
@@ -92,7 +93,7 @@ public sealed partial class StorageUsageDialog : ContentDialog
 
         var progress = new Progress<StorageUsageService.ScanProgress>(p =>
         {
-            ScanText.Text = $"正在统计：{p.Item.Name}（{p.Completed}/{p.Total}）";
+            ScanText.Text = TubaWinUi3.Services.LocalizationService.F("StorageUsageDialog_K3069", "正在统计：{0}（{1}/{2}）", p.Item.Name, p.Completed, p.Total);
             if (_rowsById.TryGetValue(p.Item.Id, out var row))
                 row.SizeText.Text = TempCleanupService.FormatBytes(p.Item.SizeBytes);
         });
@@ -158,7 +159,7 @@ public sealed partial class StorageUsageDialog : ContentDialog
             {
                 MinWidth = 0,
                 VerticalAlignment = VerticalAlignment.Center,
-                Content = "全选"
+                Content = TubaWinUi3.Services.LocalizationService.L("StorageUsageDialog_K3070", "全选")
             };
 
             var header = BuildGroupHeader(group.Key, selectAll, out var groupSizeText);
@@ -294,7 +295,7 @@ public sealed partial class StorageUsageDialog : ContentDialog
             IsEnabled = item.Paths.Count > 0
         };
         openButton.Content = new FontIcon { FontSize = 12, Glyph = "\uE8A7" };
-        ToolTipService.SetToolTip(openButton, "打开所在位置");
+        ToolTipService.SetToolTip(openButton, TubaWinUi3.Services.LocalizationService.L("StorageUsageDialog_K3071", "打开所在位置"));
         openButton.Click += (_, _) => OpenLocation(item);
 
         var grid = new Grid { ColumnSpacing = 10, Padding = new Thickness(0, 6, 0, 6) };
@@ -363,13 +364,13 @@ public sealed partial class StorageUsageDialog : ContentDialog
     {
         var total = _rows.Where(r => r.Root.Visibility == Visibility.Visible).Sum(r => r.Item.SizeBytes);
         TotalText.Text = TempCleanupService.FormatBytes(total);
-        TotalHintText.Text = "本软件在磁盘上的总占用";
+        TotalHintText.Text = TubaWinUi3.Services.LocalizationService.L("StorageUsageDialog_K3072", "本软件在磁盘上的总占用");
 
         var selected = SelectedRows();
         var selectedBytes = selected.Sum(r => r.Item.SizeBytes);
         SelectionText.Text = selected.Count == 0
-            ? "未选择任何项目"
-            : $"已选 {selected.Count} 项 · {TempCleanupService.FormatBytes(selectedBytes)}";
+            ? TubaWinUi3.Services.LocalizationService.L("StorageUsageDialog_K3073", "未选择任何项目")
+            : TubaWinUi3.Services.LocalizationService.F("StorageUsageDialog_K3074", "已选 {0} 项 · {1}", selected.Count, TempCleanupService.FormatBytes(selectedBytes));
 
         UpdateUsageBar();
     }
@@ -431,8 +432,8 @@ public sealed partial class StorageUsageDialog : ContentDialog
     private void EnterConfirmState()
     {
         _confirming = true;
-        PrimaryButtonText = "确认删除（不可恢复）";
-        WarningBar.Message = "所选内容包含个人数据（聊天记录、接收的文件等），删除后无法恢复。再次点击按钮确认。";
+        PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("StorageUsageDialog_K3075", "确认删除（不可恢复）");
+        WarningBar.Message = TubaWinUi3.Services.LocalizationService.L("StorageUsageDialog_K3076", "所选内容包含个人数据（聊天记录、接收的文件等），删除后无法恢复。再次点击按钮确认。");
         WarningBar.IsOpen = true;
     }
 
@@ -440,7 +441,7 @@ public sealed partial class StorageUsageDialog : ContentDialog
     {
         if (!_confirming) return;
         _confirming = false;
-        PrimaryButtonText = "删除所选";
+        PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("StorageUsageDialog_K3077", "删除所选");
         WarningBar.IsOpen = false;
     }
 
@@ -452,12 +453,12 @@ public sealed partial class StorageUsageDialog : ContentDialog
         SummaryPanel.Visibility = Visibility.Collapsed;
         ScanPanel.Visibility = Visibility.Visible;
         ScanBar.IsIndeterminate = true;
-        ScanText.Text = "正在删除…";
+        ScanText.Text = TubaWinUi3.Services.LocalizationService.L("StorageUsageDialog_K3078", "正在删除…");
         _confirming = false;
-        PrimaryButtonText = "删除所选";
+        PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("StorageUsageDialog_K3079", "删除所选");
 
         var progress = new Progress<StorageUsageService.ScanProgress>(p =>
-            ScanText.Text = $"正在删除：{p.Item.Name}（{p.Completed}/{p.Total}）");
+            ScanText.Text = TubaWinUi3.Services.LocalizationService.F("StorageUsageDialog_K3080", "正在删除：{0}（{1}/{2}）", p.Item.Name, p.Completed, p.Total));
 
         var sizeBefore = selected.Sum(i => i.SizeBytes);
         StorageUsageService.DeleteOutcome outcome;
@@ -475,7 +476,7 @@ public sealed partial class StorageUsageDialog : ContentDialog
         {
             ScanPanel.Visibility = Visibility.Collapsed;
             SummaryPanel.Visibility = Visibility.Visible;
-            StatusText.Text = $"删除失败：{ex.Message}";
+            StatusText.Text = TubaWinUi3.Services.LocalizationService.F("StorageUsageDialog_K3081", "删除失败：{0}", ex.Message);
             _busy = false;
             IsPrimaryButtonEnabled = true;
             return;
@@ -483,9 +484,9 @@ public sealed partial class StorageUsageDialog : ContentDialog
 
         // 以删除前后实测差值计，被占用而跳过的文件不会算进释放量
         FreedBytes = Math.Max(0, sizeBefore - selected.Sum(i => i.SizeBytes));
-        ResultSummary = $"已删除 {outcome.DeletedCount} 项，释放 {TempCleanupService.FormatBytes(FreedBytes)}";
+        ResultSummary = TubaWinUi3.Services.LocalizationService.F("StorageUsageDialog_K3082", "已删除 {0} 项，释放 {1}", outcome.DeletedCount, TempCleanupService.FormatBytes(FreedBytes));
         if (outcome.SkippedCount > 0)
-            ResultSummary += $"；{outcome.SkippedCount} 项被占用或无权限，已跳过";
+            ResultSummary += TubaWinUi3.Services.LocalizationService.F("StorageUsageDialog_K3083", "；{0} 项被占用或无权限，已跳过", outcome.SkippedCount);
 
         CollapseEmptyRows(resetSelection: true);
 
@@ -497,7 +498,7 @@ public sealed partial class StorageUsageDialog : ContentDialog
         UpdateSummaryTexts();
         _busy = false;
         _done = true;
-        PrimaryButtonText = "完成";
+        PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("StorageUsageDialog_K3084", "完成");
         IsPrimaryButtonEnabled = true;
     }
 

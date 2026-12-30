@@ -33,9 +33,10 @@ public sealed partial class ScriptRunnerWindow : Window
     public ScriptRunnerWindow()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         _dq = DispatcherQueue.GetForCurrentThread();
 
-        AppWindow.Title = "脚本运行";
+        AppWindow.Title = TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2840", "脚本运行");
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico"));
 
         var displayArea = DisplayArea.GetFromWindowId(AppWindow.Id, DisplayAreaFallback.Primary);
@@ -72,7 +73,7 @@ public sealed partial class ScriptRunnerWindow : Window
         ApplyTitleBarTheme();
 
         ApplyStateBrushes();
-        StatusText.Text = "就绪";
+        StatusText.Text = TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2841", "就绪");
 
         _durationTimer = _dq.CreateTimer();
         _durationTimer.Interval = TimeSpan.FromMilliseconds(200);
@@ -157,13 +158,13 @@ public sealed partial class ScriptRunnerWindow : Window
         catch (OperationCanceledException)
         {
             FinishProgressLine();
-            AppendOutputLine("\n[已取消]", true);
-            return new ScriptRunResult { ExitCode = -1, Error = "已取消", Duration = _durationStopwatch?.Elapsed ?? TimeSpan.Zero };
+            AppendOutputLine(TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2842", "\n[已取消]"), true);
+            return new ScriptRunResult { ExitCode = -1, Error = TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2843", "已取消"), Duration = _durationStopwatch?.Elapsed ?? TimeSpan.Zero };
         }
         catch (Exception ex)
         {
             FinishProgressLine();
-            AppendOutputLine($"\n[异常] {ex.Message}", true);
+            AppendOutputLine(TubaWinUi3.Services.LocalizationService.F("ScriptRunnerWindow_K2844", "\n[异常] {0}", ex.Message), true);
             return new ScriptRunResult { ExitCode = -1, Error = ex.Message, Duration = _durationStopwatch?.Elapsed ?? TimeSpan.Zero };
         }
         finally
@@ -277,7 +278,7 @@ public sealed partial class ScriptRunnerWindow : Window
             {
                 if (!_runningProcess.HasExited)
                     _runningProcess.Kill();
-                AppendOutputLine("\n[进程已终止]", true);
+                AppendOutputLine(TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2845", "\n[进程已终止]"), true);
             }
             catch
             {
@@ -330,7 +331,7 @@ public sealed partial class ScriptRunnerWindow : Window
         }
         catch
         {
-            ShowToast("发送失败", "无法写入进程标准输入", InfoBarSeverity.Error);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2846", "发送失败"), TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2847", "无法写入进程标准输入"), InfoBarSeverity.Error);
         }
     }
 
@@ -341,9 +342,9 @@ public sealed partial class ScriptRunnerWindow : Window
 
         var result = ClipboardService.TrySetText(text);
         if (result.Success)
-            ShowToast("已复制", "输出内容已复制到剪贴板", InfoBarSeverity.Success);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2848", "已复制"), TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2849", "输出内容已复制到剪贴板"), InfoBarSeverity.Success);
         else
-            ShowToast("复制失败", "剪贴板被其他程序占用，请稍后重试", InfoBarSeverity.Warning);
+            ShowToast(TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2850", "复制失败"), TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2851", "剪贴板被其他程序占用，请稍后重试"), InfoBarSeverity.Warning);
     }
 
     private void ScrollToBottomButton_Click(object sender, RoutedEventArgs e)
@@ -375,10 +376,10 @@ public sealed partial class ScriptRunnerWindow : Window
     {
         var dlg = new TubaWinUi3.Controls.FluentContentDialog
         {
-            Title = "脚本正在运行",
-            Content = "当前有脚本正在运行，是否强制终止并关闭窗口？",
-            PrimaryButtonText = "终止并关闭",
-            CloseButtonText = "取消",
+            Title = TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2852", "脚本正在运行"),
+            Content = TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2853", "当前有脚本正在运行，是否强制终止并关闭窗口？"),
+            PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2854", "终止并关闭"),
+            CloseButtonText = TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2855", "取消"),
             DefaultButton = ContentDialogButton.Close,
             XamlRoot = Content.XamlRoot,
             RequestedTheme = ThemeService.CurrentElementTheme
@@ -406,7 +407,7 @@ public sealed partial class ScriptRunnerWindow : Window
         AdminCheck.IsEnabled = !running;
         WorkDirBox.IsReadOnly = running;
         InputPanel.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
-        StatusText.Text = running ? "运行中..." : "就绪";
+        StatusText.Text = running ? TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2856", "运行中...") : TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2857", "就绪");
         IdleIcon.Visibility = running ? Visibility.Collapsed : Visibility.Visible;
         RunningRing.Visibility = running ? Visibility.Visible : Visibility.Collapsed;
 
@@ -494,7 +495,7 @@ public sealed partial class ScriptRunnerWindow : Window
         _progressLineInlineCount = 1;
 
         AutoScroll();
-        LineCountText.Text = _lineCount > 0 ? $"{_lineCount} 行" : "";
+        LineCountText.Text = _lineCount > 0 ? TubaWinUi3.Services.LocalizationService.F("ScriptRunnerWindow_K2858", "{0} 行", _lineCount) : "";
     }
 
     private void FinishProgressLine()
@@ -520,7 +521,7 @@ public sealed partial class ScriptRunnerWindow : Window
 
         _hasProgressLine = false;
         _lineCount++;
-        LineCountText.Text = _lineCount > 0 ? $"{_lineCount} 行" : "";
+        LineCountText.Text = _lineCount > 0 ? TubaWinUi3.Services.LocalizationService.F("ScriptRunnerWindow_K2859", "{0} 行", _lineCount) : "";
     }
 
     private static string FormatProgressText(string raw)
@@ -580,7 +581,7 @@ public sealed partial class ScriptRunnerWindow : Window
         TrimBufferIfNeeded();
         AutoScroll();
 
-        LineCountText.Text = _lineCount > 0 ? $"{_lineCount} 行" : "";
+        LineCountText.Text = _lineCount > 0 ? TubaWinUi3.Services.LocalizationService.F("ScriptRunnerWindow_K2860", "{0} 行", _lineCount) : "";
     }
 
     private void TrimBufferIfNeeded()
@@ -614,14 +615,14 @@ public sealed partial class ScriptRunnerWindow : Window
             ExitCodeBadge.Visibility = Visibility.Visible;
             _lastRunSucceeded = result.Success;
             ExitCodeText.Text = result.Success ? "EXIT 0" : $"EXIT {result.ExitCode}";
-            StatusText.Text = result.Success ? "完成" : $"失败 (代码 {result.ExitCode})";
+            StatusText.Text = result.Success ? TubaWinUi3.Services.LocalizationService.L("ScriptRunnerWindow_K2861", "完成") : TubaWinUi3.Services.LocalizationService.F("ScriptRunnerWindow_K2862", "失败 (代码 {0})", result.ExitCode);
             ApplyStateBrushes();
 
             var duration = result.Duration;
             DurationText.Text = duration.TotalSeconds >= 60
                 ? $"{(int)duration.TotalMinutes}m {duration.Seconds}s"
                 : $"{duration.TotalSeconds:F1}s";
-            ProcessInfoText.Text = $"耗时 {DurationText.Text}";
+            ProcessInfoText.Text = TubaWinUi3.Services.LocalizationService.F("ScriptRunnerWindow_K2863", "耗时 {0}", DurationText.Text);
         });
     }
 

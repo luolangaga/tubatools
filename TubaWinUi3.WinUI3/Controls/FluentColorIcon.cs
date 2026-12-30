@@ -6,7 +6,7 @@ using Microsoft.UI.Xaml.Media.Imaging;
 namespace TubaWinUi3.Controls;
 
 /// <summary>Small, decorative vector icons, with a native glyph in contrast themes.</summary>
-public sealed class FluentColorIcon : UserControl
+public sealed partial class FluentColorIcon : UserControl
 {
     private readonly Image _image = new() { Stretch = Stretch.Uniform };
     private readonly FontIcon _glyph = new() { FontFamily = new FontFamily("Segoe Fluent Icons") };
@@ -15,6 +15,8 @@ public sealed class FluentColorIcon : UserControl
 
     public FluentColorIcon()
     {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        
         var grid = new Grid();
         grid.Children.Add(_glyph);
         grid.Children.Add(_image);

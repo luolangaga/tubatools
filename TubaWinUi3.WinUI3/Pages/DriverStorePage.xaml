@@ -5,7 +5,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:controls="using:TubaWinUi3.Controls"
     xmlns:drivers="using:TubaWinUi3.Services.DriverStore"
-    xmlns:local="using:TubaWinUi3.Pages">
+    xmlns:local="using:TubaWinUi3.Pages" xmlns:l="using:WinUI3Localizer">
     <Grid x:Name="PageLayout" Padding="24,4,24,24" RowSpacing="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
@@ -13,32 +13,32 @@
             <RowDefinition Height="Auto"/><RowDefinition Height="*"/>
         </Grid.RowDefinitions>
         <controls:ToolPageHeader ToolId="driver-store" Title="驱动管理" Glyph="&#xE9D5;"
-            Subtitle="查看驱动版本与设备关联，批量备份、安装和清理旧版本" HeaderPadding="0,16,0,0"/>
+            Subtitle="查看驱动版本与设备关联，批量备份、安装和清理旧版本" HeaderPadding="0,16,0,0" l:Uids.Uid="DriverStore_U353" />
         <StackPanel x:Name="StatusStack" Grid.Row="1" Spacing="6">
             <ProgressBar x:Name="Progress" IsIndeterminate="True" Visibility="Collapsed"/>
             <TextBlock x:Name="Status" Visibility="Collapsed" TextWrapping="Wrap" Style="{ThemeResource CaptionTextBlockStyle}"/>
             <InfoBar x:Name="ResultBar" IsOpen="False" IsClosable="True" Visibility="Collapsed" Closed="ResultBar_Closed"/>
         </StackPanel>
         <CommandBar x:Name="Commands" Grid.Row="2" HorizontalAlignment="Left" Background="Transparent" DefaultLabelPosition="Right" IsDynamicOverflowEnabled="True">
-            <AppBarButton Label="重新扫描" Icon="Refresh" Click="Refresh_Click" AutomationProperties.AutomationId="DriverRefresh"/>
-            <AppBarButton Label="选择旧版本" Icon="SelectAll" Click="SelectOld_Click" AutomationProperties.AutomationId="DriverSelectOld"/>
-            <AppBarButton Label="备份所选" Icon="Save" Click="BackupSelected_Click" AutomationProperties.AutomationId="DriverBackupSelected"/>
-            <AppBarButton x:Name="DeleteButton" Label="删除所选" Icon="Delete" Click="Delete_Click" IsEnabled="False" AutomationProperties.AutomationId="DriverDeleteSelected"/>
+            <AppBarButton Label="重新扫描" Icon="Refresh" Click="Refresh_Click" AutomationProperties.AutomationId="DriverRefresh" l:Uids.Uid="DriverStore_U354" />
+            <AppBarButton Label="选择旧版本" Icon="SelectAll" Click="SelectOld_Click" AutomationProperties.AutomationId="DriverSelectOld" l:Uids.Uid="DriverStore_U355" />
+            <AppBarButton Label="备份所选" Icon="Save" Click="BackupSelected_Click" AutomationProperties.AutomationId="DriverBackupSelected" l:Uids.Uid="DriverStore_U356" />
+            <AppBarButton x:Name="DeleteButton" Label="删除所选" Icon="Delete" Click="Delete_Click" IsEnabled="False" AutomationProperties.AutomationId="DriverDeleteSelected" l:Uids.Uid="DriverStore_U357" />
             <CommandBar.SecondaryCommands>
-                <AppBarButton Label="备份全部驱动" Click="BackupAll_Click"/>
-                <AppBarButton Label="安装 INF 驱动" Click="Install_Click"/>
-                <AppBarButton Label="从备份目录还原" Click="Restore_Click"/>
-                <AppBarButton Label="导出当前列表 CSV" Click="Csv_Click"/>
+                <AppBarButton Label="备份全部驱动" Click="BackupAll_Click" l:Uids.Uid="DriverStore_U358" />
+                <AppBarButton Label="安装 INF 驱动" Click="Install_Click" l:Uids.Uid="DriverStore_U359" />
+                <AppBarButton Label="从备份目录还原" Click="Restore_Click" l:Uids.Uid="DriverStore_U360" />
+                <AppBarButton Label="导出当前列表 CSV" Click="Csv_Click" l:Uids.Uid="DriverStore_U361" />
                 <AppBarSeparator/>
-                <AppBarButton Label="打开离线 Windows 驱动库" Click="Offline_Click"/>
-                <AppBarButton Label="返回本机驱动库" Click="Online_Click"/>
-                <AppBarButton Label="取消选择" Click="ClearSelection_Click"/>
+                <AppBarButton Label="打开离线 Windows 驱动库" Click="Offline_Click" l:Uids.Uid="DriverStore_U362" />
+                <AppBarButton Label="返回本机驱动库" Click="Online_Click" l:Uids.Uid="DriverStore_U363" />
+                <AppBarButton Label="取消选择" Click="ClearSelection_Click" l:Uids.Uid="DriverStore_U364" />
             </CommandBar.SecondaryCommands>
         </CommandBar>
         <Grid x:Name="Filters" Grid.Row="3" ColumnSpacing="12">
             <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
             <AutoSuggestBox x:Name="Search" PlaceholderText="搜索 INF、提供商、类别或设备" TextChanged="Search_TextChanged"
-                AutomationProperties.Name="搜索驱动" AutomationProperties.AutomationId="DriverSearch"/>
+                AutomationProperties.Name="搜索驱动" AutomationProperties.AutomationId="DriverSearch" l:Uids.Uid="DriverStore_U365" />
             <ComboBox x:Name="Filter" Grid.Column="1" SelectedIndex="0" SelectionChanged="Filter_Changed" AutomationProperties.Name="驱动筛选">
                 <x:String>全部驱动</x:String><x:String>仅多版本</x:String><x:String>可清理旧版本</x:String><x:String>无设备关联</x:String>
             </ComboBox>
@@ -74,7 +74,7 @@
                                         <TextBlock Text="{x:Bind Subtitle}" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" MaxLines="2" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Subtitle}"/>
                                     </StackPanel>
                                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
-                                        <Button Content="备份" Tag="{x:Bind}" Click="BackupGroup_Click" Padding="10,4" AutomationProperties.Name="备份此驱动的全部可见版本"/>
+                                        <Button Content="备份" Tag="{x:Bind}" Click="BackupGroup_Click" Padding="10,4" AutomationProperties.Name="备份此驱动的全部可见版本" l:Uids.Uid="DriverStore_U366" />
                                         <Button Content="{x:Bind CleanupLabel}" Tag="{x:Bind}" Click="CleanGroup_Click" IsEnabled="{x:Bind CanClean}" Padding="10,4"/>
                                     </StackPanel>
                                 </Grid>
@@ -90,10 +90,10 @@
                                                     <CheckBox IsChecked="{x:Bind IsSelected, Mode=TwoWay}" MinWidth="0" MinHeight="32" Padding="0" VerticalAlignment="Center" AutomationProperties.Name="{x:Bind SelectionName}"/>
                                                     <Grid Grid.Column="1" VerticalAlignment="Center">
                                                         <Border Padding="7,3" CornerRadius="4" HorizontalAlignment="Left" Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}" Visibility="{x:Bind LatestVisibility}">
-                                                            <TextBlock Text="最新" FontSize="11" Foreground="{ThemeResource SystemFillColorSuccessBrush}"/>
+                                                            <TextBlock Text="最新" FontSize="11" Foreground="{ThemeResource SystemFillColorSuccessBrush}" l:Uids.Uid="DriverStore_U367" />
                                                         </Border>
                                                         <Border Padding="7,3" CornerRadius="4" HorizontalAlignment="Left" Background="{ThemeResource SystemFillColorCautionBackgroundBrush}" Visibility="{x:Bind OldVisibility}">
-                                                            <TextBlock Text="旧版本" FontSize="11" Foreground="{ThemeResource SystemFillColorCautionBrush}"/>
+                                                            <TextBlock Text="旧版本" FontSize="11" Foreground="{ThemeResource SystemFillColorCautionBrush}" l:Uids.Uid="DriverStore_U368" />
                                                         </Border>
                                                     </Grid>
                                                     <StackPanel Grid.Column="2" Spacing="2" VerticalAlignment="Center">
@@ -104,10 +104,10 @@
                                                     <Button Grid.Column="4" Content="&#xE712;" FontFamily="{ThemeResource SymbolThemeFontFamily}" Padding="8,4" VerticalAlignment="Center" AutomationProperties.Name="驱动版本操作">
                                                         <Button.Flyout>
                                                             <MenuFlyout>
-                                                                <MenuFlyoutItem Text="备份此版本" Tag="{x:Bind}" Click="BackupRow_Click"/>
-                                                                <MenuFlyoutItem Text="查看详情" Tag="{x:Bind}" Click="DetailsRow_Click"/>
+                                                                <MenuFlyoutItem Text="备份此版本" Tag="{x:Bind}" Click="BackupRow_Click" l:Uids.Uid="DriverStore_U369" />
+                                                                <MenuFlyoutItem Text="查看详情" Tag="{x:Bind}" Click="DetailsRow_Click" l:Uids.Uid="DriverStore_U370" />
                                                                 <MenuFlyoutSeparator/>
-                                                                <MenuFlyoutItem Text="删除此旧版本" Tag="{x:Bind}" Click="DeleteRow_Click" IsEnabled="{x:Bind CanDelete}"/>
+                                                                <MenuFlyoutItem Text="删除此旧版本" Tag="{x:Bind}" Click="DeleteRow_Click" IsEnabled="{x:Bind CanDelete}" l:Uids.Uid="DriverStore_U371" />
                                                             </MenuFlyout>
                                                         </Button.Flyout>
                                                     </Button>
@@ -123,7 +123,7 @@
                     </DataTemplate>
                 </ListView.ItemTemplate>
             </ListView>
-            <TextBlock x:Name="Empty" Text="没有匹配的驱动包" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed"/>
+            <TextBlock x:Name="Empty" Text="没有匹配的驱动包" HorizontalAlignment="Center" VerticalAlignment="Center" Visibility="Collapsed" l:Uids.Uid="DriverStore_U372" />
         </Grid>
     </Grid>
 </Page>

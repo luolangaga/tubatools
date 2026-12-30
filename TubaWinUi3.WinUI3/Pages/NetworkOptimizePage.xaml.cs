@@ -37,7 +37,7 @@ public sealed class DnsPresetVm : INotifyPropertyChanged
     private SolidColorBrush _latencyBrush = new(ThemeColors.Neutral);
     public SolidColorBrush LatencyBrush { get => _latencyBrush; set { _latencyBrush = value; Raise(); } }
 
-    private string _latencyHint = "尚未探测或请求超时";
+    private string _latencyHint = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1668", "尚未探测或请求超时");
     public string LatencyHint { get => _latencyHint; set { _latencyHint = value; Raise(); } }
 
     private bool _isApplied;
@@ -99,12 +99,12 @@ public sealed partial class NetworkOptimizePage : Page
     /// <summary>各优化项开启前确认弹窗的影响说明（关闭/恢复原设置无需确认）。</summary>
     private static readonly Dictionary<string, string> EnableImpactMessages = new()
     {
-        ["tcp-congestion"] = "将系统 TCP 拥塞控制算法从当前拥塞控制算法切换为 CTCP（Compound TCP）。在大带宽、高延迟链路（如大文件下载、跨地域传输）上可提升吞吐量；普通家用网络收益很小。可随时关闭尝试恢复原设置。",
-        ["chimney-offload"] = "将关闭 TCP Chimney Offload（网卡 TCP 硬件卸载）。该功能自 Windows 8 起已被微软弃用、默认即为关闭状态，此操作主要起确认作用，对现代系统影响很小。",
-        ["nagle-algorithm"] = "将全局禁用 Nagle 算法并直接回 ACK：小包立即发送、立即确认，游戏/远程桌面等交互场景延迟更低。代价是网络包数量略增，低速连接吞吐可能受到轻微影响。该设置写入注册表、全局生效，未遇到延迟问题时可不必开启。",
-        ["adapter-power"] = "将禁用网卡节能（等效于取消勾选设备管理器「允许计算机关闭此设备以节约电源」），减少节能切换造成的延迟尖峰。代价：笔记本功耗略有增加。",
-        ["tcp-autotuning"] = "将禁用 TCP 接收窗口自动调谐（接收窗口固定）。游戏延迟抖动更小，但在千兆高速或跨地域高延迟链路上可能明显限制吞吐。微软官方建议仅在确认问题确由自动调谐引起时关闭。",
-        ["network-throttling"] = "将禁用多媒体网络节流：多媒体活动期间后台流量不再被限制到约 10 包/秒，游戏/语音时网络响应更好。仅修改当前用户的注册表设置，副作用很小，可随时恢复。",
+        ["tcp-congestion"] = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1669", "将系统 TCP 拥塞控制算法从当前拥塞控制算法切换为 CTCP（Compound TCP）。在大带宽、高延迟链路（如大文件下载、跨地域传输）上可提升吞吐量；普通家用网络收益很小。可随时关闭尝试恢复原设置。"),
+        ["chimney-offload"] = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1670", "将关闭 TCP Chimney Offload（网卡 TCP 硬件卸载）。该功能自 Windows 8 起已被微软弃用、默认即为关闭状态，此操作主要起确认作用，对现代系统影响很小。"),
+        ["nagle-algorithm"] = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1671", "将全局禁用 Nagle 算法并直接回 ACK：小包立即发送、立即确认，游戏/远程桌面等交互场景延迟更低。代价是网络包数量略增，低速连接吞吐可能受到轻微影响。该设置写入注册表、全局生效，未遇到延迟问题时可不必开启。"),
+        ["adapter-power"] = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1672", "将禁用网卡节能（等效于取消勾选设备管理器「允许计算机关闭此设备以节约电源」），减少节能切换造成的延迟尖峰。代价：笔记本功耗略有增加。"),
+        ["tcp-autotuning"] = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1673", "将禁用 TCP 接收窗口自动调谐（接收窗口固定）。游戏延迟抖动更小，但在千兆高速或跨地域高延迟链路上可能明显限制吞吐。微软官方建议仅在确认问题确由自动调谐引起时关闭。"),
+        ["network-throttling"] = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1674", "将禁用多媒体网络节流：多媒体活动期间后台流量不再被限制到约 10 包/秒，游戏/语音时网络响应更好。仅修改当前用户的注册表设置，副作用很小，可随时恢复。"),
     };
 
     // Former optimistic NetOpt_ item flags are intentionally not used as evidence.
@@ -129,8 +129,9 @@ public sealed partial class NetworkOptimizePage : Page
     public NetworkOptimizePage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         TubaWinUi3.Controls.AdminGateBar.Attach(BodyStack,
-            "修改网络适配器、DNS 与 TCP 参数需要管理员权限；当前只能查看状态。");
+            TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1675", "修改网络适配器、DNS 与 TCP 参数需要管理员权限；当前只能查看状态。"));
         // 代码构建的语义色画刷不会随主题自动刷新：切换主题时就地更新实例（已绑定的控件自动跟随）
         ActualThemeChanged += (_, _) =>
         {
@@ -216,7 +217,7 @@ public sealed partial class NetworkOptimizePage : Page
 
             CurrentDnsText.Text = _currentDns.Primary.Length > 0
                 ? $"{_currentDns.Primary}{(_currentDns.Secondary.Length > 0 ? " / " + _currentDns.Secondary : "")}{(_currentDoh is not null ? " · DoH" : "")}"
-                : "使用自动获取";
+                : TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1676", "使用自动获取");
 
             RebuildItemVms();
             RebuildDnsVms();
@@ -236,7 +237,7 @@ public sealed partial class NetworkOptimizePage : Page
         catch (Exception ex)
         {
             LoadingPanel.Visibility = Visibility.Collapsed;
-            ErrorBar.Title = "加载状态失败";
+            ErrorBar.Title = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1677", "加载状态失败");
             ErrorBar.Message = ex.Message;
             ErrorBar.IsOpen = true;
         }
@@ -290,11 +291,11 @@ public sealed partial class NetworkOptimizePage : Page
     {
         string scanned=_scanned.GetValueOrDefault(item.StateKey) switch
         {
-            true=>"实际状态：已确认目标值",
-            false=>"实际状态：未应用目标值",
-            _=>"实际状态：未知或部分生效"
+            true=>TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1678", "实际状态：已确认目标值"),
+            false=>TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1679", "实际状态：未应用目标值"),
+            _=>TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1680", "实际状态：未知或部分生效")
         };
-        return scanned+(_managed.Contains(item.Id)?"；本工具已备份原设置，关闭可尝试恢复。":"；无本工具原设置备份。");
+        return scanned+(_managed.Contains(item.Id)?TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1681", "；本工具已备份原设置，关闭可尝试恢复。"):TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1682", "；无本工具原设置备份。"));
     }
 
     private void UpdateScan(NetworkTweakState state)
@@ -358,23 +359,23 @@ public sealed partial class NetworkOptimizePage : Page
     private static (string Text, SolidColorBrush Brush, string Hint) BuildLatencyPresentation(DnsPreset preset, DnsProbeResult? probe)
     {
         if (probe is null)
-            return ("--", Brush(NeutralGray), "尚未探测或请求超时");
+            return ("--", Brush(NeutralGray), TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1683", "尚未探测或请求超时"));
 
         if (preset.DohTemplate is not null)
             return ($"{Math.Round(probe.LatencyMs)} ms",
                 Brush(probe.LatencyMs < NetworkOptimizeService.DnsLatencyGoodMs ? SuccessGreen
                     : probe.LatencyMs < NetworkOptimizeService.DnsLatencyFairMs ? CautionAmber : CriticalRed),
-                $"HTTPS 加密查询：{preset.DohTemplate}（包含 HTTPS 请求耗时）");
+                TubaWinUi3.Services.LocalizationService.F("NetworkOptimizePage_K1684", "HTTPS 加密查询：{0}（包含 HTTPS 请求耗时）", preset.DohTemplate));
 
         var hijacked = probe.Responder.Length > 0 && probe.Responder != preset.Primary || probe.LatencyMs < 1.0;
         if (hijacked)
         {
             var detail = probe.Responder.Length > 0 && probe.Responder != preset.Primary
-                ? $"响应来自 {probe.Responder}{(probe.ViaInterface is not null ? $"，经网卡「{probe.ViaInterface}」路由" : "")}"
-                : $"延迟低于 1ms{(probe.ViaInterface is not null ? $"（经网卡「{probe.ViaInterface}」路由）" : "")}，查询未真正到达目标服务器";
-            return ("被劫持", Brush(CautionAmber), detail);
+                ? TubaWinUi3.Services.LocalizationService.F("NetworkOptimizePage_K1685", "响应来自 {0}{1}", probe.Responder, (probe.ViaInterface is not null ? $"，经网卡「{probe.ViaInterface}」路由" : ""))
+                : TubaWinUi3.Services.LocalizationService.F("NetworkOptimizePage_K1686", "延迟低于 1ms{0}，查询未真正到达目标服务器", (probe.ViaInterface is not null ? $"（经网卡「{probe.ViaInterface}」路由）" : ""));
+            return (TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1687", "被劫持"), Brush(CautionAmber), detail);
         }
-        var hint = probe.ViaInterface is not null ? $"经网卡「{probe.ViaInterface}」路由（应答 {probe.Responder}）" : $"应答来自 {probe.Responder}";
+        var hint = probe.ViaInterface is not null ? TubaWinUi3.Services.LocalizationService.F("NetworkOptimizePage_K1688", "经网卡「{0}」路由（应答 {1}）", probe.ViaInterface, probe.Responder) : TubaWinUi3.Services.LocalizationService.F("NetworkOptimizePage_K1689", "应答来自 {0}", probe.Responder);
         return probe.LatencyMs < NetworkOptimizeService.DnsLatencyGoodMs
             ? ($"{Math.Round(probe.LatencyMs)} ms", Brush(SuccessGreen), hint)
             : probe.LatencyMs < NetworkOptimizeService.DnsLatencyFairMs
@@ -453,17 +454,17 @@ public sealed partial class NetworkOptimizePage : Page
                 PublicIpText.Foreground = Brush(ThemeColors.PrimaryText);
                 CopyIpButton.IsEnabled = true;
             }
-            _ = manual ? ShowSuccessAsync("公网 IP 已更新", ip) : Task.CompletedTask;
+            _ = manual ? ShowSuccessAsync(TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1690", "公网 IP 已更新"), ip) : Task.CompletedTask;
         }
         catch (Exception ex)
         {
             if (manual || PublicIpText.Text == "--")
             {
-                PublicIpText.Text = "获取失败，请检查网络连接";
+                PublicIpText.Text = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1691", "获取失败，请检查网络连接");
                 PublicIpText.Foreground = Brush(CriticalRed);
             }
             if (manual)
-                _ = ShowErrorAsync("公网 IP 获取失败", ex.Message);
+                _ = ShowErrorAsync(TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1692", "公网 IP 获取失败"), ex.Message);
         }
         finally
         {
@@ -482,13 +483,13 @@ public sealed partial class NetworkOptimizePage : Page
             var result = ClipboardService.TrySetText(ip, flush: true);
             if (result.Success)
             {
-                await ShowSuccessAsync("公网 IP 已复制到剪贴板", ip);
+                await ShowSuccessAsync(TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1693", "公网 IP 已复制到剪贴板"), ip);
             }
             else
             {
                 SuccessBar.IsOpen = false;
-                ErrorBar.Title = "复制失败";
-                ErrorBar.Message = "剪贴板被其他程序占用，请稍后重试";
+                ErrorBar.Title = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1694", "复制失败");
+                ErrorBar.Message = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1695", "剪贴板被其他程序占用，请稍后重试");
                 ErrorBar.IsOpen = true;
             }
         }
@@ -511,16 +512,16 @@ public sealed partial class NetworkOptimizePage : Page
             var result=await Task.Run(()=>ExecuteItemAction(item,enable));
             if(result.Success)
             {
-                SuccessBar.Title=$"配置结果：{item.Title}";
+                SuccessBar.Title=TubaWinUi3.Services.LocalizationService.F("NetworkOptimizePage_K1696", "配置结果：{0}", item.Title);
                 SuccessBar.Message=result.Message;
                 SuccessBar.IsOpen=true;ErrorBar.IsOpen=false;
             }
-            else _=ShowErrorAsync($"配置未全部完成：{item.Title}",result.Message);
+            else _=ShowErrorAsync(TubaWinUi3.Services.LocalizationService.F("NetworkOptimizePage_K1697", "配置未全部完成：{0}", item.Title),result.Message);
             await RefreshVerifiedTweakStateAsync();
         }
         catch(Exception ex)
         {
-            _=ShowErrorAsync($"配置未全部完成：{item.Title}",ex.Message);
+            _=ShowErrorAsync(TubaWinUi3.Services.LocalizationService.F("NetworkOptimizePage_K1698", "配置未全部完成：{0}", item.Title),ex.Message);
             await RefreshVerifiedTweakStateAsync();
         }
         finally{_busy=false;}
@@ -534,20 +535,20 @@ public sealed partial class NetworkOptimizePage : Page
         "adapter-power"=>enable?NetworkOptimizeService.SetAdapterPowerSavingOff():NetworkOptimizeService.RestoreAdapterPowerSaving(),
         "tcp-autotuning"=>enable?NetworkOptimizeService.SetAutoTuningDisabled():NetworkOptimizeService.RestoreAutoTuning(),
         "network-throttling"=>enable?NetworkOptimizeService.SetThrottlingDisabled():NetworkOptimizeService.RestoreThrottling(),
-        _=>throw new InvalidOperationException("未知网络优化项")
+        _=>throw new InvalidOperationException(TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1699", "未知网络优化项"))
     };
 
     private static string GetEnableImpact(NetworkOptimizerItem item)
         => EnableImpactMessages.TryGetValue(item.Id, out var text) ? text : item.Description;
 
     private async Task<bool> ShowEnableConfirmAsync(NetworkOptimizerItem item)
-        => await ShowConfirmCoreAsync($"开启「{item.Title}」？", GetEnableImpact(item));
+        => await ShowConfirmCoreAsync(TubaWinUi3.Services.LocalizationService.F("NetworkOptimizePage_K1700", "开启「{0}」？", item.Title), GetEnableImpact(item));
 
     private async Task<bool> ShowBatchEnableConfirmAsync()
     {
-        var lines = new List<string> { "将一次性对系统应用以下 6 项修改，均为可逆操作（可随时点「恢复原设置」还原）：" };
+        var lines = new List<string> { TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1701", "将一次性对系统应用以下 6 项修改，均为可逆操作（可随时点「恢复原设置」还原）：") };
         lines.AddRange(NetworkOptimizeService.OptimizerItems.Select(i => $"· {i.Title}：{i.Description}"));
-        return await ShowConfirmCoreAsync("开启全部网络优化？", string.Join("\n", lines));
+        return await ShowConfirmCoreAsync(TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1702", "开启全部网络优化？"), string.Join("\n", lines));
     }
 
     /// <summary>主题化确认弹窗；无法弹出时按「未确认」处理（不执行操作）。</summary>
@@ -560,8 +561,8 @@ public sealed partial class NetworkOptimizePage : Page
                 XamlRoot = XamlRoot,
                 Title = title,
                 Content = new TextBlock { Text = message, TextWrapping = TextWrapping.Wrap, MaxWidth = 440 },
-                PrimaryButtonText = "确认开启",
-                CloseButtonText = "取消",
+                PrimaryButtonText = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1703", "确认开启"),
+                CloseButtonText = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1704", "取消"),
                 DefaultButton = ContentDialogButton.Primary,
                 RequestedTheme = ThemeService.CurrentElementTheme
             };
@@ -592,15 +593,15 @@ public sealed partial class NetworkOptimizePage : Page
             var result=enable?await Task.Run(NetworkOptimizeService.BatchEnable):await Task.Run(NetworkOptimizeService.BatchDisable);
             if(result.Success)
             {
-                SuccessBar.Title=enable?"批量配置结果":"原设置恢复结果";
+                SuccessBar.Title=enable?TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1705", "批量配置结果"):TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1706", "原设置恢复结果");
                 SuccessBar.Message=result.Message;SuccessBar.IsOpen=true;ErrorBar.IsOpen=false;
             }
-            else _=ShowErrorAsync("批量配置未全部完成",result.Message);
+            else _=ShowErrorAsync(TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1707", "批量配置未全部完成"),result.Message);
             await RefreshVerifiedTweakStateAsync();
         }
         catch(Exception ex)
         {
-            _=ShowErrorAsync("批量配置未全部完成",ex.Message);
+            _=ShowErrorAsync(TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1708", "批量配置未全部完成"),ex.Message);
             await RefreshVerifiedTweakStateAsync();
         }
         finally{_busy=false;BatchEnableButton.IsEnabled=BatchDisableButton.IsEnabled=true;}
@@ -618,7 +619,7 @@ public sealed partial class NetworkOptimizePage : Page
         var primary = CustomPrimaryBox.Text.Trim();
         if (primary.Length == 0)
         {
-            ErrorBar.Title = "请至少填写首选 DNS 地址";
+            ErrorBar.Title = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1709", "请至少填写首选 DNS 地址");
             ErrorBar.Message = "";
             ErrorBar.IsOpen = true;
             return;
@@ -643,14 +644,14 @@ public sealed partial class NetworkOptimizePage : Page
             else AppSettings.Remove(SavedDnsDohKey);
             CurrentDnsText.Text = $"{primary}{(secondary.Length > 0 ? " / " + secondary : "")}{(_currentDoh is not null ? " · DoH" : "")}";
             RefreshDnsAppliedState();
-            SuccessBar.Title = "DNS 已应用";
+            SuccessBar.Title = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1710", "DNS 已应用");
             SuccessBar.Message = result.Message;
             SuccessBar.IsOpen = true;
             ErrorBar.IsOpen = false;
         }
         catch (Exception ex)
         {
-            _ = ShowErrorAsync("DNS 应用失败", ex.Message);
+            _ = ShowErrorAsync(TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1711", "DNS 应用失败"), ex.Message);
         }
         finally
         {
@@ -671,16 +672,16 @@ public sealed partial class NetworkOptimizePage : Page
             AppSettings.Remove(SavedDnsPrimaryKey);
             AppSettings.Remove(SavedDnsSecondaryKey);
             AppSettings.Remove(SavedDnsDohKey);
-            CurrentDnsText.Text = "使用自动获取";
+            CurrentDnsText.Text = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1712", "使用自动获取");
             RefreshDnsAppliedState();
-            SuccessBar.Title = "DNS 已恢复为自动获取";
+            SuccessBar.Title = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1713", "DNS 已恢复为自动获取");
             SuccessBar.Message = result.Message;
             SuccessBar.IsOpen = true;
             ErrorBar.IsOpen = false;
         }
         catch (Exception ex)
         {
-            _ = ShowErrorAsync("DNS 恢复失败", ex.Message);
+            _ = ShowErrorAsync(TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1714", "DNS 恢复失败"), ex.Message);
         }
         finally
         {
@@ -697,14 +698,14 @@ public sealed partial class NetworkOptimizePage : Page
         try
         {
             var result = await Task.Run(NetworkOptimizeService.ClearDnsCache);
-            SuccessBar.Title = "DNS 缓存已清理";
+            SuccessBar.Title = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1715", "DNS 缓存已清理");
             SuccessBar.Message = result.Message;
             SuccessBar.IsOpen = true;
             ErrorBar.IsOpen = false;
         }
         catch (Exception ex)
         {
-            _ = ShowErrorAsync("清理 DNS 缓存失败", ex.Message);
+            _ = ShowErrorAsync(TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1716", "清理 DNS 缓存失败"), ex.Message);
         }
         finally
         {
@@ -718,14 +719,14 @@ public sealed partial class NetworkOptimizePage : Page
         try
         {
             var result = await Task.Run(NetworkOptimizeService.ResetNetwork);
-            SuccessBar.Title = "网络已重置，建议重启电脑后生效";
+            SuccessBar.Title = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1717", "网络已重置，建议重启电脑后生效");
             SuccessBar.Message = result.Message;
             SuccessBar.IsOpen = true;
             ErrorBar.IsOpen = false;
         }
         catch (Exception ex)
         {
-            _ = ShowErrorAsync("网络重置失败", ex.Message);
+            _ = ShowErrorAsync(TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1718", "网络重置失败"), ex.Message);
         }
         finally
         {
@@ -739,14 +740,14 @@ public sealed partial class NetworkOptimizePage : Page
         try
         {
             var result = await Task.Run(NetworkOptimizeService.FixDhcp);
-            SuccessBar.Title = "已恢复 DHCP 自动获取，DNS 缓存已刷新";
+            SuccessBar.Title = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1719", "已恢复 DHCP 自动获取，DNS 缓存已刷新");
             SuccessBar.Message = result.Message;
             SuccessBar.IsOpen = true;
             ErrorBar.IsOpen = false;
         }
         catch (Exception ex)
         {
-            _ = ShowErrorAsync("DHCP 修复失败", ex.Message);
+            _ = ShowErrorAsync(TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1720", "DHCP 修复失败"), ex.Message);
         }
         finally
         {
@@ -773,14 +774,14 @@ public sealed partial class NetworkOptimizePage : Page
             }
             RebuildItemVms();
             RefreshDnsAppliedState();
-            SuccessBar.Title = "扫描完成";
-            SuccessBar.Message = "已按当前系统状态刷新";
+            SuccessBar.Title = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1721", "扫描完成");
+            SuccessBar.Message = TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1722", "已按当前系统状态刷新");
             SuccessBar.IsOpen = true;
             ErrorBar.IsOpen = false;
         }
         catch (Exception ex)
         {
-            _ = ShowErrorAsync("扫描失败", ex.Message);
+            _ = ShowErrorAsync(TubaWinUi3.Services.LocalizationService.L("NetworkOptimizePage_K1723", "扫描失败"), ex.Message);
         }
         finally
         {

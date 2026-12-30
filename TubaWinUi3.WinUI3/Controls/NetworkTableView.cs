@@ -17,7 +17,7 @@ namespace TubaWinUi3.Controls;
 /// 网络详情表：沿用启动项页的四段式表头 + 行布局，改为进程 / PID / 协议 / 地址 / 速率。
 /// 控件本身保留一行“实时监控”开关，关闭时冻结列表，可直接停掉网络采样。
 /// </summary>
-public sealed class NetworkTableView : UserControl
+public sealed partial class NetworkTableView : UserControl
 {
     private static readonly double[] ColumnWidths = [230, 64, 58, 168, 200, 78, 80, 80];
     private const double TableWidth = 798;
@@ -43,16 +43,18 @@ public sealed class NetworkTableView : UserControl
 
     public NetworkTableView()
     {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        
         _columns = new TableColumnLayout("TableNetworkColumns",
         [
-            new TableColumn { Key = "Name", TitleKey = "Network_Process", TitleZh = "进程", Width = 230, IsName = true, HeaderLeftMargin = 10, MaxWidth = 760 },
+            new TableColumn { Key = "Name", TitleKey = "Network_Process", TitleZh = TubaWinUi3.Services.LocalizationService.L("NetworkTableView_K67", "进程"), Width = 230, IsName = true, HeaderLeftMargin = 10, MaxWidth = 760 },
             new TableColumn { Key = "Pid", TitleKey = "Network_Pid", TitleZh = "PID", Width = 64, MaxWidth = 160 },
-            new TableColumn { Key = "Protocol", TitleKey = "Network_Protocol", TitleZh = "协议", Width = 58, MaxWidth = 120 },
-            new TableColumn { Key = "Local", TitleKey = "Network_Local", TitleZh = "本地地址", Width = 168, MaxWidth = 360 },
-            new TableColumn { Key = "Remote", TitleKey = "Network_Remote", TitleZh = "远程地址", Width = 200, MaxWidth = 420 },
+            new TableColumn { Key = "Protocol", TitleKey = "Network_Protocol", TitleZh = TubaWinUi3.Services.LocalizationService.L("NetworkTableView_K68", "协议"), Width = 58, MaxWidth = 120 },
+            new TableColumn { Key = "Local", TitleKey = "Network_Local", TitleZh = TubaWinUi3.Services.LocalizationService.L("NetworkTableView_K69", "本地地址"), Width = 168, MaxWidth = 360 },
+            new TableColumn { Key = "Remote", TitleKey = "Network_Remote", TitleZh = TubaWinUi3.Services.LocalizationService.L("NetworkTableView_K70", "远程地址"), Width = 200, MaxWidth = 420 },
             new TableColumn { Key = "State", TitleKey = "Network_State", TitleZh = "状态", Width = 78, MaxWidth = 200 },
-            new TableColumn { Key = "Down", TitleKey = "Network_Down", TitleZh = "↓ 速率", Width = 80, MaxWidth = 200 },
-            new TableColumn { Key = "Up", TitleKey = "Network_Up", TitleZh = "↑ 速率", Width = 80, MaxWidth = 200 }
+            new TableColumn { Key = "Down", TitleKey = "Network_Down", TitleZh = TubaWinUi3.Services.LocalizationService.L("NetworkTableView_K71", "↓ 速率"), Width = 80, MaxWidth = 200 },
+            new TableColumn { Key = "Up", TitleKey = "Network_Up", TitleZh = TubaWinUi3.Services.LocalizationService.L("NetworkTableView_K72", "↑ 速率"), Width = 80, MaxWidth = 200 }
         ]);
         _header = new TableHeaderView(_columns);
         _header.SortRequested += OnSortRequested;
@@ -98,9 +100,9 @@ public sealed class NetworkTableView : UserControl
             _rows.RemoveAt(i);
         }
 
-        _countText.Text = $"{_rows.Count} 条连接";
+        _countText.Text = TubaWinUi3.Services.LocalizationService.F("NetworkTableView_K73", "{0} 条连接", _rows.Count);
         _emptyText.Visibility = _rows.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
-        _emptyText.Text = _rows.Count == 0 ? "当前没有活动的网络连接" : "";
+        _emptyText.Text = _rows.Count == 0 ? TubaWinUi3.Services.LocalizationService.L("NetworkTableView_K74", "当前没有活动的网络连接") : "";
     }
 
     private void Build()
@@ -123,7 +125,7 @@ public sealed class NetworkTableView : UserControl
         title.Children.Add(new FontIcon { Glyph = "\uE968", FontSize = 16 });
         title.Children.Add(new TextBlock
         {
-            Text = "网络活动",
+            Text = TubaWinUi3.Services.LocalizationService.L("NetworkTableView_K75", "网络活动"),
             FontSize = 15,
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center
@@ -141,19 +143,19 @@ public sealed class NetworkTableView : UserControl
             BorderThickness = new Thickness(0),
             Content = new FontIcon { Glyph = "\uE712", FontSize = 13 }
         };
-        ToolTipService.SetToolTip(menuButton, "选择显示列");
+        ToolTipService.SetToolTip(menuButton, TubaWinUi3.Services.LocalizationService.L("NetworkTableView_K76", "选择显示列"));
         menuButton.Click += (_, _) => _header.ShowColumnMenu(menuButton);
         Grid.SetColumn(menuButton, 1);
         header.Children.Add(menuButton);
 
         _liveSwitch.IsOn = true;
-        _liveSwitch.OnContent = "实时";
-        _liveSwitch.OffContent = "已暂停";
+        _liveSwitch.OnContent = TubaWinUi3.Services.LocalizationService.L("NetworkTableView_K77", "实时");
+        _liveSwitch.OffContent = TubaWinUi3.Services.LocalizationService.L("NetworkTableView_K78", "已暂停");
         _liveSwitch.VerticalAlignment = VerticalAlignment.Center;
         _liveSwitch.Toggled += (_, _) =>
         {
-            if (!_liveSwitch.IsOn) _countText.Text = "已暂停";
-            else _countText.Text = $"{_rows.Count} 条连接";
+            if (!_liveSwitch.IsOn) _countText.Text = TubaWinUi3.Services.LocalizationService.L("NetworkTableView_K79", "已暂停");
+            else _countText.Text = TubaWinUi3.Services.LocalizationService.F("NetworkTableView_K80", "{0} 条连接", _rows.Count);
             LiveChanged?.Invoke(_liveSwitch.IsOn);
         };
         Grid.SetColumn(_liveSwitch, 2);
@@ -170,7 +172,7 @@ public sealed class NetworkTableView : UserControl
         _list.ItemContainerTransitions = new TransitionCollection();
         _list.ContainerContentChanging += OnContainerContentChanging;
 
-        _emptyText.Text = "当前没有活动的网络连接";
+        _emptyText.Text = TubaWinUi3.Services.LocalizationService.L("NetworkTableView_K81", "当前没有活动的网络连接");
         _emptyText.FontSize = 12;
         _emptyText.Foreground = new SolidColorBrush(ThemeColors.SecondaryText);
         _emptyText.HorizontalAlignment = HorizontalAlignment.Center;
@@ -480,7 +482,7 @@ public sealed class NetworkTableView : UserControl
             Remote = string.IsNullOrWhiteSpace(connection.RemoteDomain)
                 ? TrafficConnectionInfo.FormatEndpoint(connection.RemoteAddress, connection.RemotePort)
                 : $"{TrafficConnectionInfo.FormatEndpoint(connection.RemoteAddress, connection.RemotePort)} · {connection.RemoteDomain}";
-            State = connection.HasTrafficStats ? "已连接" : "统计不可用";
+            State = connection.HasTrafficStats ? "已连接" : TubaWinUi3.Services.LocalizationService.L("NetworkTableView_K82", "统计不可用");
             Down = connection.HasTrafficStats ? ProcessMonitorLogic.FormatRate(connection.SpeedIn) : "—";
             Up = connection.HasTrafficStats ? ProcessMonitorLogic.FormatRate(connection.SpeedOut) : "—";
             PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(null));

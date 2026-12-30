@@ -20,6 +20,7 @@ public sealed partial class DownloadQueueFlyout : UserControl
     public DownloadQueueFlyout()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         _dq = DispatcherQueue.GetForCurrentThread();
 
         QueueRepeater.ItemsSource = Items;
@@ -170,14 +171,14 @@ public sealed class DownloadItemViewModel : INotifyPropertyChanged
 
     public string StateText => State switch
     {
-        DownloadItemState.Queued => "排队中",
-        DownloadItemState.Resolving => "解析中",
-        DownloadItemState.Downloading => "下载中",
-        DownloadItemState.Paused => "已暂停",
-        DownloadItemState.Processing => "处理中",
-        DownloadItemState.Completed => "已完成",
+        DownloadItemState.Queued => TubaWinUi3.Services.LocalizationService.L("DownloadQueueFlyout_K818", "排队中"),
+        DownloadItemState.Resolving => TubaWinUi3.Services.LocalizationService.L("DownloadQueueFlyout_K819", "解析中"),
+        DownloadItemState.Downloading => TubaWinUi3.Services.LocalizationService.L("DownloadQueueFlyout_K820", "下载中"),
+        DownloadItemState.Paused => TubaWinUi3.Services.LocalizationService.L("DownloadQueueFlyout_K821", "已暂停"),
+        DownloadItemState.Processing => TubaWinUi3.Services.LocalizationService.L("DownloadQueueFlyout_K822", "处理中"),
+        DownloadItemState.Completed => TubaWinUi3.Services.LocalizationService.L("DownloadQueueFlyout_K823", "已完成"),
         DownloadItemState.Failed => "失败",
-        DownloadItemState.Cancelled => "已取消",
+        DownloadItemState.Cancelled => TubaWinUi3.Services.LocalizationService.L("DownloadQueueFlyout_K824", "已取消"),
         _ => ""
     };
 
@@ -212,20 +213,20 @@ public sealed class DownloadItemViewModel : INotifyPropertyChanged
             var p = _item.Progress;
             return State switch
             {
-                DownloadItemState.Queued => "等待开始...",
-                DownloadItemState.Resolving => "正在解析下载地址...",
+                DownloadItemState.Queued => TubaWinUi3.Services.LocalizationService.L("DownloadQueueFlyout_K825", "等待开始..."),
+                DownloadItemState.Resolving => TubaWinUi3.Services.LocalizationService.L("DownloadQueueFlyout_K826", "正在解析下载地址..."),
                 DownloadItemState.Downloading when p is not null =>
                     $"{DownloadQueueService.FormatSpeed(p.SpeedMbps)} · {DownloadQueueService.FormatTime(p.EstimatedRemaining)} · {DownloadQueueService.FormatSize(p.BytesReceived)}/{DownloadQueueService.FormatSize(p.TotalBytes)}",
-                DownloadItemState.Downloading => "连接中...",
+                DownloadItemState.Downloading => TubaWinUi3.Services.LocalizationService.L("DownloadQueueFlyout_K827", "连接中..."),
                 DownloadItemState.Paused when p is not null =>
-                    $"已暂停 · {DownloadQueueService.FormatSize(p.BytesReceived)}/{DownloadQueueService.FormatSize(p.TotalBytes)}",
-                DownloadItemState.Paused => "已暂停",
-                DownloadItemState.Processing => _item.ProcessingStatus ?? "处理中...",
+                    TubaWinUi3.Services.LocalizationService.F("DownloadQueueFlyout_K828", "已暂停 · {0}/{1}", DownloadQueueService.FormatSize(p.BytesReceived), DownloadQueueService.FormatSize(p.TotalBytes)),
+                DownloadItemState.Paused => TubaWinUi3.Services.LocalizationService.L("DownloadQueueFlyout_K829", "已暂停"),
+                DownloadItemState.Processing => _item.ProcessingStatus ?? TubaWinUi3.Services.LocalizationService.L("DownloadQueueFlyout_K830", "处理中..."),
                 DownloadItemState.Completed => _item.ProcessingStatus is not null
-                    ? $"{_item.ProcessingStatus} · 已完成"
-                    : "下载完成",
-                DownloadItemState.Failed => _item.ErrorMessage ?? "下载失败",
-                DownloadItemState.Cancelled => "已取消下载",
+                    ? TubaWinUi3.Services.LocalizationService.F("DownloadQueueFlyout_K831", "{0} · 已完成", _item.ProcessingStatus)
+                    : TubaWinUi3.Services.LocalizationService.L("DownloadQueueFlyout_K832", "下载完成"),
+                DownloadItemState.Failed => _item.ErrorMessage ?? TubaWinUi3.Services.LocalizationService.L("DownloadQueueFlyout_K833", "下载失败"),
+                DownloadItemState.Cancelled => TubaWinUi3.Services.LocalizationService.L("DownloadQueueFlyout_K834", "已取消下载"),
                 _ => ""
             };
         }

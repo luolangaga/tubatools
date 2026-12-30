@@ -50,6 +50,7 @@ public sealed partial class LanFileSharePage : Page
     public LanFileSharePage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         Content = BuildContent();
 
         Loaded += OnPageLoaded;
@@ -78,8 +79,8 @@ public sealed partial class LanFileSharePage : Page
         var header = new ToolPageHeader
         {
             ToolId = "lan-file-share",
-            Title = "局域网文件分享",
-            Subtitle = "复制完整链接分享；浏览器首次访问请核对地址提示中的证书指纹",
+            Title = TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3435", "局域网文件分享"),
+            Subtitle = TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3436", "复制完整链接分享；浏览器首次访问请核对地址提示中的证书指纹"),
             Glyph = "\uE8F1"
         };
 
@@ -110,14 +111,14 @@ public sealed partial class LanFileSharePage : Page
 
         _stopBtn = new Button
         {
-            Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new FontIcon { Glyph = "\uE71A", FontSize = 12 }, new TextBlock { Text = "停止" } } },
+            Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new FontIcon { Glyph = "\uE71A", FontSize = 12 }, new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3437", "停止") } } },
             Visibility = Visibility.Collapsed
         };
         _stopBtn.Click += async (_, _) => await StopServerAsync();
 
         _openBrowserBtn = new Button
         {
-            Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new FontIcon { Glyph = "\uE774", FontSize = 12 }, new TextBlock { Text = "在浏览器打开" } } },
+            Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new FontIcon { Glyph = "\uE774", FontSize = 12 }, new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3438", "在浏览器打开") } } },
             Visibility = Visibility.Collapsed
         };
         _openBrowserBtn.Click += (_, _) => OpenInBrowser();
@@ -128,12 +129,12 @@ public sealed partial class LanFileSharePage : Page
             Visibility = Visibility.Collapsed,
             Padding = new Thickness(6, 4, 6, 4)
         };
-        ToolTipService.SetToolTip(_copyUrlBtn, "复制地址");
+        ToolTipService.SetToolTip(_copyUrlBtn, TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3439", "复制地址"));
         _copyUrlBtn.Click += (_, _) => CopyUrl();
 
         _openDirBtn = new Button
         {
-            Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new FontIcon { Glyph = "\uED25", FontSize = 12 }, new TextBlock { Text = "打开目录" } } },
+            Content = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Children = { new FontIcon { Glyph = "\uED25", FontSize = 12 }, new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3440", "打开目录") } } },
             Visibility = Visibility.Collapsed
         };
         _openDirBtn.Click += (_, _) => OpenShareDir();
@@ -152,12 +153,12 @@ public sealed partial class LanFileSharePage : Page
         _controlBar = new StackPanel { Spacing = 4, Children = { header, controlRow } };
 
         _loadingRing = new ProgressRing { Width = 40, Height = 40, IsActive = true };
-        _loadingText = new TextBlock { Text = "正在启动服务...", FontSize = 14, Opacity = 0.68 };
+        _loadingText = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3441", "正在启动服务..."), FontSize = 14, Opacity = 0.68 };
         _loadingPanel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Spacing = 8, Visibility = Visibility.Collapsed, Children = { _loadingRing, _loadingText } };
 
-        _errorTitle = new TextBlock { Text = "启动失败", FontSize = 18, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
+        _errorTitle = new TextBlock { Text = TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3442", "启动失败"), FontSize = 18, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold };
         _errorMessage = new TextBlock { FontSize = 14, Opacity = 0.78, TextWrapping = TextWrapping.Wrap, MaxWidth = 400 };
-        _retryBtn = new Button { Content = "重试", Style = App.Current.Resources["AccentButtonStyle"] as Style };
+        _retryBtn = new Button { Content = TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3443", "重试"), Style = App.Current.Resources["AccentButtonStyle"] as Style };
         _retryBtn.Click += async (_, _) => await StartServerAsync();
         _errorPanel = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Spacing = 12, Visibility = Visibility.Collapsed, Children = { new FontIcon { Glyph = "\uE783", FontSize = 48, Foreground = new SolidColorBrush(ThemeColors.AccentRed) }, _errorTitle, _errorMessage, _retryBtn } };
 
@@ -181,7 +182,7 @@ public sealed partial class LanFileSharePage : Page
             LanFileShareService.IsStopping || LanFileShareService.IsRunning) return;
         int operation = ++_operation;
         var cancellationToken = _pageLifetime.Token;
-        _loadingText.Text = "正在启动服务...";
+        _loadingText.Text = TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3444", "正在启动服务...");
         _loadingRing.IsActive = true;
         _loadingPanel.Visibility = Visibility.Visible;
         _errorPanel.Visibility = Visibility.Collapsed;
@@ -202,7 +203,7 @@ public sealed partial class LanFileSharePage : Page
         catch (Exception ex)
         {
             if (!IsCurrent(operation)) return;
-            _errorTitle.Text = "启动失败";
+            _errorTitle.Text = TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3445", "启动失败");
             _errorPanel.Visibility = Visibility.Visible;
             _errorMessage.Text = ex.Message;
         }
@@ -221,7 +222,7 @@ public sealed partial class LanFileSharePage : Page
     {
         if (_closed || LanFileShareService.IsStopping) return;
         int operation = ++_operation;
-        _loadingText.Text = "正在停止服务...";
+        _loadingText.Text = TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3446", "正在停止服务...");
         _loadingRing.IsActive = true;
         _loadingPanel.Visibility = Visibility.Visible;
         _errorPanel.Visibility = Visibility.Collapsed;
@@ -234,7 +235,7 @@ public sealed partial class LanFileSharePage : Page
         catch (Exception ex)
         {
             if (!IsCurrent(operation)) return;
-            _errorTitle.Text = "停止失败";
+            _errorTitle.Text = TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3447", "停止失败");
             _errorMessage.Text = ex.Message;
             _errorPanel.Visibility = Visibility.Visible;
         }
@@ -300,8 +301,8 @@ public sealed partial class LanFileSharePage : Page
         catch (Exception ex)
         {
             if (!Current()) return;
-            _errorTitle.Text = "WebView2 初始化失败";
-            _errorMessage.Text = $"请确保已安装 WebView2 Runtime。\n\n{ex.Message}";
+            _errorTitle.Text = TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3448", "WebView2 初始化失败");
+            _errorMessage.Text = TubaWinUi3.Services.LocalizationService.F("LanFileSharePage_K3449", "请确保已安装 WebView2 Runtime。\n\n{0}", ex.Message);
             _webViewHost.Visibility = Visibility.Collapsed;
             _errorPanel.Visibility = Visibility.Visible;
         }
@@ -351,7 +352,7 @@ public sealed partial class LanFileSharePage : Page
         var starting = LanFileShareService.IsStarting;
         var stopping = LanFileShareService.IsStopping;
 
-        _statusText.Text = stopping ? "正在停止" : starting ? "正在启动" : running ? "● 运行中" : "○ 已停止";
+        _statusText.Text = stopping ? TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3450", "正在停止") : starting ? TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3451", "正在启动") : running ? TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3452", "● 运行中") : TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3453", "○ 已停止");
         _statusText.Foreground = new SolidColorBrush(running ? ThemeColors.AccentGreen : ThemeColors.DimText);
 
         if (running)
@@ -359,8 +360,8 @@ public sealed partial class LanFileSharePage : Page
             var ip = LanFileShareService.GetLocalIp();
             var port = LanFileShareService.Port;
             _urlText.Text = $"https://{ip}:{port}/";
-            ToolTipService.SetToolTip(_urlText, "请复制完整分享链接。浏览器首次访问时核对证书 SHA-256：\n" + LanFileShareService.CertificateFingerprint);
-            _fileCountText.Text = $"{LanFileShareService.SharedFiles.Count} 个文件";
+            ToolTipService.SetToolTip(_urlText, TubaWinUi3.Services.LocalizationService.L("LanFileSharePage_K3454", "请复制完整分享链接。浏览器首次访问时核对证书 SHA-256：\n") + LanFileShareService.CertificateFingerprint);
+            _fileCountText.Text = TubaWinUi3.Services.LocalizationService.F("LanFileSharePage_K3455", "{0} 个文件", LanFileShareService.SharedFiles.Count);
         }
         else
         {

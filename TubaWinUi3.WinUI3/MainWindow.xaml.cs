@@ -137,6 +137,8 @@ public sealed partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         Services.StartupTiming.Mark("MW: InitializeComponent done");
         // 先解析本地节日日历，粒子层留到首次布局后再初始化。
         FestivalService.Initialize();
@@ -262,8 +264,14 @@ public sealed partial class MainWindow : Window
         RefreshToolCategories();
         // 每个标签的标题都要按新语言重算（后台标签也要）
         RefreshAllTabTitles();
-        if (NavFrame.Content is ILocalizablePage page)
-            page.ApplyLocalization();
+        // 所有打开标签页（含后台标签）的当前页面都刷新代码后置文本
+        foreach (var tab in _tabs)
+        {
+            if (tab.Frame.Content is ILocalizablePage page)
+                page.ApplyLocalization();
+        }
+        if (NavFrame.Content is ILocalizablePage currentPage && !_tabs.Any(t => ReferenceEquals(t.Frame, NavFrame)))
+            currentPage.ApplyLocalization();
     }
 
     /// <summary>刷新 shell 上由代码赋值、不随 Uid 自动更新的文本（窗口标题、按钮无障碍名、内建设置项）。</summary>
@@ -414,7 +422,7 @@ public sealed partial class MainWindow : Window
                 TrafficMonitorService.KeepBackgroundOnClose, TrafficMonitorService.IsRunning, App.IsLiteMode))
         {
             App.IsLiteMode = true;
-            TrayIconService.Show("流量监控器", TrafficMonitorService.Stop);
+            TrayIconService.Show(TubaWinUi3.Services.LocalizationService.L("MainWindow_K151", "流量监控器"), TrafficMonitorService.Stop);
         }
         return CloseToTrayService.ShouldHideOnClose(
             CloseToTrayService.IsEnabled,
@@ -519,8 +527,8 @@ public sealed partial class MainWindow : Window
             {
                 AppSettings.Set("AutoStartHiddenHintShown", true);
                 TrayIconService.ShowBalloon(
-                    "图吧工具箱CE",
-                    "已随 Windows 登录在后台启动。单击托盘图标打开主界面，右键可退出。",
+                    TubaWinUi3.Services.LocalizationService.L("MainWindow_K152", "图吧工具箱CE"),
+                    TubaWinUi3.Services.LocalizationService.L("MainWindow_K153", "已随 Windows 登录在后台启动。单击托盘图标打开主界面，右键可退出。"),
                     4000);
             }
         }

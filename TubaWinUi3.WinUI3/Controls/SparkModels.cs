@@ -26,7 +26,7 @@ public interface ISparkSource
 /// 概览卡片里的 52px 轻量趋势线。只用 Canvas + Polyline/Polygon，
 /// 不创建 SKXamlCanvas，也不加载 Skia/Intel GPU 编译器；外观仍是渐变面 + 平滑折线。
 /// </summary>
-public sealed class MiniSparkline : UserControl, ISparkSource
+public sealed partial class MiniSparkline : UserControl, ISparkSource
 {
     private const int Capacity = 120;
     private readonly float[] _series1 = new float[Capacity];
@@ -57,6 +57,8 @@ public sealed class MiniSparkline : UserControl, ISparkSource
 
     public MiniSparkline()
     {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        
         IsTabStop = false;
         Content = _canvas;
         _canvas.Children.Add(_area);

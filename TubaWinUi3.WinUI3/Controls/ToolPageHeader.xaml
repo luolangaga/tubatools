@@ -6,7 +6,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
-    Loaded="OnLoaded" SizeChanged="OnHeaderSizeChanged">
+    Loaded="OnLoaded" SizeChanged="OnHeaderSizeChanged" xmlns:l="using:WinUI3Localizer">
 
     <!-- 内置工具页统一页头：返回按钮（左上角）→ 图标瓦片 → 标题/副标题 → 右侧操作区 -->
     <Grid
@@ -34,13 +34,13 @@
             Style="{StaticResource ToolPageBackButtonStyle}"
             Click="OnBackButtonClick"
             AutomationProperties.Name="返回"
-            ToolTipService.ToolTip="返回" />
+            ToolTipService.ToolTip="返回"  l:Uids.Uid="ToolPageHeader_U86" />
 
         <Button x:Name="LogoButton" Grid.Column="1" Style="{StaticResource SubtleButtonStyle}"
                 Padding="0" Width="52" Height="52" VerticalAlignment="Center"
                 PointerEntered="OnLogoEntered" PointerExited="OnLogoExited" Click="OnLogoClick"
                 AutomationProperties.AutomationId="ToolHeaderLogo"
-                AutomationProperties.Name="播放工具图标动画" ToolTipService.ToolTip="点一下，让图标动起来">
+                AutomationProperties.Name="播放工具图标动画" ToolTipService.ToolTip="点一下，让图标动起来" l:Uids.Uid="ToolPageHeader_U87">
         <Border
             x:Name="IconTile"
             Width="48"

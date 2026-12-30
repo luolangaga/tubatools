@@ -14,7 +14,7 @@ namespace TubaWinUi3.Controls;
 /// like a chat bubble. Height follows the page's own content height (with a min/max window),
 /// and the same bubble can expand to a full-window overlay.
 /// </summary>
-internal sealed class CanvasBubble : UserControl
+internal sealed partial class CanvasBubble : UserControl
 {
     private const double MinInlineHeight = 180;
     private const double FallbackInlineHeight = 460;
@@ -61,6 +61,8 @@ internal sealed class CanvasBubble : UserControl
 
     public CanvasBubble()
     {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        
         _title.Foreground = Brush("TextFillColorSecondaryBrush");
         _titleIcon.Foreground = Brush("TextFillColorSecondaryBrush");
         _status.Foreground = Brush("TextFillColorTertiaryBrush");
@@ -84,7 +86,7 @@ internal sealed class CanvasBubble : UserControl
             Children = { _loading, _empty }
         };
 
-        _expand = IconButton("CanvasFullScreen", "全屏", "\uE740", "AgentCanvasFullScreen", (_, _) => ToggleFullScreen());
+        _expand = IconButton("CanvasFullScreen", TubaWinUi3.Services.LocalizationService.L("CanvasBubble_K1", "全屏"), "\uE740", "AgentCanvasFullScreen", (_, _) => ToggleFullScreen());
         _card.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         _card.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         _card.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
@@ -133,8 +135,8 @@ internal sealed class CanvasBubble : UserControl
         grid.Children.Add(_status);
 
         var actions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
-        actions.Children.Add(IconButton("CanvasRefresh", "刷新画布", "\uE72C", "AgentCanvasRefresh", (_, _) => { ReattachWatcher(); _ = ReloadAsync(true); }));
-        actions.Children.Add(IconButton("CanvasImage", "插入图片", "\uEB9F", "AgentCanvasImage", (_, _) => InsertImageRequested?.Invoke()));
+        actions.Children.Add(IconButton("CanvasRefresh", TubaWinUi3.Services.LocalizationService.L("CanvasBubble_K2", "刷新画布"), "\uE72C", "AgentCanvasRefresh", (_, _) => { ReattachWatcher(); _ = ReloadAsync(true); }));
+        actions.Children.Add(IconButton("CanvasImage", TubaWinUi3.Services.LocalizationService.L("CanvasBubble_K3", "插入图片"), "\uEB9F", "AgentCanvasImage", (_, _) => InsertImageRequested?.Invoke()));
         actions.Children.Add(MenuButton());
         actions.Children.Add(_expand);
         Grid.SetColumn(actions, 3);

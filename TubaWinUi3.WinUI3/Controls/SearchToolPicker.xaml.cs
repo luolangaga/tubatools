@@ -18,7 +18,7 @@ public sealed partial class SearchToolPicker : UserControl
     public event EventHandler? StateChanged;
     public bool CanApply => !_loadingTools && _selection is not null;
 
-    public SearchToolPicker() => InitializeComponent();
+    public SearchToolPicker() { InitializeComponent(); TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization); }
 
     public void CancelPendingLoad()
     {

@@ -2,7 +2,7 @@
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
  xmlns:controls="using:TubaWinUi3.Controls"
- xmlns:lvc="using:LiveChartsCore.SkiaSharpView.WinUI">
+ xmlns:lvc="using:LiveChartsCore.SkiaSharpView.WinUI" xmlns:l="using:WinUI3Localizer">
  <Page.Resources>
   <Style x:Key="MemoryCard" TargetType="Border">
    <Setter Property="Padding" Value="20"/><Setter Property="CornerRadius" Value="8"/>
@@ -12,8 +12,8 @@
  </Page.Resources>
  <Grid>
   <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-  <controls:ToolPageHeader x:Name="Header" ToolId="memory-manager" Title="内存管理" Subtitle="查看内存状态，整理缓存，把分页文件迁移到其他磁盘" Glyph="&#xE964;">
-   <controls:ToolPageHeader.Actions><Button x:Name="RefreshButton" Content="刷新" Click="Refresh_Click" Style="{StaticResource ToolHeaderActionButtonStyle}"/></controls:ToolPageHeader.Actions>
+  <controls:ToolPageHeader x:Name="Header" ToolId="memory-manager" Title="内存管理" Subtitle="查看内存状态，整理缓存，把分页文件迁移到其他磁盘" Glyph="&#xE964;" l:Uids.Uid="MemoryManager_U689">
+   <controls:ToolPageHeader.Actions><Button x:Name="RefreshButton" Content="刷新" Click="Refresh_Click" Style="{StaticResource ToolHeaderActionButtonStyle}" l:Uids.Uid="MemoryManager_U690" /></controls:ToolPageHeader.Actions>
   </controls:ToolPageHeader>
   <ScrollViewer Grid.Row="1" x:Name="BodyScroll" Padding="24,4,24,32" HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch" controls:ToolViewport.ConstrainContent="True">
    <StackPanel Spacing="20" MaxWidth="1040">
@@ -21,21 +21,21 @@
     <Border Style="{StaticResource MemoryCard}">
      <StackPanel Spacing="16">
       <Grid ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <StackPanel Spacing="4"><TextBlock x:Name="MemoryTitle" Text="物理内存" Style="{StaticResource SubtitleTextBlockStyle}"/>
-        <TextBlock x:Name="MemoryAmount" Text="正在读取…" Style="{StaticResource TitleTextBlockStyle}"/>
+       <StackPanel Spacing="4"><TextBlock x:Name="MemoryTitle" Text="物理内存" Style="{StaticResource SubtitleTextBlockStyle}" l:Uids.Uid="MemoryManager_U691" />
+        <TextBlock x:Name="MemoryAmount" Text="正在读取…" Style="{StaticResource TitleTextBlockStyle}" l:Uids.Uid="MemoryManager_U692" />
         <TextBlock x:Name="AvailableText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
        </StackPanel>
        <TextBlock x:Name="MemoryPercent" Grid.Column="1" Style="{StaticResource TitleTextBlockStyle}" VerticalAlignment="Center"/>
       </Grid>
       <ProgressBar x:Name="MemoryBar" Minimum="0" Maximum="100" AutomationProperties.Name="内存占用率"/>
-      <ComboBox x:Name="CleanMode" Header="清理方式" HorizontalAlignment="Stretch" SelectionChanged="CleanMode_Changed"/>
+      <ComboBox x:Name="CleanMode" Header="清理方式" HorizontalAlignment="Stretch" SelectionChanged="CleanMode_Changed" l:Uids.Uid="MemoryManager_U693" />
       <Grid ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <TextBlock x:Name="CleanHint" Text="整理低优先级缓存，不关闭应用。缓存减少不一定增加可用内存。" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center"/>
-       <Button x:Name="CleanButton" Grid.Column="1" Content="整理缓存" Click="Clean_Click"/>
+       <TextBlock x:Name="CleanHint" Text="整理低优先级缓存，不关闭应用。缓存减少不一定增加可用内存。" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" VerticalAlignment="Center" l:Uids.Uid="MemoryManager_U694" />
+       <Button x:Name="CleanButton" Grid.Column="1" Content="整理缓存" Click="Clean_Click" l:Uids.Uid="MemoryManager_U695" />
       </Grid>
       <TextBlock x:Name="CleanResult" Visibility="Collapsed" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
-      <Expander x:Name="Details" Header="查看详细内存分布" IsExpanded="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
-       <StackPanel Spacing="12"><TextBlock x:Name="DetailHint" Text="每项显示实际容量和占比；小项也不会隐藏。缓存、池和提交属于不同口径，不相加。" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+      <Expander x:Name="Details" Header="查看详细内存分布" IsExpanded="False" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" l:Uids.Uid="MemoryManager_U696">
+       <StackPanel Spacing="12"><TextBlock x:Name="DetailHint" Text="每项显示实际容量和占比；小项也不会隐藏。缓存、池和提交属于不同口径，不相加。" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="MemoryManager_U697" />
         <StackPanel x:Name="MetricRows" Spacing="12"/>
        </StackPanel>
       </Expander>
@@ -43,60 +43,60 @@
     </Border>
     <Border Style="{StaticResource MemoryCard}">
      <StackPanel Spacing="16">
-      <TextBlock x:Name="GraphTitle" Text="内存图表" Style="{StaticResource SubtitleTextBlockStyle}"/>
+      <TextBlock x:Name="GraphTitle" Text="内存图表" Style="{StaticResource SubtitleTextBlockStyle}" l:Uids.Uid="MemoryManager_U698" />
       <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-       <ComboBox x:Name="GraphMode" Header="查看方式" HorizontalAlignment="Stretch" SelectionChanged="GraphSelectionChanged"/>
-       <ComboBox x:Name="GraphGroup" Grid.Column="1" Header="数据分类" HorizontalAlignment="Stretch" SelectionChanged="GraphSelectionChanged"/>
+       <ComboBox x:Name="GraphMode" Header="查看方式" HorizontalAlignment="Stretch" SelectionChanged="GraphSelectionChanged" l:Uids.Uid="MemoryManager_U699" />
+       <ComboBox x:Name="GraphGroup" Grid.Column="1" Header="数据分类" HorizontalAlignment="Stretch" SelectionChanged="GraphSelectionChanged" l:Uids.Uid="MemoryManager_U700" />
       </Grid>
       <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-       <ComboBox x:Name="GraphUnit" Header="显示单位" HorizontalAlignment="Stretch" SelectionChanged="GraphSelectionChanged"/>
-       <ComboBox x:Name="GraphWindow" Grid.Column="1" Header="趋势时间范围" HorizontalAlignment="Stretch" SelectionChanged="GraphSelectionChanged"/>
+       <ComboBox x:Name="GraphUnit" Header="显示单位" HorizontalAlignment="Stretch" SelectionChanged="GraphSelectionChanged" l:Uids.Uid="MemoryManager_U701" />
+       <ComboBox x:Name="GraphWindow" Grid.Column="1" Header="趋势时间范围" HorizontalAlignment="Stretch" SelectionChanged="GraphSelectionChanged" l:Uids.Uid="MemoryManager_U702" />
       </Grid>
       <StackPanel x:Name="MetricPicker" Spacing="6"/>
       <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <CheckBox x:Name="SmallScale" Content="放大小项（对数尺度）" Checked="GraphSelectionChanged" Unchecked="GraphSelectionChanged"/>
-       <ToggleButton x:Name="PauseGraph" Grid.Column="1" Content="暂停采样"/>
+       <CheckBox x:Name="SmallScale" Content="放大小项（对数尺度）" Checked="GraphSelectionChanged" Unchecked="GraphSelectionChanged" l:Uids.Uid="MemoryManager_U703" />
+       <ToggleButton x:Name="PauseGraph" Grid.Column="1" Content="暂停采样" l:Uids.Uid="MemoryManager_U704" />
       </Grid>
       <TextBlock x:Name="GraphHint" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
       <TextBlock x:Name="ChartThemeProbe" Visibility="Collapsed" Foreground="{ThemeResource TextFillColorPrimaryBrush}"/>
       <lvc:CartesianChart x:Name="MemoryChart" Height="300"/>
       <TextBlock x:Name="GraphReadout" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
-      <StackPanel Orientation="Horizontal" Spacing="12"><Button x:Name="ResetGraph" Content="重置缩放" Click="ResetGraph_Click"/><Button x:Name="ExportGraph" Content="导出采样 CSV" Click="ExportGraph_Click"/></StackPanel>
+      <StackPanel Orientation="Horizontal" Spacing="12"><Button x:Name="ResetGraph" Content="重置缩放" Click="ResetGraph_Click" l:Uids.Uid="MemoryManager_U705" /><Button x:Name="ExportGraph" Content="导出采样 CSV" Click="ExportGraph_Click" l:Uids.Uid="MemoryManager_U706" /></StackPanel>
      </StackPanel>
     </Border>
     <Border Style="{StaticResource MemoryCard}">
      <StackPanel Spacing="16">
-      <TextBlock x:Name="MigrationTitle" Text="分页文件迁移" Style="{StaticResource SubtitleTextBlockStyle}"/>
-      <TextBlock x:Name="MigrationHint" Text="分页文件为系统提供额外的内存提交空间。迁移只修改下次启动配置，不直接移动或删除正在使用的文件。" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
+      <TextBlock x:Name="MigrationTitle" Text="分页文件迁移" Style="{StaticResource SubtitleTextBlockStyle}" l:Uids.Uid="MemoryManager_U707" />
+      <TextBlock x:Name="MigrationHint" Text="分页文件为系统提供额外的内存提交空间。迁移只修改下次启动配置，不直接移动或删除正在使用的文件。" TextWrapping="Wrap" Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="MemoryManager_U708" />
       <InfoBar x:Name="Pending" IsOpen="False" IsClosable="False" Severity="Success"/>
-      <TextBlock x:Name="CurrentPageFiles" Text="正在读取分页文件…" TextWrapping="Wrap" IsTextSelectionEnabled="True"/>
+      <TextBlock x:Name="CurrentPageFiles" Text="正在读取分页文件…" TextWrapping="Wrap" IsTextSelectionEnabled="True" l:Uids.Uid="MemoryManager_U709" />
       <Grid x:Name="DriveGrid" ColumnSpacing="24" RowSpacing="16">
        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-       <ComboBox x:Name="Source" Header="1 · 当前位置" HorizontalAlignment="Stretch" SelectionChanged="Source_Changed"/>
-       <ComboBox x:Name="Target" Grid.Column="1" Header="2 · 目标磁盘" HorizontalAlignment="Stretch" SelectionChanged="Target_Changed"/>
+       <ComboBox x:Name="Source" Header="1 · 当前位置" HorizontalAlignment="Stretch" SelectionChanged="Source_Changed" l:Uids.Uid="MemoryManager_U710" />
+       <ComboBox x:Name="Target" Grid.Column="1" Header="2 · 目标磁盘" HorizontalAlignment="Stretch" SelectionChanged="Target_Changed" l:Uids.Uid="MemoryManager_U711" />
        <TextBlock x:Name="DriveSpace" Grid.Row="1" Grid.ColumnSpan="2" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap"/>
       </Grid>
-      <ComboBox x:Name="Sizing" Header="目标分页文件大小" HorizontalAlignment="Stretch" SelectionChanged="Sizing_Changed"/>
+      <ComboBox x:Name="Sizing" Header="目标分页文件大小" HorizontalAlignment="Stretch" SelectionChanged="Sizing_Changed" l:Uids.Uid="MemoryManager_U712" />
       <Grid x:Name="Sizes" Visibility="Collapsed" ColumnSpacing="16"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-       <NumberBox x:Name="Initial" Header="初始大小（MiB）" Value="1024" Minimum="16" Maximum="4194303"/>
-       <NumberBox x:Name="Maximum" Grid.Column="1" Header="最大大小（MiB）" Value="4096" Minimum="16" Maximum="4194303"/>
+       <NumberBox x:Name="Initial" Header="初始大小（MiB）" Value="1024" Minimum="16" Maximum="4194303" l:Uids.Uid="MemoryManager_U713" />
+       <NumberBox x:Name="Maximum" Grid.Column="1" Header="最大大小（MiB）" Value="4096" Minimum="16" Maximum="4194303" l:Uids.Uid="MemoryManager_U714" />
       </Grid>
-      <CheckBox x:Name="KeepSystem" Content="在系统盘保留系统管理的分页文件（推荐，有助于崩溃转储）" IsChecked="True"/>
+      <CheckBox x:Name="KeepSystem" Content="在系统盘保留系统管理的分页文件（推荐，有助于崩溃转储）" IsChecked="True" l:Uids.Uid="MemoryManager_U715" />
       <TextBlock x:Name="MigrationSummary" TextWrapping="Wrap"/>
       <Grid ColumnSpacing="12"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <TextBlock x:Name="RestartHint" Text="应用前显示完整变更，自动备份；重启电脑后生效。" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
-       <Button x:Name="MigrateButton" Grid.Column="1" Content="检查并迁移" Style="{StaticResource AccentButtonStyle}" Click="Migrate_Click" IsEnabled="False"/>
+       <TextBlock x:Name="RestartHint" Text="应用前显示完整变更，自动备份；重启电脑后生效。" TextWrapping="Wrap" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" l:Uids.Uid="MemoryManager_U716" />
+       <Button x:Name="MigrateButton" Grid.Column="1" Content="检查并迁移" Style="{StaticResource AccentButtonStyle}" Click="Migrate_Click" IsEnabled="False" l:Uids.Uid="MemoryManager_U717" />
       </Grid>
      </StackPanel>
     </Border>
-    <Expander x:Name="Recovery" Header="恢复与系统设置" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch">
+    <Expander x:Name="Recovery" Header="恢复与系统设置" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" l:Uids.Uid="MemoryManager_U718">
      <StackPanel Spacing="12">
-      <TextBlock x:Name="RecoveryHint" Text="迁移失败时会尝试恢复原配置，也可以恢复上次备份或让 Windows 自动管理。" TextWrapping="Wrap"/>
-      <Button x:Name="RestoreButton" Content="恢复上次备份" Click="Restore_Click"/>
-      <Button x:Name="AutomaticButton" Content="恢复 Windows 自动管理" Click="Automatic_Click"/>
-      <Button x:Name="SystemButton" Content="打开系统设置" Click="System_Click"/>
-      <Button x:Name="AdminButton" Content="以管理员身份重新打开" Click="Admin_Click"/>
+      <TextBlock x:Name="RecoveryHint" Text="迁移失败时会尝试恢复原配置，也可以恢复上次备份或让 Windows 自动管理。" TextWrapping="Wrap" l:Uids.Uid="MemoryManager_U719" />
+      <Button x:Name="RestoreButton" Content="恢复上次备份" Click="Restore_Click" l:Uids.Uid="MemoryManager_U720" />
+      <Button x:Name="AutomaticButton" Content="恢复 Windows 自动管理" Click="Automatic_Click" l:Uids.Uid="MemoryManager_U721" />
+      <Button x:Name="SystemButton" Content="打开系统设置" Click="System_Click" l:Uids.Uid="MemoryManager_U722" />
+      <Button x:Name="AdminButton" Content="以管理员身份重新打开" Click="Admin_Click" l:Uids.Uid="MemoryManager_U723" />
      </StackPanel>
     </Expander>
    </StackPanel>

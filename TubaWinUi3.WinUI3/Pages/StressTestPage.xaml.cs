@@ -8,6 +8,7 @@ public sealed partial class StressTestPage : Page
     public StressTestPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         Unloaded += (_, _) => StressControl.Cleanup();
     }

@@ -22,13 +22,13 @@ public sealed partial class QuickDeviceCheckPage
 
     private void AddMicrophoneTest(StackPanel panel, Button speakerButton)
     {
-        panel.Children.Add(Copy($"麦克风测试 · 使用 Windows 默认输入设备，录音 {MicRecordingSeconds} 秒。", true));
+        panel.Children.Add(Copy(TubaWinUi3.Services.LocalizationService.F("QuickDeviceCheckPage_K2161", "麦克风测试 · 使用 Windows 默认输入设备，录音 {0} 秒。", MicRecordingSeconds), true));
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        var record = new Button { Content = "开始录音" };
-        var play = new Button { Content = "播放录音", IsEnabled = false };
-        var status = Copy("点击开始录音后，对着麦克风正常说话。", true);
+        var record = new Button { Content = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2162", "开始录音") };
+        var play = new Button { Content = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2163", "播放录音"), IsEnabled = false };
+        var status = Copy(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2164", "点击开始录音后，对着麦克风正常说话。"), true);
         var progress = new ProgressBar { Visibility = Visibility.Collapsed };
-        AutomationProperties.SetName(progress, "麦克风测试进度");
+        AutomationProperties.SetName(progress, TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2165", "麦克风测试进度"));
         buttons.Children.Add(record);
         buttons.Children.Add(play);
         panel.Children.Add(buttons);
@@ -49,7 +49,7 @@ public sealed partial class QuickDeviceCheckPage
         StorageFile? clip = null;
         try
         {
-            status.Text = "正在打开麦克风…";
+            status.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2166", "正在打开麦克风…");
             using (var capture = new MediaCapture())
             {
                 await capture.InitializeAsync(new MediaCaptureInitializationSettings
@@ -74,11 +74,11 @@ public sealed partial class QuickDeviceCheckPage
                     while (clock.Elapsed.TotalSeconds < MicRecordingSeconds)
                     {
                         var elapsed = clock.Elapsed.TotalSeconds;
-                        status.Text = $"正在录音，请说话 · 还剩 {Math.Max(1, Math.Ceiling(MicRecordingSeconds - elapsed)):0} 秒";
+                        status.Text = TubaWinUi3.Services.LocalizationService.F("QuickDeviceCheckPage_K2167", "正在录音，请说话 · 还剩 {0:0} 秒", Math.Max(1, Math.Ceiling(MicRecordingSeconds - elapsed)));
                         progress.Value = elapsed;
                         await Task.Delay(100, session.Token);
                     }
-                    status.Text = "正在完成录音…";
+                    status.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2168", "正在完成录音…");
                     progress.Value = MicRecordingSeconds;
                     await recording.StopAsync();
                 }
@@ -91,16 +91,16 @@ public sealed partial class QuickDeviceCheckPage
             session.Token.ThrowIfCancellationRequested();
             var properties = await clip.GetBasicPropertiesAsync();
             session.Token.ThrowIfCancellationRequested();
-            if (properties.Size == 0) throw new IOException("录音文件为空。");
+            if (properties.Size == 0) throw new IOException(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2169", "录音文件为空。"));
             _micClip = clip;
             clip = null;
-            status.Text = "录制完成，点击「播放录音」试听。";
+            status.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2170", "录制完成，点击「播放录音」试听。");
             play.IsEnabled = true;
         }
         catch (Exception ex) when (!session.IsCancellationRequested)
         {
             progress.Visibility = Visibility.Collapsed;
-            status.Text = $"录音失败，请检查 Windows 麦克风权限和默认输入设备。{ex.Message}";
+            status.Text = TubaWinUi3.Services.LocalizationService.F("QuickDeviceCheckPage_K2171", "录音失败，请检查 Windows 麦克风权限和默认输入设备。{0}", ex.Message);
         }
         catch (Exception) when (session.IsCancellationRequested) { }
         finally
@@ -120,7 +120,7 @@ public sealed partial class QuickDeviceCheckPage
         StopMicrophonePlayback();
         _speechSynth?.SpeakAsyncCancelAll();
         play.IsEnabled = speaker.IsEnabled = false;
-        status.Text = "正在打开录音…";
+        status.Text = TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2172", "正在打开录音…");
         progress.Value = 0;
         progress.Visibility = Visibility.Visible;
 
@@ -140,7 +140,7 @@ public sealed partial class QuickDeviceCheckPage
             {
                 if (!ReferenceEquals(_micPlayer, player)) return;
                 progress.Value = progress.Maximum;
-                Complete("播放完成，可以再次播放或重新录音。");
+                Complete(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2173", "播放完成，可以再次播放或重新录音。"));
             });
             player.MediaFailed += (_, args) =>
             {
@@ -148,7 +148,7 @@ public sealed partial class QuickDeviceCheckPage
                 DispatcherQueue.TryEnqueue(() =>
                 {
                     if (ReferenceEquals(_micPlayer, player))
-                        Complete($"播放失败，请检查 Windows 的音频输出设备。{error}");
+                        Complete(TubaWinUi3.Services.LocalizationService.F("QuickDeviceCheckPage_K2174", "播放失败，请检查 Windows 的音频输出设备。{0}", error));
                 });
             };
 
@@ -169,7 +169,7 @@ public sealed partial class QuickDeviceCheckPage
                 }
                 if (idle.Elapsed >= TimeSpan.FromSeconds(10))
                 {
-                    Complete("播放超时，请检查默认音频输出设备后重试。");
+                    Complete(TubaWinUi3.Services.LocalizationService.L("QuickDeviceCheckPage_K2175", "播放超时，请检查默认音频输出设备后重试。"));
                     return;
                 }
 
@@ -177,12 +177,12 @@ public sealed partial class QuickDeviceCheckPage
                 if (duration <= 0) return;
                 progress.Maximum = duration;
                 progress.Value = Math.Clamp(position.TotalSeconds, 0, duration);
-                status.Text = $"播放进度 · {progress.Value:0.0} / {duration:0.0} 秒";
+                status.Text = TubaWinUi3.Services.LocalizationService.F("QuickDeviceCheckPage_K2176", "播放进度 · {0:0.0} / {1:0.0} 秒", progress.Value, duration);
             };
             player.Source = _micSource;
             timer.Start();
         }
-        catch (Exception ex) { Complete($"播放失败：{ex.Message}"); }
+        catch (Exception ex) { Complete(TubaWinUi3.Services.LocalizationService.F("QuickDeviceCheckPage_K2177", "播放失败：{0}", ex.Message)); }
     }
 
     private void StopMicrophonePlayback()

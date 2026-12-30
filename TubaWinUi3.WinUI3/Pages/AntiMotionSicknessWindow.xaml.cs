@@ -16,6 +16,7 @@ public sealed partial class AntiMotionSicknessWindow : Page
     public AntiMotionSicknessWindow()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         _cfg = AntiMotionSicknessConfig.Load();
         LoadConfigToUI();
@@ -176,19 +177,19 @@ public sealed partial class AntiMotionSicknessWindow : Page
         {
             StatusIcon.Glyph = "\uE73E";
             StatusIcon.Foreground = new SolidColorBrush(ThemeColors.AccentGreen);
-            StatusTitle.Text = "辅助器运行中";
-            StatusDesc.Text = "屏幕准星和标记已开启，不影响鼠标键盘操作";
+            StatusTitle.Text = TubaWinUi3.Services.LocalizationService.L("AntiMotionSicknessWindow_K187", "辅助器运行中");
+            StatusDesc.Text = TubaWinUi3.Services.LocalizationService.L("AntiMotionSicknessWindow_K188", "屏幕准星和标记已开启，不影响鼠标键盘操作");
             ToggleOverlayIcon.Glyph = "\uE71A";
-            ToggleOverlayText.Text = "关闭防晕3D辅助";
+            ToggleOverlayText.Text = TubaWinUi3.Services.LocalizationService.L("AntiMotionSicknessWindow_K189", "关闭防晕3D辅助");
         }
         else
         {
             StatusIcon.Glyph = "\uE894";
             StatusIcon.Foreground = new SolidColorBrush(ThemeColors.Neutral);
-            StatusTitle.Text = "辅助器已关闭";
-            StatusDesc.Text = "点击下方按钮开启屏幕准星辅助";
+            StatusTitle.Text = TubaWinUi3.Services.LocalizationService.L("AntiMotionSicknessWindow_K190", "辅助器已关闭");
+            StatusDesc.Text = TubaWinUi3.Services.LocalizationService.L("AntiMotionSicknessWindow_K191", "点击下方按钮开启屏幕准星辅助");
             ToggleOverlayIcon.Glyph = "\uE73E";
-            ToggleOverlayText.Text = "开启防晕3D辅助";
+            ToggleOverlayText.Text = TubaWinUi3.Services.LocalizationService.L("AntiMotionSicknessWindow_K192", "开启防晕3D辅助");
         }
     }
 
@@ -232,7 +233,7 @@ public sealed partial class AntiMotionSicknessWindow : Page
         if (AntiMotionSicknessOverlay.IsRunning)
         {
             SaveConfigFromUI();
-            TrayIconService.Show("游戏防晕3D", AntiMotionSicknessOverlay.CloseOverlay);
+            TrayIconService.Show(TubaWinUi3.Services.LocalizationService.L("AntiMotionSicknessWindow_K193", "游戏防晕3D"), AntiMotionSicknessOverlay.CloseOverlay);
             App.MainWindow?.Close();
         }
     }

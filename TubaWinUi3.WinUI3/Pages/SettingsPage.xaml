@@ -41,7 +41,7 @@
                         <TextBlock Text="{Binding FileName}" FontSize="12" TextTrimming="CharacterEllipsis"
                                    VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                         <Button Grid.Column="1" Width="22" Height="22" MinWidth="0" MinHeight="0" Padding="2"
-                                VerticalAlignment="Center" Click="BgThumbnailDelete_Click" ToolTipService.ToolTip="删除">
+                                VerticalAlignment="Center" Click="BgThumbnailDelete_Click" ToolTipService.ToolTip="删除" l:Uids.Uid="Settings_U1022">
                             <FontIcon Glyph="&#xE74D;" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                         </Button>
                     </Grid>
@@ -120,11 +120,11 @@
                                 </Grid.RowDefinitions>
                                 <StackPanel Spacing="12" MaxWidth="280" HorizontalAlignment="Center">
                                     <TextBlock Text="微信赞赏" FontWeight="SemiBold" HorizontalAlignment="Center" l:Uids.Uid="Settings_SponsorWeChat"/>
-                                    <Image Source="ms-appx:///Assets/Sponsor/wechat-appreciation.jpg" Stretch="Uniform" MaxWidth="280" MaxHeight="280" AutomationProperties.Name="微信赞赏码"/>
+                                    <Image Source="ms-appx:///Assets/Sponsor/wechat-appreciation.jpg" Stretch="Uniform" MaxWidth="280" MaxHeight="280" AutomationProperties.Name="微信赞赏码" x:Name="LocE_1" />
                                 </StackPanel>
                                 <StackPanel x:Name="SponsorAlipayPanel" Grid.Column="1" Spacing="12" MaxWidth="280" HorizontalAlignment="Center">
                                     <TextBlock Text="支付宝" FontWeight="SemiBold" HorizontalAlignment="Center" l:Uids.Uid="Settings_SponsorAlipay"/>
-                                    <Image Source="ms-appx:///Assets/Sponsor/alipay.jpg" Stretch="Uniform" MaxWidth="280" MaxHeight="280" AutomationProperties.Name="支付宝赞助二维码"/>
+                                    <Image Source="ms-appx:///Assets/Sponsor/alipay.jpg" Stretch="Uniform" MaxWidth="280" MaxHeight="280" AutomationProperties.Name="支付宝赞助二维码" x:Name="LocE_2" />
                                 </StackPanel>
                             </Grid>
                         </StackPanel>
@@ -287,8 +287,8 @@
                             <toolkit:SettingsCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" MinHeight="76">
                                 <toolkit:SettingsCard.Header>
                                     <StackPanel VerticalAlignment="Center" Spacing="2">
-                                        <TextBlock Style="{StaticResource SettingsRowTitle}" Text="流量监控器关闭后继续后台监控" TextWrapping="Wrap"/>
-                                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Text="开启后关闭窗口或离开页面时，流量监控器转入系统托盘继续采样与记录，重开页面可继续回放/导出；关闭则窗口关闭即停止监控"/>
+                                        <TextBlock Style="{StaticResource SettingsRowTitle}" Text="流量监控器关闭后继续后台监控" TextWrapping="Wrap" l:Uids.Uid="Settings_U1023" />
+                                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Text="开启后关闭窗口或离开页面时，流量监控器转入系统托盘继续采样与记录，重开页面可继续回放/导出；关闭则窗口关闭即停止监控" l:Uids.Uid="Settings_U1024" />
                                     </StackPanel>
                                 </toolkit:SettingsCard.Header>
                                 <toolkit:SettingsCard.HeaderIcon>
@@ -897,11 +897,11 @@
                                 <toolkit:SettingsCard.Header>
                                     <StackPanel VerticalAlignment="Center" Spacing="2">
                                         <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <TextBlock Style="{StaticResource SettingsRowTitle}" Text="替换系统任务管理器" TextWrapping="Wrap"/>
+                                            <TextBlock Style="{StaticResource SettingsRowTitle}" Text="替换系统任务管理器" TextWrapping="Wrap" l:Uids.Uid="Settings_U1025" />
                                             <TextBlock x:Name="TaskMgrReplaceStatusText" FontSize="12" Foreground="{ThemeResource TextFillColorTertiaryBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
                                         </StackPanel>
                                         <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap"
-                                                   Text="接管 Ctrl+Shift+Esc、Ctrl+Alt+Del、Win+X 与任务栏右键等所有启动 taskmgr.exe 的入口，直接打开「详细信息」任务管理器窗口，不再先显示工具箱。可随时关闭并恢复系统原设置。"/>
+                                                   Text="接管 Ctrl+Shift+Esc、Ctrl+Alt+Del、Win+X 与任务栏右键等所有启动 taskmgr.exe 的入口，直接打开「详细信息」任务管理器窗口，不再先显示工具箱。可随时关闭并恢复系统原设置。" l:Uids.Uid="Settings_U1026" />
                                     </StackPanel>
                                 </toolkit:SettingsCard.Header>
                                 <toolkit:SettingsCard.HeaderIcon>
@@ -1095,7 +1095,7 @@
                                                                 <TextBlock Text="浏览" l:Uids.Uid="Settings_HttpDownloadBrowse_Button" TextWrapping="Wrap"/>
                                                             </StackPanel>
                                                         </Button>
-                                                        <Button x:Name="HttpDownloadResetPathButton" Padding="12,8" Click="HttpDownloadResetPathButton_Click" ToolTipService.ToolTip="恢复默认路径">
+                                                        <Button x:Name="HttpDownloadResetPathButton" Padding="12,8" Click="HttpDownloadResetPathButton_Click" ToolTipService.ToolTip="恢复默认路径" l:Uids.Uid="Settings_U1027">
                                                             <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph=""/>
                                                         </Button>
                                                     </StackPanel>

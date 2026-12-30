@@ -6,7 +6,7 @@
     xmlns:fluentIcons="using:TubaWinUi3.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
 
     <Grid Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" RowSpacing="0">
         <Grid.RowDefinitions>
@@ -29,9 +29,9 @@
             </Border>
 
             <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                <TextBlock Style="{StaticResource PageTitleStyle}" Text="出现了意外错误" />
+                <TextBlock Style="{StaticResource PageTitleStyle}" Text="出现了意外错误"  l:Uids.Uid="Error_U409" />
                 <TextBlock Style="{StaticResource PageSubtitleStyle}" TextWrapping="Wrap"
-                           Text="应用遇到了一个未处理的异常，你可以复制详细信息并提交 Issue 帮助我们改进。" />
+                           Text="应用遇到了一个未处理的异常，你可以复制详细信息并提交 Issue 帮助我们改进。"  l:Uids.Uid="Error_U410" />
             </StackPanel>
         </Grid>
 
@@ -48,15 +48,15 @@
                             </Grid.ColumnDefinitions>
                             <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                                 <fluentIcons:FluentColorIcon FontSize="14" Glyph="&#xE946;" />
-                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="异常详情" />
+                                <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="异常详情"  l:Uids.Uid="Error_U411" />
                             </StackPanel>
                             <Button x:Name="CopyButton" Grid.Column="1"
                                     Padding="8,4" Click="CopyButton_Click"
                                     ToolTipService.ToolTip="复制到剪贴板"
-                                    CornerRadius="8">
+                                    CornerRadius="8" l:Uids.Uid="Error_U412">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8C8;" />
-                                    <TextBlock x:Name="CopyButtonText" FontSize="12" Text="复制" />
+                                    <TextBlock x:Name="CopyButtonText" FontSize="12" Text="复制"  l:Uids.Uid="Error_U413" />
                                 </StackPanel>
                             </Button>
                         </Grid>
@@ -89,10 +89,10 @@
                             <Button x:Name="CopySysInfoButton" Grid.Column="1"
                                     Padding="8,4" Click="CopySysInfoButton_Click"
                                     ToolTipService.ToolTip="复制系统信息"
-                                    CornerRadius="8">
+                                    CornerRadius="8" l:Uids.Uid="Error_U414">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8C8;" />
-                                    <TextBlock x:Name="CopySysInfoButtonText" FontSize="12" Text="复制" />
+                                    <TextBlock x:Name="CopySysInfoButtonText" FontSize="12" Text="复制"  l:Uids.Uid="Error_U415" />
                                 </StackPanel>
                             </Button>
                         </Grid>
@@ -112,18 +112,18 @@
                     <StackPanel Spacing="8">
                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <fluentIcons:FluentColorIcon FontSize="14" Glyph="&#xE8BD;" />
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="复现步骤" />
-                            <TextBlock FontSize="12" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="*必填" />
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="复现步骤"  l:Uids.Uid="Error_U416" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource SystemFillColorCriticalBrush}" Text="*必填"  l:Uids.Uid="Error_U417" />
                         </StackPanel>
                         <TextBlock FontSize="12" TextWrapping="Wrap"
-                                   Text="请描述你遇到此错误时的操作步骤，帮助我们定位问题。" />
+                                   Text="请描述你遇到此错误时的操作步骤，帮助我们定位问题。"  l:Uids.Uid="Error_U418" />
                         <TextBox x:Name="ReproStepsBox"
                                  PlaceholderText="例如：1. 打开硬件信息页&#x0a;2. 点击刷新按钮&#x0a;3. 应用崩溃"
                                  AcceptsReturn="True"
                                  TextWrapping="Wrap"
                                  MinHeight="80" MaxHeight="160"
                                  FontSize="14"
-                                 CornerRadius="8" />
+                                 CornerRadius="8"  l:Uids.Uid="Error_U419" />
                     </StackPanel>
                 </Border>
 
@@ -137,22 +137,22 @@
                         CornerRadius="8">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontSize="14" Glyph="&#xE711;" />
-                        <TextBlock Text="关闭" />
+                        <TextBlock Text="关闭"  l:Uids.Uid="Error_U420" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="RestartButton" Padding="16,8" Click="RestartButton_Click"
                         CornerRadius="8">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE72C;" />
-                        <TextBlock Text="重启应用" />
+                        <TextBlock Text="重启应用"  l:Uids.Uid="Error_U421" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="PackageLogsButton" Padding="16,8" Click="PackageLogsButton_Click"
                         CornerRadius="8"
-                        ToolTipService.ToolTip="收集 Windows 事件日志中与本程序相关的崩溃报告和应用日志，打包为 zip 供提交 Issue 时上传">
+                        ToolTipService.ToolTip="收集 Windows 事件日志中与本程序相关的崩溃报告和应用日志，打包为 zip 供提交 Issue 时上传" l:Uids.Uid="Error_U422">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontSize="14" Glyph="&#xE7BA;" />
-                        <TextBlock x:Name="PackageLogsButtonText" Text="打包日志" />
+                        <TextBlock x:Name="PackageLogsButtonText" Text="打包日志"  l:Uids.Uid="Error_U423" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="ReportButton" Padding="16,8" Click="ReportButton_Click"
@@ -160,7 +160,7 @@
                         Style="{ThemeResource AccentButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE8F1;" />
-                        <TextBlock Text="提交 GitHub Issue" />
+                        <TextBlock Text="提交 GitHub Issue"  l:Uids.Uid="Error_U424" />
                     </StackPanel>
                 </Button>
             </StackPanel>

@@ -10,7 +10,7 @@ using TubaWinUi3.Services.Plugins;
 
 namespace TubaWinUi3.Controls;
 
-internal sealed class PluginXamlView : UserControl, IDisposable
+internal sealed partial class PluginXamlView : UserControl, IDisposable
 {
     private readonly PluginXamlTool _tool;
     private readonly CancellationTokenSource _lifetime = new();
@@ -28,10 +28,12 @@ internal sealed class PluginXamlView : UserControl, IDisposable
 
     internal PluginXamlView(PluginXamlTool tool)
     {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        
         _tool = tool;
         var execution = CreateExecution(tool, DispatcherQueue, () => XamlRoot, Report, _lifetime.Token);
         _root = (tool.Xaml is { } xaml ? XamlReader.Load(xaml) : tool.Definition.CreateContent!(execution)) as FrameworkElement
-            ?? throw new InvalidDataException("插件自定义界面根对象必须是 WinUI FrameworkElement。");
+            ?? throw new InvalidDataException(TubaWinUi3.Services.LocalizationService.L("PluginXamlView_K83", "插件自定义界面根对象必须是 WinUI FrameworkElement。"));
         var grid = new Grid { Padding = new Thickness(24, 0, 24, 24), RowSpacing = 12 };
         grid.RowDefinitions.Add(new() { Height = new GridLength(1, GridUnitType.Star) });
         grid.RowDefinitions.Add(new() { Height = GridLength.Auto });
@@ -65,7 +67,7 @@ internal sealed class PluginXamlView : UserControl, IDisposable
                 var source = BuiltinIconService.LoadAsset(path);
                 if (Element(name) is Image image) image.Source = source;
                 else if (Element(name) is ImageIcon icon) icon.Source = source;
-                else throw new ArgumentException("目标不是 Image/ImageIcon。");
+                else throw new ArgumentException(TubaWinUi3.Services.LocalizationService.L("PluginXamlView_K84", "目标不是 Image/ImageIcon。"));
             }),
             RunOnUiThreadAsync = action => PluginUiThread.RunAsync(DispatcherQueue, action, _lifetime.Token),
             OnClosed = action => { ObjectDisposedException.ThrowIf(_disposed, this); _cleanup.Add(action); }
@@ -75,8 +77,8 @@ internal sealed class PluginXamlView : UserControl, IDisposable
     private FrameworkElement Element(string name)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-        if (!DispatcherQueue.HasThreadAccess) throw new InvalidOperationException("读取控件请使用 RunOnUiThreadAsync。");
-        return (_root.Name == name ? _root : _root.FindName(name)) as FrameworkElement ?? throw new KeyNotFoundException($"插件 XAML 中找不到控件：{name}");
+        if (!DispatcherQueue.HasThreadAccess) throw new InvalidOperationException(TubaWinUi3.Services.LocalizationService.L("PluginXamlView_K85", "读取控件请使用 RunOnUiThreadAsync。"));
+        return (_root.Name == name ? _root : _root.FindName(name)) as FrameworkElement ?? throw new KeyNotFoundException(TubaWinUi3.Services.LocalizationService.F("PluginXamlView_K86", "插件 XAML 中找不到控件：{0}", name));
     }
     private void BindClick(string name, Func<PluginExecutionContext, Task> action)
     {
@@ -157,7 +159,7 @@ internal sealed class PluginXamlView : UserControl, IDisposable
     }
     private void SetEnabled(string name, bool value)
     {
-        var control = Element(name) as Control ?? throw new ArgumentException("目标不是 Control。");
+        var control = Element(name) as Control ?? throw new ArgumentException(TubaWinUi3.Services.LocalizationService.L("PluginXamlView_K87", "目标不是 Control。"));
         if (_running && _boundControls.Contains(control)) _restore[control] = value;
         else control.IsEnabled = value;
     }
@@ -169,7 +171,7 @@ internal sealed class PluginXamlView : UserControl, IDisposable
         NumberBox number => number.Value.ToString(CultureInfo.InvariantCulture), Slider number => number.Value.ToString(CultureInfo.InvariantCulture),
         ProgressBar number => number.Value.ToString(CultureInfo.InvariantCulture),
         ComboBox combo => ItemValue(combo.SelectedItem), ContentControl content => content.Content?.ToString() ?? "",
-        _ => throw new NotSupportedException("此控件请通过 FindElement 配合 WinUI 类型读取。")
+        _ => throw new NotSupportedException(TubaWinUi3.Services.LocalizationService.L("PluginXamlView_K88", "此控件请通过 FindElement 配合 WinUI 类型读取。"))
     };
     private static string ItemValue(object? item) => item is ComboBoxItem c ? (c.Tag ?? c.Content)?.ToString() ?? "" : item?.ToString() ?? "";
     private void WriteValue(string name, string value)
@@ -188,9 +190,9 @@ internal sealed class PluginXamlView : UserControl, IDisposable
             case Slider number: number.Value = double.Parse(value, CultureInfo.InvariantCulture); break;
             case ProgressBar number: number.Value = double.Parse(value, CultureInfo.InvariantCulture); break;
             case ComboBox combo:
-                combo.SelectedItem = combo.Items.FirstOrDefault(i => ItemValue(i) == value) ?? throw new ArgumentException("下拉框中不存在该值。"); break;
+                combo.SelectedItem = combo.Items.FirstOrDefault(i => ItemValue(i) == value) ?? throw new ArgumentException(TubaWinUi3.Services.LocalizationService.L("PluginXamlView_K89", "下拉框中不存在该值。")); break;
             case ContentControl content: content.Content = value; break;
-            default: throw new NotSupportedException("此控件请通过 FindElement 配合 WinUI 类型修改。");
+            default: throw new NotSupportedException(TubaWinUi3.Services.LocalizationService.L("PluginXamlView_K90", "此控件请通过 FindElement 配合 WinUI 类型修改。"));
         }
         }
         finally
@@ -203,7 +205,7 @@ internal sealed class PluginXamlView : UserControl, IDisposable
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (DispatcherQueue.HasThreadAccess) action();
-        else if (!DispatcherQueue.TryEnqueue(() => { if (!_disposed) { try { action(); } catch (Exception ex) { Report(ex.Message); } } })) throw new InvalidOperationException("界面已关闭。");
+        else if (!DispatcherQueue.TryEnqueue(() => { if (!_disposed) { try { action(); } catch (Exception ex) { Report(ex.Message); } } })) throw new InvalidOperationException(TubaWinUi3.Services.LocalizationService.L("PluginXamlView_K91", "界面已关闭。"));
     }
     private void Report(string message)
     {
@@ -224,7 +226,7 @@ internal sealed class PluginXamlView : UserControl, IDisposable
             var accepted = false;
             await PluginUiThread.RunAsync(dispatcher, async () =>
             {
-                var dialog = new FluentContentDialog { XamlRoot = root() ?? throw new InvalidOperationException("工具页面已关闭。"), Title = title,
+                var dialog = new FluentContentDialog { XamlRoot = root() ?? throw new InvalidOperationException(TubaWinUi3.Services.LocalizationService.L("PluginXamlView_K92", "工具页面已关闭。")), Title = title,
                     Content = new ScrollViewer { MaxHeight = 400, Content = new TextBlock { Text = text, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true } },
                     CloseButtonText = L("Close", "关闭"), DefaultButton = ContentDialogButton.Close, RequestedTheme = ThemeService.CurrentElementTheme };
                 if (confirm) { dialog.PrimaryButtonText = L("Confirm", "确认"); dialog.CloseButtonText = L("Cancel", "取消"); }

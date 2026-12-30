@@ -17,7 +17,7 @@ namespace TubaWinUi3.Controls;
 
 /// <summary>Display-synchronised navigation from the last painted geometry, with continuous
 /// colour/opacity and a moving parent context. Text stays at its native size while zooming.</summary>
-public sealed class SpaceTreemap : UserControl
+public sealed partial class SpaceTreemap : UserControl
 {
     private readonly SKXamlCanvas _canvas = new() { IgnorePixelScaling = true };
     private readonly Stopwatch _clock = Stopwatch.StartNew();
@@ -59,9 +59,11 @@ public sealed class SpaceTreemap : UserControl
 
     public SpaceTreemap()
     {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        
         Content = _canvas; IsTabStop = true;
         AutomationProperties.SetAutomationId(this, "SpaceTreemap");
-        AutomationProperties.SetName(this, "磁盘空间树图。方向键选择，Enter 进入目录，Backspace 返回，Shift+F10 打开菜单；右侧文件树提供键盘和读屏操作。");
+        AutomationProperties.SetName(this, TubaWinUi3.Services.LocalizationService.L("SpaceTreemap_K95", "磁盘空间树图。方向键选择，Enter 进入目录，Backspace 返回，Shift+F10 打开菜单；右侧文件树提供键盘和读屏操作。"));
         ToolTipService.SetToolTip(this, _tooltip);
         _canvas.PaintSurface += Paint;
         Loaded += (_, _) => { _canvas.Invalidate(); if (_startPending || _clock.Elapsed.TotalSeconds - _changed < _duration) StartRendering(); };
@@ -71,7 +73,7 @@ public sealed class SpaceTreemap : UserControl
         {
             var node = Hit(e.GetCurrentPoint(this).Position);
             if (node == _hover) return; _hover = node;
-            _tooltip.Content = node is null ? "" : $"{node.FullPath}\n{ScanResult.FormatBytes(node.Bytes)} · {node.FileCount:N0} 个文件\n{node.Modified:g}";
+            _tooltip.Content = node is null ? "" : TubaWinUi3.Services.LocalizationService.F("SpaceTreemap_K96", "{0}\n{1} · {2:N0} 个文件\n{3:g}", node.FullPath, ScanResult.FormatBytes(node.Bytes), node.FileCount, node.Modified);
             _canvas.Invalidate();
         };
         PointerExited += (_, _) => { _hover = null; _canvas.Invalidate(); };

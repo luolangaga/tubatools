@@ -45,6 +45,7 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
     public HardwarePage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
         Loaded += HardwarePage_Loaded;
         Unloaded += HardwarePage_Unloaded;
         LoadBrandLogos();
@@ -239,6 +240,7 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
     /// <summary>语言切换后刷新卡片提示与详情列表（卡片 ToolTip 是附加属性，不能走 Uid）。</summary>
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         if (!_pageAlive) return;
         ApplyCardToolTips();
         if (_currentSections is not null)
@@ -476,7 +478,7 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
             ShowSections(sections, isFinal: true);
 
             var useCpuz = AppSettings.GetBool("UseCpuzDataSource", false);
-            HardwareSourceText.Text = $"数据来源：{(useCpuz && CpuzInfoService.CachedInfo is not null ? "WMI / DXGI，CPU-Z 补充" : "WMI / DXGI")} / LibreHardwareMonitor · 系统查询时间：{HardwareInfoService.LastCapturedAt:f}。温度为本次刷新读数；共享显存为上限。";
+            HardwareSourceText.Text = TubaWinUi3.Services.LocalizationService.F("HardwarePage_K1567", "数据来源：{0} / LibreHardwareMonitor · 系统查询时间：{1:f}。温度为本次刷新读数；共享显存为上限。", (useCpuz && CpuzInfoService.CachedInfo is not null ? "WMI / DXGI，CPU-Z 补充" : "WMI / DXGI"), HardwareInfoService.LastCapturedAt);
             UpdateDiagramSource();
             StatusBar.IsOpen = false;
         }

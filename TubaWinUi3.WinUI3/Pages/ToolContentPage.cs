@@ -28,6 +28,7 @@ public sealed partial class ToolContentPage : Page
     public ToolContentPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         _header = new ToolPageHeader();
 

@@ -10,7 +10,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d"
     Loaded="Page_Loaded"
-    Unloaded="Page_Unloaded">
+    Unloaded="Page_Unloaded" xmlns:l="using:WinUI3Localizer">
 
     <Grid>
         <Grid.RowDefinitions>
@@ -22,24 +22,24 @@
             Grid.Row="0"
             Title="游戏联机助手"
             Subtitle="把两台电脑接进同一个虚拟网络 · 我的世界 / 泰拉瑞亚 / 帕鲁，不用公网 IP 也能一起玩"
-            Glyph="&#xE774;">
+            Glyph="&#xE774;" l:Uids.Uid="GameTunnel_U599">
             <controls:ToolPageHeader.Actions>
                 <Button x:Name="SettingsButton" Click="Settings_Click" Style="{StaticResource ToolHeaderActionButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE713;" />
-                        <TextBlock Text="联机设置" />
+                        <TextBlock Text="联机设置"  l:Uids.Uid="GameTunnel_U600" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="DiagnosticsButton" Click="Diagnostics_Click" Style="{StaticResource ToolHeaderActionButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE9D9;" />
-                        <TextBlock Text="网络检测" />
+                        <TextBlock Text="网络检测"  l:Uids.Uid="GameTunnel_U601" />
                     </StackPanel>
                 </Button>
                 <Button x:Name="HelpButton" Click="Help_Click" Style="{StaticResource ToolHeaderActionButtonStyle}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE897;" />
-                        <TextBlock Text="教程" />
+                        <TextBlock Text="教程"  l:Uids.Uid="GameTunnel_U602" />
                     </StackPanel>
                 </Button>
             </controls:ToolPageHeader.Actions>
@@ -78,20 +78,20 @@
                         </Border>
 
                         <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
-                            <TextBlock x:Name="StatusTitle" Style="{StaticResource CardTitleStyle}" Text="正在检查联机环境…" />
+                            <TextBlock x:Name="StatusTitle" Style="{StaticResource CardTitleStyle}" Text="正在检查联机环境…"  l:Uids.Uid="GameTunnel_U603" />
                             <TextBlock x:Name="StatusDetail" FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" TextWrapping="Wrap" />
                             <StackPanel x:Name="AddressRow" Orientation="Horizontal" Spacing="8" Visibility="Collapsed">
                                 <TextBlock x:Name="MyAddressText" Style="{StaticResource StatValueStyle}" FontFamily="Consolas" IsTextSelectionEnabled="True" VerticalAlignment="Center" />
                                 <Button x:Name="CopyAddressButton" Click="CopyAddress_Click" Padding="8,4" CornerRadius="4" VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
                                         <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="12" Glyph="&#xE8C8;" />
-                                        <TextBlock FontSize="12" Text="复制" />
+                                        <TextBlock FontSize="12" Text="复制"  l:Uids.Uid="GameTunnel_U604" />
                                     </StackPanel>
                                 </Button>
                                 <Border x:Name="LiveBadge" Style="{StaticResource StatusPillStyle}" Background="{ThemeResource SystemFillColorSuccessBackgroundBrush}" VerticalAlignment="Center" Visibility="Collapsed">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
                                         <Ellipse Width="6" Height="6" Fill="{ThemeResource SystemFillColorSuccessBrush}" VerticalAlignment="Center" />
-                                        <TextBlock FontSize="12" FontWeight="SemiBold" Text="房间已开启" />
+                                        <TextBlock FontSize="12" FontWeight="SemiBold" Text="房间已开启"  l:Uids.Uid="GameTunnel_U605" />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -102,7 +102,7 @@
                                 Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                                 TextWrapping="Wrap"
                                 Visibility="Collapsed"
-                                Text="房间在后台运行：离开这个页面不会断开，点「停止联机」才会关闭。" />
+                                Text="房间在后台运行：离开这个页面不会断开，点「停止联机」才会关闭。"  l:Uids.Uid="GameTunnel_U606" />
                         </StackPanel>
 
                         <StackPanel Grid.Column="2" Spacing="8" VerticalAlignment="Center">
@@ -114,7 +114,7 @@
                                 CornerRadius="4">
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" FontSize="14" Glyph="&#xE896;" />
-                                    <TextBlock x:Name="PrepareButtonText" FontSize="14" FontWeight="SemiBold" Text="准备联机组件" />
+                                    <TextBlock x:Name="PrepareButtonText" FontSize="14" FontWeight="SemiBold" Text="准备联机组件"  l:Uids.Uid="GameTunnel_U607" />
                                 </StackPanel>
                             </Button>
                             <Button
@@ -125,7 +125,7 @@
                                 Visibility="Collapsed">
                                 <StackPanel Orientation="Horizontal" Spacing="6">
                                     <FontIcon FontSize="12" Glyph="&#xE71A;" />
-                                    <TextBlock FontSize="12" Text="停止联机" />
+                                    <TextBlock FontSize="12" Text="停止联机"  l:Uids.Uid="GameTunnel_U608" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -150,17 +150,17 @@
                                     <FontIcon FontSize="18" Glyph="&#xE7FC;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
                                 <StackPanel VerticalAlignment="Center" Spacing="4">
-                                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="我当主机，邀请朋友" />
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="游戏跑在我这台，朋友一条邀请码进来" />
+                                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="我当主机，邀请朋友"  l:Uids.Uid="GameTunnel_U609" />
+                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="游戏跑在我这台，朋友一条邀请码进来"  l:Uids.Uid="GameTunnel_U610" />
                                 </StackPanel>
                             </StackPanel>
                             <TextBlock
                                 FontSize="12"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 TextWrapping="Wrap"
-                                Text="选一个游戏 → 拿到房间码 → 发给朋友。房间码里带着这个房间的网络密钥，朋友粘贴后直接进同一个虚拟网络，不需要账号，也不需要我点同意。" />
+                                Text="选一个游戏 → 拿到房间码 → 发给朋友。房间码里带着这个房间的网络密钥，朋友粘贴后直接进同一个虚拟网络，不需要账号，也不需要我点同意。"  l:Uids.Uid="GameTunnel_U611" />
                             <Button x:Name="StartHostButton" Click="StartHost_Click" Style="{StaticResource AccentButtonStyle}" CornerRadius="4" Padding="0,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
-                                <TextBlock FontSize="14" FontWeight="SemiBold" Text="选择游戏并创建房间" />
+                                <TextBlock FontSize="14" FontWeight="SemiBold" Text="选择游戏并创建房间"  l:Uids.Uid="GameTunnel_U612" />
                             </Button>
                             <Button
                                 x:Name="CurrentInviteButton"
@@ -173,7 +173,7 @@
                                 <StackPanel Orientation="Horizontal" Spacing="8">
                                     <FontIcon x:Name="CurrentInviteIcon" FontSize="12" Glyph="&#xE8F1;" />
                                     <ProgressRing x:Name="CurrentInviteRing" Width="12" Height="12" IsActive="False" Visibility="Collapsed" />
-                                    <TextBlock x:Name="CurrentInviteText" FontSize="12" Text="查看当前房间与邀请" />
+                                    <TextBlock x:Name="CurrentInviteText" FontSize="12" Text="查看当前房间与邀请"  l:Uids.Uid="GameTunnel_U613" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
@@ -189,17 +189,17 @@
                                     <FontIcon FontSize="18" Glyph="&#xE8F1;" Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}" HorizontalAlignment="Center" VerticalAlignment="Center" />
                                 </Border>
                                 <StackPanel VerticalAlignment="Center" Spacing="4">
-                                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="我加入朋友" />
-                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="朋友当主机，我连他的游戏" />
+                                    <TextBlock Style="{StaticResource CardTitleStyle}" Text="我加入朋友"  l:Uids.Uid="GameTunnel_U614" />
+                                    <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="朋友当主机，我连他的游戏"  l:Uids.Uid="GameTunnel_U615" />
                                 </StackPanel>
                             </StackPanel>
                             <TextBlock
                                 FontSize="12"
                                 Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                 TextWrapping="Wrap"
-                                Text="粘贴朋友发来的邀请码（连说明文字一起粘也行），没装联机组件会自动下载。加入后本机会开一个本地端口指向他的游戏——我的世界会直接出现在「扫描局域网世界」里。" />
+                                Text="粘贴朋友发来的邀请码（连说明文字一起粘也行），没装联机组件会自动下载。加入后本机会开一个本地端口指向他的游戏——我的世界会直接出现在「扫描局域网世界」里。"  l:Uids.Uid="GameTunnel_U616" />
                             <Button x:Name="StartJoinButton" Click="StartJoin_Click" CornerRadius="4" Padding="0,8" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center">
-                                <TextBlock FontSize="14" FontWeight="SemiBold" Text="粘贴邀请码加入" />
+                                <TextBlock FontSize="14" FontWeight="SemiBold" Text="粘贴邀请码加入"  l:Uids.Uid="GameTunnel_U617" />
                             </Button>
                         </StackPanel>
                     </Border>
@@ -210,14 +210,14 @@
                     <Grid>
                         <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                             <Border Width="3" Height="16" CornerRadius="4" Background="{ThemeResource SystemFillColorSuccessBrush}" VerticalAlignment="Center" />
-                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="我要玩的游戏" />
+                            <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="我要玩的游戏"  l:Uids.Uid="GameTunnel_U618" />
                         </StackPanel>
                         <TextBlock
                             HorizontalAlignment="Right"
                             VerticalAlignment="Center"
                             FontSize="12"
                             Foreground="{ThemeResource TextFillColorTertiaryBrush}"
-                            Text="点一下 = 选好端口并创建房间" />
+                            Text="点一下 = 选好端口并创建房间"  l:Uids.Uid="GameTunnel_U619" />
                     </Grid>
 
                     <ScrollViewer
@@ -276,18 +276,18 @@
                 <Border
                     Style="{StaticResource FluentCardStyle}">
                     <StackPanel Spacing="8">
-                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="它是怎么把两台电脑连起来的？" />
+                        <TextBlock Style="{StaticResource SectionHeaderStyle}" Text="它是怎么把两台电脑连起来的？"  l:Uids.Uid="GameTunnel_U620" />
                         <TextBlock
                             FontSize="12"
                             Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                             TextWrapping="Wrap">
-                            <Run Text="· 每次建房都会生成一张独立的加密虚拟网络：房间码的前半段是网络名、后半段是密钥，所以光有房间码就能入网，不需要账号，也没有第三方能看你的游戏数据。" />
+                            <Run Text="· 每次建房都会生成一张独立的加密虚拟网络：房间码的前半段是网络名、后半段是密钥，所以光有房间码就能入网，不需要账号，也没有第三方能看你的游戏数据。"  x:Name="LocE_1" />
                             <LineBreak />
-                            <Run Text="· 联机组件 EasyTier 以「无网卡」模式工作：它不安装驱动、不创建虚拟网卡，只把游戏端口在虚拟网络里转发。房主只开放自己游戏用的那个端口，加入者不开放任何端口。" />
+                            <Run Text="· 联机组件 EasyTier 以「无网卡」模式工作：它不安装驱动、不创建虚拟网卡，只把游戏端口在虚拟网络里转发。房主只开放自己游戏用的那个端口，加入者不开放任何端口。"  x:Name="LocE_2" />
                             <LineBreak />
-                            <Run Text="· 优先打洞直连（延迟接近局域网）；打不通时经发现节点中转，仍能玩但延迟略高。想保证别人看不到你的真实 IP，可以在设置里打开「隐藏我的 IP 地址」。" />
+                            <Run Text="· 优先打洞直连（延迟接近局域网）；打不通时经发现节点中转，仍能玩但延迟略高。想保证别人看不到你的真实 IP，可以在设置里打开「隐藏我的 IP 地址」。"  x:Name="LocE_3" />
                             <LineBreak />
-                            <Run Text="· 我的世界 Java 版额外支持局域网发现：加入后房间会直接出现在「扫描局域网世界」列表里，离线账号也能进。" />
+                            <Run Text="· 我的世界 Java 版额外支持局域网发现：加入后房间会直接出现在「扫描局域网世界」列表里，离线账号也能进。"  x:Name="LocE_4" />
                         </TextBlock>
                     </StackPanel>
                 </Border>

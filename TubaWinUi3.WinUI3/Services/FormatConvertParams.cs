@@ -591,7 +591,7 @@ public static class FormatConvertParams
 
             if (p.Kind == FormatParamKind.Toggle)
             {
-                if (values.GetFlag(p.Id)) parts.Add(p.Label);
+                if (values.GetFlag(p.Id)) parts.Add(FormatConvertTextLocalizer.Translate(p.Label));
                 continue;
             }
 
@@ -599,13 +599,15 @@ public static class FormatConvertParams
             if (Math.Abs(v - p.Default) < 0.0001) continue;
 
             parts.Add(p.Kind == FormatParamKind.Combo
-                ? $"{ShortLabel(p)}：{ChoiceLabel(p, v)}"
-                : $"{ShortLabel(p)} {v:0.###}{(p.Unit.Length > 0 ? " " + p.Unit : "")}");
+                ? LocalizationService.F("FcText_SummaryComboItemFmt", "{0}：{1}", FormatConvertTextLocalizer.Translate(ShortLabel(p)), FormatConvertTextLocalizer.Translate(ChoiceLabel(p, v)))
+                : $"{FormatConvertTextLocalizer.Translate(ShortLabel(p))} {v:0.###}{(p.Unit.Length > 0 ? " " + FormatConvertTextLocalizer.Translate(p.Unit) : "")}");
         }
 
-        var text = parts.Count > 0 ? "已自定义：" + string.Join(" · ", parts) : "使用默认参数";
+        var text = parts.Count > 0
+            ? LocalizationService.F("FcText_CustomizedSummaryFmt", "已自定义：{0}", string.Join(" · ", parts))
+            : FormatConvertTextLocalizer.Translate("使用默认参数");
         var estimate = BitrateEstimate(target, values);
-        return estimate is null ? text : $"{text}（{estimate}）";
+        return estimate is null ? text : LocalizationService.F("FcText_SummaryWithEstimate", "{0}（{1}）", text, estimate);
     }
 
     /// <summary>按 VisibleWhen 规则判断参数当前是否可见（与对话框的显隐逻辑一致）。</summary>
@@ -638,6 +640,6 @@ public static class FormatConvertParams
         if (rate <= 0 || channels <= 0) return null;
 
         var bits = EffectiveBits(target, values);
-        return $"等效码率约 {EstimatePcmBitrateKbps(bits, rate, channels):0} kbps";
+        return LocalizationService.F("FcText_BitrateEstimateFmt", "等效码率约 {0:0} kbps", EstimatePcmBitrateKbps(bits, rate, channels));
     }
 }

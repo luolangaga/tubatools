@@ -51,6 +51,7 @@ public sealed partial class EnvironmentVariablesPage : Page, ILocalizablePage
     public EnvironmentVariablesPage()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
         _isAdmin = new WindowsPrincipal(WindowsIdentity.GetCurrent())
             .IsInRole(WindowsBuiltInRole.Administrator);
@@ -92,6 +93,7 @@ public sealed partial class EnvironmentVariablesPage : Page, ILocalizablePage
     /// <summary>语言切换后重刷代码赋值的文案（打了 Uid 的控件由 WinUI3Localizer 自动刷新）。</summary>
     public void ApplyLocalization()
     {
+        ApplyGeneratedLocalization();
         if (AdminBar.IsOpen) ApplyAdminBarText();
         if (ExternalChangeBar.IsOpen) ShowExternalChangeBar();
         UpdateKindText(_selected);

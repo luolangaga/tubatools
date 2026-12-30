@@ -17,7 +17,7 @@
         <local:NoAlternatesToVisibilityConverter x:Key="NoAlternatesToVis" />
 
         <MenuFlyout x:Key="FavItemFlyout">
-            <MenuFlyoutItem x:Name="FavMenuToggleFavorite" Text="取消收藏" Click="FavMenu_ToggleFavorite">
+            <MenuFlyoutItem x:Name="FavMenuToggleFavorite" Text="取消收藏" Click="FavMenu_ToggleFavorite" l:Uids.Uid="Favorites_U425">
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE735;" />
                 </MenuFlyoutItem.Icon>

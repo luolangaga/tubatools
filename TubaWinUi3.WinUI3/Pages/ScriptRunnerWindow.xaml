@@ -6,7 +6,7 @@
     xmlns:fluentIcons="using:TubaWinUi3.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    mc:Ignorable="d">
+    mc:Ignorable="d" xmlns:l="using:WinUI3Localizer">
 
     <Grid Background="{ThemeResource SolidBackgroundFillColorBaseBrush}" RowSpacing="0">
         <Grid.RowDefinitions>
@@ -35,13 +35,13 @@
                 </Grid>
             </Grid>
             <StackPanel Grid.Column="1" Spacing="2">
-                <TextBlock x:Name="TitleText" FontSize="20" FontWeight="SemiBold" Text="脚本运行" />
+                <TextBlock x:Name="TitleText" FontSize="20" FontWeight="SemiBold" Text="脚本运行"  l:Uids.Uid="ScriptRunner_U999" />
                 <TextBlock x:Name="SubtitleText" FontSize="12" FontFamily="Consolas" IsTextSelectionEnabled="True" />
             </StackPanel>
             <Button x:Name="CloseButton" Grid.Column="2" Click="CloseButton_Click" CornerRadius="4">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <FontIcon Glyph="&#xE711;" FontSize="12" />
-                    <TextBlock Text="关闭" />
+                    <TextBlock Text="关闭"  l:Uids.Uid="ScriptRunner_U1000" />
                 </StackPanel>
             </Button>
         </Grid>
@@ -68,13 +68,13 @@
                              FontFamily="Cascadia Code, Consolas"
                              FontSize="14"
                              CornerRadius="4"
-                             KeyDown="CommandBox_KeyDown" />
+                             KeyDown="CommandBox_KeyDown"  l:Uids.Uid="ScriptRunner_U1001" />
 
                     <Button x:Name="RunButton" Grid.Column="2" Click="RunButton_Click" CornerRadius="4"
                             Style="{StaticResource AccentButtonStyle}">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xE768;" FontSize="12" />
-                            <TextBlock Text="运行" />
+                            <TextBlock Text="运行"  l:Uids.Uid="ScriptRunner_U1002" />
                         </StackPanel>
                     </Button>
 
@@ -82,14 +82,14 @@
                             Visibility="Collapsed">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xE71A;" FontSize="12" />
-                            <TextBlock Text="停止" />
+                            <TextBlock Text="停止"  l:Uids.Uid="ScriptRunner_U1003" />
                         </StackPanel>
                     </Button>
 
                     <Button x:Name="ClearButton" Grid.Column="4" Click="ClearButton_Click" CornerRadius="4">
                         <StackPanel Orientation="Horizontal" Spacing="8">
                             <FontIcon Glyph="&#xE74D;" FontSize="12" />
-                            <TextBlock Text="清空" />
+                            <TextBlock Text="清空"  l:Uids.Uid="ScriptRunner_U1004" />
                         </StackPanel>
                     </Button>
                 </Grid>
@@ -104,15 +104,15 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
 
-                    <CheckBox x:Name="AdminCheck" Content="管理员权限" FontSize="12" VerticalAlignment="Center" />
-                    <CheckBox x:Name="AutoScrollCheck" Content="自动滚动" FontSize="12" IsChecked="True" VerticalAlignment="Center" />
+                    <CheckBox x:Name="AdminCheck" Content="管理员权限" FontSize="12" VerticalAlignment="Center"  l:Uids.Uid="ScriptRunner_U1005" />
+                    <CheckBox x:Name="AutoScrollCheck" Content="自动滚动" FontSize="12" IsChecked="True" VerticalAlignment="Center"  l:Uids.Uid="ScriptRunner_U1006" />
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-                        <TextBlock Text="缓冲区" FontSize="12" VerticalAlignment="Center" />
+                        <TextBlock Text="缓冲区" FontSize="12" VerticalAlignment="Center"  l:Uids.Uid="ScriptRunner_U1007" />
                         <NumberBox x:Name="BufferLimitBox" Value="2000" Minimum="100" Maximum="50000"
                                    SpinButtonPlacementMode="Compact" FontSize="12" Width="80"
                                    FontFamily="Cascadia Code, Consolas" CornerRadius="4" />
-                        <TextBlock Text="行" FontSize="12" VerticalAlignment="Center" />
+                        <TextBlock Text="行" FontSize="12" VerticalAlignment="Center"  l:Uids.Uid="ScriptRunner_U1008" />
                     </StackPanel>
 
                     <TextBox x:Name="WorkDirBox"
@@ -120,7 +120,7 @@
                              PlaceholderText="工作目录（可选）"
                              FontSize="12"
                              FontFamily="Cascadia Code, Consolas"
-                             CornerRadius="4" />
+                             CornerRadius="4"  l:Uids.Uid="ScriptRunner_U1009" />
 
                     <DropDownButton x:Name="EncodingButton" Grid.Column="4" CornerRadius="4" FontSize="12">
                         <StackPanel Orientation="Horizontal" Spacing="4">
@@ -175,12 +175,12 @@
                                    VerticalAlignment="Center" />
 
                         <Button x:Name="ScrollToBottomButton" Grid.Column="5" Click="ScrollToBottomButton_Click"
-                                Padding="4,2" CornerRadius="4" ToolTipService.ToolTip="滚动到底部">
+                                Padding="4,2" CornerRadius="4" ToolTipService.ToolTip="滚动到底部" l:Uids.Uid="ScriptRunner_U1010">
                             <FontIcon Glyph="&#xE74B;" FontSize="12" />
                         </Button>
 
                         <Button x:Name="CopyOutputButton" Grid.Column="6" Click="CopyOutputButton_Click"
-                                Padding="4,2" CornerRadius="4" ToolTipService.ToolTip="复制输出">
+                                Padding="4,2" CornerRadius="4" ToolTipService.ToolTip="复制输出" l:Uids.Uid="ScriptRunner_U1011">
                             <FontIcon FontFamily="{ThemeResource SymbolThemeFontFamily}" Glyph="&#xE8C8;" FontSize="12" />
                         </Button>
                     </Grid>
@@ -215,11 +215,11 @@
                 <TextBox x:Name="InputBox" Grid.Column="1"
                          PlaceholderText="输入内容后按回车发送到进程标准输入..."
                          FontFamily="Cascadia Code, Consolas" FontSize="12" CornerRadius="4"
-                         KeyDown="InputBox_KeyDown" />
+                         KeyDown="InputBox_KeyDown"  l:Uids.Uid="ScriptRunner_U1012" />
                 <Button x:Name="SendInputButton" Grid.Column="2" Click="SendInputButton_Click" CornerRadius="4">
                     <StackPanel Orientation="Horizontal" Spacing="4">
                         <FontIcon Glyph="&#xE724;" FontSize="12" />
-                        <TextBlock Text="发送" FontSize="12" />
+                        <TextBlock Text="发送" FontSize="12"  l:Uids.Uid="ScriptRunner_U1013" />
                     </StackPanel>
                 </Button>
             </Grid>

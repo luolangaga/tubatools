@@ -22,10 +22,11 @@ public sealed partial class GameTunnelInvitePanel : UserControl
     public GameTunnelInvitePanel()
     {
         InitializeComponent();
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
 
-        InviteDirectNote.Text = "邀请码里带着这个房间的网络密钥：朋友用它直接加入，不需要你点批准，也不需要他自己注册任何账号。";
-        ScriptDirectNote.Text = "脚本里的参数和你的房间一致：朋友双击后自动加入并建立端口转发，不需要任何人同意。";
-        AddressOnlyPreconditionText.Text = "朋友加入后，游戏里填这个地址；我的世界 Java 版可以直接从「扫描局域网世界」进入。";
+        InviteDirectNote.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelInvitePanel_K24", "邀请码里带着这个房间的网络密钥：朋友用它直接加入，不需要你点批准，也不需要他自己注册任何账号。");
+        ScriptDirectNote.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelInvitePanel_K25", "脚本里的参数和你的房间一致：朋友双击后自动加入并建立端口转发，不需要任何人同意。");
+        AddressOnlyPreconditionText.Text = TubaWinUi3.Services.LocalizationService.L("GameTunnelInvitePanel_K26", "朋友加入后，游戏里填这个地址；我的世界 Java 版可以直接从「扫描局域网世界」进入。");
     }
 
     /// <summary>房间建立后调用。</summary>
@@ -38,7 +39,7 @@ public sealed partial class GameTunnelInvitePanel : UserControl
         InviteCodeBox.Text = _inviteCode;
 
         _scriptPath = GameTunnelInvite.WriteScriptToDataDir(info, GameTunnelCatalog.GetNodes(GameTunnelCatalog.LoadSettings()));
-        ScriptHint.Text = $"脚本已生成：{_scriptPath}";
+        ScriptHint.Text = TubaWinUi3.Services.LocalizationService.F("GameTunnelInvitePanel_K27", "脚本已生成：{0}", _scriptPath);
 
         ReadyPanel.Visibility = Visibility.Visible;
         InviteStateChanged?.Invoke(this, true);
@@ -49,20 +50,20 @@ public sealed partial class GameTunnelInvitePanel : UserControl
 
     private void CopyCode_Click(object sender, RoutedEventArgs e)
     {
-        if (_inviteCode is { Length: > 0 }) Copy(_inviteCode, "邀请码已复制，发给朋友吧");
+        if (_inviteCode is { Length: > 0 }) Copy(_inviteCode, TubaWinUi3.Services.LocalizationService.L("GameTunnelInvitePanel_K28", "邀请码已复制，发给朋友吧"));
     }
 
     private void CopyMessage_Click(object sender, RoutedEventArgs e)
     {
         if (_info is null) return;
         var text = GameTunnelInvite.BuildInviteText(_info, _inviteCode, hasScript: true);
-        Copy(text, "邀请说明已复制，可以直接粘贴到聊天窗口");
+        Copy(text, TubaWinUi3.Services.LocalizationService.L("GameTunnelInvitePanel_K29", "邀请说明已复制，可以直接粘贴到聊天窗口"));
     }
 
     private void CopyAddress_Click(object sender, RoutedEventArgs e)
     {
         if (_info is null) return;
-        Copy(_info.Address, "地址已复制");
+        Copy(_info.Address, TubaWinUi3.Services.LocalizationService.L("GameTunnelInvitePanel_K30", "地址已复制"));
     }
 
     private void Copy(string text, string message)
@@ -71,7 +72,7 @@ public sealed partial class GameTunnelInvitePanel : UserControl
         if (ClipboardService.TrySetText(text).Success)
             ShowStatus(InfoBarSeverity.Success, message);
         else
-            ShowError("复制失败，请手动选中文本复制");
+            ShowError(TubaWinUi3.Services.LocalizationService.L("GameTunnelInvitePanel_K31", "复制失败，请手动选中文本复制"));
     }
 
     private void SaveScript_Click(object sender, RoutedEventArgs e)
@@ -80,18 +81,18 @@ public sealed partial class GameTunnelInvitePanel : UserControl
         try
         {
             var suggested = GameTunnelInvite.ScriptFileName(_info.Game);
-            var target = Win32Dialogs.PickSave("命令脚本 (*.cmd)|*.cmd|所有文件 (*.*)|*.*", "cmd", suggested);
+            var target = Win32Dialogs.PickSave(TubaWinUi3.Services.LocalizationService.L("GameTunnelInvitePanel_K32", "命令脚本 (*.cmd)|*.cmd|所有文件 (*.*)|*.*"), "cmd", suggested);
             if (string.IsNullOrWhiteSpace(target)) return;
 
             var nodes = GameTunnelCatalog.GetNodes(GameTunnelCatalog.LoadSettings());
             GameTunnelInvite.WriteScript(GameTunnelInvite.BuildScript(_info, nodes), target);
             _scriptPath = target;
-            ScriptHint.Text = $"脚本已保存：{target}";
-            ShowStatus(InfoBarSeverity.Success, "脚本已保存，把这个文件发给朋友即可");
+            ScriptHint.Text = TubaWinUi3.Services.LocalizationService.F("GameTunnelInvitePanel_K33", "脚本已保存：{0}", target);
+            ShowStatus(InfoBarSeverity.Success, TubaWinUi3.Services.LocalizationService.L("GameTunnelInvitePanel_K34", "脚本已保存，把这个文件发给朋友即可"));
         }
         catch (Exception ex)
         {
-            ShowError($"保存脚本失败：{ex.Message}");
+            ShowError(TubaWinUi3.Services.LocalizationService.F("GameTunnelInvitePanel_K35", "保存脚本失败：{0}", ex.Message));
         }
     }
 
@@ -111,7 +112,7 @@ public sealed partial class GameTunnelInvitePanel : UserControl
         }
         catch
         {
-            ShowError("无法打开文件夹");
+            ShowError(TubaWinUi3.Services.LocalizationService.L("GameTunnelInvitePanel_K36", "无法打开文件夹"));
         }
     }
 

@@ -12,7 +12,7 @@ namespace TubaWinUi3.Controls;
 /// 渐变填充 + 平滑曲线 + 末点光晕。环形缓冲、单次 PaintSurface 绘制，只在可见且采样推进期间插帧。
 /// 支持双系列（磁盘读写 / 网络收发）；FixedMax &gt; 0 固定量程（百分比类），否则自动量程。
 /// </summary>
-public sealed class ResourceSparkline : UserControl, ISparkSource
+public sealed partial class ResourceSparkline : UserControl, ISparkSource
 {
     public const int Capacity = 120;
 
@@ -59,7 +59,7 @@ public sealed class ResourceSparkline : UserControl, ISparkSource
     /// <summary>时间窗秒数（左下标注），默认 = 容量（每秒一点）。</summary>
     public int WindowSeconds => Capacity * _intervalMs / 1000;
     /// <summary>悬停 tooltip 的系列名（大图用）。</summary>
-    public string SeriesLabel { get; set; } = "总计";
+    public string SeriesLabel { get; set; } = TubaWinUi3.Services.LocalizationService.L("ResourceSparkline_K93", "总计");
     public string Series2Label { get; set; } = "";
     /// <summary>悬停 tooltip 数值格式化。</summary>
     public Func<float, string>? ValueFormat { get; set; }
@@ -74,6 +74,8 @@ public sealed class ResourceSparkline : UserControl, ISparkSource
 
     public ResourceSparkline()
     {
+            TubaWinUi3.Services.LocalizationService.RegisterForLanguageRefresh(this, ApplyGeneratedLocalization);
+        
         _canvas = new SKXamlCanvas { IgnorePixelScaling = false };
         Content = _canvas;
         _canvas.PaintSurface += OnPaint;
@@ -255,7 +257,7 @@ public sealed class ResourceSparkline : UserControl, ISparkSource
             _text.Color = textColor;
             string maxLabel = AxisLabelFormat is { } fmt ? fmt(max) : max.ToString("0.##");
             canvas.DrawText(maxLabel, padLeft + plotW - _font.MeasureText(maxLabel), padTop - 4, _font, _text);
-            string window = WindowSeconds + " 秒";
+            string window = WindowSeconds + TubaWinUi3.Services.LocalizationService.L("ResourceSparkline_K94", " 秒");
             canvas.DrawText(window, padLeft, h - 3, _font, _text);
             canvas.DrawText("0", padLeft + plotW - _font.MeasureText("0"), h - 3, _font, _text);
             DrawHover(canvas, padLeft, padTop, plotW, plotH, max, max2);

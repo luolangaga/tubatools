@@ -29,19 +29,19 @@ public sealed partial class DashboardPage
                 options.Add(new()
                 {
                     Target = target, Name = choice.Name, Description = choice.Description, Category = category,
-                    CategoryLabel = (external ? S("ExternalTools", "外部工具") : S("BuiltinTools", "内置工具")) + " · " + category +
-                        (hidden ? " · " + S("HiddenInSettings", "已在设置隐藏") : ""),
+                    CategoryLabel = (external ? S("ExternalTools", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K555", "外部工具")) : S("BuiltinTools", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K556", "内置工具"))) + " · " + category +
+                        (hidden ? " · " + S("HiddenInSettings", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K557", "已在设置隐藏")) : ""),
                     External = external, FallbackGlyph = choice.Glyph, LoadIcon = () => GetEditorIconAsync(target)
                 });
             }
-            Add("hardware", S("System", "系统")); Add("qq", S("Community", "社区"));
+            Add("hardware", S("System", "系统")); Add("qq", S("Community", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K558", "社区")));
             foreach (var tool in BuiltinToolRegistry.AllTools)
                 if (HomeDashboardContent.IsVisible(new() { Target = "builtin:" + tool.Id }, RuntimeHelper.IsPackagedContext))
                     Add("builtin:" + tool.Id, LocalizationService.GetCategoryDisplayName(tool.Category));
             foreach (var tool in _catalog.Where(t => !t.IsBuiltinLink)) Add("tool:" + tool.RelativePath, tool.CategoryDisplay, true);
             // Keep configured entries even if their executable was moved or the tool is unavailable in this edition.
-            foreach (var card in _cards) Add(card.Target, S("Configured", "已配置"), card.Target.StartsWith("tool:"));
-            if (selected is not null) Add(selected.Target, S("Configured", "已配置"), selected.Target.StartsWith("tool:"));
+            foreach (var card in _cards) Add(card.Target, S("Configured", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K559", "已配置")), card.Target.StartsWith("tool:"));
+            if (selected is not null) Add(selected.Target, S("Configured", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K560", "已配置")), selected.Target.StartsWith("tool:"));
             var draft = _cards.Select(c => c with { }).ToList();
             if (selected is not null && draft.All(c => c.Target != selected.Target)) draft.Add(selected with { });
             var root = XamlRoot;
@@ -52,9 +52,9 @@ public sealed partial class DashboardPage
                 draft, selected, width, height);
             var dialog = new TubaWinUi3.Controls.FluentContentDialog
             {
-                Title = S("EditFeatured", "编辑大卡片"),
+                Title = S("EditFeatured", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K561", "编辑大卡片")),
                 Content = editor,
-                PrimaryButtonText = S("Save", "保存"), CloseButtonText = S("Cancel", "取消"), DefaultButton = ContentDialogButton.None,
+                PrimaryButtonText = S("Save", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K562", "保存")), CloseButtonText = S("Cancel", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K563", "取消")), DefaultButton = ContentDialogButton.None,
                 XamlRoot = XamlRoot, RequestedTheme = ThemeService.CurrentElementTheme
             };
             dialog.Resources["ContentDialogMaxWidth"] = width + 48;
@@ -82,7 +82,7 @@ public sealed partial class DashboardPage
             AppSettings.Set(HomeDashboardContent.SettingsKey, JsonSerializer.Serialize(_cards));
             RenderCards();
         }
-        catch (Exception ex) { ShowStatus(S("EditFailed", "无法编辑首页内容"), ex.Message, InfoBarSeverity.Error); }
+        catch (Exception ex) { ShowStatus(S("EditFailed", TubaWinUi3.Services.LocalizationService.L("DashboardPage_K564", "无法编辑首页内容")), ex.Message, InfoBarSeverity.Error); }
         finally { _dialogOpen = false; }
     }
 

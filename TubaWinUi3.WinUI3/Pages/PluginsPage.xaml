@@ -243,7 +243,7 @@
                                 <Border x:Name="HeroSourcePill" Style="{StaticResource StatusPillStyle}">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
                                         <FontIcon Glyph="&#xE774;" FontSize="9" VerticalAlignment="Center"/>
-                                        <TextBlock Text="NuGet 社区源" FontSize="10"/>
+                                        <TextBlock Text="NuGet 社区源" FontSize="10" l:Uids.Uid="Plugins_U819" />
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -578,12 +578,12 @@
                                     VerticalAlignment="Center" Visibility="Collapsed">
                             <Button x:Name="CommunityPrevButton" AutomationProperties.AutomationId="PluginsCommunityPrev"
                                     Click="CommunityPrev_Click" Height="28" Padding="10,0" FontSize="12"
-                                    Content="上一页"/>
+                                    Content="上一页" l:Uids.Uid="Plugins_U820" />
                             <TextBlock x:Name="CommunityPageText" FontSize="12" VerticalAlignment="Center"
                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"/>
                             <Button x:Name="CommunityNextButton" AutomationProperties.AutomationId="PluginsCommunityNext"
                                     Click="CommunityNext_Click" Height="28" Padding="10,0" FontSize="12"
-                                    Content="下一页"/>
+                                    Content="下一页" l:Uids.Uid="Plugins_U821" />
                         </StackPanel>
                         <TextBlock Grid.Column="1" x:Name="CommunityHint" FontSize="11"
                                    HorizontalAlignment="Right" VerticalAlignment="Center"
