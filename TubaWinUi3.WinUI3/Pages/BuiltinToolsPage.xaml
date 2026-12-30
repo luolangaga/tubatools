@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <Page
     x:Class="TubaWinUi3.Pages.BuiltinToolsPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -17,7 +17,7 @@
 
         <!-- 内置工具卡片右键菜单（与首页卡片同构，仅保留收藏/发送到桌面） -->
         <MenuFlyout x:Key="BuiltinNormalFlyout">
-            <MenuFlyoutItem Text="收藏" l:Uids.Uid="Common_Favorite" Click="BuiltinMenu_ToggleFavorite">
+            <MenuFlyoutItem Text="收藏" l:Uids.Uid="Common_Favorite.Text" Click="BuiltinMenu_ToggleFavorite">
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE734;" />
                 </MenuFlyoutItem.Icon>
@@ -29,7 +29,7 @@
             </MenuFlyoutItem>
         </MenuFlyout>
         <MenuFlyout x:Key="BuiltinCompactFlyout">
-            <MenuFlyoutItem Text="收藏" l:Uids.Uid="Common_Favorite" Click="BuiltinMenu_ToggleFavorite">
+            <MenuFlyoutItem Text="收藏" l:Uids.Uid="Common_Favorite.Text" Click="BuiltinMenu_ToggleFavorite">
                 <MenuFlyoutItem.Icon>
                     <FontIcon Glyph="&#xE734;" />
                 </MenuFlyoutItem.Icon>
@@ -135,7 +135,7 @@
                             Padding="8,4"
                             Style="{StaticResource ToolCardActionButtonStyle}"
                             Click="BuiltinOpenButton_Click">
-                            <TextBlock Text="打开" l:Uids.Uid="Common_Open" TextAlignment="Center" />
+                            <TextBlock Text="打开" l:Uids.Uid="Common_Open.Text" TextAlignment="Center" />
                         </Button>
                     </Grid>
                 </Grid>
@@ -200,7 +200,7 @@
                         <TextBlock
                             Style="{StaticResource PageTitleStyle}"
                             Text="内置"
-                            l:Uids.Uid="Common_Builtin" />
+                            l:Uids.Uid="Common_Builtin.Text" />
                         <TextBlock
                             x:Name="ToolCountText"
                             VerticalAlignment="Bottom"

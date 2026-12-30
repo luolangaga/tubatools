@@ -105,7 +105,7 @@ public sealed partial class HardwarePage
     private void AddDiagramCallout(HardwareInfoItem? item, Canvas host, bool left)
     {
         if (item is null) return;
-        var devices = item.DeviceValues.Count > 0 ? item.DeviceValues : new[] { item.Value };
+        var devices = item.DeviceValues.Count > 0 ? item.DisplayDeviceValues : new[] { item.DisplayValue };
         for (var index = 0; index < devices.Count; index++)
         {
             var value = devices[index];

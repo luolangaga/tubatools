@@ -1,4 +1,4 @@
-<?xml version='1.0' encoding='utf-8'?>
+﻿<?xml version='1.0' encoding='utf-8'?>
 <Page xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     xmlns:fluentIcons="using:TubaWinUi3.Controls" xmlns:d="http://schemas.microsoft.com/expression/blend/2008" xmlns:l="using:WinUI3Localizer" xmlns:toolkit="using:CommunityToolkit.WinUI.Controls" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" x:Class="TubaWinUi3.Pages.SettingsPage" NavigationCacheMode="Enabled" mc:Ignorable="d">
     <Page.Resources>
@@ -215,8 +215,8 @@
                             <toolkit:SettingsCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" MinHeight="76">
                                 <toolkit:SettingsCard.Header>
                                     <StackPanel VerticalAlignment="Center" Spacing="2">
-                                        <TextBlock Style="{StaticResource SettingsRowTitle}" Text="多标签页" l:Uids.Uid="Settings_Tabs_Title" TextWrapping="Wrap"/>
-                                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Text="像资源管理器那样在标题栏显示标签页，可同时打开多个页面；关闭后只保留单一页面" l:Uids.Uid="Settings_Tabs_Desc"/>
+                                        <TextBlock Style="{StaticResource SettingsRowTitle}" Text="多标签页" l:Uids.Uid="Settings_Tabs_Title.Text" TextWrapping="Wrap"/>
+                                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Text="像资源管理器那样在标题栏显示标签页，可同时打开多个页面；关闭后只保留单一页面" l:Uids.Uid="Settings_Tabs_Desc.Text"/>
                                     </StackPanel>
                                 </toolkit:SettingsCard.Header>
                                 <toolkit:SettingsCard.HeaderIcon>
@@ -229,8 +229,8 @@
                             <toolkit:SettingsCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" MinHeight="76">
                                 <toolkit:SettingsCard.Header>
                                     <StackPanel VerticalAlignment="Center" Spacing="2">
-                                        <TextBlock Style="{StaticResource SettingsRowTitle}" Text="在菜单栏显示 AI 助手" l:Uids.Uid="Settings_AiAssistantNav_Title" TextWrapping="Wrap"/>
-                                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Text="关闭后导航菜单（侧边栏、顶部菜单与图标菜单）不再显示 AI 助手入口；AI 组件本身不受影响，重新打开即可恢复" l:Uids.Uid="Settings_AiAssistantNav_Desc"/>
+                                        <TextBlock Style="{StaticResource SettingsRowTitle}" Text="在菜单栏显示 AI 助手" l:Uids.Uid="Settings_AiAssistantNav_Title.Text" TextWrapping="Wrap"/>
+                                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Text="关闭后导航菜单（侧边栏、顶部菜单与图标菜单）不再显示 AI 助手入口；AI 组件本身不受影响，重新打开即可恢复" l:Uids.Uid="Settings_AiAssistantNav_Desc.Text"/>
                                     </StackPanel>
                                 </toolkit:SettingsCard.Header>
                                 <toolkit:SettingsCard.HeaderIcon>
@@ -329,10 +329,10 @@
                             <toolkit:SettingsCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" MinHeight="76">
                                 <toolkit:SettingsCard.Header>
                                     <StackPanel VerticalAlignment="Center" Spacing="2">
-                                        <TextBlock Style="{StaticResource SettingsRowTitle}" Text="免 UAC 启动" l:Uids.Uid="Settings_NoUac_Title" TextWrapping="Wrap"/>
+                                        <TextBlock Style="{StaticResource SettingsRowTitle}" Text="免 UAC 启动" l:Uids.Uid="Settings_NoUac_Title.Text" TextWrapping="Wrap"/>
                                         <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap"
                                                    Text="用计划任务托管最高权限实例：启用后启动本程序和任务管理器接管入口都不再弹 UAC。任务按需运行、不开机自启，可随时关闭。"
-                                                   l:Uids.Uid="Settings_NoUac_Desc"/>
+                                                   l:Uids.Uid="Settings_NoUac_Desc.Text"/>
                                         <TextBlock x:Name="NoUacStatusText" Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap"/>
                                     </StackPanel>
                                 </toolkit:SettingsCard.Header>
@@ -349,17 +349,17 @@
                             <toolkit:SettingsCard HorizontalAlignment="Stretch" HorizontalContentAlignment="Right" MinHeight="76">
                                 <toolkit:SettingsCard.Header>
                                     <StackPanel VerticalAlignment="Center" Spacing="2">
-                                        <TextBlock Style="{StaticResource SettingsRowTitle}" Text="主题" l:Uids.Uid="Settings_ThemeCard_Title" TextWrapping="Wrap"/>
-                                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Text="选择应用的显示主题，切换后立即生效" l:Uids.Uid="Settings_ThemeCard_Desc"/>
+                                        <TextBlock Style="{StaticResource SettingsRowTitle}" Text="主题" l:Uids.Uid="Settings_ThemeCard_Title.Text" TextWrapping="Wrap"/>
+                                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" FontSize="12" TextWrapping="Wrap" Text="选择应用的显示主题，切换后立即生效" l:Uids.Uid="Settings_ThemeCard_Desc.Text"/>
                                     </StackPanel>
                                 </toolkit:SettingsCard.Header>
                                 <toolkit:SettingsCard.HeaderIcon>
                                     <FontIcon FontSize="18" Glyph="" Foreground="{ThemeResource FluentIconForegroundBrush}" />
                                 </toolkit:SettingsCard.HeaderIcon>
                                 <ComboBox x:Name="ThemeSelector" MinWidth="120" SelectionChanged="ThemeSelector_SelectionChanged" VerticalAlignment="Center">
-                                    <ComboBoxItem Content="跟随系统" l:Uids.Uid="Settings_Theme_System" Tag="auto"/>
-                                    <ComboBoxItem Content="浅色" l:Uids.Uid="Settings_Theme_Light" Tag="light"/>
-                                    <ComboBoxItem Content="深色" l:Uids.Uid="Settings_Theme_Dark" Tag="dark"/>
+                                    <ComboBoxItem Content="跟随系统" l:Uids.Uid="Settings_Theme_System.Content" Tag="auto"/>
+                                    <ComboBoxItem Content="浅色" l:Uids.Uid="Settings_Theme_Light.Content" Tag="light"/>
+                                    <ComboBoxItem Content="深色" l:Uids.Uid="Settings_Theme_Dark.Content" Tag="dark"/>
                                 </ComboBox>
                             </toolkit:SettingsCard>
                         </Border>

@@ -1,4 +1,4 @@
-using Microsoft.UI.Xaml;
+﻿using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Microsoft.UI.Xaml.Media;
@@ -562,6 +562,7 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
         SetCardText(ModelText, SummaryValue(summary, "设备型号", pendingText));
         SetCardText(SystemText, SummaryValue(system, "系统", pendingText));
         UpdateUptime();
+        DetailsRepeater.ItemsSource = null;
         DetailsRepeater.ItemsSource = details;
         ApplyHardwareStyle();
 
@@ -572,12 +573,21 @@ public sealed partial class HardwarePage : Page, ILocalizablePage
         // 页面元素保持静止：整页入场/退场动画已移除，唯一的动效由每行的数据填充提供。
     }
 
+    private void DetailRowGrid_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (sender is Grid g && g.ColumnDefinitions.Count > 0)
+        {
+            bool zhUi = LocalizationService.CurrentLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+            g.ColumnDefinitions[0].Width = new GridLength(zhUi ? 90 : 152);
+        }
+    }
+
     /// <summary>摘要/系统分区的取值：仍在采集时显示「正在读取…」，避免骨架里出现「未知」。</summary>
     private static string SummaryValue(IReadOnlyList<HardwareInfoItem> items, string label, string pendingText)
     {
         var item = items.FirstOrDefault(candidate => candidate.Label == label);
         if (item is null) return LocalizationService.L("Hw_Unknown", "未知");
-        return item.IsPending ? pendingText : item.Value;
+        return item.IsPending ? pendingText : LocalizationService.TranslateHardwareValue(item.Value);
     }
 
     /// <summary>指标卡文字：值变了就地换新值，并播一次「填进来」的动画（空 → 正在读取… 也算一次填充）。</summary>

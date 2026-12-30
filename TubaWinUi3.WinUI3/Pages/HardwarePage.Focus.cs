@@ -158,7 +158,7 @@ public sealed partial class HardwarePage
         var copy = new Button { Content = LocalizationService.L("Hw_CopyParameters", "复制参数") };
         AutomationProperties.SetAutomationId(copy, "HardwareFocusCopy");
         copy.Click += (_, _) => TryCopyToClipboard(state.Title + Environment.NewLine +
-            (state.Details.Count == 0 ? state.Summary : string.Join(Environment.NewLine, state.Details.Select(item => $"{item.DisplayLabel}：{item.Value}"))));
+            (state.Details.Count == 0 ? state.Summary : string.Join(Environment.NewLine, state.Details.Select(item => $"{item.DisplayLabel}：{item.DisplayValue}"))));
         actions.Children.Add(copy);
         Grid.SetColumn(actions, 1); top.Children.Add(actions); root.Children.Add(top);
         // 补充下来的内容：读取提示、详细参数——与标题区分离，整体淡入。
@@ -198,7 +198,7 @@ public sealed partial class HardwarePage
                 row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
                 row.Children.Add(new TextBlock { Text = item.DisplayLabel, TextWrapping = TextWrapping.Wrap,
                     Foreground = (Brush)Application.Current.Resources["TextFillColorSecondaryBrush"] });
-                var value = new TextBlock { Text = item.Value, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
+                var value = new TextBlock { Text = item.DisplayValue, TextWrapping = TextWrapping.Wrap, IsTextSelectionEnabled = true };
                 Grid.SetColumn(value, 1); row.Children.Add(value); state.Rows.Children.Add(row);
             }
             state.Hint!.Text = state.Details.Count == 0 ? LocalizationService.L("Hw_FocusNoDetails", "系统未提供更多参数") : "";

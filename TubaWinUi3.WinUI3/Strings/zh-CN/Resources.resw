@@ -11504,4 +11504,842 @@ PR 链接：</value></data>
   <data name="DisplayToolsPage_K45" xml:space="preserve"><value>无法打开显示设置。</value></data>
   <data name="DisplayToolsPage_K46" xml:space="preserve"><value>屏幕检测 · Esc 退出</value></data>
   <data name="DisplayToolsPage_K47" xml:space="preserve"><value>无法启动测试：{0}</value></data>
+  <data name="ActionFailed" xml:space="preserve"><value>操作未完成</value></data>
+  <data name="ActualChange" xml:space="preserve"><value>三秒后实际变化：</value></data>
+  <data name="Add" xml:space="preserve"><value>添加工具</value></data>
+  <data name="Admin" xml:space="preserve"><value>以管理员身份重新打开</value></data>
+  <data name="After" xml:space="preserve"><value>新配置：</value></data>
+  <data name="Ai_ConfigNotice" xml:space="preserve"><value>AI 配置提示</value></data>
+  <data name="AllFiles" xml:space="preserve"><value>所有文件</value></data>
+  <data name="AllPlugins" xml:space="preserve"><value>全部插件</value></data>
+  <data name="AllTools" xml:space="preserve"><value>全部工具</value></data>
+  <data name="AllowOnce" xml:space="preserve"><value>允许一次</value></data>
+  <data name="AlreadyBound" xml:space="preserve"><value>{0} 已绑定操作，请勿重复绑定同一控件。</value></data>
+  <data name="AlreadyInstalled" xml:space="preserve"><value>已安装</value></data>
+  <data name="AnswerChoice" xml:space="preserve"><value>请选择有效选项。</value></data>
+  <data name="AnswerFormat" xml:space="preserve"><value>请按要求填写回答。</value></data>
+  <data name="AnswerLength" xml:space="preserve"><value>回答长度不符合要求。</value></data>
+  <data name="AnswerNo" xml:space="preserve"><value>否</value></data>
+  <data name="AnswerNumber" xml:space="preserve"><value>请输入范围内的有效数字。</value></data>
+  <data name="AnswerRequired" xml:space="preserve"><value>请回答所有必填问题。</value></data>
+  <data name="AnswerSelection" xml:space="preserve"><value>选择数量不符合要求。</value></data>
+  <data name="AnswerSubmitted" xml:space="preserve"><value>已提交回答</value></data>
+  <data name="AnswerYes" xml:space="preserve"><value>是</value></data>
+  <data name="Apply" xml:space="preserve"><value>应用配置</value></data>
+  <data name="ApproveTitle" xml:space="preserve"><value>允许这次操作？</value></data>
+  <data name="Architecture" xml:space="preserve"><value>AI 组件需要 x64 或 ARM64 系统。</value></data>
+  <data name="AskAccess" xml:space="preserve"><value>逐次确认</value></data>
+  <data name="AttachFiles" xml:space="preserve"><value>引用本地文件</value></data>
+  <data name="AttachmentLimit" xml:space="preserve"><value>每条消息最多添加 10 个附件。</value></data>
+  <data name="AttachmentMissing" xml:space="preserve"><value>文件不存在或无法读取（暂不支持文件夹）。</value></data>
+  <data name="AuthorFormat" xml:space="preserve"><value>作者：{0}</value></data>
+  <data name="AuthorLabel" xml:space="preserve"><value>作者</value></data>
+  <data name="AutoLoadFailed" xml:space="preserve"><value>插件自动加载失败，原版本保持可用</value></data>
+  <data name="AutoLoaded" xml:space="preserve"><value>插件已自动加载</value></data>
+  <data name="Automatic" xml:space="preserve"><value>恢复 Windows 自动管理</value></data>
+  <data name="Available" xml:space="preserve"><value>可用内存</value></data>
+  <data name="Back" xml:space="preserve"><value>返回</value></data>
+  <data name="BackToConfigTip" xml:space="preserve"><value>切回本机配置</value></data>
+  <data name="Background" xml:space="preserve"><value>后台进程</value></data>
+  <data name="Bandwidth" xml:space="preserve"><value>理论带宽</value></data>
+  <data name="BasicInfo" xml:space="preserve"><value>基本信息</value></data>
+  <data name="BatteryTile" xml:space="preserve"><value>电池</value></data>
+  <data name="Before" xml:space="preserve"><value>原配置：</value></data>
+  <data name="BrowserReady" xml:space="preserve"><value>AI 浏览器已就绪：{0}</value></data>
+  <data name="BrowserScreenshotTarget" xml:space="preserve"><value>页面截图</value></data>
+  <data name="BrowserScrollTarget" xml:space="preserve"><value>滚动页面</value></data>
+  <data name="BrowserSnapshotTarget" xml:space="preserve"><value>页面快照</value></data>
+  <data name="BrowserStatusTarget" xml:space="preserve"><value>查看页面状态</value></data>
+  <data name="BrowserStopped" xml:space="preserve"><value>已停止 AI 浏览器控制。发送新消息后可再次使用浏览器。</value></data>
+  <data name="BuiltinTools" xml:space="preserve"><value>内置工具</value></data>
+  <data name="Cache" xml:space="preserve"><value>系统缓存</value></data>
+  <data name="CacheGroup" xml:space="preserve"><value>缓存与内核池</value></data>
+  <data name="Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="Cancelled" xml:space="preserve"><value>操作已停止。</value></data>
+  <data name="CanvasCrashed" xml:space="preserve"><value>画布已停止，请点刷新重试。</value></data>
+  <data name="CanvasExitFullScreen" xml:space="preserve"><value>退出全屏</value></data>
+  <data name="CanvasFailed" xml:space="preserve"><value>画布未能启动，请检查 WebView2 运行时。</value></data>
+  <data name="CanvasFullScreen" xml:space="preserve"><value>全屏</value></data>
+  <data name="CanvasHint" xml:space="preserve"><value>页面里的按钮可以直接和助手对话</value></data>
+  <data name="CanvasImage" xml:space="preserve"><value>插入图片</value></data>
+  <data name="CanvasImageAdded" xml:space="preserve"><value>已加入 {0} 张图片（assets/）。可以让助手把它们用到这一页。</value></data>
+  <data name="CanvasImageFailed" xml:space="preserve"><value>无法插入该图片，请选择 PNG、JPG、GIF、WEBP、BMP 或 SVG。</value></data>
+  <data name="CanvasMenu" xml:space="preserve"><value>画布选项</value></data>
+  <data name="CanvasMissing" xml:space="preserve"><value>这条画布消息的内容已被清理。</value></data>
+  <data name="CanvasNeedsSession" xml:space="preserve"><value>先发送一条消息，画布就会出现在对话里。</value></data>
+  <data name="CanvasNoHtml" xml:space="preserve"><value>这条消息里没有可用的 HTML 页面。</value></data>
+  <data name="CanvasOpenBrowser" xml:space="preserve"><value>在浏览器中打开</value></data>
+  <data name="CanvasOpenFolder" xml:space="preserve"><value>打开画布文件夹</value></data>
+  <data name="CanvasOpenHtml" xml:space="preserve"><value>在画布中打开</value></data>
+  <data name="CanvasRetry" xml:space="preserve"><value>刷新画布</value></data>
+  <data name="CanvasShow" xml:space="preserve"><value>跳到最新画布</value></data>
+  <data name="CanvasTitle" xml:space="preserve"><value>教学画布</value></data>
+  <data name="CapacityUnit" xml:space="preserve"><value>容量（自动单位）</value></data>
+  <data name="CardDescriptionLabel" xml:space="preserve"><value>介绍</value></data>
+  <data name="CardTitleLabel" xml:space="preserve"><value>名称</value></data>
+  <data name="Category" xml:space="preserve"><value>图吧工具箱插件</value></data>
+  <data name="ChangedFiles" xml:space="preserve"><value>{0} 个文件</value></data>
+  <data name="ChartGroup" xml:space="preserve"><value>数据分类</value></data>
+  <data name="ChartMode" xml:space="preserve"><value>查看方式</value></data>
+  <data name="ChartUnit" xml:space="preserve"><value>显示单位</value></data>
+  <data name="ChartWindow" xml:space="preserve"><value>趋势时间范围</value></data>
+  <data name="Charts" xml:space="preserve"><value>内存图表</value></data>
+  <data name="ChooseDrives" xml:space="preserve"><value>请选择当前位置和目标磁盘</value></data>
+  <data name="ChooseFolder" xml:space="preserve"><value>选择…</value></data>
+  <data name="ChooseWorkspaceFolder" xml:space="preserve"><value>选择工作区目录</value></data>
+  <data name="Clean" xml:space="preserve"><value>开始清理</value></data>
+  <data name="CleanMemoryTip" xml:space="preserve"><value>清空工作集与待机缓存</value></data>
+  <data name="CleanMode" xml:space="preserve"><value>清理方式</value></data>
+  <data name="Cleaning" xml:space="preserve"><value>正在清理，完成后再采样三秒…</value></data>
+  <data name="ClearMemory" xml:space="preserve"><value>清理内存</value></data>
+  <data name="ClipboardImage" xml:space="preserve"><value>剪贴板图片</value></data>
+  <data name="Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="ColCpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="ColMemory" xml:space="preserve"><value>内存</value></data>
+  <data name="ColNetwork" xml:space="preserve"><value>网络</value></data>
+  <data name="ColumnDragTip" xml:space="preserve"><value>拖动可换列位置，右侧边缘拖动可改宽</value></data>
+  <data name="ColumnMenuTip" xml:space="preserve"><value>显示 / 隐藏 / 恢复列</value></data>
+  <data name="ColumnResizeTip" xml:space="preserve"><value>拖动调整列宽</value></data>
+  <data name="CommandLine" xml:space="preserve"><value>命令行</value></data>
+  <data name="Commit" xml:space="preserve"><value>已提交（占提交上限）</value></data>
+  <data name="CommitGroup" xml:space="preserve"><value>提交预算</value></data>
+  <data name="CommitLimit" xml:space="preserve"><value>提交上限</value></data>
+  <data name="CommitPeak" xml:space="preserve"><value>提交峰值（占提交上限）</value></data>
+  <data name="Common_OpenLocation" xml:space="preserve"><value>打开工具所在目录</value></data>
+  <data name="Common_RunAsAdmin" xml:space="preserve"><value>以管理员身份运行</value></data>
+  <data name="Common_SelectArch" xml:space="preserve"><value>选择架构</value></data>
+  <data name="Common_SendToDesktop" xml:space="preserve"><value>发送到桌面快捷方式</value></data>
+  <data name="Compacting" xml:space="preserve"><value>正在整理上下文</value></data>
+  <data name="Compare" xml:space="preserve"><value>当前分类对比</value></data>
+  <data name="Complete" xml:space="preserve"><value>完成</value></data>
+  <data name="ComponentExited" xml:space="preserve"><value>AI 组件进程已退出，请点「继续」重新连接。</value></data>
+  <data name="ComponentMissing" xml:space="preserve"><value>AI 组件尚未安装，请先准备 AI 组件。</value></data>
+  <data name="ComponentNoPort" xml:space="preserve"><value>找不到可用的本地端口，请重试。</value></data>
+  <data name="ComponentNotRunning" xml:space="preserve"><value>AI 组件未运行，请点「继续」重新连接。</value></data>
+  <data name="ComponentStartFailed" xml:space="preserve"><value>AI 组件启动失败，请重新安装 AI 组件。</value></data>
+  <data name="ComponentTimeout" xml:space="preserve"><value>AI 组件超过 15 秒没有响应，请重试。</value></data>
+  <data name="ComputerControlHint" xml:space="preserve"><value>请暂时避免键鼠操作，可随时停止</value></data>
+  <data name="ComputerControlStop" xml:space="preserve"><value>立即停止</value></data>
+  <data name="ComputerControlWindow" xml:space="preserve"><value>AI 电脑控制提示</value></data>
+  <data name="ComputerControlling" xml:space="preserve"><value>AI 正在操作电脑</value></data>
+  <data name="ComputerProgressAnalyzing" xml:space="preserve"><value>正在分析下一步</value></data>
+  <data name="ComputerProgressCurrentWindow" xml:space="preserve"><value>当前窗口：{0}</value></data>
+  <data name="ComputerProgressFallback" xml:space="preserve"><value>正在处理电脑问题</value></data>
+  <data name="ComputerProgressOtherWindow" xml:space="preserve"><value>其他窗口</value></data>
+  <data name="ComputerProgressPreparing" xml:space="preserve"><value>正在准备电脑操作</value></data>
+  <data name="ComputerProgressReconnecting" xml:space="preserve"><value>正在重新连接</value></data>
+  <data name="ComputerProgressRespond" xml:space="preserve"><value>回答 / 审批</value></data>
+  <data name="ComputerProgressResponding" xml:space="preserve"><value>正在整理结果</value></data>
+  <data name="ComputerProgressStalled" xml:space="preserve"><value>仍在等待模型返回</value></data>
+  <data name="ComputerProgressStop" xml:space="preserve"><value>停止</value></data>
+  <data name="ComputerProgressTitle" xml:space="preserve"><value>AI 正在操作电脑</value></data>
+  <data name="ComputerProgressTool" xml:space="preserve"><value>正在操作界面</value></data>
+  <data name="ComputerProgressWaiting" xml:space="preserve"><value>等待你的回答</value></data>
+  <data name="ComputerUseMissing" xml:space="preserve"><value>电脑控制组件缺失。请重新安装图吧工具箱。</value></data>
+  <data name="ConfigHint" xml:space="preserve"><value>单击概览卡片查看该资源的性能大图；右键进程行可打开位置、查看属性或结束任务。</value></data>
+  <data name="ConfigMemoryHint" xml:space="preserve"><value>容量来自 GlobalMemoryStatusEx</value></data>
+  <data name="ConfigTitle" xml:space="preserve"><value>本机配置</value></data>
+  <data name="ConfigToggleTip" xml:space="preserve"><value>显示 / 隐藏本机配置</value></data>
+  <data name="Confirm" xml:space="preserve"><value>确认</value></data>
+  <data name="ConfirmHint" xml:space="preserve"><value>将备份原配置。更改会影响提交上限和崩溃转储，重启电脑后生效。</value></data>
+  <data name="ContinuePrompt" xml:space="preserve"><value>继续处理上一条请求。</value></data>
+  <data name="CopyMessage" xml:space="preserve"><value>复制消息</value></data>
+  <data name="CopyName" xml:space="preserve"><value>复制名称</value></data>
+  <data name="CopyPid" xml:space="preserve"><value>复制 PID</value></data>
+  <data name="CoreSubtitle" xml:space="preserve"><value>每个核心的负载与进程归属时间轴</value></data>
+  <data name="CountFormat" xml:space="preserve"><value>{0} 个</value></data>
+  <data name="CpuCoreCount" xml:space="preserve"><value>{0} 核 {1} 线程</value></data>
+  <data name="CpuTile" xml:space="preserve"><value>CPU</value></data>
+  <data name="Create" xml:space="preserve"><value>创建</value></data>
+  <data name="Current" xml:space="preserve"><value>当前运行：</value></data>
+  <data name="CurrentValues" xml:space="preserve"><value>当前值</value></data>
+  <data name="Custom" xml:space="preserve"><value>自定义大小</value></data>
+  <data name="CustomAnswer" xml:space="preserve"><value>其他回答</value></data>
+  <data name="CutInNotice" xml:space="preserve"><value>已插队，正在停止当前任务并优先发送。</value></data>
+  <data name="DeepClean" xml:space="preserve"><value>深度：额外整理系统文件缓存并请求修改页写回</value></data>
+  <data name="DeepConfirm" xml:space="preserve"><value>深度内存清理</value></data>
+  <data name="DeepHint" xml:space="preserve"><value>包含标准清理，并整理系统文件缓存、请求修改页写回。可能明显增加磁盘读写和重新加载时间。不会关闭程序或删除分页文件，也不能根治应用内存泄漏。</value></data>
+  <data name="DefaultWorkspace" xml:space="preserve"><value>默认工作区</value></data>
+  <data name="Delete" xml:space="preserve"><value>删除会话</value></data>
+  <data name="DesignCapacity" xml:space="preserve"><value>设计容量</value></data>
+  <data name="DetachedActivate" xml:space="preserve"><value>前往窗口</value></data>
+  <data name="DetachedMessage" xml:space="preserve"><value>本页实时刷新已暂停，采样与记录在独立窗口继续；关闭窗口后自动回到本页。</value></data>
+  <data name="DetachedReturn" xml:space="preserve"><value>收回到本页</value></data>
+  <data name="DetachedTitle" xml:space="preserve"><value>已在独立窗口运行</value></data>
+  <data name="DetailBreadcrumb" xml:space="preserve"><value>插件</value></data>
+  <data name="DetailHint" xml:space="preserve"><value>每项显示实际容量和占比；小项也不会隐藏。缓存、池和提交属于不同口径，不相加。</value></data>
+  <data name="DetailTitle" xml:space="preserve"><value>进程详情</value></data>
+  <data name="Details" xml:space="preserve"><value>查看详细内存分布</value></data>
+  <data name="DevelopPrompt" xml:space="preserve"><value>帮我开发一个图吧工具箱插件：</value></data>
+  <data name="DiffTruncated" xml:space="preserve"><value>其余修改已省略，可在工作区查看完整文件。</value></data>
+  <data name="Disable" xml:space="preserve"><value>停用</value></data>
+  <data name="Disabled" xml:space="preserve"><value>未启用</value></data>
+  <data name="DisabledNotice" xml:space="preserve"><value>已停用，插件工具已从列表移除；后台代码将在重启后完全停止。</value></data>
+  <data name="DiskChanges" xml:space="preserve"><value>可能修改磁盘 · 操作前备份数据</value></data>
+  <data name="DiskCount" xml:space="preserve"><value>{0} 块硬盘</value></data>
+  <data name="DiskReadShort" xml:space="preserve"><value>读 {0}</value></data>
+  <data name="DiskTile" xml:space="preserve"><value>磁盘</value></data>
+  <data name="DiskWriteShort" xml:space="preserve"><value>写 {0}</value></data>
+  <data name="DocsTitle" xml:space="preserve"><value>插件开发文档</value></data>
+  <data name="Done" xml:space="preserve"><value>任务已完成。</value></data>
+  <data name="DownloadsFormat" xml:space="preserve"><value>下载 {0:N0} 次</value></data>
+  <data name="DownloadsLabel" xml:space="preserve"><value>下载量</value></data>
+  <data name="Draft" xml:space="preserve"><value>草稿</value></data>
+  <data name="DropAttachments" xml:space="preserve"><value>添加图片或文件</value></data>
+  <data name="EditSelectedCard" xml:space="preserve"><value>编辑选中的卡片</value></data>
+  <data name="Empty" xml:space="preserve"><value>未找到插件。插件需要在 NuGet 上标记 Tubatools，且已完成索引。</value></data>
+  <data name="Enable" xml:space="preserve"><value>启用</value></data>
+  <data name="Enabled" xml:space="preserve"><value>已启用</value></data>
+  <data name="EnabledNotice" xml:space="preserve"><value>已启用，插件工具已恢复。</value></data>
+  <data name="End" xml:space="preserve"><value>结束</value></data>
+  <data name="EndTask" xml:space="preserve"><value>结束任务</value></data>
+  <data name="EndTaskConfirm" xml:space="preserve"><value>将强制结束 {0}（PID {1}）。未保存的数据会丢失。</value></data>
+  <data name="EndTaskFailed" xml:space="preserve"><value>无法结束该进程</value></data>
+  <data name="EndTaskTitle" xml:space="preserve"><value>结束任务？</value></data>
+  <data name="EndTree" xml:space="preserve"><value>结束进程树</value></data>
+  <data name="EndTreeConfirm" xml:space="preserve"><value>将结束 {0} 及其 {1} 个子进程。未保存的数据会丢失。</value></data>
+  <data name="EndTreeTitle" xml:space="preserve"><value>结束进程树？</value></data>
+  <data name="ErrAuth" xml:space="preserve"><value>模型服务未授权：API Key 无效或没有访问权限。</value></data>
+  <data name="ErrAuthAction" xml:space="preserve"><value>请在「AI 提供商」中检查该服务的 API Key。</value></data>
+  <data name="ErrAuthActionZen" xml:space="preserve"><value>可点「登录」重新获取 OpenCode Zen 的 API Key。</value></data>
+  <data name="ErrClock" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="ErrComponent" xml:space="preserve"><value>AI 组件不可用。</value></data>
+  <data name="ErrDateFormat" xml:space="preserve"><value>M月d日</value></data>
+  <data name="ErrDetail" xml:space="preserve"><value>服务返回：{0}</value></data>
+  <data name="ErrDurHours" xml:space="preserve"><value>{0} 小时</value></data>
+  <data name="ErrDurHoursMinutes" xml:space="preserve"><value>{0} 小时 {1} 分</value></data>
+  <data name="ErrDurMinutes" xml:space="preserve"><value>{0} 分钟</value></data>
+  <data name="ErrDurSoon" xml:space="preserve"><value>不到 1 分钟</value></data>
+  <data name="ErrLimit" xml:space="preserve"><value>模型调用额度已用尽。</value></data>
+  <data name="ErrLimitAction" xml:space="preserve"><value>可改用其他模型，或等额度重置后重试。</value></data>
+  <data name="ErrLimitActionPlain" xml:space="preserve"><value>可改用其他模型，或稍后重试。</value></data>
+  <data name="ErrLimitActionZen" xml:space="preserve"><value>可点「登录」提升免费额度，或改用其他模型。</value></data>
+  <data name="ErrLimitZen" xml:space="preserve"><value>OpenCode Zen 免费模型的调用额度已用尽。</value></data>
+  <data name="ErrNetwork" xml:space="preserve"><value>连接模型服务失败，请检查网络或代理设置后重试。</value></data>
+  <data name="ErrReason" xml:space="preserve"><value>错误信息：{0}</value></data>
+  <data name="ErrResetAt" xml:space="preserve"><value>额度重置时间：{0}（{1}后）。</value></data>
+  <data name="ErrResetDaily" xml:space="preserve"><value>免费额度按天重置：{0}（{1}后）。</value></data>
+  <data name="ErrResetReady" xml:space="preserve"><value>额度重置时间：{0}，现在可以重试。</value></data>
+  <data name="ErrToday" xml:space="preserve"><value>今天</value></data>
+  <data name="ErrTomorrow" xml:space="preserve"><value>明天</value></data>
+  <data name="ErrUnknown" xml:space="preserve"><value>AI 任务未完成。</value></data>
+  <data name="ExecutingTool" xml:space="preserve"><value>正在执行工具</value></data>
+  <data name="Export" xml:space="preserve"><value>导出 Markdown…</value></data>
+  <data name="ExportCsv" xml:space="preserve"><value>导出采样 CSV</value></data>
+  <data name="ExportTip" xml:space="preserve"><value>导出整机硬件报告，不是当前表格导出</value></data>
+  <data name="ExternalTools" xml:space="preserve"><value>外部工具</value></data>
+  <data name="Failed" xml:space="preserve"><value>插件操作失败。</value></data>
+  <data name="FailureExecution" xml:space="preserve"><value>运行报错 {0} 次</value></data>
+  <data name="FailureLoad" xml:space="preserve"><value>加载失败 {0} 次</value></data>
+  <data name="FeaturedOrderHint" xml:space="preserve"><value>勾选添加大卡片，拖动调整顺序；选中后可修改名称和介绍。</value></data>
+  <data name="Free" xml:space="preserve"><value>空闲</value></data>
+  <data name="FreeSpace" xml:space="preserve"><value>目标磁盘剩余空间：</value></data>
+  <data name="FullAccess" xml:space="preserve"><value>全部权限</value></data>
+  <data name="FullCharge" xml:space="preserve"><value>满充容量</value></data>
+  <data name="GpuCount" xml:space="preserve"><value>{0} 个 GPU</value></data>
+  <data name="GraphHint" xml:space="preserve"><value>悬停查看精确值，滚轮缩放；勾选指标可单独比较小项。每项容量和占比始终在下方显示，不把重叠指标相加。</value></data>
+  <data name="GroupSummaryFormat" xml:space="preserve"><value>CPU {0} · 内存 {1}</value></data>
+  <data name="HandlesLabel" xml:space="preserve"><value>句柄</value></data>
+  <data name="HeroInstalledCount" xml:space="preserve"><value>已安装 {0} 个</value></data>
+  <data name="HeroPluginCount" xml:space="preserve"><value>共 {0} 个插件</value></data>
+  <data name="HighLoad" xml:space="preserve"><value>高负载测试 · 注意温度与散热</value></data>
+  <data name="HomeContent" xml:space="preserve"><value>首页内容</value></data>
+  <data name="HostActions" xml:space="preserve"><value>宿主执行记录</value></data>
+  <data name="HungAppsTip" xml:space="preserve"><value>存在未响应的窗口进程</value></data>
+  <data name="Hw_Val_Bad" xml:space="preserve"><value>异常</value></data>
+  <data name="Hw_Val_Caution" xml:space="preserve"><value>警告</value></data>
+  <data name="Hw_Val_ChDual" xml:space="preserve"><value>双通道</value></data>
+  <data name="Hw_Val_ChNFmt" xml:space="preserve"><value>{0} 通道</value></data>
+  <data name="Hw_Val_ChQuad" xml:space="preserve"><value>四通道</value></data>
+  <data name="Hw_Val_ChSingle" xml:space="preserve"><value>单通道</value></data>
+  <data name="Hw_Val_ChTriple" xml:space="preserve"><value>三通道</value></data>
+  <data name="Hw_Val_CoresFmt" xml:space="preserve"><value>{0} 核心</value></data>
+  <data name="Hw_Val_CountTimesFmt" xml:space="preserve"><value>{0} 次</value></data>
+  <data name="Hw_Val_Dedicated" xml:space="preserve"><value>专用</value></data>
+  <data name="Hw_Val_Detected" xml:space="preserve"><value>已检测到</value></data>
+  <data name="Hw_Val_Disabled" xml:space="preserve"><value>已禁用</value></data>
+  <data name="Hw_Val_EmptySlotsFmt" xml:space="preserve"><value>空插槽 {0} 个</value></data>
+  <data name="Hw_Val_Enabled" xml:space="preserve"><value>已启用</value></data>
+  <data name="Hw_Val_EnabledActivated" xml:space="preserve"><value>已启用并已激活</value></data>
+  <data name="Hw_Val_Good" xml:space="preserve"><value>良好</value></data>
+  <data name="Hw_Val_GoodPctFmt" xml:space="preserve"><value>良好（{0}%）</value></data>
+  <data name="Hw_Val_HealthLabel" xml:space="preserve"><value>健康度</value></data>
+  <data name="Hw_Val_HoursFmt" xml:space="preserve"><value>{0} 小时</value></data>
+  <data name="Hw_Val_ModuleCountMany" xml:space="preserve"><value>（{0} 条内存）</value></data>
+  <data name="Hw_Val_ModuleCountOne" xml:space="preserve"><value>（{0} 条内存）</value></data>
+  <data name="Hw_Val_NotDetected" xml:space="preserve"><value>未检测到</value></data>
+  <data name="Hw_Val_NotEnabled" xml:space="preserve"><value>未启用</value></data>
+  <data name="Hw_Val_PageFileUsedFmt" xml:space="preserve"><value>{0}（已用 {1} / {2} GB）</value></data>
+  <data name="Hw_Val_PrimaryPrefix" xml:space="preserve"><value>主屏</value></data>
+  <data name="Hw_Val_ReadFailed" xml:space="preserve"><value>读取失败</value></data>
+  <data name="Hw_Val_ReadingPending" xml:space="preserve"><value>正在读取…</value></data>
+  <data name="Hw_Val_ReservedSuffixFmt" xml:space="preserve"><value>，预留 {0}</value></data>
+  <data name="Hw_Val_SharedUpToFmt" xml:space="preserve"><value>共享上限 {0}</value></data>
+  <data name="Hw_Val_SolderedFmt" xml:space="preserve"><value>（板载内存，系统报告 {0} 个内存设备）</value></data>
+  <data name="Hw_Val_SsdNoRpm" xml:space="preserve"><value>固态（无转速）</value></data>
+  <data name="Hw_Val_ThreadsFmt" xml:space="preserve"><value>{0} 线程</value></data>
+  <data name="Hw_Val_Unknown" xml:space="preserve"><value>未知</value></data>
+  <data name="Hw_Val_Unreadable" xml:space="preserve"><value>未能读取</value></data>
+  <data name="Hw_Val_Uptime2Fmt" xml:space="preserve"><value>{0} 小时 {1} 分钟</value></data>
+  <data name="Hw_Val_Uptime3Fmt" xml:space="preserve"><value>{0} 天 {1} 小时 {2} 分钟</value></data>
+  <data name="Hw_Val_Uptime4Fmt" xml:space="preserve"><value>{0}天{1}小时{2}分钟{3}秒</value></data>
+  <data name="Hw_Val_UptimeMinFmt" xml:space="preserve"><value>{0} 分钟</value></data>
+  <data name="Hw_Val_VramUnavailable" xml:space="preserve"><value>显存未能读取</value></data>
+  <data name="Hw_Val_YearFmt" xml:space="preserve"><value>{0} 年</value></data>
+  <data name="Hw_Val_YearWeekFmt" xml:space="preserve"><value>{0} 年第 {1} 周</value></data>
+  <data name="ImageInput" xml:space="preserve"><value>图片</value></data>
+  <data name="ImagePixels" xml:space="preserve"><value>图片不能超过 4000 万像素。</value></data>
+  <data name="ImageTooLarge" xml:space="preserve"><value>单张图片不能超过 20 MB。</value></data>
+  <data name="ImageTotalLimit" xml:space="preserve"><value>每条消息的图片总大小不能超过 20 MB。</value></data>
+  <data name="Initial" xml:space="preserve"><value>初始大小（MiB）</value></data>
+  <data name="InstallAction" xml:space="preserve"><value>安装</value></data>
+  <data name="Installed" xml:space="preserve"><value>安装容量</value></data>
+  <data name="InstalledNotice" xml:space="preserve"><value>安装完成。首次安装立即加载；更新请重启应用后使用新版本。</value></data>
+  <data name="InstalledVersion" xml:space="preserve"><value>已安装 {0}</value></data>
+  <data name="Installing" xml:space="preserve"><value>正在安装…</value></data>
+  <data name="InstallingFallback" xml:space="preserve"><value>镜像不可用，正在从官方源下载AI组件</value></data>
+  <data name="Integer" xml:space="preserve"><value>大小必须是有效的整数 MiB</value></data>
+  <data name="KeepSystem" xml:space="preserve"><value>在系统盘保留系统管理的分页文件（推荐，有助于崩溃转储）</value></data>
+  <data name="LegendRead" xml:space="preserve"><value>读取</value></data>
+  <data name="LegendRecv" xml:space="preserve"><value>接收</value></data>
+  <data name="LegendSend" xml:space="preserve"><value>发送</value></data>
+  <data name="LegendWrite" xml:space="preserve"><value>写入</value></data>
+  <data name="License" xml:space="preserve"><value>许可证</value></data>
+  <data name="LightClean" xml:space="preserve"><value>轻量：低优先级待机缓存</value></data>
+  <data name="LightHint" xml:space="preserve"><value>仅整理低优先级待机缓存；其他优先级缓存和进程工作集保持原样，收益可能很小。</value></data>
+  <data name="Loaded" xml:space="preserve"><value>本次会话已加载</value></data>
+  <data name="LocateInProcessList" xml:space="preserve"><value>在进程列表中定位该进程</value></data>
+  <data name="LogHint" xml:space="preserve"><value>对数尺度放大小项，柱长或曲线高度不表示真实占比。悬停看精确值；勾选指标可单独查看。</value></data>
+  <data name="MainWindow_K151" xml:space="preserve"><value>流量监控器</value></data>
+  <data name="MainWindow_K152" xml:space="preserve"><value>图吧工具箱CE</value></data>
+  <data name="MainWindow_K153" xml:space="preserve"><value>已随 Windows 登录在后台启动。单击托盘图标打开主界面，右键可退出。</value></data>
+  <data name="Managed" xml:space="preserve"><value>系统管理</value></data>
+  <data name="Maximum" xml:space="preserve"><value>最大大小（MiB）</value></data>
+  <data name="MeasuredClean" xml:space="preserve"><value>可用内存：清理前 → 完成时 → 三秒后</value></data>
+  <data name="MemFree" xml:space="preserve"><value>可用</value></data>
+  <data name="MemHwReserved" xml:space="preserve"><value>为硬件保留</value></data>
+  <data name="MemInUse" xml:space="preserve"><value>使用中(已压缩)</value></data>
+  <data name="MemModified" xml:space="preserve"><value>已修改</value></data>
+  <data name="MemStandby" xml:space="preserve"><value>备用</value></data>
+  <data name="Memory" xml:space="preserve"><value>物理内存</value></data>
+  <data name="MemoryTile" xml:space="preserve"><value>内存</value></data>
+  <data name="MetricDisk" xml:space="preserve"><value>磁盘</value></data>
+  <data name="MetricMemory" xml:space="preserve"><value>内存</value></data>
+  <data name="MetricNetwork" xml:space="preserve"><value>网络</value></data>
+  <data name="Migrate" xml:space="preserve"><value>检查并迁移</value></data>
+  <data name="Migration" xml:space="preserve"><value>分页文件迁移</value></data>
+  <data name="MigrationHint" xml:space="preserve"><value>分页文件为系统提供额外的内存提交空间。迁移只修改下次启动配置，不直接移动或删除正在使用的文件。</value></data>
+  <data name="Minutes" xml:space="preserve"><value> 分钟</value></data>
+  <data name="ModeChat" xml:space="preserve"><value>解决问题</value></data>
+  <data name="ModeCoreAnalysis" xml:space="preserve"><value>核心分析</value></data>
+  <data name="ModeMonitor" xml:space="preserve"><value>游戏监控</value></data>
+  <data name="ModeNetwork" xml:space="preserve"><value>网络详情</value></data>
+  <data name="ModeParams" xml:space="preserve"><value>硬件参数</value></data>
+  <data name="ModePerformance" xml:space="preserve"><value>性能</value></data>
+  <data name="ModeProcesses" xml:space="preserve"><value>进程</value></data>
+  <data name="ModeServices" xml:space="preserve"><value>服务</value></data>
+  <data name="ModeStartup" xml:space="preserve"><value>启动项</value></data>
+  <data name="ModeTeach" xml:space="preserve"><value>教学模式</value></data>
+  <data name="ModeUsers" xml:space="preserve"><value>用户</value></data>
+  <data name="Modified" xml:space="preserve"><value>修改页</value></data>
+  <data name="MonitorSubtitle" xml:space="preserve"><value>覆盖层设计器 · 自动叠加 · 数据记录</value></data>
+  <data name="MoreDescendantsFormat" xml:space="preserve"><value>另有 {0} 个后代进程未展开</value></data>
+  <data name="MoveDown" xml:space="preserve"><value>下移</value></data>
+  <data name="MoveUp" xml:space="preserve"><value>上移</value></data>
+  <data name="NavPaneTitle" xml:space="preserve"><value>任务管理器</value></data>
+  <data name="NetAdapterCount" xml:space="preserve"><value>{0} 个适配器</value></data>
+  <data name="NetRecv" xml:space="preserve"><value>收 {0}</value></data>
+  <data name="NetSend" xml:space="preserve"><value>发 {0}</value></data>
+  <data name="NetSubtitle" xml:space="preserve"><value>连接、端口与实时吞吐</value></data>
+  <data name="NetworkTile" xml:space="preserve"><value>网络</value></data>
+  <data name="Network_AdminMessage" xml:space="preserve"><value>当前以普通权限运行，连接列表可用，但上下行速率无法统计。以管理员身份重新启动后即可显示实时速率。</value></data>
+  <data name="Network_AdminPreparing" xml:space="preserve"><value>正在启动管理员实例…</value></data>
+  <data name="Network_AdminRestart" xml:space="preserve"><value>以管理员身份重新启动</value></data>
+  <data name="Network_AdminTitle" xml:space="preserve"><value>逐连接速率需要管理员权限</value></data>
+  <data name="NewLabel" xml:space="preserve"><value>新建会话</value></data>
+  <data name="NewWorkspace" xml:space="preserve"><value>新建工作区</value></data>
+  <data name="NextBoot" xml:space="preserve"><value>已保存配置（下次启动）：</value></data>
+  <data name="NoChildren" xml:space="preserve"><value>该进程当前没有可见的子进程。</value></data>
+  <data name="NoFile" xml:space="preserve"><value>当前未发现分页文件</value></data>
+  <data name="NoFreeModel" xml:space="preserve"><value>没有可用的免费模型，请选择其他模型。</value></data>
+  <data name="NoInstalled" xml:space="preserve"><value>尚未安装插件。</value></data>
+  <data name="NoMatchingTools" xml:space="preserve"><value>没有找到匹配的工具</value></data>
+  <data name="NoOpenSource" xml:space="preserve"><value>这个插件没有声明开源地址。</value></data>
+  <data name="NoSelectedTools" xml:space="preserve"><value>尚未添加工具</value></data>
+  <data name="NonpagedPool" xml:space="preserve"><value>非分页池</value></data>
+  <data name="NotButton" xml:space="preserve"><value>{0} 是 {1}，请对值变化使用 BindValueChanged；BindClick 用于按钮或开关。</value></data>
+  <data name="NotValueControl" xml:space="preserve"><value>{0} 是 {1}，不支持值变化绑定。</value></data>
+  <data name="NuGetPage" xml:space="preserve"><value>NuGet 页面</value></data>
+  <data name="Occupied" xml:space="preserve"><value>已占用（含修改页）</value></data>
+  <data name="OpenAction" xml:space="preserve"><value>打开</value></data>
+  <data name="OpenLocation" xml:space="preserve"><value>打开文件所在位置</value></data>
+  <data name="OtherAnswer" xml:space="preserve"><value>补充你的回答…</value></data>
+  <data name="OverviewSubtitle" xml:space="preserve"><value>实时性能 · 进程与服务 · 硬件参数</value></data>
+  <data name="OverviewTitle" xml:space="preserve"><value>系统概览</value></data>
+  <data name="PackageIdLabel" xml:space="preserve"><value>包 ID</value></data>
+  <data name="PagedPool" xml:space="preserve"><value>分页池</value></data>
+  <data name="ParamsSubtitle" xml:space="preserve"><value>完整硬件信息与传感器读数</value></data>
+  <data name="ParentProcess" xml:space="preserve"><value>父进程</value></data>
+  <data name="PasteFailed" xml:space="preserve"><value>无法读取剪贴板或附件，请重新复制后重试。</value></data>
+  <data name="Path" xml:space="preserve"><value>路径</value></data>
+  <data name="PathUnavailable" xml:space="preserve"><value>无法获取该进程的路径（可能受系统保护）。</value></data>
+  <data name="Pause" xml:space="preserve"><value>暂停</value></data>
+  <data name="PauseSample" xml:space="preserve"><value>暂停采样</value></data>
+  <data name="PauseTip" xml:space="preserve"><value>暂停所有实时页面的刷新，后台继续采样</value></data>
+  <data name="PausedStatus" xml:space="preserve"><value>已暂停 · 后台继续采样</value></data>
+  <data name="Pending" xml:space="preserve"><value>配置已保存并验证。请重启电脑完成迁移；当前使用的文件暂时仍在原位置。</value></data>
+  <data name="PendingRestart" xml:space="preserve"><value>待重启</value></data>
+  <data name="PercentUnit" xml:space="preserve"><value>占对应总量的百分比</value></data>
+  <data name="PerfAdapter" xml:space="preserve"><value>适配器</value></data>
+  <data name="PerfAvailable" xml:space="preserve"><value>可用</value></data>
+  <data name="PerfBatteryHealth" xml:space="preserve"><value>电池健康</value></data>
+  <data name="PerfBatteryPower" xml:space="preserve"><value>充放电功率</value></data>
+  <data name="PerfCached" xml:space="preserve"><value>已缓存</value></data>
+  <data name="PerfCommitted" xml:space="preserve"><value>已提交</value></data>
+  <data name="PerfCores" xml:space="preserve"><value>核心</value></data>
+  <data name="PerfDiskActivity" xml:space="preserve"><value>活动时间</value></data>
+  <data name="PerfDiskResponse" xml:space="preserve"><value>平均响应时间</value></data>
+  <data name="PerfDiskTransfer" xml:space="preserve"><value>磁盘传输速率</value></data>
+  <data name="PerfDriver" xml:space="preserve"><value>驱动版本</value></data>
+  <data name="PerfGpuClock" xml:space="preserve"><value>核心频率</value></data>
+  <data name="PerfHandles" xml:space="preserve"><value>句柄</value></data>
+  <data name="PerfInUse" xml:space="preserve"><value>使用中</value></data>
+  <data name="PerfIp" xml:space="preserve"><value>IP 地址</value></data>
+  <data name="PerfLinkSpeed" xml:space="preserve"><value>链路速度</value></data>
+  <data name="PerfLogical" xml:space="preserve"><value>逻辑处理器</value></data>
+  <data name="PerfNonPagedPool" xml:space="preserve"><value>非分页池</value></data>
+  <data name="PerfPagedPool" xml:space="preserve"><value>分页池</value></data>
+  <data name="PerfPower" xml:space="preserve"><value>功耗</value></data>
+  <data name="PerfProcesses" xml:space="preserve"><value>进程</value></data>
+  <data name="PerfRead" xml:space="preserve"><value>读取</value></data>
+  <data name="PerfSharedGpu" xml:space="preserve"><value>共享 GPU 内存</value></data>
+  <data name="PerfSlots" xml:space="preserve"><value>插槽</value></data>
+  <data name="PerfSpeed" xml:space="preserve"><value>速度</value></data>
+  <data name="PerfStandby" xml:space="preserve"><value>待机缓存</value></data>
+  <data name="PerfSubtitle" xml:space="preserve"><value>处理器、内存、磁盘、网络与 GPU 实时曲线</value></data>
+  <data name="PerfTemperature" xml:space="preserve"><value>温度</value></data>
+  <data name="PerfThreads" xml:space="preserve"><value>线程</value></data>
+  <data name="PerfTotalRecv" xml:space="preserve"><value>本次接收</value></data>
+  <data name="PerfTotalSend" xml:space="preserve"><value>本次发送</value></data>
+  <data name="PerfUptime" xml:space="preserve"><value>运行时间</value></data>
+  <data name="PerfUtilization" xml:space="preserve"><value>利用率</value></data>
+  <data name="PerfVram" xml:space="preserve"><value>显存</value></data>
+  <data name="PerfWrite" xml:space="preserve"><value>写入</value></data>
+  <data name="PhysicalDisk" xml:space="preserve"><value>物理磁盘</value></data>
+  <data name="PhysicalGroup" xml:space="preserve"><value>物理内存</value></data>
+  <data name="PidSessionFormat" xml:space="preserve"><value>PID {0}  ·  会话 {1}</value></data>
+  <data name="PowerBatteryPower" xml:space="preserve"><value>电池充放电</value></data>
+  <data name="PowerCpu" xml:space="preserve"><value>CPU 封装</value></data>
+  <data name="PowerHardware" xml:space="preserve"><value>CPU + GPU（无传感器时按电池放电估算）</value></data>
+  <data name="PowerRail" xml:space="preserve"><value>功耗</value></data>
+  <data name="PowerSource" xml:space="preserve"><value>数据来源</value></data>
+  <data name="PowerSourceBattery" xml:space="preserve"><value>电池放电率估算</value></data>
+  <data name="PowerSourceSensor" xml:space="preserve"><value>硬件功耗传感器</value></data>
+  <data name="PowerSystem" xml:space="preserve"><value>整机功耗（估算）</value></data>
+  <data name="PowerTitle" xml:space="preserve"><value>实时功耗</value></data>
+  <data name="PowerTotal" xml:space="preserve"><value>合计（估算）</value></data>
+  <data name="PreparingArguments" xml:space="preserve"><value>正在准备参数…</value></data>
+  <data name="PreparingTool" xml:space="preserve"><value>正在准备工具调用</value></data>
+  <data name="Preview" xml:space="preserve"><value>迁移后的配置：</value></data>
+  <data name="Priority" xml:space="preserve"><value>优先级</value></data>
+  <data name="PriorityAboveNormal" xml:space="preserve"><value>高于正常</value></data>
+  <data name="PriorityBelowNormal" xml:space="preserve"><value>低于正常</value></data>
+  <data name="PriorityGroup" xml:space="preserve"><value>待机优先级 0–7</value></data>
+  <data name="PriorityHigh" xml:space="preserve"><value>高</value></data>
+  <data name="PriorityIdle" xml:space="preserve"><value>低</value></data>
+  <data name="PriorityNormal" xml:space="preserve"><value>正常</value></data>
+  <data name="PriorityRealTime" xml:space="preserve"><value>实时</value></data>
+  <data name="ProcessCountFormat" xml:space="preserve"><value>{0} 个进程</value></data>
+  <data name="ProcessTree" xml:space="preserve"><value>进程树</value></data>
+  <data name="Processes" xml:space="preserve"><value>进程</value></data>
+  <data name="ProgressElapsed" xml:space="preserve"><value>{0} · {1} 秒</value></data>
+  <data name="ProjectHome" xml:space="preserve"><value>项目主页</value></data>
+  <data name="Properties" xml:space="preserve"><value>属性</value></data>
+  <data name="ProvidedBy" xml:space="preserve"><value>由 {0} 提供 · 安装位置与更新由 NuGet 管理</value></data>
+  <data name="ProviderChoose" xml:space="preserve"><value>编辑或添加提供商</value></data>
+  <data name="ProviderDeferred" xml:space="preserve"><value>提供商配置已保存，所有当前任务结束后自动应用。</value></data>
+  <data name="ProviderDiscover" xml:space="preserve"><value>从服务读取模型</value></data>
+  <data name="ProviderDiscoverFailed" xml:space="preserve"><value>读取超时，请重试或手动填写模型 ID。</value></data>
+  <data name="ProviderDiscoverHttp" xml:space="preserve"><value>无法读取模型列表（HTTP {0}）。可检查地址与密钥，或手动填写模型 ID。</value></data>
+  <data name="ProviderDiscovering" xml:space="preserve"><value>正在读取模型列表…</value></data>
+  <data name="ProviderDuplicate" xml:space="preserve"><value>提供商 ID 重复。</value></data>
+  <data name="ProviderEndpoint" xml:space="preserve"><value>API 根地址</value></data>
+  <data name="ProviderFound" xml:space="preserve"><value>读取到 {0} 个模型。请保留需要使用的模型，也可手动补充。</value></data>
+  <data name="ProviderHint" xml:space="preserve"><value>支持自定义 API 地址与多个模型。密钥使用 Windows 用户加密保存；保存后模型会加入助手列表。</value></data>
+  <data name="ProviderImages" xml:space="preserve"><value>这些模型支持图片输入（需提供商实际支持）</value></data>
+  <data name="ProviderInvalidId" xml:space="preserve"><value>提供商 ID 无效。</value></data>
+  <data name="ProviderInvalidList" xml:space="preserve"><value>服务未返回模型列表，请手动填写模型 ID。</value></data>
+  <data name="ProviderInvalidModels" xml:space="preserve"><value>请至少填写一个有效模型 ID，每行一个。</value></data>
+  <data name="ProviderInvalidName" xml:space="preserve"><value>请填写提供商名称并选择接口类型。</value></data>
+  <data name="ProviderInvalidUrl" xml:space="preserve"><value>请填写 HTTP/HTTPS API 根地址，不包含密钥、查询参数或片段。</value></data>
+  <data name="ProviderKey" xml:space="preserve"><value>API 密钥（本地服务可留空）</value></data>
+  <data name="ProviderListTooLarge" xml:space="preserve"><value>模型列表过大。</value></data>
+  <data name="ProviderModels" xml:space="preserve"><value>模型 ID（每行一个）</value></data>
+  <data name="ProviderName" xml:space="preserve"><value>名称</value></data>
+  <data name="ProviderNew" xml:space="preserve"><value>新增提供商</value></data>
+  <data name="ProviderOpenFailed" xml:space="preserve"><value>无法读取提供商配置，请检查数据目录和 Windows 用户。</value></data>
+  <data name="ProviderProtocol" xml:space="preserve"><value>接口类型</value></data>
+  <data name="ProviderRemove" xml:space="preserve"><value>删除此提供商</value></data>
+  <data name="ProviderSave" xml:space="preserve"><value>保存并应用</value></data>
+  <data name="ProviderSaveFailed" xml:space="preserve"><value>提供商配置保存失败，请检查数据目录。修改尚未应用。</value></data>
+  <data name="Providers" xml:space="preserve"><value>AI 提供商</value></data>
+  <data name="QuestionCancelled" xml:space="preserve"><value>此次询问已结束</value></data>
+  <data name="QuestionSkipped" xml:space="preserve"><value>已跳过此次询问</value></data>
+  <data name="QuestionTitle" xml:space="preserve"><value>需要你的回答</value></data>
+  <data name="QueueAttachments" xml:space="preserve"><value>（{0} 个附件）</value></data>
+  <data name="QueueCount" xml:space="preserve"><value>排队中（{0}）</value></data>
+  <data name="QueueModeCutIn" xml:space="preserve"><value>插队</value></data>
+  <data name="QueueModeQueue" xml:space="preserve"><value>排队</value></data>
+  <data name="QueueModeTip" xml:space="preserve"><value>排队：当前任务结束后发送；插队：中断当前任务并优先发送。点击切换。</value></data>
+  <data name="QueueRemove" xml:space="preserve"><value>移除排队消息</value></data>
+  <data name="QueuedNotice" xml:space="preserve"><value>已排队，当前任务结束后自动发送。</value></data>
+  <data name="ReadAttached" xml:space="preserve"><value>请查看引用的文件。</value></data>
+  <data name="ReadFirst" xml:space="preserve"><value>请先刷新当前配置</value></data>
+  <data name="Reading" xml:space="preserve"><value>读取中…</value></data>
+  <data name="ReadmeError" xml:space="preserve"><value>无法显示这个 README。</value></data>
+  <data name="ReadmeMissing" xml:space="preserve"><value>这个插件没有在包内附带 README。</value></data>
+  <data name="Reconnecting" xml:space="preserve"><value>正在重新连接 AI 组件</value></data>
+  <data name="Recovery" xml:space="preserve"><value>恢复与系统设置</value></data>
+  <data name="RecoveryHint" xml:space="preserve"><value>迁移失败时会尝试恢复原配置，也可以恢复上次备份或让 Windows 自动管理。</value></data>
+  <data name="ReferencedFiles" xml:space="preserve"><value>参考文件（本机路径，请使用文件读取工具查看）：</value></data>
+  <data name="Refresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="RefreshDetailTip" xml:space="preserve"><value>刷新详情</value></data>
+  <data name="RefreshTip" xml:space="preserve"><value>刷新当前页面的数据</value></data>
+  <data name="Reject" xml:space="preserve"><value>拒绝</value></data>
+  <data name="RemoveAttachment" xml:space="preserve"><value>移除附件</value></data>
+  <data name="Rename" xml:space="preserve"><value>重命名</value></data>
+  <data name="RenameSession" xml:space="preserve"><value>重命名会话</value></data>
+  <data name="RenameWorkspace" xml:space="preserve"><value>重命名工作区</value></data>
+  <data name="RepairingPlugin" xml:space="preserve"><value>正在修复插件加载问题</value></data>
+  <data name="Reserved" xml:space="preserve"><value>硬件保留（占安装容量）</value></data>
+  <data name="ResetColumns" xml:space="preserve"><value>恢复默认列</value></data>
+  <data name="ResetZoom" xml:space="preserve"><value>重置缩放</value></data>
+  <data name="Responding" xml:space="preserve"><value>正在生成回复</value></data>
+  <data name="Restart" xml:space="preserve"><value>应用前显示完整变更，自动备份；重启电脑后生效。</value></data>
+  <data name="RestartToApply" xml:space="preserve"><value>重启后生效</value></data>
+  <data name="RestartToApplyNotice" xml:space="preserve"><value>新版本已安装，重启工具箱后生效。</value></data>
+  <data name="Restore" xml:space="preserve"><value>恢复上次备份</value></data>
+  <data name="RestoreContent" xml:space="preserve"><value>恢复默认内容</value></data>
+  <data name="Resume" xml:space="preserve"><value>继续</value></data>
+  <data name="RetryAttempt" xml:space="preserve"><value>服务正在重试 · 第 {0} 次</value></data>
+  <data name="RetryingModel" xml:space="preserve"><value>模型服务正在重试</value></data>
+  <data name="Running" xml:space="preserve"><value>进行中</value></data>
+  <data name="RunningShort" xml:space="preserve"><value>运行中</value></data>
+  <data name="SafeModeExit" xml:space="preserve"><value>关闭安全模式并重启</value></data>
+  <data name="SafeModeOffHint" xml:space="preserve"><value>插件与主程序同权限运行。若怀疑某个插件导致启动异常或界面卡死，可以跳过全部插件启动，逐个排查。</value></data>
+  <data name="SafeModeOnAuto" xml:space="preserve"><value>最近几次启动都没能正常完成，本次已自动跳过全部插件。若工具箱现在正常，问题大概率来自插件；点按钮可恢复插件并重启。</value></data>
+  <data name="SafeModeOnManual" xml:space="preserve"><value>本次启动已跳过全部已安装插件。排查完成后关闭安全模式并重启即可恢复。</value></data>
+  <data name="SafeModeRestart" xml:space="preserve"><value>以安全模式重启</value></data>
+  <data name="SafeModeRestartFailed" xml:space="preserve"><value>设置已保存，但自动重启失败，请手动重开工具箱。</value></data>
+  <data name="SafeMode_PromptBody" xml:space="preserve"><value>工具箱上次可能是在异常状态下结束的（崩溃、被强制结束，或某个插件把界面卡住了）。&#xA;&#xA;要以安全模式启动吗？安全模式会跳过全部已安装插件，便于确认问题是否来自插件。你的插件不会被卸载，之后随时可以恢复。</value></data>
+  <data name="SafeMode_PromptNo" xml:space="preserve"><value>正常启动</value></data>
+  <data name="SafeMode_PromptTitle" xml:space="preserve"><value>上次没有正常退出</value></data>
+  <data name="SafeMode_PromptYes" xml:space="preserve"><value>以安全模式启动</value></data>
+  <data name="Sampling" xml:space="preserve"><value>每 1 秒采样</value></data>
+  <data name="Save" xml:space="preserve"><value>保存</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>搜索进程名称或 PID</value></data>
+  <data name="SearchResults" xml:space="preserve"><value>搜索结果</value></data>
+  <data name="SearchTools" xml:space="preserve"><value>搜索名称、介绍或分类</value></data>
+  <data name="Search_CommunitySubtitle" xml:space="preserve"><value>社区 · {0}</value></data>
+  <data name="SelectHint" xml:space="preserve"><value>单击一行查看详情，右键可结束任务</value></data>
+  <data name="SelectedFormat" xml:space="preserve"><value>已选中 {0} · PID {1} · CPU {2:0.0}% · 内存 {3}</value></data>
+  <data name="SelectionHint" xml:space="preserve"><value>单击一行查看详情，右键可结束任务</value></data>
+  <data name="ServicesSubtitle" xml:space="preserve"><value>系统服务状态与启动类型</value></data>
+  <data name="Services_ActionFailed" xml:space="preserve"><value>操作失败：{0}</value></data>
+  <data name="Services_ActionFailedTitle" xml:space="preserve"><value>服务操作失败</value></data>
+  <data name="Services_EnumFailed" xml:space="preserve"><value>服务枚举失败：{0}</value></data>
+  <data name="Services_OpenManager" xml:space="preserve"><value>打开服务管理器</value></data>
+  <data name="Services_PausePending" xml:space="preserve"><value>正在暂停</value></data>
+  <data name="Services_Paused" xml:space="preserve"><value>已暂停</value></data>
+  <data name="Services_Restart" xml:space="preserve"><value>重新启动</value></data>
+  <data name="Services_RestartFailed" xml:space="preserve"><value>重启失败：{0}</value></data>
+  <data name="Services_Restarted" xml:space="preserve"><value>已重新启动 {0}</value></data>
+  <data name="Services_Resuming" xml:space="preserve"><value>正在恢复</value></data>
+  <data name="Services_Running" xml:space="preserve"><value>正在运行</value></data>
+  <data name="Services_Start" xml:space="preserve"><value>启动</value></data>
+  <data name="Services_Started" xml:space="preserve"><value>已启动 {0}</value></data>
+  <data name="Services_Starting" xml:space="preserve"><value>正在启动</value></data>
+  <data name="Services_Stop" xml:space="preserve"><value>停止</value></data>
+  <data name="Services_Stopped" xml:space="preserve"><value>已停止</value></data>
+  <data name="Services_StoppedMessage" xml:space="preserve"><value>已停止 {0}</value></data>
+  <data name="Services_Stopping" xml:space="preserve"><value>正在停止</value></data>
+  <data name="Services_Title" xml:space="preserve"><value>服务</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>设置</value></data>
+  <data name="Settings_CloseToTray_Desc" xml:space="preserve"><value>点关闭按钮不再退出程序，而是留在系统托盘继续运行，避免误关闭后重启时重新检测硬件信息；单击托盘图标恢复窗口，右键可退出</value></data>
+  <data name="Settings_CloseToTray_Title" xml:space="preserve"><value>关闭主窗口时最小化到系统托盘</value></data>
+  <data name="Settings_HttpDownloadResetPath_Button" xml:space="preserve"><value>恢复默认路径</value></data>
+  <data name="Settings_NoUac_Disable" xml:space="preserve"><value>关闭</value></data>
+  <data name="Settings_NoUac_Enable" xml:space="preserve"><value>启用</value></data>
+  <data name="Settings_NoUac_Off" xml:space="preserve"><value>未启用：每次提权启动都会弹出 UAC</value></data>
+  <data name="Settings_NoUac_On" xml:space="preserve"><value>已启用：计划任务 TubaWinUi3_Elevated</value></data>
+  <data name="ShownFormat" xml:space="preserve"><value>已显示 {0} 个</value></data>
+  <data name="Sizing" xml:space="preserve"><value>目标分页文件大小</value></data>
+  <data name="SkipQuestion" xml:space="preserve"><value>跳过</value></data>
+  <data name="SkippedBySafeMode" xml:space="preserve"><value>安全模式下本次未加载，关闭安全模式并重启后恢复。</value></data>
+  <data name="SlotsUsed" xml:space="preserve"><value>{0}/{1} 插槽已使用</value></data>
+  <data name="SmallScale" xml:space="preserve"><value>放大小项（对数尺度）</value></data>
+  <data name="Source" xml:space="preserve"><value>1 · 当前位置</value></data>
+  <data name="SourceCode" xml:space="preserve"><value>源代码</value></data>
+  <data name="SourceSwitchHint" xml:space="preserve"><value>切换社区仓库来源</value></data>
+  <data name="StandardClean" xml:space="preserve"><value>标准：后台工作集 + 全部待机缓存（推荐）</value></data>
+  <data name="StandardConfirm" xml:space="preserve"><value>标准内存清理</value></data>
+  <data name="StandardHint" xml:space="preserve"><value>整理当前用户的后台进程工作集，再清空待机缓存。跳过前台、自身、系统关键和受保护进程；不关闭应用。程序稍后重新使用这些数据时可能短暂卡顿，私有提交不会释放。</value></data>
+  <data name="Standby" xml:space="preserve"><value>待机缓存</value></data>
+  <data name="StandbyChange" xml:space="preserve"><value>待机缓存：</value></data>
+  <data name="StartTime" xml:space="preserve"><value>启动时间</value></data>
+  <data name="StarterBlueScreen" xml:space="preserve"><value>蓝屏稳定性排查</value></data>
+  <data name="StarterBlueScreenPrompt" xml:space="preserve"><value>我的电脑最近蓝屏或不太稳定，帮我分析原因，需要的话做一次压力测试确认稳定性。</value></data>
+  <data name="StarterCleanup" xml:space="preserve"><value>磁盘空间清理</value></data>
+  <data name="StarterCleanupPrompt" xml:space="preserve"><value>帮我分析磁盘空间都被什么占用了，清理垃圾文件和不必要的大文件。</value></data>
+  <data name="StarterDisk" xml:space="preserve"><value>硬盘健康检测</value></data>
+  <data name="StarterDiskPrompt" xml:space="preserve"><value>帮我检查所有硬盘的健康状态、SMART 信息和通电时间，看看有没有快要坏掉的盘。</value></data>
+  <data name="StarterNetwork" xml:space="preserve"><value>网络延迟排查</value></data>
+  <data name="StarterNetworkPrompt" xml:space="preserve"><value>帮我排查网络延迟和端口占用，看看是不是有程序在后台偷偷占用带宽。</value></data>
+  <data name="StarterPlugin" xml:space="preserve"><value>开发工具箱插件</value></data>
+  <data name="StarterPluginPrompt" xml:space="preserve"><value>帮我开发一个图吧工具箱插件：</value></data>
+  <data name="StarterStartup" xml:space="preserve"><value>开机启动优化</value></data>
+  <data name="StarterStartupPrompt" xml:space="preserve"><value>帮我检查开机启动项和后台进程，看看哪些可以关掉，让开机和运行更快。</value></data>
+  <data name="StarterStutter" xml:space="preserve"><value>卡顿掉帧排查</value></data>
+  <data name="StarterStutterPrompt" xml:space="preserve"><value>我的电脑最近卡顿、游戏掉帧，帮我查一下 CPU、GPU、内存和磁盘的占用与温度，找出原因。</value></data>
+  <data name="StarterThermal" xml:space="preserve"><value>温度功耗体检</value></data>
+  <data name="StarterThermalPrompt" xml:space="preserve"><value>帮我看看 CPU 和 GPU 当前的温度、频率和功耗是否正常，有没有过热降频。</value></data>
+  <data name="StarterTuning" xml:space="preserve"><value>降压超频调校</value></data>
+  <data name="StarterTuningPrompt" xml:space="preserve"><value>帮我给 CPU 降压，顺便看看能不能小超频：先读取当前的电压、功耗墙和散热情况，再给出稳妥的参数建议。</value></data>
+  <data name="Starting" xml:space="preserve"><value>正在连接 AI 组件…</value></data>
+  <data name="StartupSubtitle" xml:space="preserve"><value>管理登录时自动运行的程序</value></data>
+  <data name="Startup_32Bit" xml:space="preserve"><value> · 32 位</value></data>
+  <data name="Startup_ActionFailed" xml:space="preserve"><value>操作失败</value></data>
+  <data name="Startup_AdminRequired" xml:space="preserve"><value>需要管理员权限才能修改该项，请以管理员身份重新运行。</value></data>
+  <data name="Startup_Category" xml:space="preserve"><value>系统</value></data>
+  <data name="Startup_CommonFolder" xml:space="preserve"><value>公共启动文件夹</value></data>
+  <data name="Startup_Delete" xml:space="preserve"><value>删除</value></data>
+  <data name="Startup_DeleteAdmin" xml:space="preserve"><value>需要管理员权限才能删除该项。</value></data>
+  <data name="Startup_DeleteConfirm" xml:space="preserve"><value>将从系统中移除 “{0}”。此操作不可撤销。</value></data>
+  <data name="Startup_DeleteFailed" xml:space="preserve"><value>删除失败</value></data>
+  <data name="Startup_DeleteTitle" xml:space="preserve"><value>删除启动项？</value></data>
+  <data name="Startup_Deleted" xml:space="preserve"><value>已删除</value></data>
+  <data name="Startup_Description" xml:space="preserve"><value>管理登录时自动运行的程序</value></data>
+  <data name="Startup_Disable" xml:space="preserve"><value>禁用</value></data>
+  <data name="Startup_Disabled" xml:space="preserve"><value>已禁用</value></data>
+  <data name="Startup_Enable" xml:space="preserve"><value>启用</value></data>
+  <data name="Startup_Enabled" xml:space="preserve"><value>已启用</value></data>
+  <data name="Startup_FileNotFound" xml:space="preserve"><value>找不到该文件</value></data>
+  <data name="Startup_Name" xml:space="preserve"><value>启动项管理</value></data>
+  <data name="Startup_NoInstallDir" xml:space="preserve"><value>找不到安装目录</value></data>
+  <data name="Startup_None" xml:space="preserve"><value>无</value></data>
+  <data name="Startup_NotMeasured" xml:space="preserve"><value>未计量</value></data>
+  <data name="Startup_OK" xml:space="preserve"><value>知道了</value></data>
+  <data name="Startup_OpenLocation" xml:space="preserve"><value>打开文件所在位置</value></data>
+  <data name="Startup_Properties" xml:space="preserve"><value>属性</value></data>
+  <data name="Startup_Refresh" xml:space="preserve"><value>刷新</value></data>
+  <data name="Startup_RevealFailed" xml:space="preserve"><value>打开位置失败</value></data>
+  <data name="Startup_ScanFailed" xml:space="preserve"><value>扫描失败</value></data>
+  <data name="Startup_SearchOnline" xml:space="preserve"><value>在线搜索</value></data>
+  <data name="Startup_UserFolder" xml:space="preserve"><value>用户启动文件夹</value></data>
+  <data name="Startup_UwpCannotDelete" xml:space="preserve"><value>打包应用的启动任务不能删除，只能禁用。</value></data>
+  <data name="Startup_UwpSource" xml:space="preserve"><value>UWP 启动任务</value></data>
+  <data name="Startup_UwpWriteFailed" xml:space="preserve"><value>无法写入 UWP 启动任务状态。</value></data>
+  <data name="Startup_WriteFailed" xml:space="preserve"><value>无法写入 StartupApproved。</value></data>
+  <data name="StatusFormat" xml:space="preserve"><value>{0} 个进程 · 线程 {1} · 句柄 {2} · 缓存 {3} · 分页池 {4} · 已运行 {5}</value></data>
+  <data name="Stop" xml:space="preserve"><value>停止</value></data>
+  <data name="SubmitAnswer" xml:space="preserve"><value>提交回答</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>实时资源监视 · 完整硬件参数</value></data>
+  <data name="SwitchSession" xml:space="preserve"><value>切换会话</value></data>
+  <data name="SwitchToNoWindow" xml:space="preserve"><value>该进程没有可切换的顶层窗口。</value></data>
+  <data name="SwitchToProcess" xml:space="preserve"><value>切换到</value></data>
+  <data name="SystemChanges" xml:space="preserve"><value>系统设置修改 · 请核对影响与恢复方式</value></data>
+  <data name="SystemManaged" xml:space="preserve"><value>由 Windows 管理（推荐）</value></data>
+  <data name="SystemProcessProtected" xml:space="preserve"><value>系统关键进程不能在此结束。</value></data>
+  <data name="SystemSettings" xml:space="preserve"><value>打开系统设置</value></data>
+  <data name="TP_AboutDesc" xml:space="preserve"><value>详细信息窗口 · 系统资源监视与任务管理器</value></data>
+  <data name="TP_AboutDescription" xml:space="preserve"><value>Windows 资源监视、进程管理、启动项与硬件参数整合工具。</value></data>
+  <data name="TP_AboutProduct" xml:space="preserve"><value>任务管理器 · 详细信息</value></data>
+  <data name="TP_AboutSection" xml:space="preserve"><value>关于</value></data>
+  <data name="TP_AboutTitle" xml:space="preserve"><value>关于任务管理器</value></data>
+  <data name="TP_ActionFailed" xml:space="preserve"><value>操作失败</value></data>
+  <data name="TP_AdminMessage" xml:space="preserve"><value>替换系统任务管理器需要管理员权限。请以管理员身份重新启动本程序后再操作。</value></data>
+  <data name="TP_AdminTitle" xml:space="preserve"><value>需要管理员权限</value></data>
+  <data name="TP_AlwaysOnTop" xml:space="preserve"><value>置于顶层</value></data>
+  <data name="TP_AppearanceDesc" xml:space="preserve"><value>这些选项会立即保存，并在下次启动时继续生效。</value></data>
+  <data name="TP_AppearanceTitle" xml:space="preserve"><value>外观与行为</value></data>
+  <data name="TP_BrandSubtitle" xml:space="preserve"><value>详细信息</value></data>
+  <data name="TP_Cancel" xml:space="preserve"><value>取消</value></data>
+  <data name="TP_Close" xml:space="preserve"><value>关闭</value></data>
+  <data name="TP_ConfigPanelDesc" xml:space="preserve"><value>在进程页右侧固定显示处理器、内存、硬盘等信息。</value></data>
+  <data name="TP_ConfigPanelTitle" xml:space="preserve"><value>显示本机配置侧栏</value></data>
+  <data name="TP_ConfirmEfficiency" xml:space="preserve"><value>应用效率模式前询问我</value></data>
+  <data name="TP_CoveredEntries" xml:space="preserve"><value>Ctrl+Shift+Esc · Ctrl+Alt+Del · Win+X 菜单 · 任务栏右键「任务管理器」 · 运行 taskmgr.exe</value></data>
+  <data name="TP_CoveredEntriesTitle" xml:space="preserve"><value>覆盖的系统入口</value></data>
+  <data name="TP_DefaultPageDesc" xml:space="preserve"><value>每次打开「详细信息」窗口时先显示的内容。</value></data>
+  <data name="TP_DefaultPageTitle" xml:space="preserve"><value>默认起始页</value></data>
+  <data name="TP_Disabled" xml:space="preserve"><value>未启用</value></data>
+  <data name="TP_Enabled" xml:space="preserve"><value>已启用</value></data>
+  <data name="TP_Hide" xml:space="preserve"><value>隐藏</value></data>
+  <data name="TP_HideWhenMinimized" xml:space="preserve"><value>最小化时隐藏</value></data>
+  <data name="TP_LanguageAuto" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="TP_LanguageChinese" xml:space="preserve"><value>中文</value></data>
+  <data name="TP_LanguageDesc" xml:space="preserve"><value>选择「详细信息」窗口的显示语言，切换后立即生效。</value></data>
+  <data name="TP_LanguageEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="TP_LanguageTitle" xml:space="preserve"><value>界面语言</value></data>
+  <data name="TP_MenuAbout" xml:space="preserve"><value>关于任务管理器</value></data>
+  <data name="TP_MenuExit" xml:space="preserve"><value>退出</value></data>
+  <data name="TP_MenuExport" xml:space="preserve"><value>导出硬件报告</value></data>
+  <data name="TP_MenuRefresh" xml:space="preserve"><value>刷新全部    F5</value></data>
+  <data name="TP_MenuSwitch" xml:space="preserve"><value>切换到</value></data>
+  <data name="TP_MinimizeOnUse" xml:space="preserve"><value>使用时最小化</value></data>
+  <data name="TP_More" xml:space="preserve"><value>更多选项</value></data>
+  <data name="TP_MoreTip" xml:space="preserve"><value>更多选项</value></data>
+  <data name="TP_NavCoreAnalysis" xml:space="preserve"><value>核心分析</value></data>
+  <data name="TP_NavMonitor" xml:space="preserve"><value>游戏监控</value></data>
+  <data name="TP_NavNetwork" xml:space="preserve"><value>网络详情</value></data>
+  <data name="TP_NavParams" xml:space="preserve"><value>硬件参数</value></data>
+  <data name="TP_NavPerformance" xml:space="preserve"><value>性能</value></data>
+  <data name="TP_NavProcesses" xml:space="preserve"><value>进程</value></data>
+  <data name="TP_NavServices" xml:space="preserve"><value>服务</value></data>
+  <data name="TP_NavSettings" xml:space="preserve"><value>设置</value></data>
+  <data name="TP_NavStartup" xml:space="preserve"><value>启动项</value></data>
+  <data name="TP_NavUsers" xml:space="preserve"><value>用户</value></data>
+  <data name="TP_NoUacDesc" xml:space="preserve"><value>用计划任务托管最高权限实例。启用后，劫持任务管理器、开始菜单启动都不再弹 UAC；任务只在需要时运行，不开机自启，可随时关闭。</value></data>
+  <data name="TP_NoUacDisable" xml:space="preserve"><value>关闭</value></data>
+  <data name="TP_NoUacEnable" xml:space="preserve"><value>启用</value></data>
+  <data name="TP_NoUacOff" xml:space="preserve"><value>未启用：每次提权启动都会弹出 UAC</value></data>
+  <data name="TP_NoUacOn" xml:space="preserve"><value>已启用：计划任务 TubaWinUi3_Elevated</value></data>
+  <data name="TP_NoUacTitle" xml:space="preserve"><value>免 UAC 启动</value></data>
+  <data name="TP_OtherOptionsDesc" xml:space="preserve"><value>账户显示、进程历史记录与操作确认。</value></data>
+  <data name="TP_OtherOptionsTitle" xml:space="preserve"><value>其他选项</value></data>
+  <data name="TP_PageTransitionDesc" xml:space="preserve"><value>使用 Windows 原生风格的轻推与淡入过渡；关闭后页面立即切换。</value></data>
+  <data name="TP_PageTransitionTitle" xml:space="preserve"><value>页面切换动画</value></data>
+  <data name="TP_ProgramPath" xml:space="preserve"><value>程序路径</value></data>
+  <data name="TP_RateFive" xml:space="preserve"><value>最低</value></data>
+  <data name="TP_RateHalf" xml:space="preserve"><value>高</value></data>
+  <data name="TP_RateOne" xml:space="preserve"><value>常规</value></data>
+  <data name="TP_RateTwo" xml:space="preserve"><value>低</value></data>
+  <data name="TP_RefreshStatus" xml:space="preserve"><value>刷新状态</value></data>
+  <data name="TP_ReplaceDesc" xml:space="preserve"><value>接管所有打开 taskmgr.exe 的系统入口，改为打开「详细信息」窗口。</value></data>
+  <data name="TP_ReplaceDialogContent" xml:space="preserve"><value>启用后，Ctrl+Shift+Esc、Ctrl+Alt+Del、Win+X、任务栏右键和运行 taskmgr 都会打开「详细信息」窗口。&#xA;&#xA;系统原任务管理器不会被删除，随时可以在本页恢复。</value></data>
+  <data name="TP_ReplaceDialogTitle" xml:space="preserve"><value>替换系统任务管理器？</value></data>
+  <data name="TP_ReplaceEnable" xml:space="preserve"><value>启用替换</value></data>
+  <data name="TP_ReplaceTitle" xml:space="preserve"><value>替换系统任务管理器</value></data>
+  <data name="TP_ResetDefaults" xml:space="preserve"><value>恢复默认</value></data>
+  <data name="TP_Restore" xml:space="preserve"><value>恢复系统默认</value></data>
+  <data name="TP_SampleRateDesc" xml:space="preserve"><value>选择更新系统资源使用情况报告的频率。</value></data>
+  <data name="TP_SampleRateTitle" xml:space="preserve"><value>实时更新速度</value></data>
+  <data name="TP_SettingsSubtitle" xml:space="preserve"><value>外观、监控与系统集成</value></data>
+  <data name="TP_SettingsTitle" xml:space="preserve"><value>设置</value></data>
+  <data name="TP_Show" xml:space="preserve"><value>显示</value></data>
+  <data name="TP_ShowAllHistory" xml:space="preserve"><value>显示所有进程的历史记录</value></data>
+  <data name="TP_ShowFullAccount" xml:space="preserve"><value>显示完整账户名</value></data>
+  <data name="TP_StatusDisabledMessage" xml:space="preserve"><value>未启用接管，所有系统入口仍会打开 Windows 任务管理器。</value></data>
+  <data name="TP_StatusDisabledTitle" xml:space="preserve"><value>系统任务管理器保持原样</value></data>
+  <data name="TP_StatusEnabledMessage" xml:space="preserve"><value>Ctrl+Shift+Esc、Ctrl+Alt+Del、Win+X、任务栏右键和运行 taskmgr 都会打开「详细信息」窗口。</value></data>
+  <data name="TP_StatusEnabledTitle" xml:space="preserve"><value>已接管系统任务管理器</value></data>
+  <data name="TP_StatusOtherMessage" xml:space="preserve"><value>taskmgr.exe 当前由其他调试器接管：{0}。启用后会改为打开详细信息窗口，恢复时会原样写回。</value></data>
+  <data name="TP_StatusOtherTitle" xml:space="preserve"><value>检测到其他程序接管</value></data>
+  <data name="TP_StatusReadFailed" xml:space="preserve"><value>无法读取系统设置</value></data>
+  <data name="TP_SystemIntegrationDesc" xml:space="preserve"><value>把「详细信息」窗口设为系统任务管理器的替代入口，随时可以恢复。</value></data>
+  <data name="TP_SystemIntegrationTitle" xml:space="preserve"><value>系统集成</value></data>
+  <data name="TP_ThemeAuto" xml:space="preserve"><value>跟随系统</value></data>
+  <data name="TP_ThemeDark" xml:space="preserve"><value>深色</value></data>
+  <data name="TP_ThemeDesc" xml:space="preserve"><value>跟随系统，或固定为浅色 / 深色。</value></data>
+  <data name="TP_ThemeLight" xml:space="preserve"><value>浅色</value></data>
+  <data name="TP_ThemeTitle" xml:space="preserve"><value>主题</value></data>
+  <data name="TP_TogglePane" xml:space="preserve"><value>展开或收起导航</value></data>
+  <data name="TP_TogglePaneTip" xml:space="preserve"><value>展开 / 收起导航栏</value></data>
+  <data name="TP_Unauthorized" xml:space="preserve"><value>需要管理员权限。请右键本程序，选择「以管理员身份运行」后再试。</value></data>
+  <data name="TP_WindowManagementDesc" xml:space="preserve"><value>指定默认任务管理器窗口行为。</value></data>
+  <data name="TP_WindowManagementTitle" xml:space="preserve"><value>窗口管理</value></data>
+  <data name="TP_WindowTitle" xml:space="preserve"><value>任务管理器</value></data>
+  <data name="Tags" xml:space="preserve"><value>标签</value></data>
+  <data name="Target" xml:space="preserve"><value>2 · 目标磁盘</value></data>
+  <data name="Thinking" xml:space="preserve"><value>正在分析与规划</value></data>
+  <data name="ThreadsHandlesFormat" xml:space="preserve"><value>线程 {0} · 句柄 {1}</value></data>
+  <data name="ThreadsLabel" xml:space="preserve"><value>线程</value></data>
+  <data name="Title" xml:space="preserve"><value>详细信息</value></data>
+  <data name="ToolAx" xml:space="preserve"><value>界面操作</value></data>
+  <data name="ToolBrowser" xml:space="preserve"><value>浏览器操作</value></data>
+  <data name="ToolCount" xml:space="preserve"><value>{0} 项</value></data>
+  <data name="ToolEdit" xml:space="preserve"><value>编辑文件</value></data>
+  <data name="ToolFailed" xml:space="preserve"><value>失败</value></data>
+  <data name="ToolGui" xml:space="preserve"><value>屏幕操作</value></data>
+  <data name="ToolLoad" xml:space="preserve"><value>加载插件</value></data>
+  <data name="ToolQuestion" xml:space="preserve"><value>询问</value></data>
+  <data name="ToolRead" xml:space="preserve"><value>读取文件</value></data>
+  <data name="ToolSearch" xml:space="preserve"><value>搜索文件</value></data>
+  <data name="ToolShell" xml:space="preserve"><value>执行命令</value></data>
+  <data name="ToolSkill" xml:space="preserve"><value>查看技能</value></data>
+  <data name="ToolTask" xml:space="preserve"><value>执行任务</value></data>
+  <data name="ToolWeb" xml:space="preserve"><value>查询资料</value></data>
+  <data name="Topmost" xml:space="preserve"><value>顶置</value></data>
+  <data name="Total" xml:space="preserve"><value>系统可用总容量</value></data>
+  <data name="Trend" xml:space="preserve"><value>实时趋势</value></data>
+  <data name="Type" xml:space="preserve"><value>类型</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>此工具已隐藏或当前版本不支持，请到恢复工具中检查。</value></data>
+  <data name="Uninstall" xml:space="preserve"><value>卸载</value></data>
+  <data name="UninstalledNotice" xml:space="preserve"><value>已卸载，插件工具已从列表移除；重启应用后清理文件。</value></data>
+  <data name="Unknown" xml:space="preserve"><value>未知</value></data>
+  <data name="UnknownAuthor" xml:space="preserve"><value>未知</value></data>
+  <data name="Untitled" xml:space="preserve"><value>新会话</value></data>
+  <data name="UpdateAction" xml:space="preserve"><value>更新</value></data>
+  <data name="UpdateAvailable" xml:space="preserve"><value>可更新</value></data>
+  <data name="UpdateFrom" xml:space="preserve"><value>当前版本</value></data>
+  <data name="UptimeDays" xml:space="preserve"><value>{0} 天 {1} 小时</value></data>
+  <data name="UptimeHours" xml:space="preserve"><value>{0} 小时 {1} 分</value></data>
+  <data name="UptimeMinutes" xml:space="preserve"><value>{0} 分</value></data>
+  <data name="User" xml:space="preserve"><value>用户</value></data>
+  <data name="UsersSubtitle" xml:space="preserve"><value>当前登录账户与进程归属</value></data>
+  <data name="Users_ActionFailed" xml:space="preserve"><value>操作失败</value></data>
+  <data name="Users_Collapse" xml:space="preserve"><value>折叠</value></data>
+  <data name="Users_Connected" xml:space="preserve"><value>已连接</value></data>
+  <data name="Users_CopyName" xml:space="preserve"><value>复制用户名</value></data>
+  <data name="Users_Disconnect" xml:space="preserve"><value>断开连接</value></data>
+  <data name="Users_DisconnectButton" xml:space="preserve"><value>断开</value></data>
+  <data name="Users_DisconnectConfirm" xml:space="preserve"><value>将断开 {0} 的远程桌面/会话连接。</value></data>
+  <data name="Users_DisconnectFailed" xml:space="preserve"><value>断开失败</value></data>
+  <data name="Users_DisconnectTitle" xml:space="preserve"><value>断开连接</value></data>
+  <data name="Users_Disconnected" xml:space="preserve"><value>已断开</value></data>
+  <data name="Users_Expand" xml:space="preserve"><value>展开</value></data>
+  <data name="Users_ManageAccounts" xml:space="preserve"><value>管理用户账户</value></data>
+  <data name="Users_OK" xml:space="preserve"><value>知道了</value></data>
+  <data name="Users_SignOut" xml:space="preserve"><value>注销</value></data>
+  <data name="Users_SignOutConfirm" xml:space="preserve"><value>将注销 {0} 的登录会话，未保存的工作可能丢失。</value></data>
+  <data name="Users_SignOutFailed" xml:space="preserve"><value>注销失败</value></data>
+  <data name="Users_SignOutTitle" xml:space="preserve"><value>注销用户</value></data>
+  <data name="Users_SignedIn" xml:space="preserve"><value>已登录</value></data>
+  <data name="VersionLabel" xml:space="preserve"><value>版本</value></data>
+  <data name="ViewAllParams" xml:space="preserve"><value>查看全部硬件参数</value></data>
+  <data name="Virtualization" xml:space="preserve"><value>硬件虚拟化</value></data>
+  <data name="VisionModelRequired" xml:space="preserve"><value>当前模型不支持图片，请选择支持图片输入的模型。自定义提供商可在配置中启用图片输入。</value></data>
+  <data name="WaitingLong" xml:space="preserve"><value>模型尚未返回新进展，仍在等待；可随时停止或稍后切换模型</value></data>
+  <data name="WaitingModel" xml:space="preserve"><value>等待模型返回下一步</value></data>
+  <data name="WaitingPermission" xml:space="preserve"><value>等待操作确认</value></data>
+  <data name="WaitingQuestion" xml:space="preserve"><value>等待你的回答</value></data>
+  <data name="WaitingShort" xml:space="preserve"><value>等待回答</value></data>
+  <data name="Welcome" xml:space="preserve"><value>首次使用需要准备 AI 组件。</value></data>
+  <data name="WidgetsEmpty" xml:space="preserve"><value>暂未找到小组件。NuGet 收录同时带有 Tubatools 和 tubatoolcard 标签的插件后，会在这里显示。</value></data>
+  <data name="WindowsImage_UupSelectBuildHint" xml:space="preserve"><value>请先在上方第 1 步中选择一个系统版本</value></data>
+  <data name="WindowsImage_UupSummaryHint" xml:space="preserve"><value>完成前两步后，这里会显示下载内容摘要。</value></data>
+  <data name="WorkspaceBusy" xml:space="preserve"><value>请先停止正在运行的任务，再新建或切换工作区。</value></data>
+  <data name="WorkspaceCreateFailed" xml:space="preserve"><value>无法创建工作区。</value></data>
+  <data name="WorkspaceFolder" xml:space="preserve"><value>工作区目录</value></data>
+  <data name="WorkspaceFolderDuplicate" xml:space="preserve"><value>已有工作区使用这个目录。</value></data>
+  <data name="WorkspaceFolderEncrypted" xml:space="preserve"><value>工作区目录启用了「加密内容以便保护数据」（EFS），当前 Windows 账户无法在其中创建文件。请取消该文件夹的加密（右键属性 → 高级 → 取消勾选「加密内容以便保护数据」），或换一个普通文件夹作为工作区。</value></data>
+  <data name="WorkspaceFolderInvalid" xml:space="preserve"><value>目录无效。请选择普通文件夹，不能是盘符根目录或保留位置。</value></data>
+  <data name="WorkspaceFolderNotDirectory" xml:space="preserve"><value>所选路径是文件，请选择文件夹。</value></data>
+  <data name="WorkspaceFolderNotWritable" xml:space="preserve"><value>工作区目录不可写，请检查该文件夹的权限或换一个位置。</value></data>
+  <data name="WorkspaceFolderOverlap" xml:space="preserve"><value>该目录与现有工作区目录重叠，请选择其他位置。</value></data>
+  <data name="WorkspaceFolderPlaceholder" xml:space="preserve"><value>留空则在数据目录下自动创建</value></data>
+  <data name="WorkspaceName" xml:space="preserve"><value>工作区名称</value></data>
+  <data name="WorkspaceNameDuplicate" xml:space="preserve"><value>已有同名工作区。</value></data>
+  <data name="WorkspaceNameEmpty" xml:space="preserve"><value>请输入工作区名称。</value></data>
+  <data name="WorkspaceNameInvalid" xml:space="preserve"><value>名称不能包含 \ / : * ? &quot; &lt; &gt; | 等字符。</value></data>
+  <data name="WorkspaceNamePlaceholder" xml:space="preserve"><value>例如：网络工具插件</value></data>
+  <data name="WorkspaceNameTooLong" xml:space="preserve"><value>名称最多 {0} 个字符。</value></data>
+  <data name="WorkspaceRenameFailed" xml:space="preserve"><value>无法重命名工作区，请检查数据目录权限。</value></data>
+  <data name="WorkspaceRenamed" xml:space="preserve"><value>已重命名为「{0}」。</value></data>
+  <data name="WorkspaceSwitchFailed" xml:space="preserve"><value>无法切换工作区。</value></data>
+  <data name="You" xml:space="preserve"><value>你</value></data>
+  <data name="ZenLoginDeferred" xml:space="preserve"><value>已保存 OpenCode Zen 登录信息，当前任务结束后自动重启 AI 组件生效。</value></data>
+  <data name="ZenLoginDone" xml:space="preserve"><value>已登录 OpenCode Zen，免费模型额度已提升。</value></data>
+  <data name="ZenLoginTip" xml:space="preserve"><value>登录 OpenCode Zen：免费模型额度更高。密钥只保存在本机 AI 组件的数据目录。</value></data>
+  <data name="Zeroed" xml:space="preserve"><value>已清零</value></data>
 </root>

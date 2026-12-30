@@ -1,4 +1,4 @@
-using Microsoft.UI.Xaml;
+﻿using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Media;
 using TubaWinUi3.Models;
@@ -23,6 +23,10 @@ public sealed partial class ComputerPage
     private FrameworkElement HardwarePanel(string id)
     {
         var panel = _hardwarePanels[id] = new StackPanel { Spacing = 6 };
+        LocalizationService.RegisterForLanguageRefresh(panel, () =>
+        {
+            if (_hardware.Count > 0) RenderHardware(id, panel);
+        });
         panel.Children.Add(new ProgressRing { IsActive = true, Width = 22, Height = 22 });
         _ = LoadHardwareAsync(id, panel);
         return new ScrollViewer { Content = panel, VerticalScrollMode = ScrollMode.Disabled, VerticalScrollBarVisibility = ScrollBarVisibility.Hidden };
@@ -35,10 +39,10 @@ public sealed partial class ComputerPage
         {
             var sections = HardwareInfoService.GetCachedDisplaySections() ?? await HardwareInfoService.LoadAsync().WaitAsync(token);
             if (token.IsCancellationRequested || panel != _hardwarePanels.GetValueOrDefault(id)) return;
-            string[] order = ["处理器","显卡","内存","主板","硬盘","显示器","操作系统","设备型号"];
+            string[] order = ["Cpu","Gpu","Memory","Motherboard","Disk","Display","System","DeviceModel","Bios"];
             _hardware = sections.SelectMany(s => s.Items).Where(i => !i.IsPending && !i.IsFailed && !string.IsNullOrWhiteSpace(i.Value))
                 .DistinctBy(i => (i.Label, i.Value))
-                .OrderBy(i => Array.IndexOf(order, i.Label) is >= 0 and var index ? index : 100).ToList();
+                .OrderBy(i => Array.IndexOf(order, i.SemanticKey) is >= 0 and var index ? index : 100).ToList();
             RenderHardware(id, panel);
             if (_expanded == id) PopulateDetails(id);
         }
@@ -56,14 +60,15 @@ public sealed partial class ComputerPage
     private Grid HardwareRow(string id, HardwareInfoItem item, bool full)
     {
         var row = new Grid { ColumnSpacing = 10, Padding = new(0,5,0,5) };
-        row.ColumnDefinitions.Add(new() { Width = new GridLength(full ? 115 : 74) });
+        bool zhUi = LocalizationService.CurrentLanguage.StartsWith("zh", StringComparison.OrdinalIgnoreCase);
+        row.ColumnDefinitions.Add(new() { Width = new GridLength(zhUi ? (full ? 115 : 74) : (full ? 175 : 126)) });
         row.ColumnDefinitions.Add(new());
-        row.Children.Add(new TextBlock { Tag = "hw:label:" + item.Label, Text = item.DisplayLabel, Foreground = Ink(id), TextTrimming = TextTrimming.CharacterEllipsis });
-        var value = new TextBlock { Tag = "hw:value:" + item.Label, Text = full && item.DeviceValues.Count > 0 ? string.Join("\n", item.DeviceValues) : full ? item.Value : item.Value.ReplaceLineEndings("  ·  "),
+        row.Children.Add(new TextBlock { Tag = "hw:label:" + item.Label, Text = item.DisplayLabel, Foreground = Ink(id), TextWrapping = zhUi ? TextWrapping.NoWrap : TextWrapping.Wrap, TextTrimming = TextTrimming.CharacterEllipsis });
+        var value = new TextBlock { Tag = "hw:value:" + item.Label, Text = full && item.DeviceValues.Count > 0 ? string.Join("\n", item.DisplayDeviceValues) : full ? item.DisplayValue : item.DisplayValue.ReplaceLineEndings("  ·  "),
             TextWrapping = full ? TextWrapping.Wrap : TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, IsTextSelectionEnabled = full };
         Grid.SetColumn(value, 1);
         row.Children.Add(value);
-        ToolTipService.SetToolTip(row, item.Value);
+        ToolTipService.SetToolTip(row, item.DisplayValue);
         return row;
     }
 

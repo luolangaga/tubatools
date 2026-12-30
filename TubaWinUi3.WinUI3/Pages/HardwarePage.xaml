@@ -260,6 +260,7 @@
                                         Padding="16,8"
                                         ColumnSpacing="12"
                                         PointerPressed="DetailItem_PointerPressed"
+                                        Loaded="DetailRowGrid_Loaded"
                                         IsTapEnabled="True"
                                         Tapped="DetailItem_Tapped"
                                         ToolTipService.ToolTip="{Binding CopyHint}">
@@ -294,7 +295,7 @@
                                             Grid.Column="2"
                                             FontSize="14"
                                             FontWeight="SemiBold"
-                                            Text="{Binding Value}"
+                                            Text="{Binding DisplayValue}"
                                             TextWrapping="Wrap"
                                             VerticalAlignment="Center"
                                             RenderTransformOrigin="0.5,0.5">

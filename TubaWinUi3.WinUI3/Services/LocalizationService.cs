@@ -1,4 +1,4 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Globalization;
 using Microsoft.UI.Xaml.Controls;
 using WinUI3Localizer;
@@ -18,7 +18,7 @@ public interface ILocalizablePage
 /// 界面语言服务：启动时构建 WinUI3Localizer；设置页切换语言后广播 LanguageChanged。
 /// 资源位于 exe 旁 Strings/&lt;lang&gt;/Resources.resw；缺失的键回退调用方提供的原文（渐进式迁移）。
 /// </summary>
-public static class LocalizationService
+public static partial class LocalizationService
 {
     public const string LanguageKey = "Language";
     public const string AutoLanguage = "auto";
@@ -77,10 +77,14 @@ public static class LocalizationService
     {
         try
         {
+            string? dottedValue = TryGetDottedResource(key);
+            if (dottedValue is not null) return dottedValue;
             string value = Localizer.Get().GetLocalizedString(key);
             // 注意：库未构建时返回的是 NullLocalizer，它把键名当作结果返回；
             // 缺键时返回空串。两种情况都必须回退 fallback，否则界面会显示键名。
-            return string.IsNullOrEmpty(value) || string.Equals(value, key, StringComparison.Ordinal) ? fallback : value;
+            bool missed = string.IsNullOrEmpty(value) || string.Equals(value, key, StringComparison.Ordinal);
+            if (missed) ReportMissingLocalizationKey(key, fallback);
+            return missed ? fallback : value;
         }
         catch (Exception ex)
         {

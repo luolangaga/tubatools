@@ -11490,4 +11490,842 @@ Installation method
   <data name="DisplayToolsPage_K45" xml:space="preserve"><value>Cannot open Display settings.</value></data>
   <data name="DisplayToolsPage_K46" xml:space="preserve"><value>Screen test · Esc to exit</value></data>
   <data name="DisplayToolsPage_K47" xml:space="preserve"><value>Cannot start test: {0}</value></data>
+  <data name="ActionFailed" xml:space="preserve"><value>Action not completed</value></data>
+  <data name="ActualChange" xml:space="preserve"><value>Measured change after three seconds:</value></data>
+  <data name="Add" xml:space="preserve"><value>Add tool</value></data>
+  <data name="Admin" xml:space="preserve"><value>Reopen as administrator</value></data>
+  <data name="After" xml:space="preserve"><value>After:</value></data>
+  <data name="Ai_ConfigNotice" xml:space="preserve"><value>AI configuration notice</value></data>
+  <data name="AllFiles" xml:space="preserve"><value>All files</value></data>
+  <data name="AllPlugins" xml:space="preserve"><value>All plugins</value></data>
+  <data name="AllTools" xml:space="preserve"><value>All tools</value></data>
+  <data name="AllowOnce" xml:space="preserve"><value>Allow once</value></data>
+  <data name="AlreadyBound" xml:space="preserve"><value>{0} already has an action bound. Do not bind the same control twice.</value></data>
+  <data name="AlreadyInstalled" xml:space="preserve"><value>Installed</value></data>
+  <data name="AnswerChoice" xml:space="preserve"><value>Choose a valid option.</value></data>
+  <data name="AnswerFormat" xml:space="preserve"><value>Enter an answer in the required format.</value></data>
+  <data name="AnswerLength" xml:space="preserve"><value>The answer length does not meet the requirements.</value></data>
+  <data name="AnswerNo" xml:space="preserve"><value>No</value></data>
+  <data name="AnswerNumber" xml:space="preserve"><value>Enter a valid number within the allowed range.</value></data>
+  <data name="AnswerRequired" xml:space="preserve"><value>Please answer all required questions.</value></data>
+  <data name="AnswerSelection" xml:space="preserve"><value>Select the required number of options.</value></data>
+  <data name="AnswerSubmitted" xml:space="preserve"><value>Answer submitted</value></data>
+  <data name="AnswerYes" xml:space="preserve"><value>Yes</value></data>
+  <data name="Apply" xml:space="preserve"><value>Apply</value></data>
+  <data name="ApproveTitle" xml:space="preserve"><value>Allow this operation?</value></data>
+  <data name="Architecture" xml:space="preserve"><value>The AI component requires x64 or ARM64 Windows.</value></data>
+  <data name="AskAccess" xml:space="preserve"><value>Ask each time</value></data>
+  <data name="AttachFiles" xml:space="preserve"><value>Reference local files</value></data>
+  <data name="AttachmentLimit" xml:space="preserve"><value>Add up to 10 attachments per message.</value></data>
+  <data name="AttachmentMissing" xml:space="preserve"><value>File not found or unreadable (folders are not supported).</value></data>
+  <data name="AuthorFormat" xml:space="preserve"><value>By {0}</value></data>
+  <data name="AuthorLabel" xml:space="preserve"><value>Author</value></data>
+  <data name="AutoLoadFailed" xml:space="preserve"><value>Automatic plugin loading failed; the previous version remains available</value></data>
+  <data name="AutoLoaded" xml:space="preserve"><value>Plugin loaded automatically</value></data>
+  <data name="Automatic" xml:space="preserve"><value>Restore Windows automatic management</value></data>
+  <data name="Available" xml:space="preserve"><value>Available memory</value></data>
+  <data name="Back" xml:space="preserve"><value>Back</value></data>
+  <data name="BackToConfigTip" xml:space="preserve"><value>Switch back to local profile</value></data>
+  <data name="Background" xml:space="preserve"><value>Background processes</value></data>
+  <data name="Bandwidth" xml:space="preserve"><value>Theoretical bandwidth</value></data>
+  <data name="BasicInfo" xml:space="preserve"><value>Basic information</value></data>
+  <data name="BatteryTile" xml:space="preserve"><value>Battery</value></data>
+  <data name="Before" xml:space="preserve"><value>Before:</value></data>
+  <data name="BrowserReady" xml:space="preserve"><value>AI browser ready: {0}</value></data>
+  <data name="BrowserScreenshotTarget" xml:space="preserve"><value>Page screenshot</value></data>
+  <data name="BrowserScrollTarget" xml:space="preserve"><value>Scroll page</value></data>
+  <data name="BrowserSnapshotTarget" xml:space="preserve"><value>Page snapshot</value></data>
+  <data name="BrowserStatusTarget" xml:space="preserve"><value>View page status</value></data>
+  <data name="BrowserStopped" xml:space="preserve"><value>AI browser control stopped. Send a new message to use the browser again.</value></data>
+  <data name="BuiltinTools" xml:space="preserve"><value>Built-in tools</value></data>
+  <data name="Cache" xml:space="preserve"><value>System cache</value></data>
+  <data name="CacheGroup" xml:space="preserve"><value>Cache and kernel pools</value></data>
+  <data name="Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="Cancelled" xml:space="preserve"><value>Operation stopped.</value></data>
+  <data name="CanvasCrashed" xml:space="preserve"><value>The canvas has stopped. Click Refresh to try again.</value></data>
+  <data name="CanvasExitFullScreen" xml:space="preserve"><value>Exit full screen</value></data>
+  <data name="CanvasFailed" xml:space="preserve"><value>The canvas could not start. Check the WebView2 runtime.</value></data>
+  <data name="CanvasFullScreen" xml:space="preserve"><value>Full screen</value></data>
+  <data name="CanvasHint" xml:space="preserve"><value>Buttons inside the page talk straight back to the assistant</value></data>
+  <data name="CanvasImage" xml:space="preserve"><value>Insert image</value></data>
+  <data name="CanvasImageAdded" xml:space="preserve"><value>Added {0} image(s) to assets/. Ask the assistant to use them on this page.</value></data>
+  <data name="CanvasImageFailed" xml:space="preserve"><value>That image cannot be inserted. Choose PNG, JPG, GIF, WEBP, BMP or SVG.</value></data>
+  <data name="CanvasMenu" xml:space="preserve"><value>Canvas options</value></data>
+  <data name="CanvasMissing" xml:space="preserve"><value>The content of this canvas message has been cleaned up.</value></data>
+  <data name="CanvasNeedsSession" xml:space="preserve"><value>Send a message first and the canvas will appear in the conversation.</value></data>
+  <data name="CanvasNoHtml" xml:space="preserve"><value>This message has no usable HTML page.</value></data>
+  <data name="CanvasOpenBrowser" xml:space="preserve"><value>Open in browser</value></data>
+  <data name="CanvasOpenFolder" xml:space="preserve"><value>Open canvas folder</value></data>
+  <data name="CanvasOpenHtml" xml:space="preserve"><value>Open in canvas</value></data>
+  <data name="CanvasRetry" xml:space="preserve"><value>Refresh canvas</value></data>
+  <data name="CanvasShow" xml:space="preserve"><value>Jump to latest canvas</value></data>
+  <data name="CanvasTitle" xml:space="preserve"><value>Teaching canvas</value></data>
+  <data name="CapacityUnit" xml:space="preserve"><value>Capacity (automatic units)</value></data>
+  <data name="CardDescriptionLabel" xml:space="preserve"><value>Description</value></data>
+  <data name="CardTitleLabel" xml:space="preserve"><value>Name</value></data>
+  <data name="Category" xml:space="preserve"><value>Toolbox plugin</value></data>
+  <data name="ChangedFiles" xml:space="preserve"><value>{0} files</value></data>
+  <data name="ChartGroup" xml:space="preserve"><value>Metric group</value></data>
+  <data name="ChartMode" xml:space="preserve"><value>View</value></data>
+  <data name="ChartUnit" xml:space="preserve"><value>Units</value></data>
+  <data name="ChartWindow" xml:space="preserve"><value>Trend window</value></data>
+  <data name="Charts" xml:space="preserve"><value>Memory charts</value></data>
+  <data name="ChooseDrives" xml:space="preserve"><value>Choose source and destination drives</value></data>
+  <data name="ChooseFolder" xml:space="preserve"><value>Browse…</value></data>
+  <data name="ChooseWorkspaceFolder" xml:space="preserve"><value>Choose a workspace folder</value></data>
+  <data name="Clean" xml:space="preserve"><value>Clean now</value></data>
+  <data name="CleanMemoryTip" xml:space="preserve"><value>Clear working sets and standby cache</value></data>
+  <data name="CleanMode" xml:space="preserve"><value>Cleanup mode</value></data>
+  <data name="Cleaning" xml:space="preserve"><value>Cleaning; measuring again after three seconds…</value></data>
+  <data name="ClearMemory" xml:space="preserve"><value>Clear memory</value></data>
+  <data name="ClipboardImage" xml:space="preserve"><value>Clipboard image</value></data>
+  <data name="Close" xml:space="preserve"><value>Close</value></data>
+  <data name="ColCpu" xml:space="preserve"><value>CPU</value></data>
+  <data name="ColMemory" xml:space="preserve"><value>Memory</value></data>
+  <data name="ColNetwork" xml:space="preserve"><value>Network</value></data>
+  <data name="ColumnDragTip" xml:space="preserve"><value>Drag to reorder columns; drag the right edge to resize</value></data>
+  <data name="ColumnMenuTip" xml:space="preserve"><value>Show / hide / restore columns</value></data>
+  <data name="ColumnResizeTip" xml:space="preserve"><value>Drag to resize column</value></data>
+  <data name="CommandLine" xml:space="preserve"><value>Command line</value></data>
+  <data name="Commit" xml:space="preserve"><value>Committed (of commit limit)</value></data>
+  <data name="CommitGroup" xml:space="preserve"><value>Commit budget</value></data>
+  <data name="CommitLimit" xml:space="preserve"><value>Commit limit</value></data>
+  <data name="CommitPeak" xml:space="preserve"><value>Peak commit (of commit limit)</value></data>
+  <data name="Common_OpenLocation" xml:space="preserve"><value>Open File Location</value></data>
+  <data name="Common_RunAsAdmin" xml:space="preserve"><value>Run as Administrator</value></data>
+  <data name="Common_SelectArch" xml:space="preserve"><value>Select Architecture</value></data>
+  <data name="Common_SendToDesktop" xml:space="preserve"><value>Send to Desktop</value></data>
+  <data name="Compacting" xml:space="preserve"><value>Compacting context</value></data>
+  <data name="Compare" xml:space="preserve"><value>Current category comparison</value></data>
+  <data name="Complete" xml:space="preserve"><value>Complete</value></data>
+  <data name="ComponentExited" xml:space="preserve"><value>The AI component exited. Choose Continue to reconnect.</value></data>
+  <data name="ComponentMissing" xml:space="preserve"><value>The AI component is not installed. Prepare it first.</value></data>
+  <data name="ComponentNoPort" xml:space="preserve"><value>No free local port was found. Retry.</value></data>
+  <data name="ComponentNotRunning" xml:space="preserve"><value>The AI component is not running. Choose Continue to reconnect.</value></data>
+  <data name="ComponentStartFailed" xml:space="preserve"><value>The AI component failed to start. Reinstall it.</value></data>
+  <data name="ComponentTimeout" xml:space="preserve"><value>The AI component did not respond within 15 seconds. Retry.</value></data>
+  <data name="ComputerControlHint" xml:space="preserve"><value>Avoid keyboard and mouse input. You can stop at any time.</value></data>
+  <data name="ComputerControlStop" xml:space="preserve"><value>Stop now</value></data>
+  <data name="ComputerControlWindow" xml:space="preserve"><value>AI computer control</value></data>
+  <data name="ComputerControlling" xml:space="preserve"><value>AI is controlling your computer</value></data>
+  <data name="ComputerProgressAnalyzing" xml:space="preserve"><value>Planning the next step</value></data>
+  <data name="ComputerProgressCurrentWindow" xml:space="preserve"><value>Current window: {0}</value></data>
+  <data name="ComputerProgressFallback" xml:space="preserve"><value>Working on the computer issue</value></data>
+  <data name="ComputerProgressOtherWindow" xml:space="preserve"><value>Other window</value></data>
+  <data name="ComputerProgressPreparing" xml:space="preserve"><value>Preparing computer control</value></data>
+  <data name="ComputerProgressReconnecting" xml:space="preserve"><value>Reconnecting</value></data>
+  <data name="ComputerProgressRespond" xml:space="preserve"><value>Answer / review</value></data>
+  <data name="ComputerProgressResponding" xml:space="preserve"><value>Preparing the result</value></data>
+  <data name="ComputerProgressStalled" xml:space="preserve"><value>Still waiting for the model</value></data>
+  <data name="ComputerProgressStop" xml:space="preserve"><value>Stop</value></data>
+  <data name="ComputerProgressTitle" xml:space="preserve"><value>AI is controlling your computer</value></data>
+  <data name="ComputerProgressTool" xml:space="preserve"><value>Working in the interface</value></data>
+  <data name="ComputerProgressWaiting" xml:space="preserve"><value>Waiting for your answer</value></data>
+  <data name="ComputerUseMissing" xml:space="preserve"><value>The computer control component is missing. Please reinstall Tuba Toolbox.</value></data>
+  <data name="ConfigHint" xml:space="preserve"><value>Click an overview tile for its performance graph; right-click a process row to open its location, view properties or end it.</value></data>
+  <data name="ConfigMemoryHint" xml:space="preserve"><value>Capacity from GlobalMemoryStatusEx</value></data>
+  <data name="ConfigTitle" xml:space="preserve"><value>This PC</value></data>
+  <data name="ConfigToggleTip" xml:space="preserve"><value>Show or hide this PC panel</value></data>
+  <data name="Confirm" xml:space="preserve"><value>Confirm pagefile changes</value></data>
+  <data name="ConfirmHint" xml:space="preserve"><value>The original configuration will be backed up. Changes affect commit capacity and crash dumps and take effect after restart.</value></data>
+  <data name="ContinuePrompt" xml:space="preserve"><value>Continue the previous task.</value></data>
+  <data name="CopyMessage" xml:space="preserve"><value>Copy message</value></data>
+  <data name="CopyName" xml:space="preserve"><value>Copy name</value></data>
+  <data name="CopyPid" xml:space="preserve"><value>Copy PID</value></data>
+  <data name="CoreSubtitle" xml:space="preserve"><value>Load and process ownership timeline for each core</value></data>
+  <data name="CountFormat" xml:space="preserve"><value>{0}</value></data>
+  <data name="CpuCoreCount" xml:space="preserve"><value>{0} cores {1} threads</value></data>
+  <data name="CpuTile" xml:space="preserve"><value>CPU</value></data>
+  <data name="Create" xml:space="preserve"><value>Create</value></data>
+  <data name="Current" xml:space="preserve"><value>Running now:</value></data>
+  <data name="CurrentValues" xml:space="preserve"><value>Current values</value></data>
+  <data name="Custom" xml:space="preserve"><value>Custom size</value></data>
+  <data name="CustomAnswer" xml:space="preserve"><value>Another answer</value></data>
+  <data name="CutInNotice" xml:space="preserve"><value>Cut in. Stopping the current task and sending this message first.</value></data>
+  <data name="DeepClean" xml:space="preserve"><value>Deep: also trim system file cache and request modified-page writeback</value></data>
+  <data name="DeepConfirm" xml:space="preserve"><value>Deep memory cleanup</value></data>
+  <data name="DeepHint" xml:space="preserve"><value>Includes standard cleanup, file-cache trimming and modified-page writeback requests. Disk I/O and reload time may increase. No apps are closed or pagefiles deleted; application leaks are not fixed.</value></data>
+  <data name="DefaultWorkspace" xml:space="preserve"><value>Default workspace</value></data>
+  <data name="Delete" xml:space="preserve"><value>Delete session</value></data>
+  <data name="DesignCapacity" xml:space="preserve"><value>Design capacity</value></data>
+  <data name="DetachedActivate" xml:space="preserve"><value>Go to window</value></data>
+  <data name="DetachedMessage" xml:space="preserve"><value>Live updates on this page are paused; sampling and recording continue in the separate window. Closing that window returns monitoring here.</value></data>
+  <data name="DetachedReturn" xml:space="preserve"><value>Return to this page</value></data>
+  <data name="DetachedTitle" xml:space="preserve"><value>Running in a separate window</value></data>
+  <data name="DetailBreadcrumb" xml:space="preserve"><value>Plugins</value></data>
+  <data name="DetailHint" xml:space="preserve"><value>Every value remains visible, including small shares. Cache, pools and commit overlap; do not add them together.</value></data>
+  <data name="DetailTitle" xml:space="preserve"><value>Process details</value></data>
+  <data name="Details" xml:space="preserve"><value>Detailed memory breakdown</value></data>
+  <data name="DevelopPrompt" xml:space="preserve"><value>Help me build a toolbox plugin: </value></data>
+  <data name="DiffTruncated" xml:space="preserve"><value>More changes omitted. Open the workspace to view the complete file.</value></data>
+  <data name="Disable" xml:space="preserve"><value>Disable</value></data>
+  <data name="Disabled" xml:space="preserve"><value>Not enabled</value></data>
+  <data name="DisabledNotice" xml:space="preserve"><value>Disabled. Plugin tools were removed from the list; background code stops after a restart.</value></data>
+  <data name="DiskChanges" xml:space="preserve"><value>May modify disk · Back up data before proceeding</value></data>
+  <data name="DiskCount" xml:space="preserve"><value>{0} disks</value></data>
+  <data name="DiskReadShort" xml:space="preserve"><value>R {0}</value></data>
+  <data name="DiskTile" xml:space="preserve"><value>Disk</value></data>
+  <data name="DiskWriteShort" xml:space="preserve"><value>W {0}</value></data>
+  <data name="DocsTitle" xml:space="preserve"><value>Plugin developer guide</value></data>
+  <data name="Done" xml:space="preserve"><value>Task completed.</value></data>
+  <data name="DownloadsFormat" xml:space="preserve"><value>{0:N0} downloads</value></data>
+  <data name="DownloadsLabel" xml:space="preserve"><value>Downloads</value></data>
+  <data name="Draft" xml:space="preserve"><value>Draft</value></data>
+  <data name="DropAttachments" xml:space="preserve"><value>Add images or files</value></data>
+  <data name="EditSelectedCard" xml:space="preserve"><value>Edit selected card</value></data>
+  <data name="Empty" xml:space="preserve"><value>No plugins found. Packages need the Tubatools tag and must be indexed by NuGet.</value></data>
+  <data name="Enable" xml:space="preserve"><value>Enable</value></data>
+  <data name="Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="EnabledNotice" xml:space="preserve"><value>Enabled. Plugin tools were restored.</value></data>
+  <data name="End" xml:space="preserve"><value>End</value></data>
+  <data name="EndTask" xml:space="preserve"><value>End task</value></data>
+  <data name="EndTaskConfirm" xml:space="preserve"><value>{0} (PID {1}) will be forced to close. Unsaved data will be lost.</value></data>
+  <data name="EndTaskFailed" xml:space="preserve"><value>Couldn't end this process</value></data>
+  <data name="EndTaskTitle" xml:space="preserve"><value>End task?</value></data>
+  <data name="EndTree" xml:space="preserve"><value>End process tree</value></data>
+  <data name="EndTreeConfirm" xml:space="preserve"><value>This will end {0} and its {1} child processes. Unsaved data will be lost.</value></data>
+  <data name="EndTreeTitle" xml:space="preserve"><value>End process tree?</value></data>
+  <data name="ErrAuth" xml:space="preserve"><value>The model service rejected the request: the API key is invalid or lacks access.</value></data>
+  <data name="ErrAuthAction" xml:space="preserve"><value>Check that service's API key in AI providers.</value></data>
+  <data name="ErrAuthActionZen" xml:space="preserve"><value>Sign in to get a new OpenCode Zen API key.</value></data>
+  <data name="ErrClock" xml:space="preserve"><value>{0} {1}</value></data>
+  <data name="ErrComponent" xml:space="preserve"><value>The AI component is unavailable.</value></data>
+  <data name="ErrDateFormat" xml:space="preserve"><value>MMM d</value></data>
+  <data name="ErrDetail" xml:space="preserve"><value>Service response: {0}</value></data>
+  <data name="ErrDurHours" xml:space="preserve"><value>{0} h</value></data>
+  <data name="ErrDurHoursMinutes" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="ErrDurMinutes" xml:space="preserve"><value>{0} min</value></data>
+  <data name="ErrDurSoon" xml:space="preserve"><value>less than a minute</value></data>
+  <data name="ErrLimit" xml:space="preserve"><value>The model has reached its usage limit.</value></data>
+  <data name="ErrLimitAction" xml:space="preserve"><value>Switch to another model, or retry after the limit resets.</value></data>
+  <data name="ErrLimitActionPlain" xml:space="preserve"><value>Switch to another model, or retry later.</value></data>
+  <data name="ErrLimitActionZen" xml:space="preserve"><value>Sign in to raise the free allowance, or switch to another model.</value></data>
+  <data name="ErrLimitZen" xml:space="preserve"><value>The free OpenCode Zen models have reached their usage limit.</value></data>
+  <data name="ErrNetwork" xml:space="preserve"><value>Could not connect to the model service. Check the network or proxy settings, then retry.</value></data>
+  <data name="ErrReason" xml:space="preserve"><value>Error: {0}</value></data>
+  <data name="ErrResetAt" xml:space="preserve"><value>Limit resets at {0} (in {1}).</value></data>
+  <data name="ErrResetDaily" xml:space="preserve"><value>The free quota resets daily at {0} (in {1}).</value></data>
+  <data name="ErrResetReady" xml:space="preserve"><value>Limit resets at {0}; you can retry now.</value></data>
+  <data name="ErrToday" xml:space="preserve"><value>today</value></data>
+  <data name="ErrTomorrow" xml:space="preserve"><value>tomorrow</value></data>
+  <data name="ErrUnknown" xml:space="preserve"><value>The AI task did not finish.</value></data>
+  <data name="ExecutingTool" xml:space="preserve"><value>Executing tool</value></data>
+  <data name="Export" xml:space="preserve"><value>Export Markdown…</value></data>
+  <data name="ExportCsv" xml:space="preserve"><value>Export samples as CSV</value></data>
+  <data name="ExportTip" xml:space="preserve"><value>Export full system hardware report, not the current table</value></data>
+  <data name="ExternalTools" xml:space="preserve"><value>External tools</value></data>
+  <data name="Failed" xml:space="preserve"><value>The plugin operation failed.</value></data>
+  <data name="FailureExecution" xml:space="preserve"><value>Runtime error {0} time(s)</value></data>
+  <data name="FailureLoad" xml:space="preserve"><value>Load failed {0} time(s)</value></data>
+  <data name="FeaturedOrderHint" xml:space="preserve"><value>Select tools to add featured cards. Drag to reorder; select a card to edit its name and description.</value></data>
+  <data name="Free" xml:space="preserve"><value>Free</value></data>
+  <data name="FreeSpace" xml:space="preserve"><value>Destination free space:</value></data>
+  <data name="FullAccess" xml:space="preserve"><value>Full access</value></data>
+  <data name="FullCharge" xml:space="preserve"><value>Full charge capacity</value></data>
+  <data name="GpuCount" xml:space="preserve"><value>{0} GPUs</value></data>
+  <data name="GraphHint" xml:space="preserve"><value>Hover for values, scroll to zoom and select individual metrics. Exact capacities and shares remain below; overlapping metrics are not added.</value></data>
+  <data name="GroupSummaryFormat" xml:space="preserve"><value>CPU {0} · memory {1}</value></data>
+  <data name="HandlesLabel" xml:space="preserve"><value>Handles</value></data>
+  <data name="HeroInstalledCount" xml:space="preserve"><value>{0} installed</value></data>
+  <data name="HeroPluginCount" xml:space="preserve"><value>{0} plugins</value></data>
+  <data name="HighLoad" xml:space="preserve"><value>Heavy load test · Watch temperature and cooling</value></data>
+  <data name="HomeContent" xml:space="preserve"><value>Home content</value></data>
+  <data name="HostActions" xml:space="preserve"><value>Host actions</value></data>
+  <data name="HungAppsTip" xml:space="preserve"><value>Window processes not responding</value></data>
+  <data name="Hw_Val_Bad" xml:space="preserve"><value>Abnormal</value></data>
+  <data name="Hw_Val_Caution" xml:space="preserve"><value>Caution</value></data>
+  <data name="Hw_Val_ChDual" xml:space="preserve"><value>Dual-channel</value></data>
+  <data name="Hw_Val_ChNFmt" xml:space="preserve"><value>{0}-channel</value></data>
+  <data name="Hw_Val_ChQuad" xml:space="preserve"><value>Quad-channel</value></data>
+  <data name="Hw_Val_ChSingle" xml:space="preserve"><value>Single-channel</value></data>
+  <data name="Hw_Val_ChTriple" xml:space="preserve"><value>Triple-channel</value></data>
+  <data name="Hw_Val_CoresFmt" xml:space="preserve"><value>{0} cores</value></data>
+  <data name="Hw_Val_CountTimesFmt" xml:space="preserve"><value>{0}</value></data>
+  <data name="Hw_Val_Dedicated" xml:space="preserve"><value>Dedicated</value></data>
+  <data name="Hw_Val_Detected" xml:space="preserve"><value>Detected</value></data>
+  <data name="Hw_Val_Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Hw_Val_EmptySlotsFmt" xml:space="preserve"><value>Empty memory slots: {0}</value></data>
+  <data name="Hw_Val_Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Hw_Val_EnabledActivated" xml:space="preserve"><value>Enabled and activated</value></data>
+  <data name="Hw_Val_Good" xml:space="preserve"><value>Good</value></data>
+  <data name="Hw_Val_GoodPctFmt" xml:space="preserve"><value>Good ({0}%)</value></data>
+  <data name="Hw_Val_HealthLabel" xml:space="preserve"><value>Health</value></data>
+  <data name="Hw_Val_HoursFmt" xml:space="preserve"><value>{0} hours</value></data>
+  <data name="Hw_Val_ModuleCountMany" xml:space="preserve"><value>({0} memory modules)</value></data>
+  <data name="Hw_Val_ModuleCountOne" xml:space="preserve"><value>({0} memory module)</value></data>
+  <data name="Hw_Val_NotDetected" xml:space="preserve"><value>Not detected</value></data>
+  <data name="Hw_Val_NotEnabled" xml:space="preserve"><value>Not enabled</value></data>
+  <data name="Hw_Val_PageFileUsedFmt" xml:space="preserve"><value>{0} (used {1} / {2} GB)</value></data>
+  <data name="Hw_Val_PrimaryPrefix" xml:space="preserve"><value>Primary display</value></data>
+  <data name="Hw_Val_ReadFailed" xml:space="preserve"><value>Read failed</value></data>
+  <data name="Hw_Val_ReadingPending" xml:space="preserve"><value>Reading…</value></data>
+  <data name="Hw_Val_ReservedSuffixFmt" xml:space="preserve"><value>, {0} reserved</value></data>
+  <data name="Hw_Val_SharedUpToFmt" xml:space="preserve"><value>Up to {0} shared</value></data>
+  <data name="Hw_Val_SolderedFmt" xml:space="preserve"><value>(soldered memory, {0} memory devices reported)</value></data>
+  <data name="Hw_Val_SsdNoRpm" xml:space="preserve"><value>SSD (no RPM)</value></data>
+  <data name="Hw_Val_ThreadsFmt" xml:space="preserve"><value>{0} threads</value></data>
+  <data name="Hw_Val_Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Hw_Val_Unreadable" xml:space="preserve"><value>Unavailable</value></data>
+  <data name="Hw_Val_Uptime2Fmt" xml:space="preserve"><value>{0}h {1}m</value></data>
+  <data name="Hw_Val_Uptime3Fmt" xml:space="preserve"><value>{0}d {1}h {2}m</value></data>
+  <data name="Hw_Val_Uptime4Fmt" xml:space="preserve"><value>{0}d {1}h {2}m {3}s</value></data>
+  <data name="Hw_Val_UptimeMinFmt" xml:space="preserve"><value>{0} min</value></data>
+  <data name="Hw_Val_VramUnavailable" xml:space="preserve"><value>VRAM unavailable</value></data>
+  <data name="Hw_Val_YearFmt" xml:space="preserve"><value>{0}</value></data>
+  <data name="Hw_Val_YearWeekFmt" xml:space="preserve"><value>Week {1}, {0}</value></data>
+  <data name="ImageInput" xml:space="preserve"><value>Images</value></data>
+  <data name="ImagePixels" xml:space="preserve"><value>Images must not exceed 40 megapixels.</value></data>
+  <data name="ImageTooLarge" xml:space="preserve"><value>Each image must be at most 20 MB.</value></data>
+  <data name="ImageTotalLimit" xml:space="preserve"><value>Images in one message must total at most 20 MB.</value></data>
+  <data name="Initial" xml:space="preserve"><value>Initial size (MiB)</value></data>
+  <data name="InstallAction" xml:space="preserve"><value>Install</value></data>
+  <data name="Installed" xml:space="preserve"><value>Installed capacity</value></data>
+  <data name="InstalledNotice" xml:space="preserve"><value>Installed. New plugins load immediately; restart to apply updates.</value></data>
+  <data name="InstalledVersion" xml:space="preserve"><value>Installed {0}</value></data>
+  <data name="Installing" xml:space="preserve"><value>Installing…</value></data>
+  <data name="InstallingFallback" xml:space="preserve"><value>The mirror is unavailable, downloading the AI component from the official source</value></data>
+  <data name="Integer" xml:space="preserve"><value>Size must be valid integer MiB</value></data>
+  <data name="KeepSystem" xml:space="preserve"><value>Keep a system-managed pagefile on the system drive (recommended for crash dumps)</value></data>
+  <data name="LegendRead" xml:space="preserve"><value>Read</value></data>
+  <data name="LegendRecv" xml:space="preserve"><value>Receive</value></data>
+  <data name="LegendSend" xml:space="preserve"><value>Send</value></data>
+  <data name="LegendWrite" xml:space="preserve"><value>Write</value></data>
+  <data name="License" xml:space="preserve"><value>License</value></data>
+  <data name="LightClean" xml:space="preserve"><value>Light: low-priority standby cache</value></data>
+  <data name="LightHint" xml:space="preserve"><value>Only purge low-priority standby cache; other caches and working sets remain, so gains may be small.</value></data>
+  <data name="Loaded" xml:space="preserve"><value>Loaded in this session</value></data>
+  <data name="LocateInProcessList" xml:space="preserve"><value>Locate this process in the process list</value></data>
+  <data name="LogHint" xml:space="preserve"><value>Log scale magnifies small values; height and length do not represent actual shares. Hover for values; select individual metrics.</value></data>
+  <data name="MainWindow_K151" xml:space="preserve"><value>Traffic Monitor</value></data>
+  <data name="MainWindow_K152" xml:space="preserve"><value>Tuba Toolbox CE</value></data>
+  <data name="MainWindow_K153" xml:space="preserve"><value>Started in the background with Windows sign-in. Click the tray icon to open the main window, or right-click to exit.</value></data>
+  <data name="Managed" xml:space="preserve"><value>System managed</value></data>
+  <data name="Maximum" xml:space="preserve"><value>Maximum size (MiB)</value></data>
+  <data name="MeasuredClean" xml:space="preserve"><value>Available memory: before → immediate → after three seconds</value></data>
+  <data name="MemFree" xml:space="preserve"><value>Available</value></data>
+  <data name="MemHwReserved" xml:space="preserve"><value>Hardware reserved</value></data>
+  <data name="MemInUse" xml:space="preserve"><value>In use (compressed)</value></data>
+  <data name="MemModified" xml:space="preserve"><value>Modified</value></data>
+  <data name="MemStandby" xml:space="preserve"><value>Standby</value></data>
+  <data name="Memory" xml:space="preserve"><value>Physical memory</value></data>
+  <data name="MemoryTile" xml:space="preserve"><value>Memory</value></data>
+  <data name="MetricDisk" xml:space="preserve"><value>Disk</value></data>
+  <data name="MetricMemory" xml:space="preserve"><value>Memory</value></data>
+  <data name="MetricNetwork" xml:space="preserve"><value>Network</value></data>
+  <data name="Migrate" xml:space="preserve"><value>Review and move</value></data>
+  <data name="Migration" xml:space="preserve"><value>Move pagefile</value></data>
+  <data name="MigrationHint" xml:space="preserve"><value>Pagefiles increase the system commit budget. Migration changes next-boot settings; it does not move or delete live files.</value></data>
+  <data name="Minutes" xml:space="preserve"><value> minutes</value></data>
+  <data name="ModeChat" xml:space="preserve"><value>Solve problems</value></data>
+  <data name="ModeCoreAnalysis" xml:space="preserve"><value>Core analysis</value></data>
+  <data name="ModeMonitor" xml:space="preserve"><value>Game Monitor</value></data>
+  <data name="ModeNetwork" xml:space="preserve"><value>Network details</value></data>
+  <data name="ModeParams" xml:space="preserve"><value>Hardware specs</value></data>
+  <data name="ModePerformance" xml:space="preserve"><value>Performance</value></data>
+  <data name="ModeProcesses" xml:space="preserve"><value>Processes</value></data>
+  <data name="ModeServices" xml:space="preserve"><value>Service</value></data>
+  <data name="ModeStartup" xml:space="preserve"><value>Startup</value></data>
+  <data name="ModeTeach" xml:space="preserve"><value>Teaching</value></data>
+  <data name="ModeUsers" xml:space="preserve"><value>Users</value></data>
+  <data name="Modified" xml:space="preserve"><value>Modified pages</value></data>
+  <data name="MonitorSubtitle" xml:space="preserve"><value>Overlay designer · Auto overlay · Data logging</value></data>
+  <data name="MoreDescendantsFormat" xml:space="preserve"><value>{0} more descendant processes not expanded</value></data>
+  <data name="MoveDown" xml:space="preserve"><value>Move down</value></data>
+  <data name="MoveUp" xml:space="preserve"><value>Move up</value></data>
+  <data name="NavPaneTitle" xml:space="preserve"><value>Task Manager</value></data>
+  <data name="NetAdapterCount" xml:space="preserve"><value>{0} adapters</value></data>
+  <data name="NetRecv" xml:space="preserve"><value>Rx {0}</value></data>
+  <data name="NetSend" xml:space="preserve"><value>Tx {0}</value></data>
+  <data name="NetSubtitle" xml:space="preserve"><value>Connections, ports, and real-time throughput</value></data>
+  <data name="NetworkTile" xml:space="preserve"><value>Network</value></data>
+  <data name="Network_AdminMessage" xml:space="preserve"><value>Currently running with standard privileges: the connection list is available, but upload/download speeds cannot be measured. Restart as administrator to show real-time speeds.</value></data>
+  <data name="Network_AdminPreparing" xml:space="preserve"><value>Starting administrator instance…</value></data>
+  <data name="Network_AdminRestart" xml:space="preserve"><value>Restart as administrator</value></data>
+  <data name="Network_AdminTitle" xml:space="preserve"><value>Per-connection speeds require administrator privileges</value></data>
+  <data name="NewLabel" xml:space="preserve"><value>New session</value></data>
+  <data name="NewWorkspace" xml:space="preserve"><value>New workspace</value></data>
+  <data name="NextBoot" xml:space="preserve"><value>Saved configuration (next boot):</value></data>
+  <data name="NoChildren" xml:space="preserve"><value>This process currently has no visible child processes.</value></data>
+  <data name="NoFile" xml:space="preserve"><value>No runtime pagefile found</value></data>
+  <data name="NoFreeModel" xml:space="preserve"><value>No free models are available. Please choose another model.</value></data>
+  <data name="NoInstalled" xml:space="preserve"><value>No plugins installed.</value></data>
+  <data name="NoMatchingTools" xml:space="preserve"><value>No matching tools</value></data>
+  <data name="NoOpenSource" xml:space="preserve"><value>This plugin does not declare an open-source address.</value></data>
+  <data name="NoSelectedTools" xml:space="preserve"><value>No tools added yet</value></data>
+  <data name="NonpagedPool" xml:space="preserve"><value>Nonpaged pool</value></data>
+  <data name="NotButton" xml:space="preserve"><value>{0} is a {1}. Use BindValueChanged for value changes; BindClick supports buttons and switches.</value></data>
+  <data name="NotValueControl" xml:space="preserve"><value>{0} is a {1} and does not support value-change binding.</value></data>
+  <data name="NuGetPage" xml:space="preserve"><value>NuGet page</value></data>
+  <data name="Occupied" xml:space="preserve"><value>Occupied (includes modified pages)</value></data>
+  <data name="OpenAction" xml:space="preserve"><value>Open</value></data>
+  <data name="OpenLocation" xml:space="preserve"><value>Open file location</value></data>
+  <data name="OtherAnswer" xml:space="preserve"><value>Add your answer…</value></data>
+  <data name="OverviewSubtitle" xml:space="preserve"><value>Real-time performance · Processes and services · Hardware parameters</value></data>
+  <data name="OverviewTitle" xml:space="preserve"><value>System overview</value></data>
+  <data name="PackageIdLabel" xml:space="preserve"><value>Package ID</value></data>
+  <data name="PagedPool" xml:space="preserve"><value>Paged pool</value></data>
+  <data name="ParamsSubtitle" xml:space="preserve"><value>Full hardware info and sensor readings</value></data>
+  <data name="ParentProcess" xml:space="preserve"><value>Parent process</value></data>
+  <data name="PasteFailed" xml:space="preserve"><value>Unable to read the clipboard or attachment. Copy it again and retry.</value></data>
+  <data name="Path" xml:space="preserve"><value>Path</value></data>
+  <data name="PathUnavailable" xml:space="preserve"><value>Couldn't get this process's path (it may be system-protected).</value></data>
+  <data name="Pause" xml:space="preserve"><value>Pause</value></data>
+  <data name="PauseSample" xml:space="preserve"><value>Pause sampling</value></data>
+  <data name="PauseTip" xml:space="preserve"><value>Pause refreshing all real-time pages while background sampling continues</value></data>
+  <data name="PausedStatus" xml:space="preserve"><value>Paused · sampling continues</value></data>
+  <data name="Pending" xml:space="preserve"><value>Configuration saved and verified. Restart to finish migration; running files remain in their original locations until then.</value></data>
+  <data name="PendingRestart" xml:space="preserve"><value>Restart pending</value></data>
+  <data name="PercentUnit" xml:space="preserve"><value>Percentage of respective total</value></data>
+  <data name="PerfAdapter" xml:space="preserve"><value>Adapter</value></data>
+  <data name="PerfAvailable" xml:space="preserve"><value>Available</value></data>
+  <data name="PerfBatteryHealth" xml:space="preserve"><value>Battery health</value></data>
+  <data name="PerfBatteryPower" xml:space="preserve"><value>Charge/discharge power</value></data>
+  <data name="PerfCached" xml:space="preserve"><value>Cached</value></data>
+  <data name="PerfCommitted" xml:space="preserve"><value>Committed</value></data>
+  <data name="PerfCores" xml:space="preserve"><value>Cores</value></data>
+  <data name="PerfDiskActivity" xml:space="preserve"><value>Active time</value></data>
+  <data name="PerfDiskResponse" xml:space="preserve"><value>Average response time</value></data>
+  <data name="PerfDiskTransfer" xml:space="preserve"><value>Disk transfer rate</value></data>
+  <data name="PerfDriver" xml:space="preserve"><value>Driver version</value></data>
+  <data name="PerfGpuClock" xml:space="preserve"><value>Core clock</value></data>
+  <data name="PerfHandles" xml:space="preserve"><value>Handles</value></data>
+  <data name="PerfInUse" xml:space="preserve"><value>In use</value></data>
+  <data name="PerfIp" xml:space="preserve"><value>IP address</value></data>
+  <data name="PerfLinkSpeed" xml:space="preserve"><value>Link speed</value></data>
+  <data name="PerfLogical" xml:space="preserve"><value>Logical processors</value></data>
+  <data name="PerfNonPagedPool" xml:space="preserve"><value>Nonpaged pool</value></data>
+  <data name="PerfPagedPool" xml:space="preserve"><value>Paged pool</value></data>
+  <data name="PerfPower" xml:space="preserve"><value>Power</value></data>
+  <data name="PerfProcesses" xml:space="preserve"><value>Processes</value></data>
+  <data name="PerfRead" xml:space="preserve"><value>Read</value></data>
+  <data name="PerfSharedGpu" xml:space="preserve"><value>Shared GPU memory</value></data>
+  <data name="PerfSlots" xml:space="preserve"><value>Slots</value></data>
+  <data name="PerfSpeed" xml:space="preserve"><value>Speed</value></data>
+  <data name="PerfStandby" xml:space="preserve"><value>Standby cache</value></data>
+  <data name="PerfSubtitle" xml:space="preserve"><value>Real-time curves for CPU, memory, disk, network, and GPU</value></data>
+  <data name="PerfTemperature" xml:space="preserve"><value>Temperature</value></data>
+  <data name="PerfThreads" xml:space="preserve"><value>Threads</value></data>
+  <data name="PerfTotalRecv" xml:space="preserve"><value>Received this session</value></data>
+  <data name="PerfTotalSend" xml:space="preserve"><value>Sent this session</value></data>
+  <data name="PerfUptime" xml:space="preserve"><value>Uptime</value></data>
+  <data name="PerfUtilization" xml:space="preserve"><value>Utilization</value></data>
+  <data name="PerfVram" xml:space="preserve"><value>VRAM</value></data>
+  <data name="PerfWrite" xml:space="preserve"><value>Write</value></data>
+  <data name="PhysicalDisk" xml:space="preserve"><value>Physical disk</value></data>
+  <data name="PhysicalGroup" xml:space="preserve"><value>Physical memory</value></data>
+  <data name="PidSessionFormat" xml:space="preserve"><value>PID {0}  ·  Session {1}</value></data>
+  <data name="PowerBatteryPower" xml:space="preserve"><value>Battery charge/discharge</value></data>
+  <data name="PowerCpu" xml:space="preserve"><value>CPU package</value></data>
+  <data name="PowerHardware" xml:space="preserve"><value>CPU + GPU (estimated from battery discharge when no sensor is available)</value></data>
+  <data name="PowerRail" xml:space="preserve"><value>Power</value></data>
+  <data name="PowerSource" xml:space="preserve"><value>Data source</value></data>
+  <data name="PowerSourceBattery" xml:space="preserve"><value>Battery discharge rate estimation</value></data>
+  <data name="PowerSourceSensor" xml:space="preserve"><value>Hardware power sensor</value></data>
+  <data name="PowerSystem" xml:space="preserve"><value>System power draw (estimated)</value></data>
+  <data name="PowerTitle" xml:space="preserve"><value>Live power</value></data>
+  <data name="PowerTotal" xml:space="preserve"><value>Total (estimated)</value></data>
+  <data name="PreparingArguments" xml:space="preserve"><value>Preparing arguments…</value></data>
+  <data name="PreparingTool" xml:space="preserve"><value>Preparing tool call</value></data>
+  <data name="Preview" xml:space="preserve"><value>After migration:</value></data>
+  <data name="Priority" xml:space="preserve"><value>Standby priority</value></data>
+  <data name="PriorityAboveNormal" xml:space="preserve"><value>Above normal</value></data>
+  <data name="PriorityBelowNormal" xml:space="preserve"><value>Below normal</value></data>
+  <data name="PriorityGroup" xml:space="preserve"><value>Standby priorities 0–7</value></data>
+  <data name="PriorityHigh" xml:space="preserve"><value>High</value></data>
+  <data name="PriorityIdle" xml:space="preserve"><value>Low</value></data>
+  <data name="PriorityNormal" xml:space="preserve"><value>OK</value></data>
+  <data name="PriorityRealTime" xml:space="preserve"><value>Live</value></data>
+  <data name="ProcessCountFormat" xml:space="preserve"><value>{0} processes</value></data>
+  <data name="ProcessTree" xml:space="preserve"><value>Process tree</value></data>
+  <data name="Processes" xml:space="preserve"><value>Processes</value></data>
+  <data name="ProgressElapsed" xml:space="preserve"><value>{0} · {1}s</value></data>
+  <data name="ProjectHome" xml:space="preserve"><value>Project home</value></data>
+  <data name="Properties" xml:space="preserve"><value>Properties</value></data>
+  <data name="ProvidedBy" xml:space="preserve"><value>Provided by {0} · Installation and updates are managed by NuGet</value></data>
+  <data name="ProviderChoose" xml:space="preserve"><value>Edit or add a provider</value></data>
+  <data name="ProviderDeferred" xml:space="preserve"><value>Provider settings saved. They will apply automatically after all current tasks finish.</value></data>
+  <data name="ProviderDiscover" xml:space="preserve"><value>Read models from service</value></data>
+  <data name="ProviderDiscoverFailed" xml:space="preserve"><value>Request timed out. Please retry or enter the model ID manually.</value></data>
+  <data name="ProviderDiscoverHttp" xml:space="preserve"><value>Could not read models (HTTP {0}). Check the endpoint and key or enter model IDs manually.</value></data>
+  <data name="ProviderDiscovering" xml:space="preserve"><value>Reading model list…</value></data>
+  <data name="ProviderDuplicate" xml:space="preserve"><value>Duplicate provider ID.</value></data>
+  <data name="ProviderEndpoint" xml:space="preserve"><value>API base URL</value></data>
+  <data name="ProviderFound" xml:space="preserve"><value>Found {0} models. Keep the models you need or add IDs manually.</value></data>
+  <data name="ProviderHint" xml:space="preserve"><value>Use a custom endpoint and multiple models. Keys are encrypted for your Windows account. Saved models appear in the assistant.</value></data>
+  <data name="ProviderImages" xml:space="preserve"><value>These models support image input (provider support required)</value></data>
+  <data name="ProviderInvalidId" xml:space="preserve"><value>Invalid provider ID.</value></data>
+  <data name="ProviderInvalidList" xml:space="preserve"><value>The service did not return a model list. Enter model IDs manually.</value></data>
+  <data name="ProviderInvalidModels" xml:space="preserve"><value>Enter at least one valid model ID, one per line.</value></data>
+  <data name="ProviderInvalidName" xml:space="preserve"><value>Enter a provider name and choose an API type.</value></data>
+  <data name="ProviderInvalidUrl" xml:space="preserve"><value>Enter an HTTP/HTTPS API base URL without credentials, query parameters or fragments.</value></data>
+  <data name="ProviderKey" xml:space="preserve"><value>API key (optional for local services)</value></data>
+  <data name="ProviderListTooLarge" xml:space="preserve"><value>The model list is too large.</value></data>
+  <data name="ProviderModels" xml:space="preserve"><value>Model IDs (one per line)</value></data>
+  <data name="ProviderName" xml:space="preserve"><value>Name</value></data>
+  <data name="ProviderNew" xml:space="preserve"><value>Add a provider</value></data>
+  <data name="ProviderOpenFailed" xml:space="preserve"><value>Could not read provider settings. Check the data directory and Windows account.</value></data>
+  <data name="ProviderProtocol" xml:space="preserve"><value>API type</value></data>
+  <data name="ProviderRemove" xml:space="preserve"><value>Remove this provider</value></data>
+  <data name="ProviderSave" xml:space="preserve"><value>Save and apply</value></data>
+  <data name="ProviderSaveFailed" xml:space="preserve"><value>Could not save provider settings. Check the data directory. Changes have not been applied.</value></data>
+  <data name="Providers" xml:space="preserve"><value>AI providers</value></data>
+  <data name="QuestionCancelled" xml:space="preserve"><value>Question ended</value></data>
+  <data name="QuestionSkipped" xml:space="preserve"><value>Question skipped</value></data>
+  <data name="QuestionTitle" xml:space="preserve"><value>Your answer is needed</value></data>
+  <data name="QueueAttachments" xml:space="preserve"><value> ({0} attachments)</value></data>
+  <data name="QueueCount" xml:space="preserve"><value>Queued ({0})</value></data>
+  <data name="QueueModeCutIn" xml:space="preserve"><value>Cut in</value></data>
+  <data name="QueueModeQueue" xml:space="preserve"><value>Queue</value></data>
+  <data name="QueueModeTip" xml:space="preserve"><value>Queue: send after the current task finishes. Cut in: stop the current task and send this first. Click to switch.</value></data>
+  <data name="QueueRemove" xml:space="preserve"><value>Remove queued message</value></data>
+  <data name="QueuedNotice" xml:space="preserve"><value>Queued. It will be sent automatically after the current task finishes.</value></data>
+  <data name="ReadAttached" xml:space="preserve"><value>Please review the referenced files.</value></data>
+  <data name="ReadFirst" xml:space="preserve"><value>Refresh the current configuration first</value></data>
+  <data name="Reading" xml:space="preserve"><value>Reading…</value></data>
+  <data name="ReadmeError" xml:space="preserve"><value>Unable to display this README.</value></data>
+  <data name="ReadmeMissing" xml:space="preserve"><value>This package does not include a README.</value></data>
+  <data name="Reconnecting" xml:space="preserve"><value>Reconnecting to AI component</value></data>
+  <data name="Recovery" xml:space="preserve"><value>Recovery and system settings</value></data>
+  <data name="RecoveryHint" xml:space="preserve"><value>Failures trigger rollback. You can also restore the previous backup or Windows automatic management.</value></data>
+  <data name="ReferencedFiles" xml:space="preserve"><value>Referenced files (local paths, please use file reading tools to view):</value></data>
+  <data name="Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="RefreshDetailTip" xml:space="preserve"><value>Refresh details</value></data>
+  <data name="RefreshTip" xml:space="preserve"><value>Refresh data on the current page</value></data>
+  <data name="Reject" xml:space="preserve"><value>Reject</value></data>
+  <data name="RemoveAttachment" xml:space="preserve"><value>Remove attachment</value></data>
+  <data name="Rename" xml:space="preserve"><value>Rename</value></data>
+  <data name="RenameSession" xml:space="preserve"><value>Rename session</value></data>
+  <data name="RenameWorkspace" xml:space="preserve"><value>Rename workspace</value></data>
+  <data name="RepairingPlugin" xml:space="preserve"><value>Repairing plugin loading issues</value></data>
+  <data name="Reserved" xml:space="preserve"><value>Hardware reserved (of installed capacity)</value></data>
+  <data name="ResetColumns" xml:space="preserve"><value>Reset columns to default</value></data>
+  <data name="ResetZoom" xml:space="preserve"><value>Reset zoom</value></data>
+  <data name="Responding" xml:space="preserve"><value>Writing a response</value></data>
+  <data name="Restart" xml:space="preserve"><value>Review all changes before applying. Automatic backup; takes effect after restart.</value></data>
+  <data name="RestartToApply" xml:space="preserve"><value>Restart to apply</value></data>
+  <data name="RestartToApplyNotice" xml:space="preserve"><value>The new version is installed. Restart the toolbox to apply it.</value></data>
+  <data name="Restore" xml:space="preserve"><value>Restore backup</value></data>
+  <data name="RestoreContent" xml:space="preserve"><value>Restore default content</value></data>
+  <data name="Resume" xml:space="preserve"><value>Continue</value></data>
+  <data name="RetryAttempt" xml:space="preserve"><value>Service retry · attempt {0}</value></data>
+  <data name="RetryingModel" xml:space="preserve"><value>Model service retrying</value></data>
+  <data name="Running" xml:space="preserve"><value>In progress</value></data>
+  <data name="RunningShort" xml:space="preserve"><value>Running</value></data>
+  <data name="SafeModeExit" xml:space="preserve"><value>Turn off safe mode and restart</value></data>
+  <data name="SafeModeOffHint" xml:space="preserve"><value>Plugins run with the same privileges as the toolbox. If you suspect a plugin causes startup failures or freezes, launch without any plugins and narrow it down.</value></data>
+  <data name="SafeModeOnAuto" xml:space="preserve"><value>The last few launches did not complete normally, so all plugins have been skipped automatically this time. If the toolbox works fine now, the problem most likely comes from a plugin. Click the button to restore plugins and restart.</value></data>
+  <data name="SafeModeOnManual" xml:space="preserve"><value>All installed plugins were skipped for this launch. Turn safe mode off and restart to restore them.</value></data>
+  <data name="SafeModeRestart" xml:space="preserve"><value>Restart in safe mode</value></data>
+  <data name="SafeModeRestartFailed" xml:space="preserve"><value>Settings saved, but the automatic restart failed. Reopen the toolbox manually.</value></data>
+  <data name="SafeMode_PromptBody" xml:space="preserve"><value>The toolbox may have closed unexpectedly last time (crashed, force-terminated, or an unresponsive plugin froze the interface).&#xA;&#xA;Start in Safe Mode? Safe Mode skips all installed plugins to help check whether a plugin caused the problem. Your plugins will not be uninstalled and can be restored at any time.</value></data>
+  <data name="SafeMode_PromptNo" xml:space="preserve"><value>Start normally</value></data>
+  <data name="SafeMode_PromptTitle" xml:space="preserve"><value>Previous session closed unexpectedly</value></data>
+  <data name="SafeMode_PromptYes" xml:space="preserve"><value>Start in Safe Mode</value></data>
+  <data name="Sampling" xml:space="preserve"><value>Sampling every 1 s</value></data>
+  <data name="Save" xml:space="preserve"><value>Save</value></data>
+  <data name="SearchPlaceholder" xml:space="preserve"><value>Search processes by name or PID</value></data>
+  <data name="SearchResults" xml:space="preserve"><value>Search results</value></data>
+  <data name="SearchTools" xml:space="preserve"><value>Search names, descriptions or categories</value></data>
+  <data name="Search_CommunitySubtitle" xml:space="preserve"><value>Community · {0}</value></data>
+  <data name="SelectHint" xml:space="preserve"><value>Click a row for details; right-click to end the task</value></data>
+  <data name="SelectedFormat" xml:space="preserve"><value>Selected {0} · PID {1} · CPU {2:0.0}% · Memory {3}</value></data>
+  <data name="SelectionHint" xml:space="preserve"><value>Click a row for details; right-click to end the task</value></data>
+  <data name="ServicesSubtitle" xml:space="preserve"><value>System service status and startup types</value></data>
+  <data name="Services_ActionFailed" xml:space="preserve"><value>Action failed: {0}</value></data>
+  <data name="Services_ActionFailedTitle" xml:space="preserve"><value>Service operation failed</value></data>
+  <data name="Services_EnumFailed" xml:space="preserve"><value>Failed to enumerate services: {0}</value></data>
+  <data name="Services_OpenManager" xml:space="preserve"><value>Open Services Manager</value></data>
+  <data name="Services_PausePending" xml:space="preserve"><value>Pausing</value></data>
+  <data name="Services_Paused" xml:space="preserve"><value>Paused</value></data>
+  <data name="Services_Restart" xml:space="preserve"><value>Restart</value></data>
+  <data name="Services_RestartFailed" xml:space="preserve"><value>Restart failed: {0}</value></data>
+  <data name="Services_Restarted" xml:space="preserve"><value>Restarted {0}</value></data>
+  <data name="Services_Resuming" xml:space="preserve"><value>Resuming</value></data>
+  <data name="Services_Running" xml:space="preserve"><value>Running</value></data>
+  <data name="Services_Start" xml:space="preserve"><value>Start</value></data>
+  <data name="Services_Started" xml:space="preserve"><value>Started {0}</value></data>
+  <data name="Services_Starting" xml:space="preserve"><value>Starting</value></data>
+  <data name="Services_Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="Services_Stopped" xml:space="preserve"><value>Stopped</value></data>
+  <data name="Services_StoppedMessage" xml:space="preserve"><value>Stopped {0}</value></data>
+  <data name="Services_Stopping" xml:space="preserve"><value>Stopping</value></data>
+  <data name="Services_Title" xml:space="preserve"><value>Service</value></data>
+  <data name="SettingsTitle" xml:space="preserve"><value>Settings</value></data>
+  <data name="Settings_CloseToTray_Desc" xml:space="preserve"><value>Closing the window keeps the app running in the system tray instead of exiting, so an accidental close never forces a fresh hardware scan. Click the tray icon to restore the window, or right-click it to exit.</value></data>
+  <data name="Settings_CloseToTray_Title" xml:space="preserve"><value>Minimize to the system tray when closing</value></data>
+  <data name="Settings_HttpDownloadResetPath_Button" xml:space="preserve"><value>Restore default path</value></data>
+  <data name="Settings_NoUac_Disable" xml:space="preserve"><value>Disable</value></data>
+  <data name="Settings_NoUac_Enable" xml:space="preserve"><value>Enable</value></data>
+  <data name="Settings_NoUac_Off" xml:space="preserve"><value>Disabled: UAC prompts on elevated launch</value></data>
+  <data name="Settings_NoUac_On" xml:space="preserve"><value>Enabled: scheduled task TubaWinUi3_Elevated</value></data>
+  <data name="ShownFormat" xml:space="preserve"><value>Showing {0}</value></data>
+  <data name="Sizing" xml:space="preserve"><value>Destination pagefile size</value></data>
+  <data name="SkipQuestion" xml:space="preserve"><value>Skip</value></data>
+  <data name="SkippedBySafeMode" xml:space="preserve"><value>Not loaded in safe mode; it returns after you turn safe mode off and restart.</value></data>
+  <data name="SlotsUsed" xml:space="preserve"><value>{0}/{1} slots used</value></data>
+  <data name="SmallScale" xml:space="preserve"><value>Magnify small values (log scale)</value></data>
+  <data name="Source" xml:space="preserve"><value>1 · Current location</value></data>
+  <data name="SourceCode" xml:space="preserve"><value>Source code</value></data>
+  <data name="SourceSwitchHint" xml:space="preserve"><value>Switch community repository source</value></data>
+  <data name="StandardClean" xml:space="preserve"><value>Standard: background working sets + all standby cache (recommended)</value></data>
+  <data name="StandardConfirm" xml:space="preserve"><value>Standard memory cleanup</value></data>
+  <data name="StandardHint" xml:space="preserve"><value>Trim background working sets in your session, then purge standby. Foreground, self, critical and protected processes are skipped. Apps stay open; reloads may briefly stutter, and private commit remains.</value></data>
+  <data name="Standby" xml:space="preserve"><value>Standby cache</value></data>
+  <data name="StandbyChange" xml:space="preserve"><value>Standby cache:</value></data>
+  <data name="StartTime" xml:space="preserve"><value>Start time</value></data>
+  <data name="StarterBlueScreen" xml:space="preserve"><value>Blue screen / stability</value></data>
+  <data name="StarterBlueScreenPrompt" xml:space="preserve"><value>My PC blue-screens or is unstable. Find the cause and run a stress test if needed to confirm stability.</value></data>
+  <data name="StarterCleanup" xml:space="preserve"><value>Free up disk space</value></data>
+  <data name="StarterCleanupPrompt" xml:space="preserve"><value>Analyze what is using my disk space, then clean up junk files and unnecessary large files.</value></data>
+  <data name="StarterDisk" xml:space="preserve"><value>Disk health</value></data>
+  <data name="StarterDiskPrompt" xml:space="preserve"><value>Check the health, SMART data and power-on hours of all my disks, and tell me if any is about to fail.</value></data>
+  <data name="StarterNetwork" xml:space="preserve"><value>Network latency</value></data>
+  <data name="StarterNetworkPrompt" xml:space="preserve"><value>Troubleshoot network latency and port usage, and check whether something is hogging bandwidth in the background.</value></data>
+  <data name="StarterPlugin" xml:space="preserve"><value>Build a plugin</value></data>
+  <data name="StarterPluginPrompt" xml:space="preserve"><value>Help me build a toolbox plugin: </value></data>
+  <data name="StarterStartup" xml:space="preserve"><value>Startup &amp; background</value></data>
+  <data name="StarterStartupPrompt" xml:space="preserve"><value>Check my startup apps and background processes, and tell me what can be disabled to make boot and daily use faster.</value></data>
+  <data name="StarterStutter" xml:space="preserve"><value>Diagnose stutter</value></data>
+  <data name="StarterStutterPrompt" xml:space="preserve"><value>My PC stutters and games drop frames. Check CPU, GPU, memory and disk usage and temperatures, then find the cause.</value></data>
+  <data name="StarterThermal" xml:space="preserve"><value>Thermals &amp; power</value></data>
+  <data name="StarterThermalPrompt" xml:space="preserve"><value>Check whether my CPU and GPU temperatures, clocks and power draw are normal, and whether they are overheating or throttling.</value></data>
+  <data name="StarterTuning" xml:space="preserve"><value>Undervolt / overclock</value></data>
+  <data name="StarterTuningPrompt" xml:space="preserve"><value>Help me undervolt my CPU and see if a mild overclock is safe: read the current voltages, power limits and cooling first, then suggest safe settings.</value></data>
+  <data name="Starting" xml:space="preserve"><value>Connecting to AI components…</value></data>
+  <data name="StartupSubtitle" xml:space="preserve"><value>Manage apps that run automatically at sign-in</value></data>
+  <data name="Startup_32Bit" xml:space="preserve"><value> · 32-bit</value></data>
+  <data name="Startup_ActionFailed" xml:space="preserve"><value>Action failed</value></data>
+  <data name="Startup_AdminRequired" xml:space="preserve"><value>Administrator privileges are required to modify this item. Please run as administrator again.</value></data>
+  <data name="Startup_Category" xml:space="preserve"><value>System</value></data>
+  <data name="Startup_CommonFolder" xml:space="preserve"><value>Common startup folder</value></data>
+  <data name="Startup_Delete" xml:space="preserve"><value>Delete</value></data>
+  <data name="Startup_DeleteAdmin" xml:space="preserve"><value>Administrator privileges are required to delete this item.</value></data>
+  <data name="Startup_DeleteConfirm" xml:space="preserve"><value>This will remove “{0}” from the system. This action cannot be undone.</value></data>
+  <data name="Startup_DeleteFailed" xml:space="preserve"><value>Failed to delete</value></data>
+  <data name="Startup_DeleteTitle" xml:space="preserve"><value>Delete startup item?</value></data>
+  <data name="Startup_Deleted" xml:space="preserve"><value>Deleted</value></data>
+  <data name="Startup_Description" xml:space="preserve"><value>Manage apps that run automatically at sign-in</value></data>
+  <data name="Startup_Disable" xml:space="preserve"><value>Disable</value></data>
+  <data name="Startup_Disabled" xml:space="preserve"><value>Disabled</value></data>
+  <data name="Startup_Enable" xml:space="preserve"><value>Enable</value></data>
+  <data name="Startup_Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="Startup_FileNotFound" xml:space="preserve"><value>File not found</value></data>
+  <data name="Startup_Name" xml:space="preserve"><value>Startup Manager</value></data>
+  <data name="Startup_NoInstallDir" xml:space="preserve"><value>Installation folder not found</value></data>
+  <data name="Startup_None" xml:space="preserve"><value>None</value></data>
+  <data name="Startup_NotMeasured" xml:space="preserve"><value>Not measured</value></data>
+  <data name="Startup_OK" xml:space="preserve"><value>Got it</value></data>
+  <data name="Startup_OpenLocation" xml:space="preserve"><value>Open file location</value></data>
+  <data name="Startup_Properties" xml:space="preserve"><value>Properties</value></data>
+  <data name="Startup_Refresh" xml:space="preserve"><value>Refresh</value></data>
+  <data name="Startup_RevealFailed" xml:space="preserve"><value>Failed to open location</value></data>
+  <data name="Startup_ScanFailed" xml:space="preserve"><value>Scan failed</value></data>
+  <data name="Startup_SearchOnline" xml:space="preserve"><value>Online search</value></data>
+  <data name="Startup_UserFolder" xml:space="preserve"><value>User startup folder</value></data>
+  <data name="Startup_UwpCannotDelete" xml:space="preserve"><value>Startup tasks of packaged apps cannot be deleted, only disabled.</value></data>
+  <data name="Startup_UwpSource" xml:space="preserve"><value>UWP startup task</value></data>
+  <data name="Startup_UwpWriteFailed" xml:space="preserve"><value>Unable to write UWP startup task status.</value></data>
+  <data name="Startup_WriteFailed" xml:space="preserve"><value>Unable to write to StartupApproved.</value></data>
+  <data name="StatusFormat" xml:space="preserve"><value>{0} processes · {1} threads · {2} handles · cached {3} · paged pool {4} · up {5}</value></data>
+  <data name="Stop" xml:space="preserve"><value>Stop</value></data>
+  <data name="SubmitAnswer" xml:space="preserve"><value>Submit answer</value></data>
+  <data name="Subtitle" xml:space="preserve"><value>Memory status, cache cleanup and pagefile migration</value></data>
+  <data name="SwitchSession" xml:space="preserve"><value>Switch session</value></data>
+  <data name="SwitchToNoWindow" xml:space="preserve"><value>This process has no top-level window to switch to.</value></data>
+  <data name="SwitchToProcess" xml:space="preserve"><value>Switch to</value></data>
+  <data name="SystemChanges" xml:space="preserve"><value>Modifies system settings · Please review impact and recovery steps</value></data>
+  <data name="SystemManaged" xml:space="preserve"><value>Windows managed (recommended)</value></data>
+  <data name="SystemProcessProtected" xml:space="preserve"><value>Critical system processes can't be ended here.</value></data>
+  <data name="SystemSettings" xml:space="preserve"><value>Open system settings</value></data>
+  <data name="TP_AboutDesc" xml:space="preserve"><value>Details window · System resource monitor and task manager</value></data>
+  <data name="TP_AboutDescription" xml:space="preserve"><value>An integrated tool for Windows resource monitoring, process management, startup items, and hardware parameters.</value></data>
+  <data name="TP_AboutProduct" xml:space="preserve"><value>Task Manager · Details</value></data>
+  <data name="TP_AboutSection" xml:space="preserve"><value>About</value></data>
+  <data name="TP_AboutTitle" xml:space="preserve"><value>About Task Manager</value></data>
+  <data name="TP_ActionFailed" xml:space="preserve"><value>Action failed</value></data>
+  <data name="TP_AdminMessage" xml:space="preserve"><value>Replacing the system Task Manager requires administrator privileges. Please restart this app as administrator and try again.</value></data>
+  <data name="TP_AdminTitle" xml:space="preserve"><value>Administrator required</value></data>
+  <data name="TP_AlwaysOnTop" xml:space="preserve"><value>Always on top</value></data>
+  <data name="TP_AppearanceDesc" xml:space="preserve"><value>These options are saved immediately and remain in effect on next launch.</value></data>
+  <data name="TP_AppearanceTitle" xml:space="preserve"><value>Appearance and behavior</value></data>
+  <data name="TP_BrandSubtitle" xml:space="preserve"><value>Details</value></data>
+  <data name="TP_Cancel" xml:space="preserve"><value>Cancel</value></data>
+  <data name="TP_Close" xml:space="preserve"><value>Close</value></data>
+  <data name="TP_ConfigPanelDesc" xml:space="preserve"><value>Pin CPU, memory, disk, and other info on the right side of the Processes page.</value></data>
+  <data name="TP_ConfigPanelTitle" xml:space="preserve"><value>Show system configuration sidebar</value></data>
+  <data name="TP_ConfirmEfficiency" xml:space="preserve"><value>Ask me before applying Efficiency mode</value></data>
+  <data name="TP_CoveredEntries" xml:space="preserve"><value>Ctrl+Shift+Esc · Ctrl+Alt+Del · Win+X menu · Task Manager on the taskbar context menu · run taskmgr.exe</value></data>
+  <data name="TP_CoveredEntriesTitle" xml:space="preserve"><value>Covered system entry points</value></data>
+  <data name="TP_DefaultPageDesc" xml:space="preserve"><value>What is shown first each time the Details window opens.</value></data>
+  <data name="TP_DefaultPageTitle" xml:space="preserve"><value>Default startup page</value></data>
+  <data name="TP_Disabled" xml:space="preserve"><value>Not enabled</value></data>
+  <data name="TP_Enabled" xml:space="preserve"><value>Enabled</value></data>
+  <data name="TP_Hide" xml:space="preserve"><value>Hide</value></data>
+  <data name="TP_HideWhenMinimized" xml:space="preserve"><value>Hide when minimized</value></data>
+  <data name="TP_LanguageAuto" xml:space="preserve"><value>Follow system</value></data>
+  <data name="TP_LanguageChinese" xml:space="preserve"><value>Chinese</value></data>
+  <data name="TP_LanguageDesc" xml:space="preserve"><value>Choose the display language for the Details window. Takes effect immediately.</value></data>
+  <data name="TP_LanguageEnglish" xml:space="preserve"><value>English</value></data>
+  <data name="TP_LanguageTitle" xml:space="preserve"><value>Language</value></data>
+  <data name="TP_MenuAbout" xml:space="preserve"><value>About Task Manager</value></data>
+  <data name="TP_MenuExit" xml:space="preserve"><value>Exit</value></data>
+  <data name="TP_MenuExport" xml:space="preserve"><value>Export hardware report</value></data>
+  <data name="TP_MenuRefresh" xml:space="preserve"><value>Refresh all    F5</value></data>
+  <data name="TP_MenuSwitch" xml:space="preserve"><value>Switch to</value></data>
+  <data name="TP_MinimizeOnUse" xml:space="preserve"><value>Minimize on use</value></data>
+  <data name="TP_More" xml:space="preserve"><value>More options</value></data>
+  <data name="TP_MoreTip" xml:space="preserve"><value>More options</value></data>
+  <data name="TP_NavCoreAnalysis" xml:space="preserve"><value>Core analysis</value></data>
+  <data name="TP_NavMonitor" xml:space="preserve"><value>Game Monitor</value></data>
+  <data name="TP_NavNetwork" xml:space="preserve"><value>Network details</value></data>
+  <data name="TP_NavParams" xml:space="preserve"><value>Hardware specs</value></data>
+  <data name="TP_NavPerformance" xml:space="preserve"><value>Performance</value></data>
+  <data name="TP_NavProcesses" xml:space="preserve"><value>Processes</value></data>
+  <data name="TP_NavServices" xml:space="preserve"><value>Service</value></data>
+  <data name="TP_NavSettings" xml:space="preserve"><value>Settings</value></data>
+  <data name="TP_NavStartup" xml:space="preserve"><value>Startup</value></data>
+  <data name="TP_NavUsers" xml:space="preserve"><value>Users</value></data>
+  <data name="TP_NoUacDesc" xml:space="preserve"><value>Use a scheduled task to host the elevated instance. Once enabled, launching via Task Manager takeover or the Start menu will no longer prompt UAC. The task only runs on demand, does not start at boot, and can be turned off anytime.</value></data>
+  <data name="TP_NoUacDisable" xml:space="preserve"><value>Disable</value></data>
+  <data name="TP_NoUacEnable" xml:space="preserve"><value>Enable</value></data>
+  <data name="TP_NoUacOff" xml:space="preserve"><value>Disabled: UAC prompts on elevated launch</value></data>
+  <data name="TP_NoUacOn" xml:space="preserve"><value>Enabled: scheduled task TubaWinUi3_Elevated</value></data>
+  <data name="TP_NoUacTitle" xml:space="preserve"><value>Launch without a UAC prompt</value></data>
+  <data name="TP_OtherOptionsDesc" xml:space="preserve"><value>Account display, process history, and operation confirmations.</value></data>
+  <data name="TP_OtherOptionsTitle" xml:space="preserve"><value>Other options</value></data>
+  <data name="TP_PageTransitionDesc" xml:space="preserve"><value>Use native Windows-style slide and fade transitions; turn off to switch pages instantly.</value></data>
+  <data name="TP_PageTransitionTitle" xml:space="preserve"><value>Page transition animation</value></data>
+  <data name="TP_ProgramPath" xml:space="preserve"><value>Program path</value></data>
+  <data name="TP_RateFive" xml:space="preserve"><value>Lowest</value></data>
+  <data name="TP_RateHalf" xml:space="preserve"><value>High</value></data>
+  <data name="TP_RateOne" xml:space="preserve"><value>General</value></data>
+  <data name="TP_RateTwo" xml:space="preserve"><value>Low</value></data>
+  <data name="TP_RefreshStatus" xml:space="preserve"><value>Refresh status</value></data>
+  <data name="TP_ReplaceDesc" xml:space="preserve"><value>Take over all system entry points that open taskmgr.exe and open the Details window instead.</value></data>
+  <data name="TP_ReplaceDialogContent" xml:space="preserve"><value>Once enabled, Ctrl+Shift+Esc, Ctrl+Alt+Del, Win+X, the taskbar right-click menu, and running taskmgr will all open the Details window.&#xA;&#xA;The built-in Windows Task Manager will not be deleted and can be restored on this page at any time.</value></data>
+  <data name="TP_ReplaceDialogTitle" xml:space="preserve"><value>Replace system Task Manager?</value></data>
+  <data name="TP_ReplaceEnable" xml:space="preserve"><value>Enable replacement</value></data>
+  <data name="TP_ReplaceTitle" xml:space="preserve"><value>Replace Task Manager</value></data>
+  <data name="TP_ResetDefaults" xml:space="preserve"><value>Restore defaults</value></data>
+  <data name="TP_Restore" xml:space="preserve"><value>Restore system default</value></data>
+  <data name="TP_SampleRateDesc" xml:space="preserve"><value>Choose how often system resource usage reports are updated.</value></data>
+  <data name="TP_SampleRateTitle" xml:space="preserve"><value>Real-time update speed</value></data>
+  <data name="TP_SettingsSubtitle" xml:space="preserve"><value>Appearance, monitoring, and system integration</value></data>
+  <data name="TP_SettingsTitle" xml:space="preserve"><value>Settings</value></data>
+  <data name="TP_Show" xml:space="preserve"><value>Display</value></data>
+  <data name="TP_ShowAllHistory" xml:space="preserve"><value>Show history for all processes</value></data>
+  <data name="TP_ShowFullAccount" xml:space="preserve"><value>Show full account name</value></data>
+  <data name="TP_StatusDisabledMessage" xml:space="preserve"><value>Takeover is not enabled; all system entry points will still open Windows Task Manager.</value></data>
+  <data name="TP_StatusDisabledTitle" xml:space="preserve"><value>System Task Manager left unchanged</value></data>
+  <data name="TP_StatusEnabledMessage" xml:space="preserve"><value>Ctrl+Shift+Esc, Ctrl+Alt+Del, Win+X, the taskbar right-click menu, and running taskmgr will all open the Details window.</value></data>
+  <data name="TP_StatusEnabledTitle" xml:space="preserve"><value>System Task Manager is now taken over</value></data>
+  <data name="TP_StatusOtherMessage" xml:space="preserve"><value>taskmgr.exe is currently taken over by another debugger: {0}. Enabling will open the Details window instead, and restoring will write the original value back unchanged.</value></data>
+  <data name="TP_StatusOtherTitle" xml:space="preserve"><value>Taken over by another program</value></data>
+  <data name="TP_StatusReadFailed" xml:space="preserve"><value>Unable to read system settings</value></data>
+  <data name="TP_SystemIntegrationDesc" xml:space="preserve"><value>Set the Details window as the alternative entry for the system Task Manager. You can restore it at any time.</value></data>
+  <data name="TP_SystemIntegrationTitle" xml:space="preserve"><value>System integration</value></data>
+  <data name="TP_ThemeAuto" xml:space="preserve"><value>Follow system</value></data>
+  <data name="TP_ThemeDark" xml:space="preserve"><value>Dark</value></data>
+  <data name="TP_ThemeDesc" xml:space="preserve"><value>Follow system, or fixed to light / dark.</value></data>
+  <data name="TP_ThemeLight" xml:space="preserve"><value>Light</value></data>
+  <data name="TP_ThemeTitle" xml:space="preserve"><value>Theme</value></data>
+  <data name="TP_TogglePane" xml:space="preserve"><value>Expand or collapse navigation</value></data>
+  <data name="TP_TogglePaneTip" xml:space="preserve"><value>Expand / collapse navigation bar</value></data>
+  <data name="TP_Unauthorized" xml:space="preserve"><value>Administrator privileges are required. Please right-click this app, choose “Run as administrator”, and try again.</value></data>
+  <data name="TP_WindowManagementDesc" xml:space="preserve"><value>Choose the default Task Manager window behavior.</value></data>
+  <data name="TP_WindowManagementTitle" xml:space="preserve"><value>Window management</value></data>
+  <data name="TP_WindowTitle" xml:space="preserve"><value>Task Manager</value></data>
+  <data name="Tags" xml:space="preserve"><value>Tags</value></data>
+  <data name="Target" xml:space="preserve"><value>2 · Destination drive</value></data>
+  <data name="Thinking" xml:space="preserve"><value>Analyzing and planning</value></data>
+  <data name="ThreadsHandlesFormat" xml:space="preserve"><value>Threads {0} · Handles {1}</value></data>
+  <data name="ThreadsLabel" xml:space="preserve"><value>Threads</value></data>
+  <data name="Title" xml:space="preserve"><value>Details</value></data>
+  <data name="ToolAx" xml:space="preserve"><value>Interface actions</value></data>
+  <data name="ToolBrowser" xml:space="preserve"><value>Browser actions</value></data>
+  <data name="ToolCount" xml:space="preserve"><value>{0} tools</value></data>
+  <data name="ToolEdit" xml:space="preserve"><value>Edit file</value></data>
+  <data name="ToolFailed" xml:space="preserve"><value>Failed</value></data>
+  <data name="ToolGui" xml:space="preserve"><value>Screen actions</value></data>
+  <data name="ToolLoad" xml:space="preserve"><value>Load plugin</value></data>
+  <data name="ToolQuestion" xml:space="preserve"><value>Question</value></data>
+  <data name="ToolRead" xml:space="preserve"><value>Read file</value></data>
+  <data name="ToolSearch" xml:space="preserve"><value>Search files</value></data>
+  <data name="ToolShell" xml:space="preserve"><value>Run command</value></data>
+  <data name="ToolSkill" xml:space="preserve"><value>Read skill</value></data>
+  <data name="ToolTask" xml:space="preserve"><value>Run task</value></data>
+  <data name="ToolWeb" xml:space="preserve"><value>Look up information</value></data>
+  <data name="Topmost" xml:space="preserve"><value>Always on top</value></data>
+  <data name="Total" xml:space="preserve"><value>OS physical capacity</value></data>
+  <data name="Trend" xml:space="preserve"><value>Live trend</value></data>
+  <data name="Type" xml:space="preserve"><value>Type</value></data>
+  <data name="Unavailable" xml:space="preserve"><value>This tool is hidden or not supported in this version. Please check in Recovery Tools.</value></data>
+  <data name="Uninstall" xml:space="preserve"><value>Uninstall</value></data>
+  <data name="UninstalledNotice" xml:space="preserve"><value>Uninstalled. Plugin tools were removed from the list; files are cleaned up after a restart.</value></data>
+  <data name="Unknown" xml:space="preserve"><value>Unknown</value></data>
+  <data name="UnknownAuthor" xml:space="preserve"><value>Unknown</value></data>
+  <data name="Untitled" xml:space="preserve"><value>New session</value></data>
+  <data name="UpdateAction" xml:space="preserve"><value>Update</value></data>
+  <data name="UpdateAvailable" xml:space="preserve"><value>Update available</value></data>
+  <data name="UpdateFrom" xml:space="preserve"><value>Current version</value></data>
+  <data name="UptimeDays" xml:space="preserve"><value>{0} d {1} h</value></data>
+  <data name="UptimeHours" xml:space="preserve"><value>{0} h {1} min</value></data>
+  <data name="UptimeMinutes" xml:space="preserve"><value>{0} m</value></data>
+  <data name="User" xml:space="preserve"><value>Users</value></data>
+  <data name="UsersSubtitle" xml:space="preserve"><value>Currently signed-in accounts and process ownership</value></data>
+  <data name="Users_ActionFailed" xml:space="preserve"><value>Action failed</value></data>
+  <data name="Users_Collapse" xml:space="preserve"><value>Collapse</value></data>
+  <data name="Users_Connected" xml:space="preserve"><value>Connected</value></data>
+  <data name="Users_CopyName" xml:space="preserve"><value>Copy username</value></data>
+  <data name="Users_Disconnect" xml:space="preserve"><value>Disconnect</value></data>
+  <data name="Users_DisconnectButton" xml:space="preserve"><value>Disconnect</value></data>
+  <data name="Users_DisconnectConfirm" xml:space="preserve"><value>This will disconnect the remote desktop/session for {0}.</value></data>
+  <data name="Users_DisconnectFailed" xml:space="preserve"><value>Disconnect failed</value></data>
+  <data name="Users_DisconnectTitle" xml:space="preserve"><value>Disconnect</value></data>
+  <data name="Users_Disconnected" xml:space="preserve"><value>Disconnected</value></data>
+  <data name="Users_Expand" xml:space="preserve"><value>Expand</value></data>
+  <data name="Users_ManageAccounts" xml:space="preserve"><value>Manage user accounts</value></data>
+  <data name="Users_OK" xml:space="preserve"><value>Got it</value></data>
+  <data name="Users_SignOut" xml:space="preserve"><value>Sign out</value></data>
+  <data name="Users_SignOutConfirm" xml:space="preserve"><value>This will sign out the session of {0}. Unsaved work may be lost.</value></data>
+  <data name="Users_SignOutFailed" xml:space="preserve"><value>Sign out failed</value></data>
+  <data name="Users_SignOutTitle" xml:space="preserve"><value>Sign out user</value></data>
+  <data name="Users_SignedIn" xml:space="preserve"><value>Signed in</value></data>
+  <data name="VersionLabel" xml:space="preserve"><value>Edition</value></data>
+  <data name="ViewAllParams" xml:space="preserve"><value>View all hardware specs</value></data>
+  <data name="Virtualization" xml:space="preserve"><value>Hardware virtualization</value></data>
+  <data name="VisionModelRequired" xml:space="preserve"><value>Select a model that supports image input. For custom providers, enable image input in the provider settings.</value></data>
+  <data name="WaitingLong" xml:space="preserve"><value>Still waiting for the model; you can stop or switch models later</value></data>
+  <data name="WaitingModel" xml:space="preserve"><value>Waiting for the model’s next step</value></data>
+  <data name="WaitingPermission" xml:space="preserve"><value>Waiting for approval</value></data>
+  <data name="WaitingQuestion" xml:space="preserve"><value>Waiting for your answer</value></data>
+  <data name="WaitingShort" xml:space="preserve"><value>Waiting for you</value></data>
+  <data name="Welcome" xml:space="preserve"><value>AI components need to be prepared on first use.</value></data>
+  <data name="WidgetsEmpty" xml:space="preserve"><value>No widgets found. Plugins appear here once NuGet indexes them with both the Tubatools and tubatoolcard tags.</value></data>
+  <data name="WindowsImage_UupSelectBuildHint" xml:space="preserve"><value>Select a Windows build in step 1 first</value></data>
+  <data name="WindowsImage_UupSummaryHint" xml:space="preserve"><value>Once the first two steps are done, a download summary appears here.</value></data>
+  <data name="WorkspaceBusy" xml:space="preserve"><value>Stop the running task before creating or switching workspaces.</value></data>
+  <data name="WorkspaceCreateFailed" xml:space="preserve"><value>Could not create the workspace.</value></data>
+  <data name="WorkspaceFolder" xml:space="preserve"><value>Workspace folder</value></data>
+  <data name="WorkspaceFolderDuplicate" xml:space="preserve"><value>Another workspace already uses this folder.</value></data>
+  <data name="WorkspaceFolderEncrypted" xml:space="preserve"><value>The workspace folder has “Encrypt contents to secure data” (EFS) enabled, so the current Windows account cannot create files in it. Please disable encryption for this folder (right-click Properties → Advanced → uncheck “Encrypt contents to secure data”), or choose a regular folder as your workspace.</value></data>
+  <data name="WorkspaceFolderInvalid" xml:space="preserve"><value>Invalid folder. Choose a normal folder, not a drive root or reserved location.</value></data>
+  <data name="WorkspaceFolderNotDirectory" xml:space="preserve"><value>The selected path is a file. Choose a folder.</value></data>
+  <data name="WorkspaceFolderNotWritable" xml:space="preserve"><value>The workspace folder is not writable. Check its permissions or choose another location.</value></data>
+  <data name="WorkspaceFolderOverlap" xml:space="preserve"><value>This folder overlaps another workspace folder. Choose a different location.</value></data>
+  <data name="WorkspaceFolderPlaceholder" xml:space="preserve"><value>Leave empty to create it under the data folder</value></data>
+  <data name="WorkspaceName" xml:space="preserve"><value>Workspace name</value></data>
+  <data name="WorkspaceNameDuplicate" xml:space="preserve"><value>A workspace with this name already exists.</value></data>
+  <data name="WorkspaceNameEmpty" xml:space="preserve"><value>Enter a workspace name.</value></data>
+  <data name="WorkspaceNameInvalid" xml:space="preserve"><value>The name cannot contain \ / : * ? &quot; &lt; &gt; | or other reserved characters.</value></data>
+  <data name="WorkspaceNamePlaceholder" xml:space="preserve"><value>For example: Network tools plugin</value></data>
+  <data name="WorkspaceNameTooLong" xml:space="preserve"><value>The name can be at most {0} characters.</value></data>
+  <data name="WorkspaceRenameFailed" xml:space="preserve"><value>Could not rename the workspace. Check permissions on the data folder.</value></data>
+  <data name="WorkspaceRenamed" xml:space="preserve"><value>Renamed to “{0}”.</value></data>
+  <data name="WorkspaceSwitchFailed" xml:space="preserve"><value>Could not switch workspaces.</value></data>
+  <data name="You" xml:space="preserve"><value>You</value></data>
+  <data name="ZenLoginDeferred" xml:space="preserve"><value>OpenCode Zen sign-in saved. The AI component restarts automatically when the current task finishes.</value></data>
+  <data name="ZenLoginDone" xml:space="preserve"><value>Signed in to OpenCode Zen — the free model allowance is now higher.</value></data>
+  <data name="ZenLoginTip" xml:space="preserve"><value>Sign in to OpenCode Zen for a higher free allowance. The key stays in this PC's AI component data folder.</value></data>
+  <data name="Zeroed" xml:space="preserve"><value>Zeroed</value></data>
 </root>

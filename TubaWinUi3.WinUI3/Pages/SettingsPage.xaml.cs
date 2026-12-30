@@ -1,4 +1,4 @@
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Linq;
 using Microsoft.UI.Xaml;
@@ -582,6 +582,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
     {
         ApplyGeneratedLocalization();
         RefreshDesktopWidgetHotkey();
+        RefreshNoUacCard();
         InitLanguageComboBox();
         InitDefaultPageComboBox();
         InitNavLayoutComboBox();

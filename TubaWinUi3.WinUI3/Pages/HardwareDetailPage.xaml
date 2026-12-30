@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8" ?>
+﻿<?xml version="1.0" encoding="utf-8" ?>
 <Page
     x:Class="TubaWinUi3.Pages.HardwareDetailPage"
     xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -31,7 +31,7 @@
                 </Grid.ColumnDefinitions>
                 <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{Binding DisplayLabel}" VerticalAlignment="Center" TextWrapping="Wrap" />
                 <Border Grid.Column="1" Width="1" Height="12" Background="{ThemeResource DividerStrokeColorDefaultBrush}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="2" FontSize="12" FontWeight="SemiBold" Text="{Binding Value}" TextWrapping="Wrap" VerticalAlignment="Center" />
+                <TextBlock Grid.Column="2" FontSize="12" FontWeight="SemiBold" Text="{Binding DisplayValue}" TextWrapping="Wrap" VerticalAlignment="Center" />
             </Grid>
         </DataTemplate>
 
@@ -398,7 +398,7 @@
                                 </ListView>
                                 <TextBlock x:Name="ProcEmptyHint" Grid.Row="1" HorizontalAlignment="Center" VerticalAlignment="Center"
                                            FontSize="13" Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                           Text="没有匹配的进程" l:Uids.Uid="HwDetail_NoMatchingProcesses" Visibility="Collapsed" />
+                                           Text="没有匹配的进程" l:Uids.Uid="HwDetail_NoMatchingProcesses.Text" Visibility="Collapsed" />
                             </Grid>
                         </ScrollViewer>
                     </Grid>

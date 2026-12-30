@@ -1,4 +1,4 @@
-namespace TubaWinUi3.Models;
+﻿namespace TubaWinUi3.Models;
 
 public sealed class HardwareInfoItem
 {
@@ -29,6 +29,34 @@ public sealed class HardwareInfoItem
 
     /// <summary>显示用标签：按当前界面语言翻译（Label 本身是数据键，服务内部比较仍用中文）。</summary>
     public string DisplayLabel => Services.LocalizationService.TranslateHardwareLabel(Label);
+
+    /// <summary>稳定的英文语义键：新代码的逻辑判断/排序请用它，不要再用中文 Label 当数据键。</summary>
+    public string SemanticKey => Services.LocalizationService.GetHardwareSemanticKey(Label);
+
+    /// <summary>显示用值：非中文界面把拼接的中文片段翻译为英文；中文界面原样返回 Value（不改动内部数据值）。</summary>
+    public string DisplayValue
+    {
+        get { try { return Services.LocalizationService.TranslateHardwareValue(Value); } catch { return Value; } }
+    }
+
+    public string DisplaySupplementalValue
+    {
+        get { try { return Services.LocalizationService.TranslateHardwareValue(SupplementalValue); } catch { return SupplementalValue ?? string.Empty; } }
+    }
+
+    public IReadOnlyList<string> DisplayDeviceValues
+    {
+        get
+        {
+            try
+            {
+                var list = new List<string>(DeviceValues.Count);
+                foreach (var v in DeviceValues) list.Add(Services.LocalizationService.TranslateHardwareValue(v));
+                return list;
+            }
+            catch { return DeviceValues; }
+        }
+    }
 
     /// <summary>
     /// 模板在 UI 线程按需取图，不在后台硬件采集时创建 SvgImageSource。
