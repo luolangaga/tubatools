@@ -12342,4 +12342,8 @@ PR 链接：</value></data>
   <data name="ZenLoginDone" xml:space="preserve"><value>已登录 OpenCode Zen，免费模型额度已提升。</value></data>
   <data name="ZenLoginTip" xml:space="preserve"><value>登录 OpenCode Zen：免费模型额度更高。密钥只保存在本机 AI 组件的数据目录。</value></data>
   <data name="Zeroed" xml:space="preserve"><value>已清零</value></data>
+  <data name="HwDetail_Export" xml:space="preserve"><value>导出</value></data>
+  <data name="HwDetail_ConfigFree" xml:space="preserve"><value>可用</value></data>
+  <data name="HwDetail_NavMonitorTip" xml:space="preserve"><value>拖拽设计覆盖层，叠加到游戏窗口或桌面</value></data>
+  <data name="Settings_AutoStart_On" xml:space="preserve"><value>已开启</value></data>
 </root>

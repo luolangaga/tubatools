@@ -294,4 +294,91 @@ public static partial class LocalizationService
             return new Dictionary<string, string>(_missingKeyLangs, StringComparer.Ordinal);
         }
     }
+
+    // ---- Raw resw cache & prefix-aware lookup (LWithPrefix) ----
+    private static readonly object _rawCacheLock = new();
+    private static readonly Dictionary<string, Dictionary<string, string>> _rawCache = new(StringComparer.Ordinal);
+
+    private static Dictionary<string, string> GetRawReswMap(string lang)
+    {
+        lock (_rawCacheLock)
+        {
+            if (_rawCache.TryGetValue(lang, out var cached)) return cached;
+            var map = new Dictionary<string, string>(StringComparer.Ordinal);
+            try
+            {
+                string path = Path.Combine(AppContext.BaseDirectory, "Strings", lang, "Resources.resw");
+                if (File.Exists(path))
+                {
+                    foreach (var data in XDocument.Load(path).Root?.Elements("data") ?? Enumerable.Empty<XElement>())
+                    {
+                        string? name = data.Attribute("name")?.Value;
+                        string? val = data.Element("value")?.Value;
+                        if (!string.IsNullOrEmpty(name) && val is not null)
+                            map[name] = val;
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"[Localization] 加载原始 resw 缓存失败 ({lang}): {ex.Message}");
+            }
+            // Keep at most 4 language caches so repeated switches never grow unbounded
+            if (_rawCache.Count >= 4) _rawCache.Clear();
+            _rawCache[lang] = map;
+            return map;
+        }
+    }
+
+    private static string? TryGetRawResource(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return null;
+        var map = GetRawReswMap(_currentLanguage);
+        return map.TryGetValue(key, out string? v) && !string.IsNullOrEmpty(v) ? v : null;
+    }
+
+    /// <summary>
+    /// 页面带前缀 L 包装的安全查找：
+    /// 1) 优先精确查 prefix+key（兼容带点键）；
+    /// 2) 非中文界面下，若前缀键不存在、但裸键 key 在双语 resw 中存在且其中文值与 zhFallback 完全一致，
+    ///    回退使用裸键译文（修复历史遗留 HwDetail_ 前缀拼接导致的批量假缺键），并记入缺键诊断；
+    /// 3) 中文界面下不触发裸键替换，直接回退 zhFallback，保证中文文案零变化。
+    /// </summary>
+    public static string LWithPrefix(string prefix, string key, string zhFallback)
+    {
+        try
+        {
+            string fullKey = (prefix ?? string.Empty) + (key ?? string.Empty);
+            string? fullVal = TryGetRawResource(fullKey);
+            if (!string.IsNullOrEmpty(fullVal)) return fullVal;
+
+            if (IsEnglishUi && !string.IsNullOrEmpty(key) && !key.Contains('.'))
+            {
+                string? bareVal = TryGetRawResource(key);
+                var zhMap = GetRawReswMap("zh-CN");
+                string? bareZh = zhMap.TryGetValue(key, out string? z) ? z : null;
+                if (!string.IsNullOrEmpty(bareVal) && string.Equals(bareZh, zhFallback, StringComparison.Ordinal))
+                {
+                    ReportMissingLocalizationKey(fullKey, bareVal);
+                    return bareVal;
+                }
+            }
+
+            ReportMissingLocalizationKey(fullKey, zhFallback);
+            return zhFallback;
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"[Localization] LWithPrefix '{key}' 失败: {ex.Message}");
+            return zhFallback;
+        }
+    }
+
+    public static string FWithPrefix(string prefix, string key, string fallback, params object?[] args)
+    {
+        string template = LWithPrefix(prefix, key, fallback);
+        if (args is null || args.Length == 0) return template;
+        try { return string.Format(System.Globalization.CultureInfo.CurrentCulture, template, args); }
+        catch (FormatException) { return template; }
+    }
 }

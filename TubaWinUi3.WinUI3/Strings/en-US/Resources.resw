@@ -12328,4 +12328,8 @@ Installation method
   <data name="ZenLoginDone" xml:space="preserve"><value>Signed in to OpenCode Zen — the free model allowance is now higher.</value></data>
   <data name="ZenLoginTip" xml:space="preserve"><value>Sign in to OpenCode Zen for a higher free allowance. The key stays in this PC's AI component data folder.</value></data>
   <data name="Zeroed" xml:space="preserve"><value>Zeroed</value></data>
+  <data name="HwDetail_Export" xml:space="preserve"><value>Export</value></data>
+  <data name="HwDetail_ConfigFree" xml:space="preserve"><value>Available</value></data>
+  <data name="HwDetail_NavMonitorTip" xml:space="preserve"><value>Drag to customize the overlay on top of games or the desktop</value></data>
+  <data name="Settings_AutoStart_On" xml:space="preserve"><value>On</value></data>
 </root>

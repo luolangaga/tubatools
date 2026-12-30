@@ -1471,7 +1471,7 @@ public sealed partial class SettingsPage : Page, ILocalizablePage
             var status = await AutoStartService.QueryAsync();
             AutoStartStatusText.Text = status.State switch
             {
-                AutoStartState.On => "已开启",
+                AutoStartState.On => TubaWinUi3.Services.LocalizationService.L("Settings_AutoStart_On", "已开启"),
                 AutoStartState.NeedsRepair => TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2871", "待修复：") + (status.Detail ?? TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2872", "任务配置已变化")),
                 AutoStartState.Off => TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2873", "未开启"),
                 _ => status.Detail ?? TubaWinUi3.Services.LocalizationService.L("SettingsPage_K2874", "状态未知"),

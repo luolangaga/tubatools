@@ -38,7 +38,7 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage, Monitor
 
     // 前缀用常量拼接：避免资源键扫描把前缀字面量误认成一个资源键。
     private const string ResPrefix = "HwDetail_";
-    private static string L(string key, string zh) => LocalizationService.L(ResPrefix + key, zh);
+    private static string L(string key, string zh) => LocalizationService.LWithPrefix(ResPrefix, key, zh);
 
     [System.Runtime.InteropServices.DllImport("user32.dll")]
     [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
@@ -299,6 +299,8 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage, Monitor
         NavUsers.Content = L("ModeUsers", "用户");
         NavServices.Content = L("ModeServices", "服务");
         NavParams.Content = L("ModeParams", "硬件参数");
+        NavMonitor.Content = L("ModeMonitor", "游戏监控");
+        ToolTipService.SetToolTip(NavMonitor, LocalizationService.L("HwDetail_NavMonitorTip", "拖拽设计覆盖层，叠加到游戏窗口或桌面"));
         NavSettings.Content = L("SettingsTitle", "设置");
         ConfigTitleText.Text = L("ConfigTitle", "本机配置");
         ToolTipService.SetToolTip(ConfigToggleButton, L("ConfigToggleTip", "显示 / 隐藏本机配置"));
@@ -550,6 +552,8 @@ public sealed partial class HardwareDetailPage : Page, ILocalizablePage, Monitor
         NavUsers.Content = L("ModeUsers", "用户");
         NavServices.Content = L("ModeServices", "服务");
         NavParams.Content = L("ModeParams", "硬件参数");
+        NavMonitor.Content = L("ModeMonitor", "游戏监控");
+        ToolTipService.SetToolTip(NavMonitor, LocalizationService.L("HwDetail_NavMonitorTip", "拖拽设计覆盖层，叠加到游戏窗口或桌面"));
         NavSettings.Content = L("SettingsTitle", "设置");
 
         BackLabel.Text = L("Back", "返回");

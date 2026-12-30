@@ -180,7 +180,7 @@ def eval_concat_str(toks):
 
 
 def find_static_lf_keys(src: str):
-    """Find literal keys of L("key", ...) / F("key", ...) calls that pass >= 2 args."""
+    """Find literal keys of L("key", ...) / F("key", ...) calls: yields set of (key, fallback_or_None)."""
     toks = tokenize_csharp(src)
     keys = set()
     for idx, t in enumerate(toks):
@@ -210,12 +210,15 @@ def find_static_lf_keys(src: str):
         if len(args) < 2:
             continue
         a0 = args[0]
+        fb = None
+        if len(args) >= 2 and len(args[1]) == 1 and args[1][0][0] == "string":
+            fb = args[1][0][2]
         if len(a0) == 1 and a0[0][0] == "string":
-            keys.add(a0[0][2])
+            keys.add((a0[0][2], fb))
         else:
             s = eval_concat_str(a0)
             if s:
-                keys.add(s)
+                keys.add((s, fb))
     return keys
 
 
@@ -282,19 +285,48 @@ def main() -> int:
         missing_static = {}
         total_static = set()
         for p in iter_source_files(app, (".cs",)):
-            if p.name.endswith(".Localization.cs"):
-                pass
             src = p.read_text(encoding="utf-8-sig", errors="replace")
             ks = find_static_lf_keys(src)
-            total_static.update(ks)
             rel = str(p.relative_to(app))
-            for k in ks:
-                if k not in en_keys or k not in zh_keys:
-                    missing_static.setdefault(k, []).append(rel)
+            is_hw_prefixed = ("partial class HardwareDetailPage" in src and "ResPrefix" in src and not p.name.endswith(".Localization.cs"))
+            for k, fb in ks:
+                total_static.add(k)
+                if k in en_keys and k in zh_keys:
+                    continue
+                # Local L() wrapper in HardwareDetailPage prepends ResPrefix ("HwDetail_"); LWithPrefix may also
+                # fall back to an unprefixed key ONLY when its zh-CN value equals the caller's Chinese fallback.
+                full = ("HwDetail_" + k) if is_hw_prefixed else k
+                if full in en_keys and full in zh_keys and full != k:
+                    continue
+                if is_hw_prefixed and k not in (None, "") and "." not in k and fb is not None:
+                    if k in zh_keys and zh.get(k) == fb and k in en_keys and (en.get(k) or "").strip():
+                        continue
+                missing_static.setdefault(full, []).append(rel)
         print(f"Static 2-arg L/F literal keys found: {len(total_static)} | missing from resw: {len(missing_static)}")
         if missing_static:
             sample = [f"{k} ({v[0]})" for k in sorted(missing_static)[:25]]
             errors.append(f"Static L/F literal keys missing from resw ({len(missing_static)}): {sample}")
+
+    # Bare Chinese switch-arm labels on core shell/settings pages (e.g. 'Status => "已开启"')
+    switch_zh = []
+    sw_re = re.compile(r'=>\s*"([^"]*[\u4e00-\u9fff][^"]*)"')
+    for pat_dir, pat_name in ((app / "Pages", "SettingsPage*.cs"), (app, "MainWindow*.cs")):
+        if not pat_dir.is_dir():
+            continue
+        for p in pat_dir.glob(pat_name):
+            if p.name.endswith(".Localization.cs"):
+                continue
+            src = p.read_text(encoding="utf-8-sig", errors="replace")
+            for ln, line in enumerate(src.splitlines(), 1):
+                s = line.strip()
+                if s.startswith("//"):
+                    continue
+                m = sw_re.search(line)
+                if m and "L(" not in line and "F(" not in line:
+                    switch_zh.append(f"{p.relative_to(app)}:{ln} '{m.group(1)}'")
+    print(f"Bare Chinese switch-arm strings in SettingsPage/MainWindow: {len(switch_zh)}")
+    if switch_zh:
+        errors.append(f"Unlocalized Chinese switch-arm strings ({len(switch_zh)}): {switch_zh[:15]}")
 
     if errors:
         print("\n[i18n-check] FAILED:")
