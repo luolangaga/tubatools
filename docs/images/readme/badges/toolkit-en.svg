@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="141" height="20" viewBox="0 0 141 20" role="img" aria-label="Bundled Tools：82 apps">
   <title>Bundled Tools：82 apps</title>
   <style>
-    svg { --label-bg:#5b624a; --label-ink:#ffffff; --value-bg:#b8c69a; --value-ink:#333333; }
-    @media (prefers-color-scheme: dark) { svg { --value-bg:#455138; --value-ink:#eef4e6; } }
+    svg { --label-bg:#303644; --label-ink:#ffffff; --value-bg:#e9edf2; --value-ink:#333333; }
+    @media (prefers-color-scheme: dark) { svg { --value-bg:#394353; --value-ink:#f3f5fa; } }
   </style>
   <g shape-rendering="crispEdges">
     <rect width="87" height="20" fill="var(--label-bg)"/>

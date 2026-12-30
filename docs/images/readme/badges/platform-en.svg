@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="175" height="20" viewBox="0 0 175 20" role="img" aria-label="Platform：Windows 10 1809+">
   <title>Platform：Windows 10 1809+</title>
   <style>
-    svg { --label-bg:#5b624a; --label-ink:#ffffff; --value-bg:#a8d6d9; --value-ink:#333333; }
-    @media (prefers-color-scheme: dark) { svg { --value-bg:#2f4b4e; --value-ink:#e3f1f2; } }
+    svg { --label-bg:#303644; --label-ink:#ffffff; --value-bg:#dceeff; --value-ink:#333333; }
+    @media (prefers-color-scheme: dark) { svg { --value-bg:#183e64; --value-ink:#eff7ff; } }
   </style>
   <g shape-rendering="crispEdges">
     <rect width="57" height="20" fill="var(--label-bg)"/>

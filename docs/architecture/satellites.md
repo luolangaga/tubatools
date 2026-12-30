@@ -28,7 +28,9 @@ Root `package.json` + `src/docs/` are a **VitePress** site only (`npm run dev` /
 
 ## README badges
 
-README 顶部徽章是仓库内置 SVG（`docs/images/readme/badges/`），**不要再改回 img.shields.io**：GitHub 会把外部图片经 camo.githubusercontent.com 中转，该域名在国内网络常超时（本机 curl 实测 15s 无响应），徽章会整行空白；且 Markdown 写在 `<div align="center">` 里在 GitCode 等渲染器下不被解析。徽章一律用 HTML `<a><img>` 引用。外观按 shields flat-square 复刻（Verdana 11px、labelColor #5b624a、跟随系统深色切换），中英各一套，链接指向 releases 与指南。Trendshift / AtomGit 的荣誉卡片同为 HTML img，直连 trendshift.io、atomgit.com（国内实测可达）。
+中英文 README 首部共用本地的 [.NET 标志](https://github.com/dotnet/brand/blob/main/logo/dotnet-logo.svg) 和 [WinUI 标志](https://github.com/microsoft/microsoft-ui-xaml/blob/main/docs/external/images/winuiLogo.svg)，分别保存在 `docs/images/readme/dotnet-logo.svg` 和 `docs/images/readme/winui-logo.svg`。版本号以正文展示。徽章配色在 `scripts/update-readme-badges.ps1` 中维护。
+
+README 顶部徽章是仓库内置 SVG（`docs/images/readme/badges/`），**不要再改回 img.shields.io**：GitHub 会把外部图片经 camo.githubusercontent.com 中转，该域名在国内网络常超时（本机 curl 实测 15s 无响应），徽章会整行空白；且 Markdown 写在 `<div align="center">` 里在 GitCode 等渲染器下不被解析。徽章一律用 HTML `<a><img>` 引用。外观按 shields flat-square 复刻（Verdana 11px、labelColor #303644、跟随系统深色切换），中英各一套，链接指向 releases 与指南。Trendshift / AtomGit 的荣誉卡片同为 HTML img，直连 trendshift.io、atomgit.com（国内实测可达）。
 刷新版本号/下载量/工具数：`pwsh -File scripts/update-readme-badges.ps1`（同时重写 12 个 SVG 与 `README.md` / `README_EN.md` / 指南标题 / `seoData.mjs` / `index.html` / `projectStats.json` 中的统计数字）。脚本跨平台（不依赖 `System.Drawing` 与 `curl.exe`，用内置 Verdana 11px 宽度表排版），自动读取 `GH_TOKEN` / `GITHUB_TOKEN`（或本机 `gh auth token`）避免 GitHub API 限流；网络失败时回退 `projectStats.json` 上次快照，不会把徽章清零；`-Offline` 模式可完全离线重算 SVG 与文本。
 
 **自动更新链路（不要再改回纯手动）**：

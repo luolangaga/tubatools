@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="114" height="20" viewBox="0 0 114 20" role="img" aria-label="Total downloads: 7.18M (GitHub 212k + GitCode 6.96M)">
   <title>Total downloads: 7.18M (GitHub 212k + GitCode 6.96M)</title>
   <style>
-    svg { --label-bg:#5b624a; --label-ink:#ffffff; --value-bg:#a7bc77; --value-ink:#333333; }
-    @media (prefers-color-scheme: dark) { svg { --value-bg:#4a5a35; --value-ink:#eef4e6; } }
+    svg { --label-bg:#303644; --label-ink:#ffffff; --value-bg:#e9e3ff; --value-ink:#333333; }
+    @media (prefers-color-scheme: dark) { svg { --value-bg:#453277; --value-ink:#f5f2ff; } }
   </style>
   <g shape-rendering="crispEdges">
     <rect width="70" height="20" fill="var(--label-bg)"/>

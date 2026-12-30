@@ -1,78 +1,63 @@
+<p align="right"><a href="README.md">简体中文</a> · English</p>
+
 <p align="center">
-  English · <a href="README.md">中文</a>
+  <a href="https://dotnet.microsoft.com/download/dotnet/10.0"><img src="docs/images/readme/dotnet-logo.svg" height="64" alt=".NET 10"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://learn.microsoft.com/windows/apps/winui/winui3/"><img src="docs/images/readme/winui-logo.svg" height="64" alt="WinUI 3"></a>
+</p>
+
+<h1 align="center">Tuba Toolbox CE</h1>
+
+<p align="center">
+  Proudly built as a native Windows app with <strong>.NET 10</strong> and <strong>WinUI 3</strong>.
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/readme/hero-en.svg#still">
-    <img src="docs/images/readme/hero-en.svg" width="880" alt="Tuba Toolbox CE — hardware checks, benchmarks, utilities and local AI">
-  </picture>
+  <strong><a href="https://github.com/luolangaga/tubatools/releases/latest">Download</a></strong> ·
+  <a href="https://gitcode.com/luolangaga/tubatool">Mirror</a> ·
+  <a href="docs/guide/en/getting-started.md">Getting started</a> ·
+  <a href="https://tubawinui3.cn">Website</a> ·
+  <a href="https://github.com/luolangaga/tubatools/issues/new/choose">Report an issue</a> ·
+  <a href="https://github.com/luolangaga/tubatools/discussions">Discussions</a>
 </p>
-
-<p align="center">
-  <a href="https://github.com/luolangaga/tubatools/releases/latest"><img src="docs/images/readme/link-download-en.svg" width="166" alt="Download the latest release"></a>
-  <a href="docs/guide/en/getting-started.md"><img src="docs/images/readme/link-book-en.svg" width="166" alt="Get started"></a>
-  <a href="https://github.com/luolangaga/tubatools/issues"><img src="docs/images/readme/link-issue-en.svg" width="166" alt="Report an issue"></a>
-  <a href="https://github.com/luolangaga/tubatools/discussions"><img src="docs/images/readme/link-chat-en.svg" width="166" alt="Discussions"></a>
-</p>
-
-<div align="center">
 
 <p align="center">
   <a href="https://github.com/luolangaga/tubatools/releases/latest"><img src="docs/images/readme/badges/release-en.svg" height="20" alt="Latest release"></a>
   <a href="https://github.com/luolangaga/tubatools/releases"><img src="docs/images/readme/badges/downloads-en.svg" height="20" alt="Total downloads"></a>
   <a href="docs/guide/en/getting-started.md#system-requirements"><img src="docs/images/readme/badges/platform-en.svg" height="20" alt="Runs on Windows 10 1809 and later"></a>
-  <a href="docs/guide/en/getting-started.md#build-from-source"><img src="docs/images/readme/badges/dotnet-en.svg" height="20" alt="Built on .NET 10"></a>
   <a href="docs/guide/en/bundled-tools.md"><img src="docs/images/readme/badges/toolkit-en.svg" height="20" alt="82 bundled tools"></a>
   <a href="LICENSE"><img src="docs/images/readme/badges/license-en.svg" height="20" alt="License GPL-3.0"></a>
 </p>
 
-<p align="center">
-  <a href="https://trendshift.io/repositories/51042?utm_source=repository-badge&utm_medium=badge&utm_campaign=badge-repository-51042" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/51042" alt="luolangaga%2Ftubatools | Trendshift" width="250" height="55"/></a>
-  <a href="https://trendshift.io/repositories/51042?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-51042" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/51042/daily?language=C%23" alt="luolangaga%2Ftubatools | Trendshift" width="250" height="55"/></a>
-</p>
-
-Tools for a new PC, from first-boot checks and benchmarks to drivers, cleanup and everyday maintenance.
-
-[Official website and docs](https://tubawinui3.cn) · [Download mirror](https://gitcode.com/luolangaga/tubatool)
-
-<sub>This English README is translated by AI and may contain inaccuracies.</sub>
-
-</div>
-
-> [!WARNING]
-> Download through the official channels listed in the [installation guide](docs/guide/en/getting-started.md#installation).
-
-## About
+Tuba Toolbox CE brings hardware diagnostics and system maintenance together on Windows. Search **82 classic tools and 53 native utilities**, organize favorites, or create desktop shortcuts.
 
 <p align="center">
   <a href="https://tubawinui3.cn/features"><img src="docs/images/screenshots/home.png" width="880" alt="Tuba Toolbox CE home screen with categorized tools and global search"></a>
 </p>
 
-**82 classic tools and 53 native utilities** share cards, favorites, sorting and desktop shortcuts. Browse a category, search for a tool, and star the ones you use most.
+## Getting started
 
-<p align="center">
-  <picture>
-    <source media="(max-width: 650px)" srcset="docs/images/readme/features-en-mobile.svg">
-    <img src="docs/images/readme/features-en.svg" width="880" alt="Hardware checks, benchmarks, conversion, gaming, system care and local AI">
-  </picture>
-</p>
+Windows 10 version 1809 or later and Windows 11 are supported on x64, x86 and ARM64. The installer includes the .NET 10 runtime and Windows App SDK.
+
+- **Installer** — Run setup and choose an installation folder.
+- **Portable ZIP** — Extract and run the app. The included [.NET 8 terminal interface](TubaWinUi3.Tui/README.md) lets you launch tools, manage favorites and inspect hardware.
+
+> Download only from the channels listed in the [installation guide](docs/guide/en/getting-started.md#installation).
+
+## Features
+
+| Module | What you can do |
+| --- | --- |
+| Hardware | Inspect a new PC, check disk health and track temperature, clock speed and power draw. |
+| Benchmarks | Stress-test the CPU and GPU and compare scores on the leaderboards. |
+| System maintenance | Clean temporary files, manage startup items and context menus, and repair runtimes. |
+| Networking | Test speed, monitor traffic, inspect ports, edit the hosts file and share files over LAN. |
+| Gaming | Customize the FPS, temperature and load overlay and play over a virtual LAN. |
+| Conversion | Batch-convert images, media and Office files, recognize text, and merge or split PDFs. |
+| Local AI | Manage models, chat, classify images and detect objects with NPU, GPU or CPU acceleration. |
 
 <details>
-<summary>Explore the full feature list</summary>
-
-* **Local AI Playground** — local model management, LLM chat, image classification, object detection and image comparison, with NPU / GPU / CPU acceleration
-* **Hardware Detection & Performance** — live temperature / frequency / power curves, stress tests, fractal GPU test, benchmark leaderboards, new-PC check and disk health
-* **Format Converter** — images / audio & video / Word / Excel / PPT / PDF conversion, OCR, PDF merge & split and batch queues
-* **Gaming Toolbox** — a customizable FPS / temperature / load overlay, one-click virtual LAN co-op, and runtime repair
-* **System Optimization & Security** — junk cleaner / startup manager / context menu manager / malware blocker / sandbox analysis / time sync
-* **Network Tools** — speed test / traffic monitor / port viewer / hosts editor / LAN file sharing
-* **Native Fluent Experience** — Mica material, light & dark themes, English and Chinese UI, global search, drag-to-reorder favorites
-
-</details>
-
-<details>
-<summary>More screenshots of favorites and settings</summary>
+<summary>View favorites and settings</summary>
 
 <p align="center">
   <img src="docs/images/screenshots/favorites.png" width="880" alt="Favorites and recommendations">
@@ -96,10 +81,8 @@ Tools for a new PC, from first-boot checks and benchmarks to drivers, cleanup an
 | [Architecture](docs/guide/en/architecture.md) | Directory layout, module notes and implementation details |
 | [FAQ](docs/guide/en/faq.md) | UAC, antivirus flags, portable use, log locations and more |
 | [Build a plugin with AI](#build-a-plugin-with-ai) | Two prompts to install the skill and build a plugin |
-| [Plugin Development](docs/development/插件开发文档.md) | Add tools through plugins (API v2); the SDK ships as a NuGet package ([online](https://tubawinui3.cn/dev/plugin)) |
+| [Plugin Development](docs/development/插件开发文档.md) | Add tools through plugins (API v2). the SDK ships as a NuGet package ([online](https://tubawinui3.cn/dev/plugin)) |
 | [Community & Links](docs/guide/en/community.md) | QQ group, contributors, links and project analytics |
-
----
 
 ## Build a plugin with AI
 
@@ -119,11 +102,9 @@ Replace the example in brackets with your idea and send the full prompt.
 Use tuba-plugin to build a Tuba Toolbox plugin that [lists Steam games installed on the user’s PC and adds a widget to showcase their games]. Ask me a few questions first, then write the code and package it.
 ```
 
----
-
 ## Contributors
 
-Thanks to everyone who has contributed code, filed issues or improved the docs — this toolbox is better because of you. Want to join them? Start with the [contributing guide](.github/CONTRIBUTING.md).
+To contribute code, report issues or improve the docs, see the [contributing guide](.github/CONTRIBUTING.md).
 
 <div align="center">
 
@@ -132,8 +113,6 @@ Thanks to everyone who has contributed code, filed issues or improved the docs �
 </a>
 
 </div>
-
----
 
 ## Recognition
 
@@ -144,7 +123,8 @@ Thanks to everyone who has contributed code, filed issues or improved the docs �
 <a href="https://atomgit.com/luolangaga/tubatool"><img alt="AtomGit G-Star" src="https://atomgit.com/luolangaga/tubatool/star/new_badge.svg" height="55"/></a>
 <a href="https://trendshift.io/repositories/51042?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-51042" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/51042/monthly?language=C%23" alt="luolangaga%2Ftubatools | Trendshift" width="250" height="55"/></a>
 
-</details>
+<a href="https://trendshift.io/repositories/51042?utm_source=repository-badge&utm_medium=badge&utm_campaign=badge-repository-51042" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/51042" alt="luolangaga%2Ftubatools | Trendshift" width="250" height="55"/></a>
+<a href="https://trendshift.io/repositories/51042?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-51042" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/51042/daily?language=C%23" alt="luolangaga%2Ftubatools | Trendshift" width="250" height="55"/></a>
 
 * **AtomGit G-Star graduated project** — passed the official [AtomGit](https://atomgit.com) review and earned the G-Star Graduation Certification (No.0614, 2026.07.24); follow us at [atomgit.com/luolangaga/tubatool](https://atomgit.com/luolangaga/tubatool)
 * **Featured by HelloGitHub** — listed and recommended in the [HelloGitHub](https://hellogithub.com/repository/luolangaga/tubatools) repository library
@@ -156,11 +136,9 @@ Thanks to everyone who has contributed code, filed issues or improved the docs �
 
 </div>
 
----
+</details>
 
 ## Partners
-
-Thanks to these partners for helping more people discover clean, useful Windows tools.
 
 <div align="center">
 
@@ -192,8 +170,6 @@ Thanks to these partners for helping more people discover clean, useful Windows 
 
 </div>
 
----
-
 ## Code signing policy
 
 > Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
@@ -204,11 +180,10 @@ Signing happens inside the automated build pipeline, so a signature means the bi
 - **Approvers**: [@luolangaga](https://github.com/luolangaga)
 - **Privacy policy**: [PrivacyPolicy.txt](docs/legal/PrivacyPolicy.txt) (single source) · [web version](docs/privacy-policy.html)
 
----
+## Support the project
 
-## Donate
-
-If this toolbox has been useful to you, you're welcome to buy me a milk tea ☕ — thank you to everyone who supports it!
+<details>
+<summary>Donate</summary>
 
 <div align="center">
 
@@ -217,9 +192,10 @@ If this toolbox has been useful to you, you're welcome to buy me a milk tea ☕ 
 
 </div>
 
----
+</details>
 
-<div align="center">
+<details>
+<summary>Star history</summary>
 
 <a href="https://star-history.com/#luolangaga/tubatools&type=date&legend=bottom-right">
   <picture>
@@ -229,8 +205,10 @@ If this toolbox has been useful to you, you're welcome to buy me a milk tea ☕ 
   </picture>
 </a>
 
-**If you find this useful, please give it a star!**
+</details>
 
-<sub>WinUI 3 · .NET 10 · Windows App SDK · GPL-3.0 · [License](LICENSE) · [Terms](docs/legal/EULA.txt)</sub>
+---
 
-</div>
+[GPL-3.0](LICENSE) · [Terms of use](docs/legal/EULA.txt) · [Privacy policy](docs/legal/PrivacyPolicy.txt)
+
+<sub>This English README is translated by AI and may contain inaccuracies.</sub>

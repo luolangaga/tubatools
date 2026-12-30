@@ -1,78 +1,63 @@
+<p align="right">简体中文 · <a href="README_EN.md">English</a></p>
+
 <p align="center">
-  <a href="README_EN.md">English</a> · 中文
+  <a href="https://dotnet.microsoft.com/download/dotnet/10.0"><img src="docs/images/readme/dotnet-logo.svg" height="64" alt=".NET 10"></a>
+  &nbsp;&nbsp;&nbsp;&nbsp;
+  <a href="https://learn.microsoft.com/windows/apps/winui/winui3/"><img src="docs/images/readme/winui-logo.svg" height="64" alt="WinUI 3"></a>
+</p>
+
+<h1 align="center">图吧工具箱 CE</h1>
+
+<p align="center">
+  自豪地采用 <strong>.NET 10</strong> 和 <strong>WinUI 3</strong> 原生开发。
 </p>
 
 <p align="center">
-  <picture>
-    <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/readme/hero-cn.svg#still">
-    <img src="docs/images/readme/hero-cn.svg" width="880" alt="图吧工具箱 CE — 硬件检测、性能测试、系统维护与本地 AI">
-  </picture>
+  <strong><a href="https://github.com/luolangaga/tubatools/releases/latest">下载最新版</a></strong> ·
+  <a href="https://gitcode.com/luolangaga/tubatool">国内镜像</a> ·
+  <a href="docs/guide/getting-started.md">快速开始</a> ·
+  <a href="https://tubawinui3.cn">官网</a> ·
+  <a href="https://github.com/luolangaga/tubatools/issues/new/choose">反馈问题</a> ·
+  <a href="https://github.com/luolangaga/tubatools/discussions">讨论</a>
 </p>
-
-<p align="center">
-  <a href="https://github.com/luolangaga/tubatools/releases/latest"><img src="docs/images/readme/link-download-cn.svg" width="166" alt="下载最新版"></a>
-  <a href="docs/guide/getting-started.md"><img src="docs/images/readme/link-book-cn.svg" width="166" alt="使用指南"></a>
-  <a href="https://github.com/luolangaga/tubatools/issues"><img src="docs/images/readme/link-issue-cn.svg" width="166" alt="反馈建议"></a>
-  <a href="https://github.com/luolangaga/tubatools/discussions"><img src="docs/images/readme/link-chat-cn.svg" width="166" alt="参与讨论"></a>
-</p>
-
-<div align="center">
 
 <p align="center">
   <a href="https://github.com/luolangaga/tubatools/releases/latest"><img src="docs/images/readme/badges/release-cn.svg" height="20" alt="最新版本"></a>
   <a href="https://github.com/luolangaga/tubatools/releases"><img src="docs/images/readme/badges/downloads-cn.svg" height="20" alt="累计下载量"></a>
   <a href="docs/guide/getting-started.md#系统要求"><img src="docs/images/readme/badges/platform-cn.svg" height="20" alt="支持 Windows 10 1809 及以上"></a>
-  <a href="docs/guide/getting-started.md#从源码构建"><img src="docs/images/readme/badges/dotnet-cn.svg" height="20" alt="基于 .NET 10"></a>
   <a href="docs/guide/bundled-tools.md"><img src="docs/images/readme/badges/toolkit-cn.svg" height="20" alt="收录 82 款随包工具"></a>
   <a href="LICENSE"><img src="docs/images/readme/badges/license-cn.svg" height="20" alt="许可证 GPL-3.0"></a>
 </p>
 
-<p align="center">
-  <a href="https://trendshift.io/repositories/51042?utm_source=repository-badge&utm_medium=badge&utm_campaign=badge-repository-51042" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/51042" alt="luolangaga%2Ftubatools | Trendshift" width="250" height="55"/></a>
-  <a href="https://trendshift.io/repositories/51042?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-51042" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/51042/daily?language=C%23" alt="luolangaga%2Ftubatools | Trendshift" width="250" height="55"/></a>
-</p>
-
-一台新电脑，从验机、跑分、装驱动到日常清理维护，都能在这里找到工具。
-
-[官网与文档](https://tubawinui3.cn) · [国内下载镜像](https://gitcode.com/luolangaga/tubatool)
-
-</div>
-
-> [!WARNING]
-> 请通过[官方安装指南](docs/guide/getting-started.md#安装)列出的渠道下载，留意非官方下载站点。
-
-## 项目介绍
+图吧工具箱 CE 是一款 Windows 硬件检测与系统维护工具箱。你可以在同一个窗口搜索 **82 款经典工具与 53 款原生工具**，收藏常用工具，或为它们创建桌面快捷方式。
 
 <p align="center">
   <a href="https://tubawinui3.cn/features"><img src="docs/images/screenshots/home.png" width="880" alt="图吧工具箱 CE 主界面，按分类浏览工具并全局搜索"></a>
 </p>
 
-**82 款经典工具与 53 款原生工具**，共用卡片、收藏、排序和桌面快捷方式。按分类浏览，搜索直达，常用的工具点一下星标就能收好。
+## 快速开始
 
-<p align="center">
-  <picture>
-    <source media="(max-width: 650px)" srcset="docs/images/readme/features-cn-mobile.svg">
-    <img src="docs/images/readme/features-cn.svg" width="880" alt="硬件检测、性能测试、格式转换、游戏工具、系统维护与本地 AI">
-  </picture>
-</p>
+支持 Windows 10 1809 及以上版本和 Windows 11，提供 x64、x86 和 ARM64 版本。安装包已包含 .NET 10 运行时和 Windows App SDK。
 
-<details>
-<summary>展开完整功能清单</summary>
+- **安装版** 适合日常使用，运行安装程序即可选择安装位置。
+- **便携版** 解压 ZIP 即可运行。随附的 [.NET 8 TUI 兼容版](TubaWinUi3.Tui/README.md) 支持在终端搜索和启动工具、管理收藏、查看硬件信息。
 
-* **本地 AI 试炼场** — 本地模型管理、LLM 对话、图像分类、目标检测与图像特征对比，支持 NPU / GPU / CPU 加速
-* **硬件检测与性能** —— 温度 / 频率 / 功耗实时曲线、CPU / GPU 烤机、毒蘑菇测试、跑分排行、快速验机、磁盘健康
-* **格式转换** —— 图片 / 音视频 / Word / Excel / PPT / PDF 互转，OCR 识别、PDF 合并拆分、批量队列
-* **游戏工具箱** —— 可自定义布局的 FPS / 温度 / 负载悬浮层，虚拟局域网一键联机，运行库一键修复
-* **系统优化与安全** —— 垃圾清理 / 启动项管理 / 右键菜单管理 / 恶意软件拦截 / 沙盒分析 / 时间同步
-* **网络工具** —— 网速测试 / 流量监控 / 端口占用 / Hosts 编辑 / 局域网文件分享
-* **原生 Fluent 体验** —— Mica 材质、亮暗主题、中英双语、全局搜索、收藏拖拽排序
+> 请仅从[安装指南](docs/guide/getting-started.md#安装)列出的官方渠道下载。
 
-</details>
+## 主要功能
 
-便携包附带 [.NET 8 TUI 兼容版](TubaWinUi3.Tui/README.md)，可在控制台里搜索和启动工具、管理收藏及查看硬件信息。
+| 模块 | 可执行的操作 |
+| --- | --- |
+| 硬件检测 | 快速验机、检查磁盘健康，实时查看温度、频率和功耗曲线 |
+| 性能测试 | 运行 CPU 和 GPU 压力测试，对比跑分和排行榜 |
+| 系统维护 | 清理临时文件，管理启动项和右键菜单，修复运行库 |
+| 网络工具 | 测试网速，查看流量和端口占用，编辑 Hosts，在局域网共享文件 |
+| 游戏工具 | 自定义帧率、温度和负载悬浮层，创建虚拟局域网联机 |
+| 格式转换 | 批量转换图片、音视频和 Office 文档，识别文字，合并或拆分 PDF |
+| 本地 AI | 管理本地模型，运行对话、图像分类和目标检测，支持 NPU、GPU 和 CPU 加速 |
 
 <details>
-<summary>再看看常用页和设置中心</summary>
+<summary>查看常用工具和设置界面</summary>
 
 <p align="center">
   <img src="docs/images/screenshots/favorites.png" width="880" alt="常用与推荐">
@@ -101,8 +86,6 @@
 | [插件开发](docs/development/插件开发文档.md) | 通过插件新增工具（API v2），SDK 以 NuGet 包分发（[在线版](https://tubawinui3.cn/dev/plugin)） |
 | [交流与链接](docs/guide/community.md) | QQ 群、贡献者、相关链接、项目数据 |
 
----
-
 ## 用 AI 开发插件
 
 ### 1. 让 AI 安装技能
@@ -121,11 +104,9 @@
 用 tuba-plugin 帮我写个图吧工具箱插件，【能查看用户电脑上的 Steam 游戏，并添加一张卡片展示玩家的游戏】。先问我几个问题，确认需求后写好并打包。
 ```
 
----
-
 ## 贡献者
 
-感谢每一位提交代码、反馈问题、完善文档的朋友，这个工具箱因你们而更好。想加入他们？先看看[贡献指南](.github/CONTRIBUTING.md)。
+欢迎提交代码、报告问题或完善文档。参与前请阅读[贡献指南](.github/CONTRIBUTING.md)。
 
 <div align="center">
 
@@ -134,8 +115,6 @@
 </a>
 
 </div>
-
----
 
 ## 荣誉与认可
 
@@ -146,7 +125,8 @@
 <a href="https://atomgit.com/luolangaga/tubatool"><img alt="AtomGit G-Star" src="https://atomgit.com/luolangaga/tubatool/star/new_badge.svg" height="55"/></a>
 <a href="https://trendshift.io/repositories/51042?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-51042" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/51042/monthly?language=C%23" alt="luolangaga%2Ftubatools | Trendshift" width="250" height="55"/></a>
 
-</details>
+<a href="https://trendshift.io/repositories/51042?utm_source=repository-badge&utm_medium=badge&utm_campaign=badge-repository-51042" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/51042" alt="luolangaga%2Ftubatools | Trendshift" width="250" height="55"/></a>
+<a href="https://trendshift.io/repositories/51042?utm_source=trendshift-badge&utm_medium=badge&utm_campaign=badge-trendshift-51042" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/trendshift/repositories/51042/daily?language=C%23" alt="luolangaga%2Ftubatools | Trendshift" width="250" height="55"/></a>
 
 * **AtomGit G-Star 毕业项目** —— 通过 [AtomGit](https://atomgit.com) 官方评审取得毕业认证（编号 No.0614，2026.07.24），欢迎关注 [atomgit.com/luolangaga/tubatool](https://atomgit.com/luolangaga/tubatool)
 * **HelloGitHub 收录推荐** —— 在 [HelloGitHub](https://hellogithub.com/repository/luolangaga/tubatools) 项目库中获得推荐
@@ -158,11 +138,9 @@
 
 </div>
 
----
+</details>
 
 ## 合作伙伴
-
-感谢这些伙伴与我们同行，把干净、好用的 Windows 工具带给更多人。
 
 <div align="center">
 
@@ -194,8 +172,6 @@
 
 </div>
 
----
-
 ## Code signing policy
 
 > Free code signing provided by [SignPath.io](https://about.signpath.io), certificate by [SignPath Foundation](https://signpath.org).
@@ -206,11 +182,10 @@
 - **Approvers**: [@luolangaga](https://github.com/luolangaga)
 - **隐私政策 / Privacy policy**: [PrivacyPolicy.txt](docs/legal/PrivacyPolicy.txt)（唯一源文件）· [网页版](docs/privacy-policy.html)
 
----
+## 支持项目
 
-## 捐赠支持
-
-如果这个工具箱对你有帮助，欢迎请我喝杯奶茶 ☕ 感谢每一位支持者！
+<details>
+<summary>捐赠支持</summary>
 
 <div align="center">
 
@@ -219,9 +194,10 @@
 
 </div>
 
----
+</details>
 
-<div align="center">
+<details>
+<summary>Star 历史</summary>
 
 <a href="https://star-history.com/#luolangaga/tubatools&type=date&legend=bottom-right">
   <picture>
@@ -231,8 +207,8 @@
   </picture>
 </a>
 
-**如果觉得有用，给个 Star 吧！**
+</details>
 
-<sub>WinUI 3 · .NET 10 · Windows App SDK · GPL-3.0 · [许可证](LICENSE) · [使用协议](docs/legal/EULA.txt)</sub>
+---
 
-</div>
+[GPL-3.0](LICENSE) · [使用协议](docs/legal/EULA.txt) · [隐私政策](docs/legal/PrivacyPolicy.txt)

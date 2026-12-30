@@ -1,8 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="89" height="20" viewBox="0 0 89 20" role="img" aria-label="Latest：v2.0.1">
   <title>Latest：v2.0.1</title>
   <style>
-    svg { --label-bg:#5b624a; --label-ink:#ffffff; --value-bg:#a7bc77; --value-ink:#333333; }
-    @media (prefers-color-scheme: dark) { svg { --value-bg:#4a5a35; --value-ink:#eef4e6; } }
+    svg { --label-bg:#303644; --label-ink:#ffffff; --value-bg:#e9e3ff; --value-ink:#333333; }
+    @media (prefers-color-scheme: dark) { svg { --value-bg:#453277; --value-ink:#f5f2ff; } }
   </style>
   <g shape-rendering="crispEdges">
     <rect width="44" height="20" fill="var(--label-bg)"/>

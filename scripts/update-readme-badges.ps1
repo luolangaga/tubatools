@@ -293,7 +293,7 @@ function New-BadgeSvg {
 <svg xmlns="http://www.w3.org/2000/svg" width="$w" height="20" viewBox="0 0 $w 20" role="img" aria-label="$title">
   <title>$title</title>
   <style>
-    svg { --label-bg:#5b624a; --label-ink:#ffffff; --value-bg:$ValueFill; --value-ink:#333333; }
+    svg { --label-bg:#303644; --label-ink:#ffffff; --value-bg:$ValueFill; --value-ink:#333333; }
     @media (prefers-color-scheme: dark) { svg { --value-bg:$ValueFillDark; --value-ink:$ValueInkDark; } }
   </style>
   <g shape-rendering="crispEdges">
@@ -309,10 +309,10 @@ function New-BadgeSvg {
 }
 
 # ---------- 徽章清单 ----------
-# fill 取自旧版 shields 徽章的配色（labelColor=5b624a），保持视觉不变。
-$sage = @{ Light = '#a7bc77'; Dark = '#4a5a35'; Ink = '#eef4e6' }
-$sky  = @{ Light = '#a8d6d9'; Dark = '#2f4b4e'; Ink = '#e3f1f2' }
-$leaf = @{ Light = '#b8c69a'; Dark = '#455138'; Ink = '#eef4e6' }
+# .NET 紫色、Windows 蓝色与中性灰，分别用于版本、平台与辅助信息。
+$purple = @{ Light = '#e9e3ff'; Dark = '#453277'; Ink = '#f5f2ff' }
+$blue   = @{ Light = '#dceeff'; Dark = '#183e64'; Ink = '#eff7ff' }
+$gray   = @{ Light = '#e9edf2'; Dark = '#394353'; Ink = '#f3f5fa' }
 
 $dlCnShort = Format-DownloadsCn $totalDownloads
 $dlEnShort = Format-DownloadsEn $totalDownloads
@@ -320,18 +320,18 @@ $dlTitleCn = "累计下载量：$dlCnShort（GitHub $(Format-DownloadsCn $Downlo
 $dlTitleEn = "Total downloads: $dlEnShort (GitHub $(Format-DownloadsEn $Downloads) + GitCode $(Format-DownloadsEn $GitCodeDownloads))"
 
 $specs = @(
-    @{ File = 'release-cn.svg';     Label = '最新版';        Value = $ReleaseTag;            Color = $sage },
-    @{ File = 'downloads-cn.svg';   Label = '下载量';        Value = $dlCnShort;             Color = $sage; Title = $dlTitleCn },
-    @{ File = 'platform-cn.svg';    Label = '平台';          Value = $platform;              Color = $sky },
-    @{ File = 'dotnet-cn.svg';      Label = '.NET';          Value = $dotnetVersion;         Color = $leaf },
-    @{ File = 'toolkit-cn.svg';     Label = '收录工具';      Value = "${bundledTools} 款";   Color = $leaf },
-    @{ File = 'license-cn.svg';     Label = '许可证';        Value = $license;               Color = $sky },
-    @{ File = 'release-en.svg';     Label = 'Latest';        Value = $ReleaseTag;            Color = $sage },
-    @{ File = 'downloads-en.svg';   Label = 'Downloads';     Value = $dlEnShort;             Color = $sage; Title = $dlTitleEn },
-    @{ File = 'platform-en.svg';    Label = 'Platform';      Value = $platform;              Color = $sky },
-    @{ File = 'dotnet-en.svg';      Label = '.NET';          Value = $dotnetVersion;         Color = $leaf },
-    @{ File = 'toolkit-en.svg';     Label = 'Bundled Tools'; Value = "$bundledTools apps";   Color = $leaf },
-    @{ File = 'license-en.svg';     Label = 'License';       Value = $license;               Color = $sky }
+    @{ File = 'release-cn.svg';     Label = '最新版';        Value = $ReleaseTag;            Color = $purple },
+    @{ File = 'downloads-cn.svg';   Label = '下载量';        Value = $dlCnShort;             Color = $purple; Title = $dlTitleCn },
+    @{ File = 'platform-cn.svg';    Label = '平台';          Value = $platform;              Color = $blue },
+    @{ File = 'dotnet-cn.svg';      Label = '.NET';          Value = $dotnetVersion;         Color = $purple },
+    @{ File = 'toolkit-cn.svg';     Label = '收录工具';      Value = "${bundledTools} 款";   Color = $gray },
+    @{ File = 'license-cn.svg';     Label = '许可证';        Value = $license;               Color = $gray },
+    @{ File = 'release-en.svg';     Label = 'Latest';        Value = $ReleaseTag;            Color = $purple },
+    @{ File = 'downloads-en.svg';   Label = 'Downloads';     Value = $dlEnShort;             Color = $purple; Title = $dlTitleEn },
+    @{ File = 'platform-en.svg';    Label = 'Platform';      Value = $platform;              Color = $blue },
+    @{ File = 'dotnet-en.svg';      Label = '.NET';          Value = $dotnetVersion;         Color = $purple },
+    @{ File = 'toolkit-en.svg';     Label = 'Bundled Tools'; Value = "$bundledTools apps";   Color = $gray },
+    @{ File = 'license-en.svg';     Label = 'License';       Value = $license;               Color = $gray }
 )
 
 foreach ($spec in $specs) {
