@@ -2,14 +2,14 @@ name: Update README Badges
 
 # 自动刷新 README 本地 SVG 徽章（最新版 / 下载量 / 平台 / .NET / 收录工具）及官网工具统计标签。
 # 触发方式：
-#   1. 每 2 小时定时同步下载量与 stars（同时兜底 GITHUB_TOKEN 建 release 不触发 on:release 的情况）
+#   1. 每天北京时间 08:23 同步下载量与 stars（同时兜底 GITHUB_TOKEN 建 release 不触发 on:release 的情况）
 #   2. Release 发布 / 修改（用户在网页发布草稿 Release 时立即生效）
 #   3. tools.json / BuiltinToolRegistry.cs / csproj 变更推送时自动重算工具数
 #   4. 手动 workflow_dispatch
 
 on:
   schedule:
-    - cron: '23 */2 * * *'
+    - cron: '23 0 * * *'
   workflow_dispatch:
   release:
     types: [published, released, prereleased, edited]
