@@ -283,4 +283,100 @@ public class DiskSmartReaderTests
     [InlineData(0x11)]  // 非关键中间区间
     [InlineData(0x99)]  // 非关键
     public void IsCriticalId_MidRangeReturnsFalse(byte id) => Assert.False(DiskSmartReader.IsCriticalId(id));
+
+    [Fact]
+    public void MissingAtaAttributes_LeaveOtherFieldsReadable()
+    {
+        var attrs = DiskSmartReader.ParseAttributes(MakeAtaBuffer(
+            (0xBE, 100, 100, [32, 0, 0, 0, 0, 0]),
+            (0xF1, 100, 100, [2, 0, 0, 0, 0, 0])));
+        Assert.Equal(32, DiskSmartReader.ParseAtaTemperature(attrs));
+        Assert.Null(DiskSmartReader.ParseAtaDataBytes(attrs, 0xF2));
+        Assert.Equal(1024UL, DiskSmartReader.ParseAtaDataBytes(attrs, 0xF1));
+        Assert.Null(DiskSmartReader.ParseAtaTemperature([]));
+        Assert.Null(DiskSmartReader.ParseAtaDataBytes([], 0xF1));
+    }
+
+    [Theory]
+    [InlineData("Great Wall GW600 512GB", 98, 115587, 71911)]
+    [InlineData("Great Wall GW600 1TB", 99, 938117, 1857540)]
+    [InlineData("Generic SATA", 85, 123, 456)]
+    public void SmiLayout_UsesRawA9And32MiB(string model, byte life, int writes, int reads)
+    {
+        byte[] ids = [1, 5, 9, 12, 0xA0, 0xA1, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7,
+            0xA8, 0xA9, 0xB1, 0xC5, 0xE8, 0xF1, 0xF2];
+        var attrs = ids.Select(id => new DiskSmartReader.SmartAttribute(id, 0, 100, 100,
+            BitConverter.GetBytes((long)(id switch
+            {
+                0x05 or 0xC5 => 2, 0xA9 => life, 0xF1 => writes, 0xF2 => reads, _ => 0,
+            }))[..6])).ToList();
+        var profile = DiskSmartReader.DetectAtaProfile(model, attrs);
+        Assert.True(profile.IsSsd);
+        var result = DiskSmartReader.CheckAtaStatus(attrs, [], false, false, 10, profile);
+        Assert.Equal(DiskStatus.Good, result.Status);
+        Assert.Equal((int)life, result.Life);
+        Assert.Equal((ulong)writes << 25, DiskSmartReader.ParseAtaDataBytes(attrs, 0xF1, profile));
+        Assert.Equal((ulong)reads << 25, DiskSmartReader.ParseAtaDataBytes(attrs, 0xF2, profile));
+    }
+
+    [Theory]
+    [InlineData("ZHITAI SC001", 512)]
+    [InlineData("SCY S500", 33554432)]
+    [InlineData("MAXIO SATA", 1073741824)]
+    [InlineData("CUSO C5S-EVO", 512)]
+    public void ModelProfiles_UseNormalizedE7(string model, int unit)
+    {
+        var attrs = DiskSmartReader.ParseAttributes(MakeAtaBuffer(
+            (0xE7, 84, 84, [1, 0, 0, 0, 0, 0]),
+            (0xF1, 100, 100, [3, 0, 0, 0, 0, 0])));
+        var profile = DiskSmartReader.DetectAtaProfile(model, attrs);
+        Assert.Equal((ulong)unit * 3, DiskSmartReader.ParseAtaDataBytes(attrs, 0xF1, profile));
+        Assert.Equal(84, DiskSmartReader.CheckAtaStatus(attrs, [], false, false, 10, profile).Life);
+    }
+
+    [Theory]
+    [InlineData(0, 0, DiskStatus.Bad)]
+    [InlineData(5, 0, DiskStatus.Caution)]
+    [InlineData(90, 1, DiskStatus.Caution)]
+    public void ProfilePreservesWarnings(byte life, byte uncorrectable, DiskStatus expected)
+    {
+        var attrs = DiskSmartReader.ParseAttributes(MakeAtaBuffer(
+            (0xA9, 100, 100, [life, 0, 0, 0, 0, 0]),
+            (0xC6, 100, 100, [uncorrectable, 0, 0, 0, 0, 0])));
+        var profile = new DiskSmartReader.AtaProfile(32UL << 20, 0xA9, true);
+        Assert.Equal(expected, DiskSmartReader.CheckAtaStatus(attrs, [], false, false, 10, profile).Status);
+    }
+
+    [Fact]
+    public void IncompleteSignature_DoesNotSelectSsdOrWrapCounters()
+    {
+        var attrs = DiskSmartReader.ParseAttributes(MakeAtaBuffer(
+            (0xA9, 100, 100, [99, 0, 0, 0, 0, 0]),
+            (0xF2, 100, 100, [0, 0, 0, 0, 0, 1])));
+        Assert.False(DiskSmartReader.DetectAtaProfile("WDC WD20EZAZ", attrs).IsSsd);
+        var profile = new DiskSmartReader.AtaProfile(32UL << 20, 0xA9, true);
+        Assert.Null(DiskSmartReader.ParseAtaDataBytes(attrs, 0xF2, profile));
+    }
+
+    [Fact]
+    public void WmiSmart_AcceptsByteAndLegacyWordArrays()
+    {
+        var bytes = new byte[512];
+        bytes[511] = 123;
+        Assert.Equal(bytes, DiskSmartReader.DecodeWmiSmart(bytes));
+        Assert.Equal(bytes, DiskSmartReader.DecodeWmiSmart(Array.ConvertAll(bytes, b => (ushort)b)));
+        Assert.Null(DiskSmartReader.DecodeWmiSmart(new byte[511]));
+        Assert.Null(DiskSmartReader.DecodeWmiSmart(null));
+    }
+
+    [Fact]
+    public void RealtekLayout_UsesGiBAndNormalizedA9()
+    {
+        byte[] ids = [1, 5, 9, 12, 0xA1, 0xA2, 0xA3, 0xA4, 0xA6, 0xA7, 0xA9, 0xF1];
+        var attrs = ids.Select(id => new DiskSmartReader.SmartAttribute(id, 0, 80, 80,
+            [2, 0, 0, 0, 0, 0])).ToList();
+        var profile = DiskSmartReader.DetectAtaProfile("SATA", attrs);
+        Assert.Equal(2UL << 30, DiskSmartReader.ParseAtaDataBytes(attrs, 0xF1, profile));
+        Assert.Equal(80, DiskSmartReader.CheckAtaStatus(attrs, [], false, false, 10, profile).Life);
+    }
 }

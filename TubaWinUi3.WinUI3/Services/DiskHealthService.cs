@@ -236,11 +236,17 @@ public static class DiskHealthService
             || interfaceType.ToLowerInvariant().Contains("nvme")
             || model.ToLowerInvariant().Contains("nvme");
         var isSsd = isNvme
+            || model.Contains("SSD", StringComparison.OrdinalIgnoreCase)
             || mediaType.ToLowerInvariant().Contains("ssd")
             || mediaType.ToLowerInvariant().Contains("solid state");
 
         // 直读 SMART（CrystalDiskInfo 方案：ATA IOCTL 失败时回退 WMI）
         var smart = DiskSmartReader.ReadDiskSmart(diskIndex, isNvme, isSsd, model, pnp);
+        if (smart.IsAtaSsd)
+        {
+            isSsd = true;
+            mediaType = "SSD";
+        }
 
         var temperature = HardwareInfoService.ResolveDiskTemperature(
             HardwareInfoService.FindDiskTemperature(reportedIndex is <= int.MaxValue ? (int)reportedIndex.Value : -1,
