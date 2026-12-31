@@ -24,6 +24,7 @@ public sealed class SmartInfo
     public ulong? DataReadBytes { get; init; }
     public ulong? DataWrittenBytes { get; init; }
     public bool IsNvme { get; init; }
+    internal bool IsAtaSsd { get; init; }
     /// <summary>SMART 是否读取成功（可判定）。</summary>
     public bool HasSmart { get; init; }
     public string? Error { get; init; }
@@ -233,7 +234,60 @@ public static class DiskSmartReader
     }
 
     private static SmartAttribute? FindAttribute(IReadOnlyList<SmartAttribute> attrs, byte id)
-        => attrs.FirstOrDefault(a => a.Id == id) is { } found ? found : null;
+    {
+        // SmartAttribute 是值类型，FirstOrDefault 未命中时 RawValue 为 null。
+        foreach (var attr in attrs)
+            if (attr.Id == id)
+                return attr;
+        return null;
+    }
+
+    // 规则参考 CrystalDiskInfo/AtaSmart.cpp 的 IsSsdSiliconMotion、IsSsdRealtek、
+    // IsSsdYmtc、IsSsdScy、IsSsdMaxiotek。介质类型不能决定计量单位。
+    internal readonly record struct AtaProfile(ulong BytesPerUnit, byte LifeId, bool RawLife)
+    {
+        public bool IsSsd => BytesPerUnit != 0;
+    }
+
+    internal static AtaProfile DetectAtaProfile(string model, IReadOnlyList<SmartAttribute> attrs)
+    {
+        const ulong mib = 1UL << 20;
+        var name = model.Trim().ToUpperInvariant();
+        if (name.Contains("ZHITAI") || name.StartsWith("CUSO C5S-EVO", StringComparison.Ordinal))
+            return new(512, 0xE7, false);
+        if (name.StartsWith("SCY S500", StringComparison.Ordinal))
+            return new(32 * mib, 0xE7, false);
+        if (name.StartsWith("MAXIO", StringComparison.Ordinal))
+            return new(1024 * mib, 0xE7, false);
+
+        // 按原始 ID 序列匹配；不能仅凭 A9 或 F1/F2 推断主控。
+        bool StartsWithIds(ReadOnlySpan<byte> ids)
+        {
+            if (attrs.Count < ids.Length) return false;
+            for (var i = 0; i < ids.Length; i++)
+                if (attrs[i].Id != ids[i]) return false;
+            return true;
+        }
+
+        if (StartsWithIds([1, 5, 9, 12, 0xA1, 0xA2, 0xA3, 0xA4, 0xA6, 0xA7]))
+            return new(1024 * mib, 0xA9, false);
+
+        if (StartsWithIds([1, 5, 9, 12, 0xA0, 0xA1, 0xA3, 0xA4, 0xA5, 0xA6, 0xA7])
+            || StartsWithIds([1, 5, 9, 12, 0x94, 0x95, 0x96, 0x97, 0x9F, 0xA0, 0xA1])
+            || StartsWithIds([1, 5, 9, 12, 0xA0, 0xA1, 0xA3, 0x94, 0x95, 0x96, 0x97]))
+        {
+            // 部分固件用 A9 标准化值，缺少固件信息时不推断其寿命编码。
+            if (name.StartsWith("ADATA SU650", StringComparison.Ordinal)
+                || name.StartsWith("SSD", StringComparison.Ordinal))
+                return new(32 * mib, 0, false);
+            var normalized = name.StartsWith("WT200", StringComparison.Ordinal)
+                || name.StartsWith("WT100", StringComparison.Ordinal)
+                || name.StartsWith("WT ", StringComparison.Ordinal)
+                || name.StartsWith("TECMIYO", StringComparison.Ordinal);
+            return new(32 * mib, 0xA9, !normalized);
+        }
+        return default;
+    }
 
     private static byte? FindThreshold(IReadOnlyList<SmartThreshold> ths, byte id)
     {
@@ -268,8 +322,10 @@ public static class DiskSmartReader
     /// <summary>普通盘（HDD/SSD）核心判定（CDI CheckDiskStatus L12568-12829）。</summary>
     internal static (DiskStatus Status, int? Life) CheckAtaStatus(
         IReadOnlyList<SmartAttribute> attrs, IReadOnlyList<SmartThreshold> ths,
-        bool isSsd, bool isThresholdCorrect, ushort thresholdFf)
+        bool isSsd, bool isThresholdCorrect, ushort thresholdFf,
+        AtaProfile profile = default)
     {
+        isSsd |= profile.IsSsd;
         // 预检：机械盘必须拥有有效阈值才能判定
         if (!isSsd && !isThresholdCorrect)
             return (DiskStatus.Unknown, null);
@@ -319,16 +375,23 @@ public static class DiskSmartReader
                 if (!rawAllFf)
                 {
                     var th = id switch { 0x05 => Threshold05, 0xC5 => ThresholdC5, _ => ThresholdC6 };
-                    if (th > 0 && attr.Raw16 >= th && !isSsd)
+                    if (th > 0 && attr.Raw16 >= th && (!isSsd || (profile.IsSsd && id == 0xC6)))
+                    {
                         caution = 1;
+                        flagUnknown = false;
+                    }
                 }
                 if (!isSsd)
                     flagUnknown = false;
             }
-            else if (IsLifeAttribute(id))
+            else if (profile.IsSsd ? id == profile.LifeId : IsLifeAttribute(id))
             {
+                // 已识别的主控只使用指定寿命字段，避免 B1/E8 覆盖 A9。
+                var lifeVal = !profile.IsSsd ? ComputeLife(attr)
+                    : profile.RawLife ? attr.RawValue[0] : attr.CurrentValue;
+                if (profile.IsSsd && lifeVal > 100)
+                    continue;
                 flagUnknown = false;
-                var lifeVal = ComputeLife(attr);
                 var lifeClamped = Math.Clamp(lifeVal, 0, 100);
                 if (lifeVal == 0)
                     error = 1;
@@ -433,17 +496,37 @@ public static class DiskSmartReader
         return BitConverter.ToUInt64(bytes) * 512_000;
     }
 
-    /// <summary>ATA 累计读写量（0xF1 写入 / 0xF2 读取），取低 40 位 × 512 字节。</summary>
-    private static ulong? ParseAtaDataBytes(IReadOnlyList<SmartAttribute> attrs, byte id)
+    /// <summary>ATA 累计读写量（F1 写入 / F2 读取）。保留通用路径的低 40 位 × 512 B。</summary>
+    internal static ulong? ParseAtaDataBytes(IReadOnlyList<SmartAttribute> attrs, byte id,
+        AtaProfile profile = default)
     {
         if (FindAttribute(attrs, id) is not { } attr)
             return null;
-        var bytes = new byte[8];
-        Array.Copy(attr.RawValue, 0, bytes, 0, 5);
-        return BitConverter.ToUInt64(bytes) * 512;
+
+        var (width, unit) = profile.IsSsd ? (6, profile.BytesPerUnit) : (5, 512UL);
+        if (attr.RawValue.Length < width)
+            return null;
+
+        ulong count = 0;
+        for (var i = width - 1; i >= 0; i--)
+            count = (count << 8) | attr.RawValue[i];
+        return count <= ulong.MaxValue / unit ? count * unit : null;
     }
 
     // ─── WMI 后备路径（对应 CDI GetSmartAttributeWmi，无需管理员）───
+
+    internal static byte[]? DecodeWmiSmart(object? data)
+    {
+        if (data is byte[] { Length: >= 512 } bytes)
+            return bytes;
+        if (data is not ushort[] { Length: >= 512 } values)
+            return null;
+
+        var raw = new byte[512];
+        for (var i = 0; i < raw.Length; i++)
+            raw[i] = (byte)values[i];
+        return raw;
+    }
 
     private static byte[]? ReadAtaSmartWmi(string pnpId, bool threshold)
     {
@@ -461,14 +544,13 @@ public static class DiskSmartReader
                 var instance = (row["InstanceName"] as string ?? "").ToUpperInvariant();
                 if (!instance.StartsWith(pnpUpper, StringComparison.Ordinal))
                     continue;
-                if (row["VendorSpecific"] is ushort[] values && values.Length >= 512)
-                {
-                    var raw = new byte[512];
-                    for (var i = 0; i < 512; i++)
-                        raw[i] = (byte)values[i];
+                if (DecodeWmiSmart(row["VendorSpecific"]) is { } raw)
                     return raw;
-                }
             }
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return null;
         }
         catch (ManagementException)
         {
@@ -514,11 +596,13 @@ public static class DiskSmartReader
         }
 
         var attributes = ParseAttributes(attrsRaw);
+        var profile = DetectAtaProfile(model, attributes);
+        isSsd |= profile.IsSsd;
         if (thsRaw is not null)
         {
             var thresholds = ParseThresholds(thsRaw);
             var isThresholdCorrect = thresholds.Any(t => t.ThresholdValue != 0);
-            var (status2, life2) = CheckAtaStatus(attributes, thresholds, isSsd, isThresholdCorrect, ThresholdFF);
+            var (status2, life2) = CheckAtaStatus(attributes, thresholds, isSsd, isThresholdCorrect, ThresholdFF, profile);
             // HDD 无寿命属性时按状态映射健康度百分比（GOOD=100 / CAUTION=50 / BAD=0）
             var lifePercent = life2 is { } l
                 ? Math.Clamp(l, 0, 100)
@@ -536,9 +620,10 @@ public static class DiskSmartReader
                 TemperatureC = ParseAtaTemperature(attributes),
                 PowerOnHours = ParseAtaPowerOnHours(attributes),
                 PowerOnCount = ParseAtaPowerCycles(attributes),
-                DataReadBytes = ParseAtaDataBytes(attributes, 0xF2),
-                DataWrittenBytes = ParseAtaDataBytes(attributes, 0xF1),
+                DataReadBytes = ParseAtaDataBytes(attributes, 0xF2, profile),
+                DataWrittenBytes = ParseAtaDataBytes(attributes, 0xF1, profile),
                 IsNvme = false,
+                IsAtaSsd = isSsd,
                 HasSmart = true,
             };
         }
@@ -551,9 +636,10 @@ public static class DiskSmartReader
             TemperatureC = ParseAtaTemperature(attributes),
             PowerOnHours = ParseAtaPowerOnHours(attributes),
             PowerOnCount = ParseAtaPowerCycles(attributes),
-            DataReadBytes = ParseAtaDataBytes(attributes, 0xF2),
-            DataWrittenBytes = ParseAtaDataBytes(attributes, 0xF1),
+            DataReadBytes = ParseAtaDataBytes(attributes, 0xF2, profile),
+            DataWrittenBytes = ParseAtaDataBytes(attributes, 0xF1, profile),
             IsNvme = false,
+            IsAtaSsd = isSsd,
             HasSmart = true,
         };
     }
