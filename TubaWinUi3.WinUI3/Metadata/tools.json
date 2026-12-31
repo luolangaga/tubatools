@@ -455,7 +455,7 @@
         "\u901F\u5EA6\u6D4B\u8BD5"
       ],
       "downloadUrl": "gc:Tools/\u786C\u76D8\u5DE5\u5177/ATTODISKBENCHMARK",
-      "version": 1,
+      "version": 2,
       "dir": "ATTODISKBENCHMARK",
       "launch": {
         "x64": "ATTODISKBENCHMARK/ATTO \u78C1\u76D8\u57FA\u51C6\u6D4B\u8BD5.exe"
