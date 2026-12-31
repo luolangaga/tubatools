@@ -728,7 +728,8 @@ public static class DotnetCompletionService
             token =>
             {
                 statusProgress?.Report("正在验证 Microsoft 数字签名...");
-                return Task.Run(() => RuntimeRepairService.VerifyMicrosoftSignature(path, item.UseDism), token);
+                return Task.Run(() => RuntimeRepairService.VerifyMicrosoftSignature(path, item.UseDism,
+                    allowDotnetPublisher: item.ComponentType != DotnetComponentType.DotnetFramework), token);
             },
             async () =>
             {

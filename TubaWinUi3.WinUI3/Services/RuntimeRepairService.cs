@@ -443,7 +443,8 @@ public static class RuntimeRepairService
     }
 
     /// <summary>用 PowerShell Get-AuthenticodeSignature 校验微软签名（与 NexBox 相同方案）。</summary>
-    internal static void VerifyMicrosoftSignature(string path, bool allowWindowsPublisher = false)
+    internal static void VerifyMicrosoftSignature(string path, bool allowWindowsPublisher = false,
+        bool allowDotnetPublisher = false)
     {
         var escaped = Path.GetFullPath(path).Replace("'", "''");
         var script =
@@ -481,7 +482,7 @@ public static class RuntimeRepairService
             var result = json.RootElement;
             var lines = result.GetProperty("Lines").EnumerateArray().Select(line => line.GetString() ?? "");
             if (DotnetInstallerPolicy.IsTrustedPublisher(result.GetProperty("Status").GetString(),
-                result.GetProperty("Name").GetString(), lines, allowWindowsPublisher))
+                result.GetProperty("Name").GetString(), lines, allowWindowsPublisher, allowDotnetPublisher))
                 return;
         }
         catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException or KeyNotFoundException)

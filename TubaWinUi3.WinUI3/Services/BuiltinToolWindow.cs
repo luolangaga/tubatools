@@ -109,14 +109,17 @@ public sealed class BuiltinToolWindow
     /// <summary>
     /// 判断元素是否运行在内置工具独立窗口（BuiltinToolWindow）而非主窗口 NavFrame 中。
     /// 优先按「是否被 BuiltinToolWindow 的 Frame 托管」判定：接管启动时主窗口刻意不显示，
-    /// <c>App.MainWindow.Content.XamlRoot</c> 可能为空，只比较 XamlRoot 会把独立窗口误判成内嵌页。
+    /// <c>App.MainWindow.MainXamlRoot</c> 可能为空，只比较 XamlRoot 会把独立窗口误判成内嵌页。
     /// </summary>
     public static bool IsInToolWindow(FrameworkElement element)
     {
         if (FindHostingWindow(element) is not null) return true;
         var root = element.XamlRoot;
-        var mainRoot = App.MainWindow?.Content?.XamlRoot;
-        return root is not null && mainRoot is not null && !ReferenceEquals(root, mainRoot);
+        if (root is null) return false;
+        // 页头等子控件不是 Frame.Content，主窗口未显示或已关闭时也能按工具窗口根节点识别。
+        if (_openWindows.Any(w => ReferenceEquals(w._frame.XamlRoot, root))) return true;
+        var mainRoot = App.MainWindow?.MainXamlRoot;
+        return mainRoot is not null && !ReferenceEquals(root, mainRoot);
     }
 
     public void Close() => _window.Close();

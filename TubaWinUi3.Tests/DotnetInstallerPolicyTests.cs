@@ -23,6 +23,19 @@ public sealed class DotnetInstallerPolicyTests
         Assert.Equal(expected, DotnetInstallerPolicy.IsTrustedPublisher(status, name, [organization], windows));
 
     [Theory]
+    [InlineData("Valid", ".NET", "O=Microsoft Corporation", true)]
+    [InlineData("HashMismatch", ".NET", "O=Microsoft Corporation", false)]
+    [InlineData("Valid", ".NET", "O=Other Organization", false)]
+    [InlineData("Valid", ".NET SDK", "O=Microsoft Corporation", false)]
+    public void DotnetSignerIsScopedToModernDotnetInstallers(string status, string name, string organization, bool expected)
+    {
+        string[] subject = [$"CN={name}", organization, "L=Redmond", "S=Washington", "C=US"];
+        Assert.Equal(expected, DotnetInstallerPolicy.IsTrustedPublisher(status, name, subject, allowDotnetPublisher: true));
+        Assert.False(DotnetInstallerPolicy.IsTrustedPublisher(status, name, subject));
+        Assert.False(DotnetInstallerPolicy.IsTrustedPublisher(status, name, subject, allowWindowsPublisher: true));
+    }
+
+    [Theory]
     [InlineData(0, "8.0.24", "Success")]
     [InlineData(0, "8.0.25", "Success")]
     [InlineData(0, "8.0.23", "Failed")]

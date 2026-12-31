@@ -312,7 +312,8 @@ public sealed class TaskManagerUsersView
         var aggregates = new Dictionary<string, UserAggregate>(StringComparer.CurrentCultureIgnoreCase);
         foreach (var g in groups)
         {
-            var info = _sessions.GetValueOrDefault(g.Key);
+            // 进程采样与 WTS 枚举不同步，已注销或尚未枚举的会话等下次刷新。
+            if (!_sessions.TryGetValue(g.Key, out var info)) continue;
             string name = info.UserName;
             if (string.IsNullOrWhiteSpace(name)) continue;
             live.Add(name);

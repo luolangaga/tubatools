@@ -137,6 +137,11 @@ internal sealed class Windows11OptimizerView : Grid
         _appsCts = null;
         _appxChecks.Clear();
         _appxStatus.Clear();
+        // 清空顶层卡片不会解除嵌套控件与原父容器的关系。重建前先移除跨页复用的控件。
+        if (_backupInfo.Parent is Panel backup) backup.Children.Remove(_backupInfo);
+        if (_removeProvisioned.Parent is Panel apps) apps.Children.Remove(_removeProvisioned);
+        if (_wingetState.Parent is Panel winget) winget.Children.Remove(_wingetState);
+        if (_appxLog.Parent is Border log) log.Child = null;
         _surface.Children.Clear();
 
         switch (_tab)

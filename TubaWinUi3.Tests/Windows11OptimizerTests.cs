@@ -13,6 +13,17 @@ namespace TubaWinUi3.Tests;
 public sealed class Windows11OptimizerTests
 {
     [Fact]
+    public void Rebuild_DetachesSharedControlsBeforeReplacingCards()
+    {
+        var source = File.ReadAllText(Path.Combine(TestPaths.RepoRoot, "plugins", "Tubatools.Windows11Optimizer", "Windows11OptimizerView.cs"));
+        var start = source.IndexOf("private void Rebuild()", StringComparison.Ordinal);
+        var cleanup = source[start..source.IndexOf("_surface.Children.Clear()", start, StringComparison.Ordinal)];
+        foreach (var control in new[] { "_backupInfo", "_removeProvisioned", "_wingetState" })
+            Assert.Contains($"Children.Remove({control})", cleanup);
+        Assert.Contains("_appxLog.Parent is Border log) log.Child = null", cleanup);
+    }
+
+    [Fact]
     public void PluginRegistersOneMultiFunctionTool()
     {
         var host = new CapturingHost();

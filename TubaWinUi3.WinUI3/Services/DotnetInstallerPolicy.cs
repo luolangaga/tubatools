@@ -9,9 +9,10 @@ internal sealed record DotnetInstallerResult(DotnetInstallerOutcome Outcome, int
 internal static class DotnetInstallerPolicy
 {
     internal static bool IsTrustedPublisher(string? status, string? name, IEnumerable<string>? subjectLines,
-        bool allowWindowsPublisher = false) =>
+        bool allowWindowsPublisher = false, bool allowDotnetPublisher = false) =>
         string.Equals(status, "Valid", StringComparison.Ordinal) &&
         (string.Equals(name, "Microsoft Corporation", StringComparison.Ordinal) ||
+         (allowDotnetPublisher && string.Equals(name, ".NET", StringComparison.Ordinal)) ||
          (allowWindowsPublisher && string.Equals(name, "Microsoft Windows", StringComparison.Ordinal))) &&
         subjectLines?.Any(line => string.Equals(line.Trim(), "O=Microsoft Corporation", StringComparison.Ordinal)) == true;
 

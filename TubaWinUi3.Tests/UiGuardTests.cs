@@ -9,6 +9,22 @@ namespace TubaWinUi3.Tests;
 public class UiGuardTests
 {
     [Fact]
+    public void UsersView_SkipsSessionsMissingFromWtsSnapshot()
+    {
+        var source = File.ReadAllText(Path.Combine(TestPaths.AppRoot, "Services", "BuiltinTools", "TaskManagerUsersServicesView.cs"));
+        Assert.DoesNotContain("_sessions.GetValueOrDefault(g.Key)", source);
+        Assert.Contains("if (!_sessions.TryGetValue(g.Key, out var info)) continue;", source);
+    }
+
+    [Fact]
+    public void ToolHeader_HostLookupDoesNotReadClosedWindowContent()
+    {
+        var source = File.ReadAllText(Path.Combine(TestPaths.AppRoot, "Services", "BuiltinToolWindow.cs"));
+        Assert.DoesNotMatch(@"App\.MainWindow\??\.Content", source);
+        Assert.Contains("ReferenceEquals(w._frame.XamlRoot, root)", source);
+    }
+
+    [Fact]
     public void Run_SwallowsException_SoAbiBoundaryNeverSeesIt()
     {
         var ran = false;

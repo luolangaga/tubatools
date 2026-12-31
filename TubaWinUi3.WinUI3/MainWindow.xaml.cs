@@ -21,6 +21,9 @@ namespace TubaWinUi3;
 
 public sealed partial class MainWindow : Window
 {
+    // 主窗口关闭后，其他窗口的 Loaded 回调仍可能需要判断宿主。此时不能访问 Window.Content。
+    internal XamlRoot? MainXamlRoot => RootGrid?.XamlRoot;
+
     private bool _syncingNavSelection;
     private bool _navFromSidebar;
     private bool _suppressSearch;
