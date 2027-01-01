@@ -116,11 +116,6 @@
               rel="noopener noreferrer"
               :title="t('download.note.mirror')"
               @click="onDirectDownload($event, item.pkg, 'mirror')">{{ isZh ? '加速镜像' : 'Mirror' }}</a>
-            <a
-              class="dl-alt-btn"
-              :href="QUARK_PAN_URL"
-              target="_blank"
-              rel="noopener noreferrer">{{ t('download.channel.pan') }}</a>
           </div>
 
           <!-- 哈希校验区 -->
@@ -160,6 +155,45 @@
           </div>
         </article>
       </div>
+
+      <!-- 网盘下载（醒目入口，支持项目） -->
+      <section class="site-card dl-pan-card" aria-labelledby="dl-pan-title">
+        <div class="dl-pan-head">
+          <div class="dl-pan-title-row">
+            <h2 id="dl-pan-title">{{ t('download.pan.title') }}</h2>
+            <span class="dl-tag dl-tag-accent">{{ t('download.pan.tag') }}</span>
+          </div>
+          <p class="dl-pan-note">{{ t('download.pan.note') }}</p>
+        </div>
+        <div class="dl-pan-grid">
+          <div class="dl-pan-item">
+            <div class="dl-pan-item-head">
+              <span class="dl-pan-icon iconfont" aria-hidden="true">&#xE753;</span>
+              <div class="dl-pan-item-copy">
+                <h3>{{ t('download.channel.pan') }}</h3>
+                <p class="dl-pan-desc">{{ t('download.quark.desc') }}</p>
+              </div>
+            </div>
+            <a class="dl-pan-btn" :href="QUARK_PAN_URL" target="_blank" rel="noopener noreferrer">
+              <span class="iconfont dl-pan-btn-icon" aria-hidden="true">&#xE896;</span>
+              <span>{{ t('download.quark.cta') }}</span>
+            </a>
+          </div>
+          <div class="dl-pan-item">
+            <div class="dl-pan-item-head">
+              <span class="dl-pan-icon iconfont" aria-hidden="true">&#xE753;</span>
+              <div class="dl-pan-item-copy">
+                <h3>{{ t('download.baidu') }}</h3>
+                <p class="dl-pan-desc">{{ t('download.baidu.desc') }}</p>
+              </div>
+            </div>
+            <a class="dl-pan-btn" :href="BAIDU_PAN_URL" target="_blank" rel="noopener noreferrer">
+              <span class="iconfont dl-pan-btn-icon" aria-hidden="true">&#xE896;</span>
+              <span>{{ t('download.baidu.cta') }}</span>
+            </a>
+          </div>
+        </div>
+      </section>
 
       <!-- 微软商店 & 命令行安装 -->
       <div class="dl-duo">
@@ -259,12 +293,12 @@
           <div class="dl-source-rows">
             <a class="dl-source-row" :href="QUARK_PAN_URL" target="_blank" rel="noopener noreferrer">
               <span class="dl-source-name">{{ t('download.channel.pan') }}</span>
-              <span class="dl-source-desc">{{ isZh ? '便携版整包分享，免登录网页转存' : 'Full portable package share' }}</span>
+              <span class="dl-source-desc">{{ t('download.quark.row-desc') }}</span>
               <span class="dl-source-arrow" aria-hidden="true">→</span>
             </a>
             <a class="dl-source-row" :href="BAIDU_PAN_URL" target="_blank" rel="noopener noreferrer">
               <span class="dl-source-name">{{ t('download.baidu') }}</span>
-              <span class="dl-source-desc">{{ isZh ? '提取码 twgm（便携版整包）' : 'Access code: twgm' }}</span>
+              <span class="dl-source-desc">{{ t('download.baidu.row-desc') }}</span>
               <span class="dl-source-arrow" aria-hidden="true">→</span>
             </a>
             <a class="dl-source-row" :href="GITCODE_RELEASES_URL" target="_blank" rel="noopener noreferrer">
@@ -818,7 +852,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer));
 
 .dl-alt-channels {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 7px;
   margin-top: 9px;
 }
@@ -920,6 +954,128 @@ onBeforeUnmount(() => clearTimeout(copyTimer));
   color: var(--text-tertiary);
   word-break: break-all;
   line-height: 1.5;
+}
+
+.dl-pan-card {
+  padding: 20px 24px;
+  margin-bottom: 16px;
+  border-color: color-mix(in srgb, var(--accent-base, #0078d4) 32%, transparent);
+  background:
+    linear-gradient(115deg, var(--accent-light-fill, rgba(0, 120, 212, 0.09)), transparent 58%),
+    var(--card-bg, rgba(255, 255, 255, 0.7));
+}
+
+.dl-pan-head {
+  margin-bottom: 14px;
+}
+
+.dl-pan-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.dl-pan-title-row h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 26px;
+  color: var(--text-primary);
+}
+
+.dl-pan-note {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+.dl-pan-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.dl-pan-item {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 8px;
+  border: 1px solid var(--card-stroke);
+  background: var(--subtle-secondary, rgba(128, 128, 128, 0.05));
+}
+
+.dl-pan-item-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.dl-pan-icon {
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: var(--accent-base, #0078d4);
+  color: var(--accent-text, #fff);
+  font-size: 20px;
+}
+
+.dl-pan-item-copy {
+  min-width: 0;
+}
+
+.dl-pan-item-copy h3 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 22px;
+  color: var(--text-primary);
+}
+
+.dl-pan-desc {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-tertiary);
+}
+
+.dl-pan-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 18px;
+  margin-top: auto;
+  border-radius: 7px;
+  background: var(--accent-base, #0078d4);
+  color: var(--accent-text, #fff) !important;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  transition: background-color 0.15s ease;
+  user-select: none;
+}
+
+.dl-pan-btn:hover {
+  background: var(--accent-hover, var(--accent-base, #0078d4));
+  text-decoration: none;
+}
+
+.dl-pan-btn:active {
+  background: var(--accent-pressed, var(--accent-base, #0078d4));
+}
+
+.dl-pan-btn-icon {
+  font-size: 16px;
 }
 
 .dl-duo {
@@ -1326,6 +1482,12 @@ onBeforeUnmount(() => clearTimeout(copyTimer));
   .dl-toolbar-arch {
     align-items: flex-start;
   }
+  .dl-pan-card {
+    padding: 18px;
+  }
+  .dl-pan-grid {
+    grid-template-columns: 1fr;
+  }
   .dl-source-row {
     grid-template-columns: 1fr 16px;
   }
@@ -1340,6 +1502,7 @@ onBeforeUnmount(() => clearTimeout(copyTimer));
   .dl-seg-btn,
   .dl-primary-btn,
   .dl-alt-btn,
+  .dl-pan-btn,
   .dl-faq-chevron {
     transition: none;
   }
