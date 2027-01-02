@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="114" height="20" viewBox="0 0 114 20" role="img" aria-label="Total downloads: 7.85M (GitHub 214k + GitCode 7.63M)">
-  <title>Total downloads: 7.85M (GitHub 214k + GitCode 7.63M)</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="114" height="20" viewBox="0 0 114 20" role="img" aria-label="Total downloads: 8.14M (GitHub 215k + GitCode 7.92M)">
+  <title>Total downloads: 8.14M (GitHub 215k + GitCode 7.92M)</title>
   <style>
     svg { --label-bg:#303644; --label-ink:#ffffff; --value-bg:#e9e3ff; --value-ink:#333333; }
     @media (prefers-color-scheme: dark) { svg { --value-bg:#453277; --value-ink:#f5f2ff; } }
@@ -10,6 +10,6 @@
   </g>
   <g fill="var(--label-ink)" text-anchor="middle" font-family="Verdana,Geneva,DejaVu Sans,Microsoft YaHei,PingFang SC,sans-serif" text-rendering="geometricPrecision" font-size="110">
     <text x="350" y="140" textLength="600" transform="scale(.1)">Downloads</text>
-    <text x="920" y="140" textLength="340" transform="scale(.1)" fill="var(--value-ink)">7.85M</text>
+    <text x="920" y="140" textLength="340" transform="scale(.1)" fill="var(--value-ink)">8.14M</text>
   </g>
 </svg>
